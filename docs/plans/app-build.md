@@ -32,9 +32,6 @@ The progress log for `npm run build-loop`. The brief, with the parts and rules, 
   takes only same-site paths (`src/lib/next.ts`), and the email link returns to that page.
 - NEEDS-HUMAN: in Supabase > Authentication > URL Configuration, add `https://<domain>/**` and
   `http://localhost:8081/**` to Redirect URLs (README step 3), or links fall back to the Site URL.
-- DECISION: app logic tests are `src/**/*.test.mjs` that import the `.ts` file (Node strips the
-  types), because the project has no `@types/node` and adding it is not needed. Loop sessions run
-  them with `node --test "src/**/*.test.mjs"`; `npm run test:app` is not on the loop's allowed list.
 - DECISION: verifier agents are sometimes blocked from `npm run ...`; when they are, they review
   against the main session's check output and say so.
 - Done (part 1, chunk 2): likes only on live displays. Migration `0003_likes_live_only.sql`
@@ -70,3 +67,16 @@ The progress log for `npm run build-loop`. The brief, with the parts and rules, 
 - DECISION: `test:db` now needs GDAL (`ogr2ogr`) for the loader test; the CI chunk must install it.
 - NEEDS-HUMAN: load the live addresses with `bash scripts/load-addresses.sh "<live postgresql://
   URI>"` (about 1.1 million rows; it replaces `address_points` in one transaction and needs GDAL).
+- Done (part 1, chunk 5): unit tests run on Jest. `npm run test:app` is `jest` with the
+  `jest-expo/web` preset, set up as the Expo SDK 58 unit-testing page describes (`jest-expo`,
+  `jest` 30, `@types/jest`, `types: ["jest"]` in `tsconfig.json`). The sign-in path test moved to
+  `src/lib/next.test.ts`; new tests cover the rest of `src/lib/`: the Supabase client defaults,
+  `photoUrl` and `useSession`, photo upload sizes, paths and errors, theme text contrast (measured
+  with the WCAG formula) and the tag list. 37 unit tests pass. App tests are
+  `src/**/*.test.ts(x)`; this replaces the earlier `node --test` `.mjs` decision.
+- DECISION: the Jest preset is `jest-expo/web`, not the iOS default, because this run builds the
+  web app only, so tests see `Platform.OS === 'web'` as users do.
+- DECISION: hooks are tested with `@testing-library/react-native` (`renderHook`), the library the
+  Expo testing page recommends, rather than adding `@types/react-dom` for a hand-made renderer.
+- NEEDS-HUMAN: delete `src/lib/next.test.mjs`. Its tests now live in `src/lib/next.test.ts`, and
+  Jest does not run it, but this session's permissions refuse `git rm` and `rm`.

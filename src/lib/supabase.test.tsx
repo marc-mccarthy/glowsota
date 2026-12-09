@@ -1,0 +1,73 @@
+import type { Session } from '@supabase/supabase-js';
+import { act, renderHook } from '@testing-library/react-native';
+
+import { photoUrl, supabase, useSession } from './supabase';
+
+function loadWith(env: { url?: string; key?: string }) {
+  const saved = { ...process.env };
+  delete process.env.EXPO_PUBLIC_SUPABASE_URL;
+  delete process.env.EXPO_PUBLIC_SUPABASE_KEY;
+  if (env.url) process.env.EXPO_PUBLIC_SUPABASE_URL = env.url;
+  if (env.key) process.env.EXPO_PUBLIC_SUPABASE_KEY = env.key;
+  try {
+    let mod!: typeof import('./supabase');
+    jest.isolateModules(() => {
+      mod = jest.requireActual('./supabase');
+    });
+    return mod;
+  } finally {
+    process.env = saved;
+  }
+}
+
+test('without keys the client is marked not configured and points at the local stack', () => {
+  const mod = loadWith({});
+  expect(mod.configured).toBe(false);
+  expect(mod.photoUrl('u/d/a.jpg')).toBe('http://localhost:54321/storage/v1/object/public/photos/u/d/a.jpg');
+});
+
+test('with both keys the client is configured and uses the project URL', () => {
+  const mod = loadWith({ url: 'https://abc.supabase.co', key: 'k' });
+  expect(mod.configured).toBe(true);
+  expect(mod.photoUrl('a.jpg')).toBe('https://abc.supabase.co/storage/v1/object/public/photos/a.jpg');
+  expect(loadWith({ url: 'https://abc.supabase.co' }).configured).toBe(false);
+});
+
+test.each([null, undefined, ''])('photoUrl gives nothing for %p', (path) => {
+  expect(photoUrl(path)).toBeUndefined();
+});
+
+describe('useSession', () => {
+  const session = { access_token: 't', user: { id: 'u1' } } as Session;
+  let finishLoading: () => void;
+  let emit: (s: Session | null) => void;
+  const unsubscribe = jest.fn();
+
+  beforeEach(() => {
+    jest.spyOn(supabase.auth, 'getSession').mockReturnValue(
+      new Promise((resolve) => {
+        finishLoading = () => resolve({ data: { session }, error: null });
+      }),
+    );
+    jest.spyOn(supabase.auth, 'onAuthStateChange').mockImplementation((cb) => {
+      emit = (s) => cb(s ? 'SIGNED_IN' : 'SIGNED_OUT', s);
+      return { data: { subscription: { id: 'x', callback: cb, unsubscribe } } };
+    });
+  });
+
+  afterEach(() => jest.restoreAllMocks());
+
+  test('is undefined while loading, then follows sign-in and sign-out, and unsubscribes', async () => {
+    const { result, unmount } = await renderHook(() => useSession());
+    expect(result.current).toBeUndefined();
+
+    await act(async () => finishLoading());
+    expect(result.current).toBe(session);
+
+    await act(async () => emit(null));
+    expect(result.current).toBeNull();
+
+    await unmount();
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
+  });
+});

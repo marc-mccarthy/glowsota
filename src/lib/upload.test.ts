@@ -1,0 +1,80 @@
+import { ImageManipulator } from 'expo-image-manipulator';
+
+import { supabase } from './supabase';
+import { uploadPhoto } from './upload';
+
+jest.mock('expo-image-manipulator', () => ({
+  SaveFormat: { JPEG: 'jpeg' },
+  ImageManipulator: { manipulate: jest.fn() },
+}));
+
+const resizes: object[] = [];
+const upload = jest.fn();
+const rpc = jest.fn();
+const bodies: Record<string, ArrayBuffer> = { 'blob:full': new ArrayBuffer(8), 'blob:thumb': new ArrayBuffer(2) };
+
+beforeEach(() => {
+  resizes.length = 0;
+  let n = 0;
+  jest.mocked(ImageManipulator.manipulate).mockImplementation(() => {
+    const ctx = {
+      resize: (size: object) => resizes.push(size),
+      renderAsync: async () => ({
+        saveAsync: async (opts: object) => {
+          expect(opts).toEqual({ format: 'jpeg', compress: 0.8 });
+          n += 1;
+          return n === 1 ? { uri: 'blob:full', width: 2048, height: 1536 } : { uri: 'blob:thumb', width: 480, height: 360 };
+        },
+      }),
+    };
+    return ctx as never;
+  });
+  globalThis.fetch = jest.fn(async (uri: string) => ({ arrayBuffer: async () => bodies[uri] })) as never;
+  upload.mockReset().mockResolvedValue({ error: null });
+  rpc.mockReset().mockResolvedValue({ error: null });
+  jest.spyOn(supabase.storage, 'from').mockReturnValue({ upload } as never);
+  jest.spyOn(supabase, 'rpc').mockImplementation(rpc);
+});
+
+afterEach(() => jest.restoreAllMocks());
+
+const wide = { uri: 'file:pick.jpg', width: 4000, height: 3000 };
+
+test('uploads a full and a thumb size, then registers the photo', async () => {
+  await uploadPhoto('d1', 'u1', wide);
+
+  expect(resizes).toEqual([{ width: 2048 }, { width: 480 }]);
+  expect(supabase.storage.from).toHaveBeenCalledWith('photos');
+  const [[fullPath, fullBody, fullOpts], [thumbPath, thumbBody]] = upload.mock.calls;
+  expect(fullPath).toMatch(/^u1\/d1\/\d+-[a-z0-9]+\.jpg$/);
+  expect(thumbPath).toBe(fullPath.replace(/\.jpg$/, '_t.jpg'));
+  expect(fullBody).toBe(bodies['blob:full']);
+  expect(thumbBody).toBe(bodies['blob:thumb']);
+  expect(fullOpts).toEqual({ contentType: 'image/jpeg', cacheControl: '31536000' });
+  expect(rpc).toHaveBeenCalledWith('add_photo', {
+    p_display: 'd1', p_path_full: fullPath, p_path_thumb: thumbPath, p_width: 2048, p_height: 1536,
+  });
+});
+
+test('resizes a tall photo by height and leaves a small one alone', async () => {
+  await uploadPhoto('d1', 'u1', { uri: 'file:tall.jpg', width: 3000, height: 4000 });
+  expect(resizes).toEqual([{ height: 2048 }, { height: 480 }]);
+
+  resizes.length = 0;
+  await uploadPhoto('d1', 'u1', { uri: 'file:small.jpg', width: 400, height: 300 });
+  expect(resizes).toEqual([]);
+});
+
+test('stops and throws when a storage upload fails', async () => {
+  const failure = new Error('quota');
+  upload.mockResolvedValueOnce({ error: failure });
+  await expect(uploadPhoto('d1', 'u1', wide)).rejects.toBe(failure);
+  expect(upload).toHaveBeenCalledTimes(1);
+  expect(rpc).not.toHaveBeenCalled();
+});
+
+test('throws when registering the photo fails', async () => {
+  const failure = new Error('rate limited');
+  rpc.mockResolvedValueOnce({ error: failure });
+  await expect(uploadPhoto('d1', 'u1', wide)).rejects.toBe(failure);
+});

@@ -35,9 +35,13 @@
     "react-native-worklets": "0.13.0"
   },
   "devDependencies": {
+    "@testing-library/react-native": "14.1.1",
+    "@types/jest": "30.0.0",
     "@types/react": "~19.3.0",
     "eslint": "^9.0.0",
     "eslint-config-expo": "~58.0.4",
+    "jest": "~30.5.2",
+    "jest-expo": "~58.0.16",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -50,8 +54,14 @@
     "build:web": "node scripts/copy-map-worker.js && expo export --platform web",
     "test:db": "bash supabase/tests/run.sh",
     "test:loop": "node --test scripts/",
-    "test:app": "node --test \"src/**/*.test.mjs\"",
+    "test:app": "jest",
     "build-loop": "node scripts/build-loop.mjs"
+  },
+  "jest": {
+    "preset": "jest-expo/web",
+    "roots": [
+      "<rootDir>/src"
+    ]
   },
   "private": true
 }

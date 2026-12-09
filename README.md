@@ -38,7 +38,7 @@ Not in yet: native map, address autocomplete, AI photo screening, push, tours, h
 | `npm run build:web` | The web app builds |
 | `npm run test:db` | 78 database checks: posting rules, duplicates, opt-outs, check-in rules, privacy policies, moderation, photo clean-up, likes on live displays only, blocking, the address loader (needs local PostgreSQL 16 or newer + PostGIS, and GDAL; exits non-zero on the first failure) |
 | `npm run test:loop` | The build loop's script works |
-| `npm run test:app` | App logic that runs without a device (`src/**/*.test.mjs`, which import the `.ts` files directly; needs Node 23.6 or newer), such as the sign-in return path |
+| `npm run test:app` | Unit tests with Jest (`jest-expo/web` preset, `src/**/*.test.ts(x)`; hooks through React Native Testing Library): the sign-in return path, sessions, photo upload, theme contrast |
 
 ## Unattended build
 
