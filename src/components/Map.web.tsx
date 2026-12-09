@@ -5,6 +5,7 @@ import * as maplibregl from 'maplibre-gl';
 import { useEffect, useRef } from 'react';
 
 import type { MapProps } from './Map.types';
+import { HALO_ZOOM, halosGeoJSON, STREET_MIN_ZOOM, streetsGeoJSON } from '@/lib/streets';
 import { c } from '@/lib/theme';
 import { METRO } from '@/lib/types';
 
@@ -90,15 +91,44 @@ function selectedFilter(id: string | null | undefined): maplibregl.FilterSpecifi
   return ['all', ['!', ['has', 'point_count']], ['==', ['get', 'id'], id ?? '']];
 }
 
-export default function Map({ pins, onPinPress, onPick, picked, marker, center, zoom, locate, onMoveEnd, focus, selectedId, hoveredId, onPinHover, bottomInset = 0 }: MapProps) {
+/** Hot streets glow under the pins, wider and brighter with more lit displays; light neighborhoods are soft labeled halos. */
+function addStreetLayers(map: maplibregl.Map, streets: MapProps['streets'], neighborhoods: MapProps['neighborhoods']) {
+  map.addSource('halos', { type: 'geojson', data: halosGeoJSON(neighborhoods ?? []) });
+  map.addSource('streets', { type: 'geojson', data: streetsGeoJSON(streets ?? []) });
+  const halo = { minzoom: HALO_ZOOM.min, maxzoom: HALO_ZOOM.max };
+  map.addLayer({ id: 'halo-fill', type: 'fill', source: 'halos', ...halo, paint: { 'fill-color': c.glow, 'fill-opacity': 0.05 } });
+  map.addLayer({ id: 'halo-edge', type: 'line', source: 'halos', ...halo, paint: { 'line-color': c.glow, 'line-width': 12, 'line-blur': 12, 'line-opacity': 0.35 } });
+  const width = (low: number, high: number): maplibregl.ExpressionSpecification => ['interpolate', ['linear'], ['get', 'glow'], 3, low, 20, high];
+  // Width and blur grow with the glow score; a street with lights on tonight is also brighter than one with none.
+  map.addLayer({
+    id: 'street-glow', type: 'line', source: 'streets', minzoom: STREET_MIN_ZOOM,
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: {
+      'line-color': c.glow, 'line-width': width(8, 22), 'line-blur': width(4, 14),
+      'line-opacity': ['interpolate', ['linear'], ['get', 'lit'], 0, 0.2, 3, 0.6],
+    },
+  });
+  map.addLayer({
+    id: 'street-core', type: 'line', source: 'streets', minzoom: STREET_MIN_ZOOM,
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-color': c.glow, 'line-width': width(2, 5), 'line-opacity': 0.85 },
+  });
+  map.addLayer({
+    id: 'halo-label', type: 'symbol', source: 'halos', ...halo,
+    layout: { 'text-field': ['get', 'label'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-max-width': 12 },
+    paint: { 'text-color': c.glow, 'text-halo-color': c.bg, 'text-halo-width': 1.5 },
+  });
+}
+
+export default function Map({ pins, streets, neighborhoods, onPinPress, onPick, picked, marker, center, zoom, locate, onMoveEnd, focus, selectedId, hoveredId, onPinHover, bottomInset = 0 }: MapProps) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markerRef = useRef<maplibregl.Marker | null>(null);
   const searchRef = useRef<maplibregl.Marker | null>(null);
   const ready = useRef(false);
-  const latest = useRef({ pins, onPinPress, onPick, onMoveEnd, selectedId, hoveredId, onPinHover });
+  const latest = useRef({ pins, streets, neighborhoods, onPinPress, onPick, onMoveEnd, selectedId, hoveredId, onPinHover });
   useEffect(() => {
-    latest.current = { pins, onPinPress, onPick, onMoveEnd, selectedId, hoveredId, onPinHover };
+    latest.current = { pins, streets, neighborhoods, onPinPress, onPick, onMoveEnd, selectedId, hoveredId, onPinHover };
   });
 
   useEffect(() => {
@@ -136,6 +166,7 @@ export default function Map({ pins, onPinPress, onPick, picked, marker, center, 
       reportMove();
       if (locate) geolocate.trigger();
       if (NIGHT) applyNight(map);
+      addStreetLayers(map, latest.current.streets, latest.current.neighborhoods);
       map.addSource('pins', {
         type: 'geojson',
         data: toGeoJSON(latest.current.pins ?? []),
@@ -203,12 +234,17 @@ export default function Map({ pins, onPinPress, onPick, picked, marker, center, 
         const z = await src.getClusterExpansionZoom(f.properties.cluster_id);
         map.easeTo({ center: (f.geometry as Point).coordinates as [number, number], zoom: z, ...motion() });
       });
+      // A halo opens up to its streets and pins.
+      map.on('click', 'halo-fill', (e) => {
+        if (map.queryRenderedFeatures(e.point, { layers: ['clusters', 'pin'] }).length) return;
+        map.easeTo({ center: e.lngLat, zoom: HALO_ZOOM.max, ...motion() });
+      });
       map.on('click', 'pin', (e) => {
         const id = e.features?.[0]?.properties?.id;
         const pin = latest.current.pins?.find((p) => p.id === id);
         if (pin) latest.current.onPinPress?.(pin);
       });
-      for (const layer of ['clusters', 'pin']) {
+      for (const layer of ['clusters', 'pin', 'halo-fill']) {
         map.on('mouseenter', layer, () => (map.getCanvas().style.cursor = 'pointer'));
         map.on('mouseleave', layer, () => (map.getCanvas().style.cursor = ''));
       }
@@ -235,6 +271,20 @@ export default function Map({ pins, onPinPress, onPick, picked, marker, center, 
     if (!map || !ready.current) return;
     (map.getSource('pins') as maplibregl.GeoJSONSource | undefined)?.setData(toGeoJSON(pins ?? []));
   }, [pins]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (el.current) el.current.dataset.streets = String(streets?.length ?? 0);
+    if (!map || !ready.current) return;
+    (map.getSource('streets') as maplibregl.GeoJSONSource | undefined)?.setData(streetsGeoJSON(streets ?? []));
+  }, [streets]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (el.current) el.current.dataset.neighborhoods = String(neighborhoods?.length ?? 0);
+    if (!map || !ready.current) return;
+    (map.getSource('halos') as maplibregl.GeoJSONSource | undefined)?.setData(halosGeoJSON(neighborhoods ?? []));
+  }, [neighborhoods]);
 
   useEffect(() => {
     const map = mapRef.current;

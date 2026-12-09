@@ -1,8 +1,13 @@
 import type { Box, View } from '@/lib/mapView';
+import type { HotStreet, Neighborhood } from '@/lib/streets';
 import type { Pin } from '@/lib/types';
 
 export type MapProps = {
   pins?: Pin[];
+  /** Glowing lines drawn under the pins. */
+  streets?: HotStreet[];
+  /** Labeled halos at city zoom levels. */
+  neighborhoods?: Neighborhood[];
   onPinPress?: (pin: Pin) => void;
   /** Pick mode: a tap drops one marker and reports its position. */
   onPick?: (lng: number, lat: number) => void;

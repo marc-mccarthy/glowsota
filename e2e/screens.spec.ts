@@ -94,3 +94,26 @@ test('display panel @screens', async ({ page }, info) => {
   await page.waitForTimeout(500);
   await page.screenshot({ path: `test-results/screens/${info.project.name}-photo-viewer.png` });
 });
+
+const HOT = [
+  { id: 41, name: 'Candy Ln', city: 'Edina', display_count: 9, lit_tonight: 6, glow_score: 21, geom: { type: 'LineString', coordinates: [[-93.212, 44.972], [-93.196, 44.972]] } },
+  { id: 42, name: 'Elm St', city: 'Edina', display_count: 3, lit_tonight: 0, glow_score: 3, geom: { type: 'LineString', coordinates: [[-93.19, 44.962], [-93.19, 44.95]] } },
+];
+const HOODS = [{
+  id: 'n1', street: 'Candy Ln', city: 'Edina', display_count: 14, lit_tonight: 6, lng: -93.204, lat: 44.972,
+  halo: { type: 'Polygon', coordinates: [[[-93.215, 44.969], [-93.193, 44.969], [-93.193, 44.976], [-93.215, 44.976], [-93.215, 44.969]]] },
+}];
+const BEST = HOT.map((h, i) => ({ ...h, geom: undefined, lng: -93.2, lat: 44.97, meters: [900, 2400][i] }));
+
+test('hot streets @screens', async ({ page }, info) => {
+  await mockBackend(page, {
+    displays_in_bbox: PINS, nearby_displays: (a) => NEAR.filter((r) => !a.p_lit_only || r.lit_state === 'lit'),
+    hot_streets_in_bbox: HOT, light_neighborhoods_in_bbox: HOODS, hot_streets_near: BEST,
+  });
+  await page.goto('/?at=44.96800,-93.20000,13.50');
+  await page.getByTestId('best-streets').waitFor({ state: 'attached' });
+  const handle = page.getByTestId('sheet-handle');
+  if (await handle.count()) await handle.click();
+  await page.waitForTimeout(2_000);
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-streets.png` });
+});

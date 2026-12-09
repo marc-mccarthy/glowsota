@@ -3,12 +3,14 @@ import { Image } from 'expo-image';
 import { type Href, Link } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
+import { BestStreets } from '@/components/BestStreets';
 import { Chip } from '@/components/Chip';
 import { activeCount, filterArgs, type Filters } from '@/lib/filters';
 import type { LngLat } from '@/lib/geocoder';
 import type { Located } from '@/lib/location';
 import { DISTANCES, type From, FROM_LABEL, type Miles, type NearRow, nearWhat, roundPoint, rowLabel, widerThan, withoutShown } from '@/lib/near';
 import { loginHref } from '@/lib/next';
+import type { NearStreet } from '@/lib/streets';
 import { configured, photoUrl, supabase } from '@/lib/supabase';
 import { c, s } from '@/lib/theme';
 
@@ -35,6 +37,7 @@ type Props = {
   hoveredId: string | null;
   onHover: (id: string | null) => void;
   onOpen: (row: NearRow) => void;
+  onOpenStreet: (row: NearStreet) => void;
   filters: Filters;
   onClearFilters: () => void;
 };
@@ -274,6 +277,8 @@ export function NearList(props: Props) {
               )}
             </View>
           )}
+          {/* Between the lit list and the rest: a street of lit houses beats one more house. */}
+          <BestStreets point={origin.point} miles={miles} season={filters.season} near={near} onOpen={props.onOpenStreet} />
           {otherRows.length > 0 && <Section title={`${litRows.length ? 'More displays' : 'Displays'} ${near}`} rows={otherRows} props={props} />}
         </>
       )}

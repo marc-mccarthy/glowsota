@@ -521,3 +521,55 @@ PART 1 COMPLETE
 - NEEDS-HUMAN: on DEV, then PROD when this ships, push migration `0015_checkin_rules.sql`; until
   then a check-in still saves but shows no thank-you message (the old function returns nothing),
   and pins dim by calendar year.
+- Done (part 2, chunk 9): hot streets and light neighborhoods (`0016_hot_streets.sql`). The
+  design's `hot_streets` materialized view (a road centerline block with 3 or more live displays;
+  glow = displays + 2 per lit tonight) and a `light_neighborhoods` view (`ST_ClusterDBSCAN`, 150 m,
+  4 or more, clustered in meters in each display's UTM zone, a halo 80 m around them, named for the
+  street most are on), both refreshed every 15 minutes by `pg_cron` through `refresh_hot_streets()`
+  and read only through `hot_streets_in_bbox`, `light_neighborhoods_in_bbox` and `hot_streets_near`.
+  A trigger snaps every new or moved display to the nearest block within 60 m (meters, with a box
+  so places without roads cost 0.7 ms, not a full scan), whatever writes it; `scripts/load-streets.sh`
+  loads the MetroGIS road centerlines (checked with `ogrinfo -so`: `RoadCenterline`, about 202,000
+  blocks), names them like addresses (`scripts/usps.sql`, now shared with the address loader), and
+  snaps every display again. The map draws soft halos at zoom 10 to 14 (a tap zooms in) and glowing
+  lines under the pins from zoom 13, wider and blurrier with the glow score and brighter with lit
+  displays; "Best streets near …" (5, one row per street) sits between the lit list and the rest,
+  and a tap flies there. At 20,000 displays the refresh took 131 ms and each read under 4 ms.
+  Tests: database checks in `test15.sql` (with `fixtures/streets.geojson` from the real file), 7
+  unit tests (`streets.test.ts`), 6 end-to-end tests at both sizes (`e2e/streets.spec.ts`; with
+  the near, layout, beta, filters and display specs, 91 pass and 7 skip). Fail-first: test15 failed
+  before the migration (`snap_displays_to_streets` missing); copies counting 2-display streets,
+  ignoring later dark reports, listing a street once per block and naming halos from raw addresses
+  each failed their test; the unit tests failed before `streets.ts`; a copy without the list and
+  map queries failed 6 of 8 end-to-end tests, and one without the lit filter and the error line
+  failed the 2 new ones (4 at both sizes). `test:db` again ran without the demo seed steps (test7,
+  test8): the other session's unfinished `scripts/seed-demo.mjs` reads `light_count`, a column from
+  its uncommitted `0010_places.sql`. Verifier round 1: FAIL (missing DECISION lines); its notes on
+  the snap scan, the doubled snap lookup, the silent layer error and the fixed blur were confirmed
+  and fixed. Expert review (senior PostGIS engineer and mobile maps UX designer) led to the
+  `street_segment_id` index, one row per street, lit brightness, tappable halos, less overlap,
+  halo names from the snapped street, the pg_cron notice and the lit filter on streets. Round 2:
+  FAIL (README zoom levels stale; `create_display` kept its own degree-based street lookup, 470 ms
+  where no road is near); both fixed, `create_display` redefined in 0016 with `nearest_street`
+  and a test that a form post sits on its street (it passes on the old code too; it guards the
+  behavior, the timing is shown above). 29 database checks in test15, 205 in all.
+- DECISION: hot streets and halos are kept per season and leave out displays that dropped off the
+  map (2 seasons unconfirmed); "lit tonight" lets a later dark report win, as on the pins. Same
+  view as the design otherwise, so a Halloween street never glows at Christmas.
+- DECISION: a hot street stays one block (one centerline segment), as the design's SQL groups by
+  segment; the list shows each named street once, at its brightest block, so a long bright street
+  is not five rows. Nameless centerline pieces (ramps) are not loaded.
+- DECISION: only the season and "Lit tonight" filters reach the glow layers (lit keeps streets with
+  any display lit tonight); tag filters describe single displays, not streets. The best-streets
+  list follows the season only: it already ranks lit streets first (2 points per lit display).
+- DECISION: the best-streets list hides when there are none, rather than adding an empty message
+  under the display lists, which already cover "nothing here".
+- DECISION: dropped expert findings: Best streets below the fold on a half-open phone sheet (the
+  lit list comes first on purpose; the sheet drags up); "opening a street drops the generic
+  marker" (`index.tsx` passes `picked` only as the map's focus, no marker is drawn). Deferred to the
+  Part 3 design pass: highlighting the street a list row opened, tapping a street line for its name.
+- NEEDS-HUMAN: on DEV, then PROD when this ships, push migration `0016_hot_streets.sql`, then run
+  `bash scripts/load-streets.sh <database URL>` on each (road centerlines are public data, fine on
+  PROD). Demo displays on made-up street grids glow only where they fall within 60 m of a real
+  road; the other session's `scripts/seed-demo.mjs` could write its made-up streets into
+  `street_segments` so every demo street can glow.

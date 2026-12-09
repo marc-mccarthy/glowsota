@@ -70,7 +70,7 @@ function isError(v: unknown): v is RpcError {
 export type Geocode = (query: string) => object[] | number;
 
 /** Every map page asks for the near-me lists; tests that do not care get empty ones. */
-const QUIET: Mocks = { nearby_displays: [], my_home: [] };
+const QUIET: Mocks = { nearby_displays: [], my_home: [], hot_streets_in_bbox: [], light_neighborhoods_in_bbox: [], hot_streets_near: [] };
 
 /** Answers every Supabase, map tile and geocoder request in the page; any other outside request fails the test. */
 export async function mockBackend(page: Page, given: Mocks = {}, geocode: Geocode = () => [], paths: Record<string, PathMock> = {}) {

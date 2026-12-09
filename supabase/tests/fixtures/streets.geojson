@@ -1,0 +1,12 @@
+{
+"type": "FeatureCollection",
+"name": "RoadCenterline",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:EPSG::26915" } },
+"xy_coordinate_resolution": 0.01,
+"features": [
+{"type":"Feature","properties":{"ST_PRE_MOD":null,"ST_PRE_DIR":null,"ST_PRE_TYP":null,"ST_PRE_SEP":null,"ST_NAME":"181st","ST_POS_TYP":"Avenue","ST_POS_DIR":"Northwest","ST_POS_MOD":null,"CTU_NAME_L":"Andover","CTU_NAME_R":"Oak Grove"},"geometry":{"type":"MultiLineString","coordinates":[[[476778.42,5016111.61],[476546.65,5016111.19]]]}},
+{"type":"Feature","properties":{"ST_PRE_MOD":null,"ST_PRE_DIR":null,"ST_PRE_TYP":null,"ST_PRE_SEP":null,"ST_NAME":"Bluebird","ST_POS_TYP":"Street","ST_POS_DIR":"Northwest","ST_POS_MOD":null,"CTU_NAME_L":"Andover","CTU_NAME_R":"Andover"},"geometry":{"type":"MultiLineString","coordinates":[[[476428.04,5015309.57],[476428.24,5015324.14],[476423.74,5015585.95],[476423.9,5015592.34],[476424.21,5015595.74],[476425.28,5015602.47],[476426.21,5015606.47],[476427.36,5015610.41],[476428.72,5015614.28],[476430.29,5015618.07],[476432.06,5015621.77],[476434.02,5015625.37],[476436.18,5015628.86],[476438.53,5015632.22],[476441.05,5015635.46],[476443.75,5015638.55],[476446.61,5015641.49],[476449.62,5015644.28],[476452.79,5015646.89],[476456.08,5015649.33],[476468.7,5015658.15],[476480.79,5015667.18],[476529.78,5015701.29],[476539.76,5015710.99],[476544.6,5015717.77],[476546.36,5015720.96],[476547.92,5015724.26],[476549.27,5015727.64],[476550.41,5015731.11],[476551.34,5015734.63],[476552.06,5015738.21],[476552.55,5015741.82],[476552.82,5015745.45],[476552.79,5015753.65],[476546.65,5016111.19]]]}},
+{"type":"Feature","properties":{"ST_PRE_MOD":null,"ST_PRE_DIR":null,"ST_PRE_TYP":null,"ST_PRE_SEP":null,"ST_NAME":"181st","ST_POS_TYP":"Avenue","ST_POS_DIR":"Northwest","ST_POS_MOD":null,"CTU_NAME_L":"Andover","CTU_NAME_R":"Oak Grove"},"geometry":{"type":"MultiLineString","coordinates":[[[476546.65,5016111.19],[476388.32,5016110.9],[476048.65,5016110.28],[475988.15,5016110.17]]]}},
+{"type":"Feature","properties":{"ST_PRE_MOD":null,"ST_PRE_DIR":null,"ST_PRE_TYP":null,"ST_PRE_SEP":null,"ST_NAME":null,"ST_POS_TYP":null,"ST_POS_DIR":null,"ST_POS_MOD":null,"CTU_NAME_L":null,"CTU_NAME_R":"Andover"},"geometry":{"type":"MultiLineString","coordinates":[[[476600.0,5016200.0],[476650.0,5016250.0]]]}}
+]
+}

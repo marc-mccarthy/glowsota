@@ -14,12 +14,13 @@ A shared map of holiday light displays, starting in the Twin Cities. One Expo co
 - Lit tonight / It's dark check-ins (must be within 150 m; one per display per 6 hours; `0015_checkin_rules.sql`). A check-in shows for 12 hours. Dark shows only when the owner, a trusted user or 2 email accounts within 3 hours say so; a lone report is told it waits for more people. The season runs July 1 to June 30: a lit check-in confirms the display for the season, pins not seen lit yet this season are dimmed ("Not seen this season" in the lists and panel), and after 2 seasons without one they leave the map, lists and search. Posting a display that dropped off brings the old one back, with its stars and comments
 - Stars and check-ins need no email: the first tap signs the visitor in anonymously (behind a Cloudflare Turnstile check when `EXPO_PUBLIC_TURNSTILE_SITE_KEY` is set). Anonymous accounts may only star and check in; the database refuses them everything else (displays, photos and photo files, comments, reports, claims, saves, blocks, home, profile edits), and their "It's dark" check-ins never count toward the two-person rule. Signing in with email from a guest session adds the email to the same account, so its stars stay; if the email already has an account, the guest's stars are dropped and the link signs in to that account
 - One ranking score for every "top" list (`0011_stars.sql`): each star counts 1 and each lit check-in this season 0.5 (one per person per day), both halving every 60 days, plus 0.5 per approved photo up to 3. `pg_cron` refreshes the `display_scores` table every 10 minutes
+- Hot streets and light neighborhoods (`0016_hot_streets.sql`): a block (one road centerline segment) with 3 or more live displays of the chosen season glows under the pins from zoom 13, wider and brighter with more lit tonight (glow = displays + 2 per lit one); 4 or more displays within 150 m of each other (`ST_ClusterDBSCAN`) form a light neighborhood, a labeled halo from zoom 10 to 14 (a tap zooms in) named for its main street. Both are materialized views that `pg_cron` refreshes every 15 minutes. "Best streets near …" (the 5 brightest within the distance chip) sits between the lit list and the rest of the near-me lists; a tap flies the map to the street. Hot streets need road centerlines (see Road data); light neighborhoods work anywhere
 - Add a display: tap the map or use your location, details, up to 6 photos resized on the device
 - Email-link sign-in; first posts wait for review; `/admin` moderation queue
 - "This is my home, remove it" hides a listing at once (one per account per day) and puts it in the moderation queue; a moderator's "Remove for good" stops the spot being posted again
 - Rejected photos, and the photos of a removed display, are deleted from storage
 
-Not in yet: native map, address autocomplete on the add screen, AI photo screening, push, tours, hot streets, in-app account deletion.
+Not in yet: native map, address autocomplete on the add screen, AI photo screening, push, tours, in-app account deletion.
 
 ## Set up (about 30 minutes)
 
@@ -70,7 +71,7 @@ src/lib/            supabase client, photo upload, types, theme, mapView (URL vi
 e2e/                Playwright web tests, network mocks, static server for the test build
 supabase/migrations 0001_init.sql (schema, policies, functions), 0002_storage.sql (photo bucket), then one file per later change
 supabase/tests      stubs + tests for plain Postgres
-scripts/            copy-map-worker.js (runs before npm run web and build:web), build-loop.mjs, load-addresses.sh, seed-demo.mjs (+ demo-content.mjs word lists)
+scripts/            copy-map-worker.js (runs before npm run web and build:web), build-loop.mjs, load-addresses.sh, load-streets.sh, seed-demo.mjs (+ demo-content.mjs word lists)
 docs/               build-prompt.md (the build loop's brief), plans/app-build.md (its progress log)
 ```
 
@@ -82,6 +83,10 @@ The add screen works without it: people place the pin and type the address. To p
 - It writes addresses the way people type them ("3832 232nd Ave NW").
 
 `nearest_address` and `search_addresses` then return results with no app change. The download is cached in `.cache/addresses/` and fetched again only when the source file changes. A second argument loads any GDAL source with an `AddressPoints` layer instead (the tests use `supabase/tests/fixtures/addresses.geojson`).
+
+## Road data (for hot streets)
+
+Hot streets glow along road centerlines. Run `bash scripts/load-streets.sh <database>` (same database argument as above, needs GDAL) to load the MetroGIS road centerlines (about 200,000 blocks, public domain) from the Metropolitan Council into `street_segments`, with names written like addresses ("181st Ave NW") and nameless pieces (ramps) left out. In one transaction it replaces the table and snaps every display to the nearest block within 60 m; it then refreshes the hot streets. New displays snap on insert, however they are written. The download is cached in `.cache/streets/`. A second argument loads any GDAL source with a `RoadCenterline` layer and the MetroGIS field names (the tests use `supabase/tests/fixtures/streets.geojson`). Other regions get hot streets once their centerlines are loaded the same way.
 
 ## Demo data
 

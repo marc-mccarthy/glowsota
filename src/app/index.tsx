@@ -3,6 +3,7 @@ import { type Href, Link, router, useIsFocused, useLocalSearchParams } from 'exp
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
+import { useMapStreets } from '@/components/BestStreets';
 import { DisplayView, useDisplay } from '@/components/DisplayView';
 import { FilterBar } from '@/components/FilterBar';
 import Map from '@/components/Map';
@@ -41,6 +42,7 @@ export default function MapScreen() {
   const [start] = useState(() => parseAt(params.at));
   const [flyToDisplay] = useState(() => !start && !!slug);
   const [box, setBox] = useState<Box | null>(null);
+  const [zoom, setZoom] = useState(0);
   const [filters, setFilters] = useState<Filters>(() => parseFilters(params.f));
   const [snap, setSnap] = useState<Snap>(slug ? 'half' : 'peek');
   const [picked, setPicked] = useState<Focus | null>(null);
@@ -90,6 +92,8 @@ export default function MapScreen() {
     },
   });
 
+  const glow = useMapStreets(box, zoom, filters.season);
+
   const showDisplay = (next: string) => {
     // Expo Router replaces history when only params change; a new entry lets the browser's Back close the display.
     if (Platform.OS === 'web' && !slug) {
@@ -134,7 +138,7 @@ export default function MapScreen() {
     ? 'Not connected: set the Supabase keys in .env'
     : pins.isError ? 'Could not load displays'
     : !pins.data ? 'Loading displays'
-    : summary(pins.data, activeCount(filters) > 0);
+    : summary(pins.data, activeCount(filters) > 0) + (glow.failed ? '. Could not load the glowing streets' : '');
 
   const header = (
     <View style={[s.row, { justifyContent: 'space-between' }]}>
@@ -193,6 +197,7 @@ export default function MapScreen() {
         hoveredId={hovered}
         onHover={setHovered}
         onOpen={openRow}
+        onOpenStreet={(row) => setPicked({ lng: row.lng, lat: row.lat, zoom: 16 })}
         filters={filters}
         onClearFilters={() => changeFilters(NO_FILTERS)}
       />
@@ -206,6 +211,8 @@ export default function MapScreen() {
       <View style={phone ? StyleSheet.absoluteFill : [StyleSheet.absoluteFill, { left: PANEL_WIDTH }]}>
         <Map
           pins={pins.data}
+          streets={filters.flags.includes('lit') ? glow.streets?.filter((h) => h.lit_tonight > 0) : glow.streets}
+          neighborhoods={glow.neighborhoods}
           onPinPress={open}
           center={start ? [start.lng, start.lat] : undefined}
           zoom={start?.zoom}
@@ -220,6 +227,7 @@ export default function MapScreen() {
             lastView.current = formatAt(view);
             if (focused) router.setParams({ at: lastView.current });
             setBox(paddedBox(bounds, view.zoom));
+            setZoom(view.zoom);
             setCenter({ lng: view.lng, lat: view.lat });
           }}
         />
