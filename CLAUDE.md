@@ -1,8 +1,8 @@
-# Glowsota
+# Lit & Found
 
 Created: 2026-12-09 · Last updated: 2026-12-09
 
-A Google Maps for Christmas and holiday lights: a night map of displays, photos, stars, lit-tonight
+Lit & Found (formerly Glowsota): a Google Maps for Christmas and holiday lights: a night map of displays, photos, stars, lit-tonight
 check-ins and the best lights routes. One Expo codebase, web first, iPhone and Android next, on
 Supabase (Postgres + PostGIS). `AGENTS.md` is a symlink to this file. What it does, setup and
 checks: `README.md`. The product brief and build order: `docs/build-prompt.md`. Progress and
@@ -24,7 +24,7 @@ decisions: `docs/plans/app-build.md`.
 
 ## Stack and services
 
-- Cloudflare (Workers Paid): the web Workers `glowsota` (PROD) and `glowsota-dev` (DEV, behind
+- Cloudflare (Workers Paid): the web Workers `lit-and-found` (PROD) and `lit-and-found-dev` (DEV, behind
   Cloudflare Access), on workers.dev until the app is renamed. Make Cloudflare changes through the
   Cloudflare MCP connector, not the dashboard.
 - Supabase (free plan): PROD `iyxxyjqfchbumpilwdyl` (us-east-2), DEV `jmsosrmkkvepxkytlzbk`

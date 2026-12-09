@@ -12,11 +12,11 @@ work; this plan covers settings, projects and deploys.
 
 | | PROD | DEV |
 | --- | --- | --- |
-| Supabase project | new `glowsota`, us-east-2 (nearest to Minnesota) | `jmsosrmkkvepxkytlzbk` (exists, empty, us-west-2) |
+| Supabase project | `lit-and-found` (`iyxxyjqfchbumpilwdyl`), us-east-2 (nearest to Minnesota) | `lit-and-found-dev` (`jmsosrmkkvepxkytlzbk`), us-west-2 |
 | 1Password item (vault `Lit & Found`) | `Lit & Found Prod` | `Lit & Found Dev` |
 | Settings file (committed, `op://` refs only) | `app.prod.env` | `app.dev.env` |
 | Data | public places only: no demo or fake rows | all guide places, demo seed, fake activity |
-| Web host | Cloudflare Worker `glowsota` (static assets, `preview_urls: false`) | Worker `glowsota-dev`, the whole Worker behind Cloudflare Access |
+| Web host | Cloudflare Worker `lit-and-found` (static assets, `preview_urls: false`) | Worker `lit-and-found-dev`, the whole Worker behind Cloudflare Access |
 | Deployed by | the CI `deploy` job on push to `main` | the CI `deploy` job on push to any other branch; `pnpm run deploy:dev` |
 | Native (later) | EAS profile `production` | EAS profiles `development`, `preview`; one `APP_VARIANT` switch, EAS env vars |
 

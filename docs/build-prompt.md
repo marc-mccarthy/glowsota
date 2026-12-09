@@ -1,4 +1,4 @@
-# Glowsota Build Prompt
+# Lit & Found Build Prompt
 
 Created: 2026-12-09 · Last updated: 2026-12-09
 
@@ -43,6 +43,12 @@ moderation, PostHog, Sentry, Geocodio) are built behind interfaces with fakes fo
 off until the key is set (NEEDS-HUMAN).
 
 ## THE PARTS (finish each before the next)
+
+FIRST, before the next chunk: the app is renamed Lit & Found (owner). Replace "Glowsota" with
+"Lit & Found" in every screen, page title, share text, email and accessibility label, and in the
+tests that check them; keep the design doc and the build log as they are. The repo, the web
+Workers (`lit-and-found`, `lit-and-found-dev`), the Supabase projects and the 1Password vault are
+already renamed.
 
 ### PART 1: WEB BETA FOUNDATION (must work by December 20)
 

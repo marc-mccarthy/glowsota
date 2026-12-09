@@ -138,7 +138,7 @@ jobs:
       - name: Check the live site
         run: |
           set -euo pipefail
-          if [ "$TARGET" = prod ]; then site=https://glowsota.theory-of-mars.workers.dev; else site=https://glowsota-dev.theory-of-mars.workers.dev; fi
+          if [ "$TARGET" = prod ]; then site=https://lit-and-found.theory-of-mars.workers.dev; else site=https://lit-and-found-dev.theory-of-mars.workers.dev; fi
           code=000
           for i in $(seq 1 30); do
             code=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$site/d/smoke-check" || echo 000)
