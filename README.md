@@ -41,6 +41,10 @@ Not in yet: native map, address autocomplete, AI photo screening, push, tours, h
 | `npm run test:app` | Unit tests with Jest (`jest-expo/web` preset, `src/**/*.test.ts(x)`; hooks through React Native Testing Library): the sign-in return path, sessions, photo upload, theme contrast |
 | `npm run test:e2e` | Web end-to-end tests with Playwright at 1440x900 and 390x844 (`e2e/*.spec.ts`): the map loads, a pin opens its display, the sign-in gate and return path, add-display form checks, the admin gate. It builds the site into `dist-e2e/` with Supabase and the map style pointed at fake hosts, serves it with `e2e/serve.mjs`, and answers every network call in `e2e/mock.ts`; any request to another site, or to a Supabase function with no mock, is blocked and fails the test. First run `npx playwright install chromium` |
 
+GitHub Actions (`.github/workflows/ci.yml`) runs all of these on every push and pull request, on
+Node 26, with a `postgis/postgis:16-3.5` service container for `test:db`. When end-to-end tests
+fail, their Playwright traces are kept as the `playwright-traces` artifact for 7 days.
+
 ## Unattended build
 
 `npm run build-loop` runs headless Claude Code sessions, one after another, until the app is done. Each session reads the brief in `docs/build-prompt.md`, resumes from `docs/plans/app-build.md`, builds one chunk, has a fresh reviewer agent check it, runs the checks and commits. It never asks: unclear points become `DECISION:` lines, and anything that needs you (accounts, keys, deploys, the live database) becomes a `NEEDS-HUMAN:` line in `docs/plans/app-build.md`. The loop stops at `ALL PARTS COMPLETE`, or after 3 sessions in a row with no progress. Edit the brief to change what gets built.
