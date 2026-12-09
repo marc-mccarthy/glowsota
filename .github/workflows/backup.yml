@@ -1,6 +1,7 @@
 name: Backup
 
-# Supabase's free plan keeps no backups, so PROD is dumped every night and kept for 30 days.
+# Supabase's free plan keeps no backups, so PROD's database is dumped every night and kept 30 days.
+# Sign-in sessions and tokens are left out; photo files are not included (only their rows).
 on:
   schedule:
     - cron: '17 9 * * *'
@@ -31,9 +32,10 @@ jobs:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
         run: |
           mkdir -p backup
-          op run --env-file=app.prod.env --env-file=deploy.env -- env -u OP_SERVICE_ACCOUNT_TOKEN sh -c '
+          op run --env-file=app.prod.env --env-file=deploy.env -- env -u OP_SERVICE_ACCOUNT_TOKEN -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID sh -c '
             supabase db dump --remote="$SUPABASE_PROJECT_REF" -f backup/schema.sql &&
-            supabase db dump --remote="$SUPABASE_PROJECT_REF" --data-only -f backup/data.sql'
+            supabase db dump --remote="$SUPABASE_PROJECT_REF" --data-only -f backup/data.sql \
+              -x auth.sessions,auth.refresh_tokens,auth.one_time_tokens,auth.flow_state,auth.mfa_challenges,cron.job_run_details'
           test -s backup/schema.sql && test -s backup/data.sql
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

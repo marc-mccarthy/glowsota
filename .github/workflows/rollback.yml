@@ -32,7 +32,9 @@ jobs:
 
       - name: PROD only takes commits that are on main
         if: inputs.target == 'prod'
-        run: git merge-base --is-ancestor HEAD origin/main || { echo "::error::${{ inputs.ref }} is not on main" >&2; exit 1; }
+        env:
+          REF: ${{ inputs.ref }}
+        run: git merge-base --is-ancestor HEAD origin/main || { echo "::error::$REF is not on main" >&2; exit 1; }
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
@@ -43,7 +45,9 @@ jobs:
 
       - uses: 1password/install-cli-action@1a3160d5e9de1ae0803eaa08a88746f5ae3daa50 # v4.1.0
 
+      # Not `pnpm run`: it would install every package here with the token set.
       - name: Deploy the site from that commit
         env:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
-        run: pnpm run deploy:${{ inputs.target }}
+          TARGET: ${{ inputs.target }}
+        run: op run --env-file=app.$TARGET.env --env-file=deploy.env -- node scripts/deploy.mjs $TARGET

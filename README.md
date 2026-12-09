@@ -59,8 +59,8 @@ pushes to `main` go to PROD, pushes to any other branch go to DEV. It reads `app
 `deploy.env` through the `OP_SERVICE_ACCOUNT_TOKEN` repository secret (a 1Password service account
 that can read the `Glowsota` vault), and a running deploy is never cancelled. After each deploy it
 checks the live site (PROD answers a deep link; DEV is behind Cloudflare Access). Pushes that change
-only Markdown skip CI. `backup.yml` dumps PROD every night (kept 30 days, since the free plan keeps
-no backups); `rollback.yml` redeploys the site from an earlier commit (PROD only from `main`).
+only Markdown skip CI. `backup.yml` dumps PROD's database every night (kept 30 days, since the free
+plan keeps no backups; sign-in sessions and tokens are left out, and photo files are not included); `rollback.yml` redeploys the site from an earlier commit (PROD only from `main`).
 
 ## Unattended build
 
