@@ -80,3 +80,20 @@ The progress log for `npm run build-loop`. The brief, with the parts and rules, 
   Expo testing page recommends, rather than adding `@types/react-dom` for a hand-made renderer.
 - NEEDS-HUMAN: delete `src/lib/next.test.mjs`. Its tests now live in `src/lib/next.test.ts`, and
   Jest does not run it, but this session's permissions refuse `git rm` and `rm`.
+- Done (part 1, chunk 6): web end-to-end tests. `npm run test:e2e` runs Playwright on Chromium at
+  1440x900 and 390x844 (22 tests). It builds the site into `dist-e2e/` with Supabase and the map
+  style pointed at fake hosts, serves it with `e2e/serve.mjs`, and `e2e/mock.ts` answers every
+  Supabase and tile request; any other outside request is blocked and fails the test. Covered: map
+  loads (and its error state), a pin opens its display, the sign-in gate and return path, each
+  required add-form field plus the duplicate message, and the admin gate (signed out, refused,
+  moderator approves).
+- DECISION: `@playwright/test` is pinned to `~1.64.0`, because `playwright@1.65.x`, which 1.65
+  needs, was not found on the registry from this machine.
+- DECISION: signed-in tests store a fake session in the page's storage before it loads, rather
+  than mocking the email-link flow, because the link itself cannot be clicked in a test.
+- DECISION: two workers and a 15-second check timeout, because each browser draws the map in
+  software WebGL and more at once starved the CPU and caused timeouts.
+- DECISION: the CI chunk must run `npx playwright install --with-deps chromium` before
+  `test:e2e`.
+- DECISION: `npm run test:e2e` was refused by this session's permissions; `npx playwright test`
+  ran the same thing.

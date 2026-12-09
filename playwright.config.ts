@@ -1,0 +1,37 @@
+import { defineConfig, devices } from '@playwright/test';
+
+import { APP_PORT as PORT, MOCK_SUPABASE, MOCK_TILES } from './e2e/mock';
+
+export default defineConfig({
+  testDir: './e2e',
+  fullyParallel: true,
+  // Each browser draws the map in software WebGL; more than two at once starves the CPU.
+  workers: 2,
+  expect: { timeout: 15_000 },
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? 'github' : 'list',
+  use: {
+    baseURL: `http://127.0.0.1:${PORT}`,
+    trace: 'retain-on-failure',
+    // MapLibre needs WebGL; headless Chromium provides it through SwiftShader.
+    launchOptions: { args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] },
+  },
+  projects: [
+    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
+    { name: 'phone', use: { ...devices['Desktop Chrome'], viewport: { width: 390, height: 844 }, isMobile: false, hasTouch: true } },
+  ],
+  webServer: {
+    // The test build points Supabase and the map style at fake hosts that every test mocks.
+    command: `npm run build:web -- --clear --output-dir dist-e2e && node e2e/serve.mjs dist-e2e ${PORT}`,
+    url: `http://127.0.0.1:${PORT}`,
+    timeout: 300_000,
+    // Never reuse a running server: it could be a real build that talks to the live project.
+    reuseExistingServer: false,
+    env: {
+      EXPO_PUBLIC_SUPABASE_URL: MOCK_SUPABASE,
+      EXPO_PUBLIC_SUPABASE_KEY: 'e2e-anon-key',
+      EXPO_PUBLIC_MAP_STYLE: `${MOCK_TILES}/style.json`,
+    },
+  },
+});

@@ -1,0 +1,108 @@
+import type { Page, Route } from '@playwright/test';
+
+import type { DisplayDetail, Pin } from '../src/lib/types';
+
+export const APP_PORT = 8090;
+const APP_ORIGIN = `http://127.0.0.1:${APP_PORT}`;
+export const MOCK_SUPABASE = 'http://supabase.e2e.test';
+export const MOCK_TILES = 'http://tiles.e2e.test';
+const STORAGE_KEY = 'sb-supabase-auth-token';
+
+export const USER_ID = '00000000-0000-4000-8000-000000000001';
+export const CENTER = { lng: -93.2, lat: 44.97 };
+
+export const PIN: Pin = {
+  id: '10000000-0000-4000-8000-000000000001',
+  slug: 'maple-street-lights',
+  title: 'Maple Street Lights',
+  lng: CENTER.lng,
+  lat: CENTER.lat,
+  lit_state: 'lit',
+  confirmed: true,
+  like_count: 4,
+  thumb: null,
+};
+
+export const DETAIL: DisplayDetail = {
+  ...PIN,
+  description: 'Synced to 99.1 FM every half hour.',
+  address: '123 Maple St',
+  city: 'Minneapolis',
+  zip: '55401',
+  tags: ['drive_by', 'music_sync'],
+  hours: null,
+  fm_station: '99.1',
+  status: 'live',
+  comment_count: 0,
+  owner_listed: false,
+  mine: false,
+  last_lit_at: null,
+  liked: false,
+  photos: [],
+  comments: [],
+};
+
+type RpcError = { status: number; body: { code: string; message: string } };
+type Rpc = object | null | ((args: Record<string, unknown>) => unknown);
+export type Mocks = Record<string, Rpc>;
+
+const NIGHT_STYLE = {
+  version: 8,
+  glyphs: `${MOCK_TILES}/fonts/{fontstack}/{range}.pbf`,
+  sources: {},
+  layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#0b1020' } }],
+};
+
+export function rpcError(status: number, message: string): RpcError {
+  return { status, body: { code: 'P0001', message } };
+}
+
+function isError(v: unknown): v is RpcError {
+  return typeof v === 'object' && v !== null && 'status' in v && 'body' in v;
+}
+
+/** Answers every Supabase and map tile request in the page; any other outside request fails the test. */
+export async function mockBackend(page: Page, rpcs: Mocks = {}) {
+  const unmocked: string[] = [];
+  // Registered first so the routes below take priority; this one only sees what they do not handle.
+  await page.route('**', (route) => {
+    if (route.request().url().startsWith(`${APP_ORIGIN}/`)) return route.fallback();
+    unmocked.push(`${route.request().method()} ${route.request().url()}`);
+    return route.abort('blockedbyclient');
+  });
+  await page.route(`${MOCK_TILES}/**`, (route) =>
+    route.request().url().endsWith('/style.json') ? route.fulfill({ json: NIGHT_STYLE }) : route.fulfill({ status: 200, body: '' }),
+  );
+  await page.route(`${MOCK_SUPABASE}/**`, async (route: Route) => {
+    const url = new URL(route.request().url());
+    const rpc = /^\/rest\/v1\/rpc\/(\w+)$/.exec(url.pathname)?.[1];
+    if (rpc && rpc in rpcs) {
+      const entry = rpcs[rpc];
+      const value = typeof entry === 'function' ? entry(route.request().postDataJSON() ?? {}) : entry;
+      return isError(value) ? route.fulfill({ status: value.status, json: value.body }) : route.fulfill({ json: value });
+    }
+    if (url.pathname === '/auth/v1/otp') return route.fulfill({ json: {} });
+    unmocked.push(`${route.request().method()} ${url.pathname}`);
+    return route.fulfill({ status: 500, json: { message: `not mocked: ${url.pathname}` } });
+  });
+  return unmocked;
+}
+
+function fakeJwt(exp: number) {
+  const part = (o: object) => btoa(JSON.stringify(o)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+  return `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub: USER_ID, role: 'authenticated', aud: 'authenticated', exp })}.sig`;
+}
+
+/** Starts the page with a stored session, as if the user had followed their email link. */
+export async function signIn(page: Page) {
+  const exp = Math.floor(Date.now() / 1000) + 3600;
+  const session = {
+    access_token: fakeJwt(exp),
+    refresh_token: 'e2e-refresh',
+    token_type: 'bearer',
+    expires_in: 3600,
+    expires_at: exp,
+    user: { id: USER_ID, aud: 'authenticated', role: 'authenticated', email: 'family@example.com', app_metadata: {}, user_metadata: {}, created_at: '2026-12-01T00:00:00Z' },
+  };
+  await page.addInitScript(([key, value]) => window.localStorage.setItem(key, value), [STORAGE_KEY, JSON.stringify(session)]);
+}
