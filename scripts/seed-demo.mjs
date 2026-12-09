@@ -176,6 +176,7 @@ function tagsFor(t, kind) {
   if (t.chance(0.18)) tags.push('music_sync');
   tags.push('free');
   if (t.chance(0.25)) tags.push('accessible');
+  if (t.chance(0.06)) tags.push('contest');
   return tags;
 }
 

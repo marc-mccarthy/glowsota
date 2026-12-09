@@ -73,10 +73,10 @@ function motion() {
   return { duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 250 };
 }
 
-// Below 768 px the search bar floats over the top of the map, so the controls start under it.
+// Below 768 px the search bar and filter chips float over the top of the map, so the controls start under them.
 const CONTROL_CSS =
   '.maplibregl-ctrl-group button{width:44px;height:44px}' +
-  '@media (max-width:767px){.maplibregl-ctrl-top-left,.maplibregl-ctrl-top-right{top:60px}}';
+  '@media (max-width:767px){.maplibregl-ctrl-top-left,.maplibregl-ctrl-top-right{top:116px}}';
 
 function addControlCss() {
   if (document.getElementById('glowsota-map-css')) return;

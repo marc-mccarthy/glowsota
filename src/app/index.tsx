@@ -4,10 +4,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { DisplayView, useDisplay } from '@/components/DisplayView';
+import { FilterBar } from '@/components/FilterBar';
 import Map from '@/components/Map';
 import { NearList, useHome } from '@/components/NearList';
 import { SearchBox } from '@/components/SearchBox';
 import { Sheet } from '@/components/Sheet';
+import { activeCount, filterArgs, type Filters, formatFilters, NO_FILTERS, parseFilters } from '@/lib/filters';
 import type { LngLat } from '@/lib/geocoder';
 import { useLocation } from '@/lib/location';
 import { type Box, formatAt, paddedBox, parseAt, type Snap, snapHeights } from '@/lib/mapView';
@@ -22,14 +24,15 @@ const PANEL_WIDTH = 400;
 
 type Focus = { lng: number; lat: number; zoom?: number };
 
-function summary(pins: Pin[]) {
+function summary(pins: Pin[], filtered: boolean) {
+  if (filtered && !pins.length) return 'No displays here match your filters';
   const lit = pins.filter((p) => p.lit_state === 'lit').length;
-  return `${pins.length} ${pins.length === 1 ? 'display' : 'displays'}, ${lit} lit tonight`;
+  return `${pins.length} ${filtered ? 'matching ' : ''}${pins.length === 1 ? 'display' : 'displays'}, ${lit} lit tonight`;
 }
 
 export default function MapScreen() {
   const session = useSession();
-  const params = useLocalSearchParams<{ at?: string; d?: string }>();
+  const params = useLocalSearchParams<{ at?: string; d?: string; f?: string }>();
   const { width, height } = useWindowDimensions();
   const phone = width < 768;
   const slug = typeof params.d === 'string' && params.d ? params.d : undefined;
@@ -38,6 +41,7 @@ export default function MapScreen() {
   const [start] = useState(() => parseAt(params.at));
   const [flyToDisplay] = useState(() => !start && !!slug);
   const [box, setBox] = useState<Box | null>(null);
+  const [filters, setFilters] = useState<Filters>(() => parseFilters(params.f));
   const [snap, setSnap] = useState<Snap>(slug ? 'half' : 'peek');
   const [picked, setPicked] = useState<Focus | null>(null);
   const [center, setCenter] = useState<LngLat | null>(null);
@@ -63,21 +67,23 @@ export default function MapScreen() {
     if (!slug) setSnap('peek');
   }
 
-  // Going back restores the URL from before the display opened; keep the map's current view in it.
+  // Going back restores the URL from before the display opened; keep the map's current view and filters in it.
+  const f = formatFilters(filters) || undefined;
   useEffect(() => {
     if (slug || !focused) return;
     pushedEntry.current = false;
     if (lastView.current && params.at !== lastView.current) router.setParams({ at: lastView.current });
-  }, [slug, params.at, focused]);
+    if ((params.f || undefined) !== f) router.setParams({ f });
+  }, [slug, params.at, params.f, f, focused]);
 
   const pins = useQuery({
-    queryKey: ['pins', box],
+    queryKey: ['pins', box, filters],
     enabled: configured && !!box,
     placeholderData: keepPreviousData,
     refetchInterval: 60_000,
     queryFn: async () => {
       const { data, error } = await supabase.rpc('displays_in_bbox', {
-        min_lng: box!.minLng, min_lat: box!.minLat, max_lng: box!.maxLng, max_lat: box!.maxLat,
+        min_lng: box!.minLng, min_lat: box!.minLat, max_lng: box!.maxLng, max_lat: box!.maxLat, ...filterArgs(filters),
       });
       if (error) throw error;
       return data as Pin[];
@@ -101,6 +107,10 @@ export default function MapScreen() {
     if (pushedEntry.current) window.history.back();
     else router.setParams({ d: undefined });
   };
+  const changeFilters = (next: Filters) => {
+    setFilters(next);
+    if (focused) router.setParams({ f: formatFilters(next) || undefined });
+  };
   const choose = (row: Suggestion) => {
     if (row.kind === 'display') showDisplay(row.slug);
     else if (slug) close();
@@ -115,6 +125,7 @@ export default function MapScreen() {
   const here = new URLSearchParams();
   if (typeof params.at === 'string') here.set('at', params.at);
   if (slug) here.set('d', slug);
+  if (f) here.set('f', f);
   const query = here.toString();
   // Commas are safe in a query value; keeping them makes the return link match the shared one.
   const returnTo = `/${query ? `?${query.replaceAll('%2C', ',')}` : ''}`;
@@ -123,7 +134,7 @@ export default function MapScreen() {
     ? 'Not connected: set the Supabase keys in .env'
     : pins.isError ? 'Could not load displays'
     : !pins.data ? 'Loading displays'
-    : summary(pins.data);
+    : summary(pins.data, activeCount(filters) > 0);
 
   const header = (
     <View style={[s.row, { justifyContent: 'space-between' }]}>
@@ -182,6 +193,8 @@ export default function MapScreen() {
         hoveredId={hovered}
         onHover={setHovered}
         onOpen={openRow}
+        filters={filters}
+        onClearFilters={() => changeFilters(NO_FILTERS)}
       />
     </>
   );
@@ -214,10 +227,13 @@ export default function MapScreen() {
       {phone ? (
         <>
           <Sheet snap={snap} onSnap={setSnap} windowHeight={height} header={header}>{body}</Sheet>
-          {/* Above the sheet's full height, which stops 64 px short of the top. */}
+          {/* Above the sheet's full height, which stops 120 px short of the top so the search and filter chips stay in view. */}
           <View style={{ position: 'absolute', top: 8, left: 12, right: 12 }}>
             {/* About five rows, so the list stays above a phone keyboard. */}
             <SearchBox near={center} onChoose={choose} onClear={clearSearch} listHeight={Math.min(290, height * 0.4)} floating />
+            <View style={{ marginTop: 8 }}>
+              <FilterBar filters={filters} onChange={changeFilters} floating />
+            </View>
           </View>
         </>
       ) : (
@@ -226,6 +242,7 @@ export default function MapScreen() {
           style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: PANEL_WIDTH, borderRightWidth: 1, borderColor: c.line, backgroundColor: c.bg }}>
           <View style={{ padding: 16, gap: 12, borderBottomWidth: 1, borderColor: c.line }}>
             <SearchBox near={center} onChoose={choose} onClear={clearSearch} listHeight={height - 200} />
+            <FilterBar filters={filters} onChange={changeFilters} />
             {header}
           </View>
           <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>{body}</ScrollView>

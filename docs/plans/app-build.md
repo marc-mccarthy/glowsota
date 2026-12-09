@@ -405,3 +405,46 @@ PART 1 COMPLETE
   while it is the page on top, and writes the latest view when it is back on top. New end-to-end
   test (location answering 1.5 s late) failed with `?next=%2Fadd&at=45.05000%2C-93.10000%2C13.00`
   before the fix and passes after; the full suite passes (85).
+- Done (part 2, chunk 6): filter chips. One scrolling row under the search box (floating over the
+  map on phones, in the side panel on desktop): season (Christmas, Halloween, Easter, Fourth of
+  July; the chip swaps the row for the four seasons), Lit tonight, Top rated, Drive-by,
+  Walk-through, Synced to music, Free, Ticketed, Has photos, New this week, Owner-listed, City
+  contest, Accessible, and "Clear (n)" at the end. The map and the near-me lists send the same
+  filters (`src/lib/filters.ts` `filterArgs`), and the link keeps them (`&f=halloween,lit,free`,
+  one fixed order). `0013_filters.sql` replaces `displays_in_bbox` and `nearby_displays` with
+  filter arguments (old calls with only a view still work), and adds `keep_contest_tag`, a trigger
+  that lets only moderators and the owner's scripts set or clear the `contest` tag. Empty states:
+  "No displays here match your filters" in the header and "No displays match your filters within
+  N miles" with a Clear filters button in the lists. Phone map buttons and the full sheet stop
+  below the chips. 6% of demo houses get the contest tag. Tests: 20 database checks (`test12.sql`;
+  175 in all), 8 unit tests (`filters.test.ts`; 128 in all), 3 end-to-end tests at both sizes
+  (`e2e/filters.spec.ts`; the full suite passes, 91), and filter and season screenshots.
+  Fail-first: test12 failed before the migration existed; a copy without the "new" rule and the
+  top-rated near order failed the "newly added" check; a copy without the contest trigger failed
+  the poster check; a `formatFilters` without the fixed order failed 1 unit test; a map query
+  without the filter arguments failed the chip end-to-end test; all pass with the code. The
+  zoom-button check in the season test was not run against the old two-row layout; the
+  verifier's screenshot showed that overlap. Verifier round 1: PASS with notes (filter check not
+  inlined, contest on the add form, Clear read as a toggle, missing DECISION lines); all fixed.
+  Verifier round 2: FAIL (season row over the zoom button, contest settable through the API,
+  top-rated order unpromised, DECISION lines); all fixed. Expert review (senior mobile maps UX
+  designer) led to Clear at the end of the row and the one-or-the-other tag pairs.
+- DECISION: city contest is the `contest` tag, set only by moderators (and import scripts), not
+  by posters: the design has contest entries come from the cities' contest maps.
+- DECISION: "New this week" means posted in the last 7 days, so a family sees what appeared since
+  their last outing.
+- DECISION: Top rated keeps the 100 highest-scoring displays in the map view, and the best
+  displays within the distance in the near lists, still listed nearest first, because a family
+  picks among the best by how far they are.
+- DECISION: tags must all match, so drive-by/walk-through and free/ticketed are one-or-the-other
+  pairs; choosing one turns the other off, so no pair of chips can only ever find nothing.
+- DECISION: Christmas stays the default season, as the brief says; picking the default from the
+  date waits for a season-aware launch (Halloween 2027).
+- DECISION: the full phone sheet now stops 120 px from the top (was 64) so the search box and
+  chips stay in view; the unit and end-to-end sheet heights changed with it (780 to 724).
+- DECISION: dropped expert findings for now, for the Part 3 design pass: a fade at the row's
+  right edge to show it scrolls, active chips moved to the front, a wrapping row on desktop, and
+  saying "top 100" in the header count. The row already scrolls with a trackpad, shift and wheel,
+  and Tab.
+- NEEDS-HUMAN: on DEV, then PROD when this ships, push migration `0013_filters.sql`; until then the
+  map and near lists fail to load, because the app sends the new filter arguments.

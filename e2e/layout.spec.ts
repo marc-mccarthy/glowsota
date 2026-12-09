@@ -145,7 +145,7 @@ test.describe('phone bottom sheet', () => {
     await handle.click();
     await expect.poll(() => sheetHeight(page)).toBe(422);
     await page.getByRole('button', { name: 'Expand the panel' }).click();
-    await expect.poll(() => sheetHeight(page)).toBe(780);
+    await expect.poll(() => sheetHeight(page)).toBe(724);
     await page.getByRole('button', { name: 'Collapse the panel' }).click();
     await expect.poll(() => sheetHeight(page)).toBe(148);
   });
@@ -164,8 +164,8 @@ test.describe('phone bottom sheet', () => {
       await page.mouse.up();
     };
     await drag(844 - 148 + 60, 844 - 700 + 60);
-    await expect.poll(() => sheetHeight(page)).toBe(780);
-    await drag(844 - 780 + 60, 844 - 400 + 60);
+    await expect.poll(() => sheetHeight(page)).toBe(724);
+    await drag(844 - 724 + 60, 844 - 400 + 60);
     await expect.poll(() => sheetHeight(page)).toBe(422);
     // Both drags start and end on the header's Rules link; a drag must not open it.
     expect(new URL(page.url()).pathname).toBe('/');

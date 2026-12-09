@@ -57,6 +57,7 @@ export const TAGS: { key: string; label: string }[] = [
   { key: 'free', label: 'Free' },
   { key: 'ticketed', label: 'Ticketed' },
   { key: 'accessible', label: 'Accessible' },
+  { key: 'contest', label: 'City contest' },
 ];
 
 /** The Twin Cities metro, used as the first map view and the beta's data area. */

@@ -3,6 +3,8 @@ import { Image } from 'expo-image';
 import { type Href, Link } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
+import { Chip } from '@/components/Chip';
+import { activeCount, filterArgs, type Filters } from '@/lib/filters';
 import type { LngLat } from '@/lib/geocoder';
 import type { Located } from '@/lib/location';
 import { DISTANCES, type From, FROM_LABEL, type Miles, type NearRow, nearWhat, roundPoint, rowLabel, widerThan, withoutShown } from '@/lib/near';
@@ -33,6 +35,8 @@ type Props = {
   hoveredId: string | null;
   onHover: (id: string | null) => void;
   onOpen: (row: NearRow) => void;
+  filters: Filters;
+  onClearFilters: () => void;
 };
 
 // Keyed by person, so a cached home never shows to the next person who signs in on this browser.
@@ -48,33 +52,22 @@ export function useHome(userId: string | null) {
   });
 }
 
-function useNearby(origin: Props['origin'], miles: Miles, litOnly: boolean) {
+function useNearby(origin: Props['origin'], miles: Miles, filters: Filters, litOnly: boolean) {
   const point = origin ? roundPoint(origin.point) : null;
   return useQuery({
-    queryKey: ['near', point, miles, litOnly],
+    queryKey: ['near', point, miles, filters, litOnly],
     enabled: configured && !!point,
     refetchInterval: 60_000,
     queryFn: async () => {
       const { data, error } = await supabase.rpc('nearby_displays', {
-        p_lng: point!.lng, p_lat: point!.lat, p_miles: miles, p_lit_only: litOnly, p_limit: litOnly ? LIT_ROWS : ALL_ROWS + LIT_ROWS,
+        ...filterArgs(filters),
+        p_lng: point!.lng, p_lat: point!.lat, p_miles: miles, p_lit_only: litOnly || filters.flags.includes('lit'),
+        p_limit: litOnly ? LIT_ROWS : ALL_ROWS + LIT_ROWS,
       });
       if (error) throw error;
       return data as NearRow[];
     },
   });
-}
-
-function Chip({ label, on, onPress, a11y }: { label: string; on: boolean; onPress: () => void; a11y?: string }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      aria-pressed={on}
-      accessibilityLabel={a11y ?? label}
-      onPress={onPress}
-      style={[s.chip, on && s.chipOn, { minHeight: 44, justifyContent: 'center' }]}>
-      <Text style={{ color: on ? '#1a1300' : c.text, fontWeight: on ? '700' : '500', fontSize: 14 }} numberOfLines={1}>{label}</Text>
-    </Pressable>
-  );
 }
 
 function Row({ row, hovered, onHover, onOpen }: { row: NearRow; hovered: boolean; onHover: Props['onHover']; onOpen: Props['onOpen'] }) {
@@ -189,8 +182,10 @@ function Section({ title, rows, props }: { title: string; rows: NearRow[]; props
 
 export function NearList(props: Props) {
   const { origin, chosen, onChoose, miles, onMiles, onAskLocation, place, home, signedIn } = props;
-  const lit = useNearby(origin, miles, true);
-  const all = useNearby(origin, miles, false);
+  const { filters, onClearFilters } = props;
+  const lit = useNearby(origin, miles, filters, true);
+  const all = useNearby(origin, miles, filters, false);
+  const filtered = activeCount(filters) > 0;
   const from = origin?.from ?? null;
   const shown = chosen === 'home' && !home ? 'home' : from;
   const choices: From[] = ['me', 'home', 'center', ...(place ? (['place'] as From[]) : [])];
@@ -251,7 +246,14 @@ export function NearList(props: Props) {
         <Text style={s.dim} role="status">Finding displays near you…</Text>
       ) : litRows.length + otherRows.length === 0 ? (
         <View style={s.card}>
-          <Text style={s.text}>No displays within {miles} {miles === 1 ? 'mile' : 'miles'} yet.</Text>
+          <Text style={s.text}>
+            {filtered ? 'No displays match your filters' : 'No displays'} within {miles} {miles === 1 ? 'mile' : 'miles'}{filtered ? '.' : ' yet.'}
+          </Text>
+          {filtered && (
+            <Pressable accessibilityRole="button" onPress={onClearFilters} style={[s.btn, s.btnGhost]}>
+              <Text style={s.btnGhostText}>Clear filters</Text>
+            </Pressable>
+          )}
           {wider && (
             <Pressable accessibilityRole="button" onPress={() => onMiles(wider)} style={[s.btn, s.btnGhost]}>
               <Text style={s.btnGhostText}>Look within {wider} miles</Text>

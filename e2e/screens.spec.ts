@@ -15,6 +15,7 @@ const SCREENS = {
   display: '/?at=44.97000,-93.20000,13.00&d=maple-street-lights',
   // Close enough for star counts under the pins (the test build has no map font, so only the star icon draws).
   stars: '/?at=44.97000,-93.19500,15.00',
+  filters: '/?at=44.97000,-93.20000,13.00&f=lit,music_sync',
 };
 
 for (const [name, url] of Object.entries(SCREENS)) {
@@ -58,4 +59,12 @@ test('near me @screens', async ({ page }, info) => {
   if (await handle.count()) await handle.click();
   await page.waitForTimeout(1_500);
   await page.screenshot({ path: `test-results/screens/${info.project.name}-near.png` });
+});
+
+test('season chips @screens', async ({ page }, info) => {
+  await mockBackend(page, { displays_in_bbox: PINS });
+  await page.goto('/?at=44.97000,-93.20000,13.00&f=top');
+  await page.getByRole('button', { name: 'Season: Christmas' }).click();
+  await page.waitForTimeout(1_500);
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-seasons.png` });
 });

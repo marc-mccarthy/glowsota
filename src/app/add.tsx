@@ -122,7 +122,8 @@ export default function AddScreen() {
       </View>
       <TextInput style={[s.input, { minHeight: 90 }]} multiline placeholder="What should people know? Hours, radio station, best side of the street" placeholderTextColor={c.dim} maxLength={2000} value={description} onChangeText={setDescription} />
       <View style={s.row}>
-        {TAGS.map((t) => {
+        {/* Contest entries come from the cities' contest maps, not from posters. */}
+        {TAGS.filter((t) => t.key !== 'contest').map((t) => {
           const on = tags.includes(t.key);
           return (
             <Pressable key={t.key} onPress={() => setTags(on ? tags.filter((k) => k !== t.key) : [...tags, t.key])} style={[s.chip, on && s.chipOn]}>

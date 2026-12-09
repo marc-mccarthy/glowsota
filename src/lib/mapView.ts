@@ -36,7 +36,7 @@ export const SNAPS: Snap[] = ['peek', 'half', 'full'];
 
 /** Visible sheet height at each stop for a phone window of the given height. */
 export function snapHeights(windowHeight: number): Record<Snap, number> {
-  const full = Math.max(200, windowHeight - 64);
+  const full = Math.max(200, windowHeight - 120);
   return { peek: Math.min(148, full), half: Math.min(Math.round(windowHeight * 0.5), full), full };
 }
 

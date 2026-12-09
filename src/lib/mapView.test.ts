@@ -47,7 +47,7 @@ describe('bottom sheet stops', () => {
   const h = snapHeights(844);
 
   it('peeks, fills half, and leaves the top of the map showing when full', () => {
-    expect(h).toEqual({ peek: 148, half: 422, full: 780 });
+    expect(h).toEqual({ peek: 148, half: 422, full: 724 });
   });
 
   it('never makes a stop taller than full on a short window', () => {
@@ -65,7 +65,7 @@ describe('bottom sheet stops', () => {
   it('a fast flick moves one stop in its direction', () => {
     expect(settleSnap(430, -1, h)).toBe('full');
     expect(settleSnap(410, 1, h)).toBe('peek');
-    expect(settleSnap(770, 1.2, h)).toBe('half');
+    expect(settleSnap(715, 1.2, h)).toBe('half');
   });
 
   it('a flick past the end stays at the end', () => {
