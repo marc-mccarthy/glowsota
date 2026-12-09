@@ -43,7 +43,8 @@
     "eslint-config-expo": "~58.0.4",
     "jest": "~30.5.2",
     "jest-expo": "~58.0.16",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "wrangler": "4.157.0"
   },
   "scripts": {
     "start": "op run --env-file=app.dev.env -- expo start",
@@ -55,6 +56,8 @@
     "build:web": "node scripts/copy-map-worker.js && expo export --platform web",
     "build:dev": "op run --env-file=app.dev.env -- sh -c 'npm run build:web -- --clear && node scripts/check-bundle.mjs dist'",
     "build:prod": "op run --env-file=app.prod.env -- sh -c 'npm run build:web -- --clear && node scripts/check-bundle.mjs dist'",
+    "deploy:dev": "op run --env-file=app.dev.env --env-file=deploy.env -- sh -c 'npm run build:web -- --clear && node scripts/check-bundle.mjs dist && wrangler deploy --env dev'",
+    "deploy:prod": "op run --env-file=app.prod.env --env-file=deploy.env -- sh -c 'npm run build:web -- --clear && node scripts/check-bundle.mjs dist && wrangler deploy'",
     "test:db": "bash supabase/tests/run.sh",
     "test:loop": "node --test scripts/",
     "test:app": "jest",

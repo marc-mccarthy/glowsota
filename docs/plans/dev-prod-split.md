@@ -63,5 +63,14 @@ Each step ends with checks run and an independent expert review before the next 
   the first deploy, linking locally to DEV, `--clear` builds with a ref check, deploys after the
   checks in `ci.yml`, frozen migrations, and the extra guards. Dropped on its advice: the
   service role key and a DEV `noindex` header (Access already blocks crawlers).
-- Waiting on the owner: Supabase Pro for PROD (backups, no pausing), the email sender account,
-  and a domain.
+- Owner decisions: stay on the free plan (a nightly backup from CI instead), no email sender yet
+  (anonymous sign-in for stars and check-ins, in the brief's chunk 5), and workers.dev until the
+  app is renamed.
+- Done: step 1 (PROD `iyxxyjqfchbumpilwdyl` in us-east-2; items `Glowsota Dev` and `Glowsota
+  Prod`), step 2 (settings files, bundle check; database URL in `db.*.env` for scripts only),
+  step 3 (Site URLs and Redirect URLs on both; anonymous sign-in on DEV only, off on PROD until
+  row level security limits anonymous users), DEV site deployed behind Access.
+- Step 4 waits for the loop to commit `0009_near.sql`: `supabase db push` sends every migration
+  file on disk, including uncommitted ones.
+- The Cloudflare token is the Sleeper project's Workers token, copied into `Glowsota Prod`; replace
+  it with a token made for Glowsota (Workers Scripts edit, this account only) when convenient.
