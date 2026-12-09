@@ -31,7 +31,7 @@ Not in yet: native map, address autocomplete on the add screen, AI photo screeni
    where id = (select id from auth.users where email = 'you@example.com');
    ```
    Open `/admin` to approve posts.
-7. **Deploy.** `npm run deploy:dev` builds with DEV settings, checks the bundle and deploys the Cloudflare Worker `glowsota-dev` (https://glowsota-dev.theory-of-mars.workers.dev, behind Cloudflare Access: only the owner gets in). `npm run deploy:prod` does the same for PROD, the Worker `glowsota` (https://glowsota.theory-of-mars.workers.dev). Both read the Cloudflare token from `deploy.env`; `wrangler.jsonc` serves `dist/` with every unknown path answered by `index.html`, so links like `/d/<slug>` open. Migrate the database before deploying the site.
+7. **Deploy.** `npm run deploy:dev` builds with DEV settings, checks the bundle and deploys the Cloudflare Worker `glowsota-dev` (https://glowsota-dev.theory-of-mars.workers.dev, behind Cloudflare Access: only the owner gets in). `npm run deploy:prod` does the same for PROD, the Worker `glowsota` (https://glowsota.theory-of-mars.workers.dev). Both build a clean copy of the last commit (`scripts/deploy.mjs`), never uncommitted files, and read the Cloudflare token from `deploy.env`; `public/_headers` sets long caching for hashed files and basic security headers; `wrangler.jsonc` serves `dist/` with every unknown path answered by `index.html`, so links like `/d/<slug>` open. Migrate the database before deploying the site.
 
 ## Checks
 
