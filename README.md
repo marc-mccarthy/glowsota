@@ -12,7 +12,7 @@ A shared map of holiday light displays, starting in the Twin Cities. One Expo co
 - "This is my home, remove it" hides a listing at once (one per account per day) and puts it in the moderation queue; a moderator's "Remove for good" stops the spot being posted again
 - Rejected photos, and the photos of a removed display, are deleted from storage
 
-Not in yet: native map, address autocomplete data, AI photo screening, push, tours, hot streets, in-app account deletion.
+Not in yet: native map, address autocomplete, AI photo screening, push, tours, hot streets, in-app account deletion.
 
 ## Set up (about 30 minutes)
 
@@ -36,7 +36,7 @@ Not in yet: native map, address autocomplete data, AI photo screening, push, tou
 | `npm run typecheck` | TypeScript compiles |
 | `npm run lint` | Lint rules pass |
 | `npm run build:web` | The web app builds |
-| `npm run test:db` | 58 database checks: posting rules, duplicates, opt-outs, check-in rules, privacy policies, moderation, photo clean-up, likes on live displays only (needs local PostgreSQL 16 or newer + PostGIS; exits non-zero on the first failure) |
+| `npm run test:db` | 78 database checks: posting rules, duplicates, opt-outs, check-in rules, privacy policies, moderation, photo clean-up, likes on live displays only, blocking, the address loader (needs local PostgreSQL 16 or newer + PostGIS, and GDAL; exits non-zero on the first failure) |
 | `npm run test:loop` | The build loop's script works |
 | `npm run test:app` | App logic that runs without a device (`src/**/*.test.mjs`, which import the `.ts` files directly; needs Node 23.6 or newer), such as the sign-in return path |
 
@@ -52,10 +52,15 @@ src/components/     Map.web.tsx (MapLibre GL JS), Map.tsx (native placeholder), 
 src/lib/            supabase client, photo upload, types, theme
 supabase/migrations 0001_init.sql (schema, policies, functions), 0002_storage.sql (photo bucket), then one file per later change
 supabase/tests      stubs + tests for plain Postgres
-scripts/            copy-map-worker.js (runs before npm run web and build:web), build-loop.mjs
+scripts/            copy-map-worker.js (runs before npm run web and build:web), build-loop.mjs, load-addresses.sh
 docs/               build-prompt.md (the build loop's brief), plans/app-build.md (its progress log)
 ```
 
 ## Address data (optional for the beta)
 
-The add screen works without it: people place the pin and type the address. To prefill addresses, load the MetroGIS "Metro Address Points" GeoPackage from the Minnesota Geospatial Commons into `address_points` (`id`, `full_address`, `city`, `zip`, `geom`). Inspect its field names with `ogrinfo -so` first; `nearest_address` and `search_addresses` then start returning results with no app change.
+The add screen works without it: people place the pin and type the address. To prefill addresses, run `bash scripts/load-addresses.sh <database>` (a local database name, or a `postgresql://` connection URI). It needs GDAL (`brew install gdal`). The script downloads the MetroGIS address points (about 1.3 million, public domain) from the Metropolitan Council. It checks the field names with `ogrinfo -so` and stages the rows with `ogr2ogr`. Then it replaces `address_points` in one transaction:
+
+- It keeps active addresses and merges apartment units into one row per building.
+- It writes addresses the way people type them ("3832 232nd Ave NW").
+
+`nearest_address` and `search_addresses` then return results with no app change. The download is cached in `.cache/addresses/` and fetched again only when the source file changes. A second argument loads any GDAL source with an `AddressPoints` layer instead (the tests use `supabase/tests/fixtures/addresses.geojson`).

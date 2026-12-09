@@ -53,3 +53,20 @@ The progress log for `npm run build-loop`. The brief, with the parts and rules, 
   the length of the visible list, so nobody sees a wrong number.
 - DECISION: `npm run test:db` was refused by this session's permissions; the same steps ran with
   `psql` (drop and create `glowsota_test`, apply stubs and migrations, run each test file).
+- Done (part 1, chunk 4): address prefill. `scripts/load-addresses.sh <database> [source]` checks
+  the fields with `ogrinfo -so`, stages active rows with `ogr2ogr` in a private `address_import`
+  schema, and `scripts/load-addresses.sql` replaces `address_points` in one transaction. A full
+  local load gave 1,145,315 buildings; address search took 14 ms, and positions match the source's
+  own coordinates within 0.2 m. 78 database checks pass (9 new, on a GeoJSON fixture).
+- DECISION: the address source is the Met Council File Geodatabase zip
+  (`gisdata.metc.state.mn.us/gisdata/Location/loc_address_points.zip`, layer `AddressPoints`,
+  EPSG:26915, public domain), linked from the Commons item. The Commons now runs on ArcGIS Hub,
+  which has no GeoPackage export.
+- DECISION: addresses are stored the way people type them: USPS abbreviations for directions and
+  common street types ("232nd Ave NW"), letter suffixes glued to the number ("77A"), digit and
+  fraction suffixes after a space ("1001 1/2"). Apartment units are merged into one row per
+  building, because a light display belongs to a building and units would crowd out search results.
+  Only Active and no-status addresses load; Retired and Proposed ones do not.
+- DECISION: `test:db` now needs GDAL (`ogr2ogr`) for the loader test; the CI chunk must install it.
+- NEEDS-HUMAN: load the live addresses with `bash scripts/load-addresses.sh "<live postgresql://
+  URI>"` (about 1.1 million rows; it replaces `address_points` in one transaction and needs GDAL).

@@ -1,0 +1,31 @@
+{
+  "type": "FeatureCollection",
+  "name": "AddressPoints",
+  "crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:EPSG::26915" } },
+  "features": [
+    { "type": "Feature", "properties": { "ANUMBERPRE": null, "ANUMBER": 3832, "ANUMBERSUF": null, "ST_PRE_MOD": null, "ST_PRE_DIR": null, "ST_PRE_TYP": null, "ST_PRE_SEP": null, "ST_NAME": "232nd", "ST_POS_TYP": "Avenue", "ST_POS_DIR": "Northwest", "ST_POS_MOD": null, "SUB_TYPE1": "Unit", "SUB_ID1": "101", "ZIP": "55070", "CTU_NAME": "Saint Francis", "POSTCOMM": null, "STATUS": "Active" },
+      "geometry": { "type": "Point", "coordinates": [476479.25, 5016321.11] } },
+    { "type": "Feature", "properties": { "ANUMBER": 3832, "ST_NAME": "232nd", "ST_POS_TYP": "Avenue", "ST_POS_DIR": "Northwest", "SUB_TYPE1": "Unit", "SUB_ID1": "102", "ZIP": "55070", "CTU_NAME": "Saint Francis", "STATUS": "Active" },
+      "geometry": { "type": "Point", "coordinates": [476481.25, 5016321.11] } },
+    { "type": "Feature", "properties": { "ANUMBER": 150, "ST_PRE_DIR": "West", "ST_NAME": "Kellogg", "ST_POS_TYP": "Boulevard", "ZIP": "55102", "CTU_NAME": "Saint Paul", "POSTCOMM": "St Paul" },
+      "geometry": { "type": "Point", "coordinates": [492111.71, 4977400.70] } },
+    { "type": "Feature", "properties": { "ANUMBER": 200, "ST_NAME": "Old", "ST_POS_TYP": "Road", "ZIP": "55401", "CTU_NAME": "Minneapolis", "STATUS": "Retired" },
+      "geometry": { "type": "Point", "coordinates": [480289.39, 4980758.87] } },
+    { "type": "Feature", "properties": { "ANUMBER": 300, "ST_NAME": "Future", "ST_POS_TYP": "Lane", "ZIP": "55401", "CTU_NAME": "Minneapolis", "STATUS": "Proposed" },
+      "geometry": { "type": "Point", "coordinates": [480289.39, 4980758.87] } },
+    { "type": "Feature", "properties": { "ST_NAME": "Hennepin", "ST_POS_TYP": "Avenue", "ZIP": "55401", "CTU_NAME": "Minneapolis", "STATUS": "Active" },
+      "geometry": { "type": "Point", "coordinates": [480289.39, 4980758.87] } },
+    { "type": "Feature", "properties": { "ANUMBER": 1200, "ST_PRE_TYP": "County Road", "ST_NAME": "10", "ST_POS_DIR": "Northeast", "ZIP": "55401", "CTU_NAME": "Minneapolis", "STATUS": "Active" },
+      "geometry": { "type": "Point", "coordinates": [480289.39, 4980758.87] } },
+    { "type": "Feature", "properties": { "ANUMBER": 77, "ANUMBERSUF": "A", "ST_NAME": "Rose", "ST_POS_TYP": "Abbey", "ZIP": "55401", "CTU_NAME": "Minneapolis", "STATUS": "Active" },
+      "geometry": { "type": "Point", "coordinates": [480289.39, 4980758.87] } },
+    { "type": "Feature", "properties": { "ANUMBER": 1001, "ANUMBERSUF": "1/2", "ST_NAME": "Stoughton", "ST_POS_TYP": "Avenue", "ZIP": "55401", "CTU_NAME": "Minneapolis", "STATUS": "Active" },
+      "geometry": { "type": "Point", "coordinates": [480289.39, 4980758.87] } },
+    { "type": "Feature", "properties": { "ANUMBER": 1400, "ANUMBERSUF": "1", "ST_NAME": "Winthrop", "ST_POS_TYP": "Street", "ST_POS_DIR": "North", "ZIP": "55401", "CTU_NAME": "Minneapolis", "STATUS": "Active" },
+      "geometry": { "type": "Point", "coordinates": [480289.39, 4980758.87] } },
+    { "type": "Feature", "properties": { "ANUMBER": 345, "ANUMBERSUF": "Unit 1", "ST_NAME": "Meridian", "ST_POS_TYP": "Street", "ST_POS_DIR": "South", "ZIP": "55401", "CTU_NAME": "Minneapolis", "STATUS": "Active" },
+      "geometry": { "type": "Point", "coordinates": [480289.39, 4980758.87] } },
+    { "type": "Feature", "properties": { "ANUMBER": 345, "ANUMBERSUF": "Unit 2", "ST_NAME": "Meridian", "ST_POS_TYP": "Street", "ST_POS_DIR": "South", "ZIP": "55401", "CTU_NAME": "Minneapolis", "STATUS": "Active" },
+      "geometry": { "type": "Point", "coordinates": [480289.39, 4980758.87] } }
+  ]
+}

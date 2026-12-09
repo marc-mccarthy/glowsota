@@ -47,3 +47,4 @@ public/maplibre-gl-worker.mjs
 supabase/.temp/
 .playwright-mcp/
 .build-loop.log
+.cache/

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the migration and its tests on a scratch local database (needs PostgreSQL 16 or newer + PostGIS).
+# Runs the migration and its tests on a scratch local database (needs PostgreSQL 16 or newer + PostGIS, and GDAL for the address loader).
 set -euo pipefail
 cd "$(dirname "$0")"
 DB=${DB:-glowsota_test}
@@ -10,3 +10,6 @@ psql -q -d "$DB" -f test2.sql 2>&1 | grep -E "PASS|FAIL|ERROR"
 psql -q -d "$DB" -f test3.sql 2>&1 | grep -E "PASS|FAIL|ERROR"
 psql -q -d "$DB" -f test4.sql 2>&1 | grep -E "PASS|FAIL|ERROR"
 psql -q -d "$DB" -f test5.sql 2>&1 | grep -E "PASS|FAIL|ERROR"
+bash ../../scripts/load-addresses.sh "$DB" fixtures/addresses.geojson > /dev/null
+bash ../../scripts/load-addresses.sh "$DB" fixtures/addresses.geojson > /dev/null
+psql -q -d "$DB" -f test6.sql 2>&1 | grep -E "PASS|FAIL|ERROR"
