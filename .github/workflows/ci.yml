@@ -42,8 +42,11 @@ jobs:
       - name: Install
         run: npm ci
 
+      # expo start writes this git-ignored file locally; it brings in Expo's types, CSS modules included.
       - name: Typecheck
-        run: npm run typecheck
+        run: |
+          printf '/// <reference types="expo/types" />\n' > expo-env.d.ts
+          npm run typecheck
 
       - name: Lint
         run: npm run lint
