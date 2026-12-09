@@ -1,0 +1,337 @@
+import type { Geometry, LineString } from 'geojson';
+
+import type { LngLat } from '@/lib/geocoder';
+import type { Box } from '@/lib/mapView';
+import { formatMiles, roundPoint } from '@/lib/near';
+import { estimatePath, estimateTable, meters, type Matrix, type Router, type Travel } from '@/lib/router';
+import { streetName } from '@/lib/streets';
+
+export type Goal = 'popular' | 'lights';
+export type Where = 'area' | 'me' | 'home' | 'place' | 'trip';
+export type Minutes = 30 | 60 | 90 | null;
+
+export const TIMES: Minutes[] = [30, 60, 90, null];
+export const DETOURS = [1, 3, 5] as const;
+export type Detour = (typeof DETOURS)[number];
+
+/** A display, or a hot street with the displays on it folded in (`route_candidates`). */
+export type RouteStop = {
+  kind: 'display' | 'street';
+  id: string;
+  slug: string | null;
+  title: string | null;
+  city: string | null;
+  lng: number;
+  lat: number;
+  displays: number;
+  lit: number;
+  popular: number;
+  lights: number;
+};
+
+export type RouteRequest = {
+  where: Where;
+  goal: Goal;
+  minutes: Minutes;
+  travel: Travel;
+  start: LngLat;
+  finish: LngLat | null;
+  /** The area to pick stops from, and how far around it. */
+  area: Geometry;
+  meters: number;
+};
+
+export type PlannedRoute = {
+  stops: RouteStop[];
+  /** Driving or walking plus 3 minutes at each stop. */
+  seconds: number;
+  meters: number;
+  line: LineString;
+  displays: number;
+  lit: number;
+  /** True when the times are the straight-line estimate, not the road network's. */
+  estimated: boolean;
+};
+
+export const STOP_SECONDS = 180;
+// Google Maps takes 9 waypoints a leg; 25 stops is 3 legs, a long night out.
+export const MAX_STOPS = 25;
+export const MAX_CANDIDATES = 60;
+const GOOGLE_WAYPOINTS = 9;
+// About 120 miles corner to corner; the database refuses wider areas.
+const MAX_AREA_METERS = 190_000;
+const METERS_PER_MILE = 1609.344;
+
+/** What a stop is worth to the goal; every display is worth a little, so a new area still gets a route. */
+export function stopValue(stop: RouteStop, goal: Goal): number {
+  return goal === 'lights' ? stop.lights : stop.popular + 0.1 * stop.displays;
+}
+
+type Problem = {
+  stops: RouteStop[];
+  /** Index 0 is the start, 1 to n the stops, n + 1 the finish when there is one. */
+  matrix: Matrix;
+  goal: Goal;
+  /** Seconds, or null for no limit. */
+  budget: number | null;
+  finish: boolean;
+};
+
+/** Seconds for the whole route: travel between the points plus the time at each stop. */
+export function routeSeconds(order: number[], matrix: Matrix, finish: boolean): number {
+  const path = [0, ...order.map((i) => i + 1), ...(finish ? [matrix.length - 1] : [])];
+  let total = order.length * STOP_SECONDS;
+  for (let k = 1; k < path.length; k++) total += matrix[path[k - 1]][path[k]];
+  return total;
+}
+
+const fits = (seconds: number, budget: number | null) => budget === null || seconds <= budget + 1e-6;
+
+/** Greedy from the start: the next stop is the one worth the most per minute that still leaves time to finish. */
+function greedy(p: Problem): number[] {
+  const order: number[] = [];
+  const left = new Set(p.stops.map((_, i) => i));
+  const end = p.matrix.length - 1;
+  let at = 0;
+  let elapsed = 0;
+  while (order.length < MAX_STOPS) {
+    let best = -1;
+    let bestRatio = -1;
+    let bestStep = Infinity;
+    for (const i of left) {
+      const step = p.matrix[at][i + 1] + STOP_SECONDS;
+      const home = p.finish ? p.matrix[i + 1][end] : 0;
+      if (!fits(elapsed + step + home, p.budget)) continue;
+      const ratio = stopValue(p.stops[i], p.goal) / step;
+      if (ratio > bestRatio + 1e-12 || (Math.abs(ratio - bestRatio) <= 1e-12 && step < bestStep)) {
+        best = i;
+        bestRatio = ratio;
+        bestStep = step;
+      }
+    }
+    if (best < 0) break;
+    order.push(best);
+    left.delete(best);
+    elapsed += bestStep;
+    at = best + 1;
+  }
+  return order;
+}
+
+/** Reverses stretches of the route while that makes it shorter, which takes out crossings. */
+export function twoOpt(order: number[], matrix: Matrix, finish: boolean): number[] {
+  let best = order.slice();
+  let bestSeconds = routeSeconds(best, matrix, finish);
+  let improved = true;
+  while (improved) {
+    improved = false;
+    for (let i = 0; i < best.length - 1; i++) {
+      for (let j = i + 1; j < best.length; j++) {
+        const next = [...best.slice(0, i), ...best.slice(i, j + 1).reverse(), ...best.slice(j + 1)];
+        const seconds = routeSeconds(next, matrix, finish);
+        if (seconds < bestSeconds - 1e-6) {
+          best = next;
+          bestSeconds = seconds;
+          improved = true;
+        }
+      }
+    }
+  }
+  return best;
+}
+
+/** Spends time the shorter order saved: adds the stop worth the most per added minute, where it costs least. */
+function fill(order: number[], p: Problem): number[] {
+  const route = order.slice();
+  const used = new Set(route);
+  const end = p.matrix.length - 1;
+  while (route.length < MAX_STOPS) {
+    const now = routeSeconds(route, p.matrix, p.finish);
+    let pick: { i: number; at: number; ratio: number; added: number } | null = null;
+    for (let i = 0; i < p.stops.length; i++) {
+      if (used.has(i)) continue;
+      for (let at = 0; at <= route.length; at++) {
+        const before = at === 0 ? 0 : route[at - 1] + 1;
+        const after = at < route.length ? route[at] + 1 : p.finish ? end : -1;
+        const added = p.matrix[before][i + 1] + STOP_SECONDS + (after >= 0 ? p.matrix[i + 1][after] - p.matrix[before][after] : 0);
+        if (!fits(now + added, p.budget)) continue;
+        const ratio = stopValue(p.stops[i], p.goal) / Math.max(added, 1);
+        if (!pick || ratio > pick.ratio + 1e-12 || (Math.abs(ratio - pick.ratio) <= 1e-12 && added < pick.added)) pick = { i, at, ratio, added };
+      }
+    }
+    if (!pick) break;
+    route.splice(pick.at, 0, pick.i);
+    used.add(pick.i);
+  }
+  return route;
+}
+
+/** The design's tour builder: greedy, then 2-opt, then fill the time left and tidy the order again. Returns stop indexes. */
+export function solve(p: Problem): number[] {
+  if (!p.stops.length) return [];
+  const first = twoOpt(greedy(p), p.matrix, p.finish);
+  const filled = fill(first, p);
+  return filled.length > first.length ? twoOpt(filled, p.matrix, p.finish) : first;
+}
+
+export type Planner = {
+  candidates: (area: Geometry, meters: number, goal: Goal, signal?: AbortSignal) => Promise<RouteStop[]>;
+  router: Router;
+};
+
+/** Picks the stops, then asks for the road path; either routing call falling back to the straight-line estimate. */
+export async function planRoute(req: RouteRequest, deps: Planner, signal?: AbortSignal): Promise<PlannedRoute> {
+  const stops = await deps.candidates(req.area, req.meters, req.goal, signal);
+  // Start and finish can be a home; the routing service gets them to about 100 m, never the door.
+  const start = roundPoint(req.start);
+  const finish = req.finish ? [roundPoint(req.finish)] : [];
+  const points = [start, ...stops, ...finish];
+  let estimated = false;
+  let matrix: Matrix;
+  try {
+    matrix = stops.length ? await deps.router.table(points, req.travel, signal) : [];
+  } catch (e) {
+    if (signal?.aborted) throw e;
+    matrix = estimateTable(points, req.travel);
+    estimated = true;
+  }
+  const order = solve({ stops, matrix, goal: req.goal, budget: req.minutes === null ? null : req.minutes * 60, finish: !!req.finish });
+  const chosen = order.map((i) => stops[i]);
+  if (!chosen.length) return { stops: [], seconds: 0, meters: 0, line: { type: 'LineString', coordinates: [] }, displays: 0, lit: 0, estimated };
+  const along = [start, ...chosen, ...finish];
+  let path;
+  try {
+    // When the times already failed, waiting on the same service again only delays the estimate.
+    path = estimated ? estimatePath(along, req.travel) : await deps.router.path(along, req.travel, signal);
+  } catch (e) {
+    if (signal?.aborted) throw e;
+    path = estimatePath(along, req.travel);
+    estimated = true;
+  }
+  return {
+    stops: chosen,
+    seconds: path.seconds + chosen.length * STOP_SECONDS,
+    meters: path.meters,
+    line: path.line,
+    displays: chosen.reduce((n, s) => n + s.displays, 0),
+    lit: chosen.reduce((n, s) => n + s.lit, 0),
+    estimated: estimated || req.travel === 'walk',
+  };
+}
+
+export type Settings = { where: Where; goal: Goal; minutes: Minutes; travel: Travel; miles: number; detour: Detour };
+
+/** The points a route can start from or plan around; null when not known. */
+export type Places = {
+  box: Box | null;
+  me: LngLat | null;
+  home: LngLat | null;
+  place: LngLat | null;
+  /** Start to finish: a searched start (null means my location) and the finish. */
+  from: LngLat | null;
+  to: LngLat | null;
+};
+
+/** The route to plan for these choices, or what is missing, in words for the person. */
+export function routeRequest(set: Settings, at: Places): RouteRequest | { problem: string } {
+  const base = { where: set.where, goal: set.goal, minutes: set.minutes, travel: set.travel, finish: null };
+  const around = (start: LngLat | null, problem: string): RouteRequest | { problem: string } =>
+    start ? { ...base, start, area: { type: 'Point', coordinates: [start.lng, start.lat] }, meters: milesToMeters(set.miles) } : { problem };
+  switch (set.where) {
+    case 'area': {
+      const b = at.box;
+      if (!b) return { problem: 'Move the map to the area you want to see.' };
+      if (boxTooBig(b)) return { problem: 'Zoom in to plan a route for this area.' };
+      // From where the family is when they are in the area, otherwise from its middle.
+      const start = at.me && inBox(at.me, b) ? at.me : { lng: (b.minLng + b.maxLng) / 2, lat: (b.minLat + b.maxLat) / 2 };
+      return { ...base, start, area: boxPolygon(b), meters: 0 };
+    }
+    case 'me':
+      return around(at.me, 'Turn on your location to plan a route around you.');
+    case 'home': {
+      // Out and back: the time chosen includes the drive home.
+      const r = around(at.home, 'Save your home in the near-you list to plan around it.');
+      return 'problem' in r ? r : { ...r, finish: r.start };
+    }
+    case 'place':
+      return around(at.place, 'Search for a place to plan around.');
+    case 'trip': {
+      const start = at.from ?? at.me;
+      if (!start) return { problem: 'Choose where you start, or turn on your location.' };
+      if (!at.to) return { problem: 'Choose where you are going.' };
+      if (meters(start, at.to) > MAX_AREA_METERS) return { problem: 'This trip is too long to plan stops along. Choose a closer start or finish.' };
+      return {
+        ...base, start, finish: at.to,
+        area: { type: 'LineString', coordinates: [[start.lng, start.lat], [at.to.lng, at.to.lat]] },
+        meters: milesToMeters(set.detour),
+      };
+    }
+  }
+}
+
+export function boxPolygon(b: Box): Geometry {
+  return {
+    type: 'Polygon',
+    coordinates: [[[b.minLng, b.minLat], [b.maxLng, b.minLat], [b.maxLng, b.maxLat], [b.minLng, b.maxLat], [b.minLng, b.minLat]]],
+  };
+}
+
+export function boxTooBig(b: Box): boolean {
+  return meters({ lng: b.minLng, lat: b.minLat }, { lng: b.maxLng, lat: b.maxLat }) > MAX_AREA_METERS;
+}
+
+export function inBox(p: LngLat, b: Box): boolean {
+  return p.lng >= b.minLng && p.lng <= b.maxLng && p.lat >= b.minLat && p.lat <= b.maxLat;
+}
+
+export const milesToMeters = (miles: number) => miles * METERS_PER_MILE;
+
+/** "45 min", "1 hr 20 min". */
+export function formatMinutes(seconds: number): string {
+  const m = Math.max(1, Math.round(seconds / 60));
+  if (m < 60) return `${m} min`;
+  const h = Math.floor(m / 60);
+  return m % 60 ? `${h} hr ${m % 60} min` : `${h} hr`;
+}
+
+export function routeSummary(r: PlannedRoute): string {
+  const stops = `${r.stops.length} ${r.stops.length === 1 ? 'stop' : 'stops'}`;
+  const time = `${r.estimated ? 'about ' : ''}${formatMinutes(r.seconds)}`;
+  const passes = `${r.displays} ${r.displays === 1 ? 'display' : 'displays'}${r.lit ? `, ${r.lit} lit tonight` : ''}`;
+  return [stops, time, formatMiles(r.meters).replace('Under 0.1 mi', '0.1 mi'), passes].join(' · ');
+}
+
+export function stopName(stop: RouteStop): string {
+  return stop.kind === 'street' ? streetName(stop.title, stop.city) : stop.title ?? 'A display';
+}
+
+export function stopLabel(stop: RouteStop): string {
+  const lit = stop.lit ? (stop.kind === 'street' ? `${stop.lit} lit tonight` : 'Lit tonight') : null;
+  const what = stop.kind === 'street' ? `A street with ${stop.displays} ${stop.displays === 1 ? 'display' : 'displays'}` : null;
+  return [what, stop.city, lit].filter(Boolean).join(' · ');
+}
+
+const at = (p: LngLat) => `${p.lat.toFixed(6)},${p.lng.toFixed(6)}`;
+
+/**
+ * Google Maps directions in legs of 9 waypoints and a destination. The origin is left out, so
+ * each leg starts wherever the phone is, which is where the family is when they open it.
+ */
+export function googleLegs(points: LngLat[], travel: Travel): string[] {
+  const legs: string[] = [];
+  for (let i = 0; i < points.length; i += GOOGLE_WAYPOINTS + 1) {
+    const leg = points.slice(i, i + GOOGLE_WAYPOINTS + 1);
+    const url = new URL('https://www.google.com/maps/dir/');
+    url.searchParams.set('api', '1');
+    url.searchParams.set('destination', at(leg[leg.length - 1]));
+    if (leg.length > 1) url.searchParams.set('waypoints', leg.slice(0, -1).map(at).join('|'));
+    url.searchParams.set('travelmode', travel === 'walk' ? 'walking' : 'driving');
+    legs.push(url.toString());
+  }
+  return legs;
+}
+
+/** Apple Maps takes one destination, so the route opens there one stop at a time. */
+export function appleUrl(p: LngLat, travel: Travel): string {
+  return `https://maps.apple.com/?daddr=${at(p)}&dirflg=${travel === 'walk' ? 'w' : 'd'}`;
+}

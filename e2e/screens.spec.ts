@@ -117,3 +117,24 @@ test('hot streets @screens', async ({ page }, info) => {
   await page.waitForTimeout(2_000);
   await page.screenshot({ path: `test-results/screens/${info.project.name}-streets.png` });
 });
+
+const ROUTE_STOPS = [
+  { kind: 'street', id: '41', slug: null, title: 'Candy Ln', city: 'Edina', lng: -93.196, lat: 44.972, displays: 6, lit: 4, popular: 18, lights: 10 },
+  { kind: 'display', id: PIN.id, slug: PIN.slug, title: PIN.title, city: 'Minneapolis', lng: PIN.lng, lat: PIN.lat, displays: 1, lit: 1, popular: 9, lights: 2 },
+  { kind: 'display', id: 'd3', slug: 'oak-avenue-glow', title: 'Oak Avenue Glow', city: 'Minneapolis', lng: -93.206, lat: 44.968, displays: 1, lit: 0, popular: 4, lights: 1 },
+];
+
+for (const step of ['map button', 'route']) {
+  test(`route planner, ${step} @screens`, async ({ page }, info) => {
+    await mockBackend(page, { displays_in_bbox: PINS, route_candidates: ROUTE_STOPS });
+    // The public OSRM server, answered here so screenshots never reach it.
+    await page.route('https://router.project-osrm.org/**', (route) => route.fulfill({ status: 503, body: '' }));
+    await page.goto('/?at=44.97000,-93.20000,14.00');
+    if (step === 'route') {
+      await page.getByRole('button', { name: 'Best route here' }).click();
+      await page.getByTestId('route-summary').waitFor();
+    }
+    await page.waitForTimeout(2_000);
+    await page.screenshot({ path: `test-results/screens/${info.project.name}-route-${step.replace(' ', '-')}.png` });
+  });
+}

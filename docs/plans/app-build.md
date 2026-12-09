@@ -613,3 +613,64 @@ PART 1 COMPLETE
   that cannot read the `Glowsota` vault (CI: `could not find item Glowsota Dev`), so CI deploys
   fail. Signed in to 1Password as yourself, run: `op service-account create "Glowsota CI" --vault
   Glowsota:read_items --raw | gh secret set OP_SERVICE_ACCOUNT_TOKEN --repo marc-mccarthy/glowsota`.
+- Done (part 2, chunk 10): route planner (`0018_routes.sql`, `src/lib/route.ts`, `src/lib/router.ts`,
+  `src/components/RoutePlanner.tsx`). "Plan a lights route" sits at the top of the list, and "Best
+  route here" floats over the map (just above the phone's sheet) and plans the visible area in one
+  tap. Where: this map area, around me, around home (only when one is saved), around a searched
+  place (1 to 25 miles), or start to finish (a searched or current start, a searched finish, 1, 3
+  or 5 miles off the way). Goal: most popular (the chunk 5 score) or most lights (1 per display
+  plus 1 if lit tonight). Time: 30, 60, 90 minutes or no limit; drive or walk. `route_candidates`
+  (security definer; live, this season, not dropped; refuses areas over 200 km across) returns the
+  best 60 stops for the goal, with the displays on a hot street folded into one stop at the
+  street's middle. The solver is the design's: greedy by value per minute while there is time to
+  reach the finish, then 2-opt, then the time it saved goes to the best stop that fits on the way,
+  then 2-opt again; 3 minutes a stop, 25 stops at most. Drive times and the road path come from the
+  public OSRM server through a `Router` interface (8-second limit), falling back to the design's
+  straight-line estimate (and always for walking, which that server cannot route); the start and
+  finish go to it rounded to about 100 m. The route draws on the map (a pale blue line, numbered
+  stops) and fits into view; a stop opens its display or flies to its street, and Back returns to
+  the same route. The list shows stops, minutes, miles and displays passed, then the choices.
+  Google Maps opens in legs of 9 waypoints with no origin (each leg starts where the phone is);
+  Apple Maps one stop at a time. At 20,000 local displays `route_candidates` took 37 ms for 25
+  miles around a point and 5 to 32 ms for the other modes. Tests: 18 database checks
+  (`test16.sql`), 35 unit tests (`route.test.ts`, `router.test.ts`), 11 end-to-end tests at both
+  sizes (`e2e/route.spec.ts`, every Where mode, the fallback, empty, error and zoomed-out states).
+  Fail-first: test16 failed before the migration (`route_candidates` missing); copies of the solver
+  without 2-opt, with nearest-first instead of value per minute, without the time check, and with
+  a fill that ignores value each failed their unit tests; an app copy planning around a point with
+  the detour instead of the distance and without the routing fallback failed 3 of 11 end-to-end
+  tests. `run.sh` now applies each migration in its own psql session, as Supabase does (the
+  orchestrator found 0016 failing there because 0001's search path leaked locally).
+- DECISION: "Around home" is out and back (the route ends at home, so the time chosen includes the
+  drive home); the other modes end at the last stop, as the design's tour does.
+- DECISION: "This map area" starts from my location when it is inside the view, otherwise from the
+  view's middle; Google and Apple Maps always start where the phone is.
+- DECISION: changing a choice after the first plan plans again at once (as Google Maps does); the
+  map area is taken when "Plan route" or "Best route here" is pressed, so the map moving to show
+  the route never plans again. The route is not in the URL; saving and sharing come with tours
+  (chunk 11).
+- DECISION: the planner ignores the map's tag and lit filters and uses only its season; "Most
+  lights" already favors lit displays.
+- DECISION: dropped expert findings: Google's 3-waypoint limit in mobile browsers (the brief says
+  legs of 9, and the link opens the Google Maps app on phones that have it); a short-sighted greedy
+  (the fill pass and 2-opt cover the common cases; the unit tests show the known best answers);
+  the map area including the part under the sheet (the sheet lowers to show them). Deferred to Part
+  3: a hot street as its two ends in driving order, more stop time on long streets, a corridor that
+  follows the roads instead of a straight line on long trips.
+- NEEDS-HUMAN: the public OSRM server (`router.project-osrm.org`) is fair use, at most 1 request a
+  second and not for commercial apps; before the store launch, run OSRM on Minnesota data or use a
+  paid router, and set `EXPO_PUBLIC_ROUTER_URL`. A walking router (OSRM foot profile) can replace
+  the straight-line estimate for walks the same way.
+- NEEDS-HUMAN: on DEV, then PROD when this ships, push migration `0018_routes.sql`; until then the
+  planner shows "Could not plan a route".
+- Chunk 10 review: the expert (senior routing engineer and mobile maps UX designer) led to the
+  out-and-back home route, the 100 m rounding, skipping the road path once the times failed, and
+  the "no time to stop on the way" message. Verifier round 1: FAIL; its four findings were all
+  confirmed: the home sent to OSRM to 4 decimals (fixed with the expert's finding), the planner
+  planning by itself when reopened after "Best route here" (the trigger now resets on close, with an
+  end-to-end step), the stale check count in README.md, and "A street with 1 displays".
+- Chunk 10 verifier round 2: FAIL, all three findings confirmed and fixed: a start-to-finish trip
+  over about 120 miles reached the database's size limit and showed a connection error (it now
+  says the trip is too long, with a unit test), a dropped comma and the stale unit-test row in
+  README.md. Its note on `AbortSignal.any` in React Native is for the native apps later; there,
+  `planRoute` falls back to the estimate.

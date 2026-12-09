@@ -8,6 +8,7 @@ import { DisplayView, useDisplay } from '@/components/DisplayView';
 import { FilterBar } from '@/components/FilterBar';
 import Map from '@/components/Map';
 import { NearList, useHome } from '@/components/NearList';
+import { RoutePlanner } from '@/components/RoutePlanner';
 import { SearchBox } from '@/components/SearchBox';
 import { Sheet } from '@/components/Sheet';
 import { activeCount, filterArgs, type Filters, formatFilters, NO_FILTERS, parseFilters } from '@/lib/filters';
@@ -17,6 +18,7 @@ import { type Box, formatAt, paddedBox, parseAt, type Snap, snapHeights } from '
 import { type From, type Miles, type NearRow, origin } from '@/lib/near';
 import { loginHref } from '@/lib/next';
 import type { Suggestion } from '@/lib/search';
+import type { PlannedRoute, RouteStop } from '@/lib/route';
 import { configured, hasEmail, supabase, useSession } from '@/lib/supabase';
 import { c, s } from '@/lib/theme';
 import type { Pin } from '@/lib/types';
@@ -51,6 +53,10 @@ export default function MapScreen() {
   const [chosen, setChosen] = useState<From | null>(null);
   const [miles, setMiles] = useState<Miles>(5);
   const [hovered, setHovered] = useState<string | null>(null);
+  const [bounds, setBounds] = useState<Box | null>(null);
+  const [planning, setPlanning] = useState(false);
+  const [quick, setQuick] = useState(0);
+  const [route, setRoute] = useState<PlannedRoute | null>(null);
   const { located, ask } = useLocation(!slug);
   const home = useHome(hasEmail(session) ? session.user.id : null);
   const pushedEntry = useRef(false);
@@ -165,19 +171,59 @@ export default function MapScreen() {
     setPicked({ lng: row.lng, lat: row.lat, zoom: 15 });
   };
 
+  const openStop = (stop: RouteStop) => {
+    if (stop.kind === 'display' && stop.slug) showDisplay(stop.slug);
+    setPicked({ lng: stop.lng, lat: stop.lat, zoom: stop.kind === 'street' ? 16 : 15 });
+  };
+  const planHere = () => {
+    setPlanning(true);
+    setQuick((n) => n + 1);
+    if (snap === 'peek') setSnap('half');
+  };
+  const closePlanner = () => {
+    setPlanning(false);
+    setQuick(0);
+    setRoute(null);
+  };
+
+  // The planner stays mounted under an open display, so Back returns to the same route.
+  const planner = planning ? (
+    <View style={slug ? { display: 'none' } : undefined}>
+      <RoutePlanner
+        box={bounds}
+        located={located}
+        onAskLocation={ask}
+        home={home.data ?? null}
+        searched={searched}
+        season={filters.season}
+        quick={quick}
+        onRoute={setRoute}
+        onOpenStop={openStop}
+        onClose={closePlanner}
+      />
+    </View>
+  ) : null;
+
   const body = slug ? (
     <>
       <Pressable
         accessibilityRole="button"
         onPress={close}
         style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
-        <Text style={[s.text, { color: c.glow }]}>‹ Back to the map</Text>
+        <Text style={[s.text, { color: c.glow }]}>{planning ? '‹ Back to the route' : '‹ Back to the map'}</Text>
       </Pressable>
       <DisplayView key={slug} slug={slug} returnTo={returnTo} onClose={close} />
+      {planner}
     </>
-  ) : (
+  ) : planning ? planner : (
     <>
       <Text style={s.dim}>Tap a glowing pin to see the lights. Bright pins: someone saw them lit tonight.</Text>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => setPlanning(true)}
+        style={[s.btn, s.btnGhost, { flexDirection: 'row', gap: 8, alignSelf: 'flex-start' }]}>
+        <Text style={s.btnGhostText}>Plan a lights route</Text>
+      </Pressable>
       <NearList
         origin={from}
         chosen={chosen}
@@ -219,6 +265,7 @@ export default function MapScreen() {
           locate={!start && !slug}
           focus={picked ?? linked}
           marker={searched}
+          route={planning && route?.stops.length ? { line: route.line, stops: route.stops } : null}
           bottomInset={phone ? Math.min(heights[snap], heights.half) : 0}
           selectedId={display.data?.id ?? null}
           hoveredId={hovered}
@@ -227,11 +274,25 @@ export default function MapScreen() {
             lastView.current = formatAt(view);
             if (focused) router.setParams({ at: lastView.current });
             setBox(paddedBox(bounds, view.zoom));
+            setBounds(bounds);
             setZoom(view.zoom);
             setCenter({ lng: view.lng, lat: view.lat });
           }}
         />
       </View>
+      {!planning && !slug ? (
+        // One tap plans the best route for what is on screen; it sits just above the phone's sheet.
+        <View
+          pointerEvents="box-none"
+          style={{ position: 'absolute', left: phone ? 0 : PANEL_WIDTH, right: 0, alignItems: 'center', ...(phone ? { bottom: Math.min(heights[snap], heights.half) + 12 } : { top: 16 }) }}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={planHere}
+            style={[s.btn, { borderRadius: 999, paddingHorizontal: 18, boxShadow: '0 2px 10px rgba(0, 0, 0, 0.5)' }]}>
+            <Text style={s.btnText}>Best route here</Text>
+          </Pressable>
+        </View>
+      ) : null}
       {phone ? (
         <>
           <Sheet snap={snap} onSnap={setSnap} windowHeight={height} header={header}>{body}</Sheet>

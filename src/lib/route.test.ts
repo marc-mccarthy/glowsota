@@ -1,0 +1,304 @@
+import type { Matrix, Router } from '@/lib/router';
+import { estimateTable } from '@/lib/router';
+import {
+  appleUrl, boxTooBig, type Places, routeRequest, formatMinutes, googleLegs, MAX_STOPS, planRoute, type RouteRequest, routeSeconds,
+  type RouteStop, routeSummary, solve, STOP_SECONDS, stopLabel, stopName, twoOpt,
+} from '@/lib/route';
+
+const stop = (id: string, over: Partial<RouteStop> = {}): RouteStop => ({
+  kind: 'display', id, slug: id, title: id, city: null, lng: 0, lat: 0, displays: 1, lit: 0, popular: 0, lights: 1, ...over,
+});
+
+/** Points on an east-west line, `x` in steps of 0.01 degrees (about 1.1 km), as straight-line drive times. */
+const line = (xs: number[]) => estimateTable(xs.map((x) => ({ lng: -93 + x * 0.01, lat: 45 })), 'drive');
+
+describe('solve', () => {
+  it('takes the stop worth the most per minute that fits the time', () => {
+    // 0 start, 1 big (10 min away), 2 small (1 min away); they are 10 minutes apart.
+    const matrix: Matrix = [
+      [0, 600, 60],
+      [600, 0, 600],
+      [60, 600, 0],
+    ];
+    const stops = [stop('big', { popular: 10 }), stop('small', { popular: 3 })];
+    expect(solve({ stops, matrix, goal: 'popular', budget: 900, finish: false })).toEqual([0]);
+    expect(solve({ stops, matrix, goal: 'popular', budget: 300, finish: false })).toEqual([1]);
+  });
+
+  it('most popular and most lights choose differently', () => {
+    const matrix: Matrix = [
+      [0, 300, 300],
+      [300, 0, 900],
+      [300, 900, 0],
+    ];
+    const stops = [
+      stop('street', { kind: 'street', displays: 6, lit: 4, popular: 2, lights: 10 }),
+      stop('famous', { popular: 40, lights: 1 }),
+    ];
+    const budget = 600;
+    expect(solve({ stops, matrix, goal: 'popular', budget, finish: false }).map((i) => stops[i].id)).toEqual(['famous']);
+    expect(solve({ stops, matrix, goal: 'lights', budget, finish: false }).map((i) => stops[i].id)).toEqual(['street']);
+  });
+
+  it('most lights prefers one dense street over scattered houses worth the same', () => {
+    // The street (12 lights) is 3 km east; three lit houses (2 each) sit 3, 4 and 5 km west.
+    const stops = [
+      stop('street', { kind: 'street', displays: 8, lit: 4, lights: 12 }),
+      stop('w1', { lit: 1, lights: 2 }),
+      stop('w2', { lit: 1, lights: 2 }),
+      stop('w3', { lit: 1, lights: 2 }),
+    ];
+    const matrix = line([0, 3, -3, -4, -5]);
+    const picked = solve({ stops, matrix, goal: 'lights', budget: 20 * 60, finish: false }).map((i) => stops[i].id);
+    expect(picked).toContain('street');
+  });
+
+  it('visits stops along a road in order, without doubling back', () => {
+    const stops = [stop('c'), stop('a'), stop('d'), stop('b')];
+    const matrix = line([0, 3, 1, 4, 2]);
+    const order = solve({ stops, matrix, goal: 'lights', budget: null, finish: false }).map((i) => stops[i].id);
+    expect(order).toEqual(['a', 'b', 'c', 'd']);
+  });
+
+  it('never runs past the time, counting 3 minutes a stop', () => {
+    const xs = Array.from({ length: 40 }, (_, i) => ((i * 37) % 23) - 11);
+    const stops = xs.slice(1).map((_, i) => stop(`s${i}`, { popular: (i * 7) % 5 }));
+    const matrix = line(xs);
+    for (const minutes of [30, 60, 90]) {
+      const order = solve({ stops, matrix, goal: 'popular', budget: minutes * 60, finish: false });
+      expect(order.length).toBeGreaterThan(0);
+      expect(routeSeconds(order, matrix, false)).toBeLessThanOrEqual(minutes * 60);
+      expect(new Set(order).size).toBe(order.length);
+    }
+  });
+
+  it('with no time limit stops at 25 stops', () => {
+    const xs = [0, ...Array.from({ length: 30 }, (_, i) => i + 1)];
+    const stops = xs.slice(1).map((x) => stop(`s${x}`));
+    const order = solve({ stops, matrix: line(xs), goal: 'lights', budget: null, finish: false });
+    expect(order).toHaveLength(MAX_STOPS);
+  });
+
+  it('start to finish leaves time to reach the finish and skips stops far off the way', () => {
+    // Start at 0, finish at 6 km east; "on" is on the way, "off" is 6 km the other way.
+    const stops = [stop('on', { lights: 2 }), stop('off', { lights: 5 })];
+    const matrix = line([0, 3, -6, 6]);
+    const budget = routeSeconds([0], matrix, true) + 60;
+    const order = solve({ stops, matrix, goal: 'lights', budget, finish: true });
+    expect(order.map((i) => stops[i].id)).toEqual(['on']);
+    expect(routeSeconds(order, matrix, true)).toBeLessThanOrEqual(budget);
+  });
+
+  it('spends time a shorter order saves on the best stop that fits on the way', () => {
+    // Greedy goes straight to "far"; one of the two on the way then fits, and the better one wins.
+    const stops = [stop('far', { lights: 10 }), stop('dim', { lights: 1 }), stop('bright', { lights: 3 })];
+    // 0 start, 1 far, 2 dim, 3 bright: on the way, dim adds 3 minutes and bright 3 min 10 s.
+    const matrix: Matrix = [
+      [0, 600, 300, 300],
+      [600, 0, 300, 310],
+      [300, 300, 0, 100],
+      [300, 310, 100, 0],
+    ];
+    const budget = 600 + 2 * STOP_SECONDS + 200;
+    const order = solve({ stops, matrix, goal: 'lights', budget, finish: false }).map((i) => stops[i].id);
+    expect(order).toEqual(['bright', 'far']);
+  });
+
+  it('gives nothing when no stop fits', () => {
+    const matrix: Matrix = [[0, 3600], [3600, 0]];
+    expect(solve({ stops: [stop('far')], matrix, goal: 'popular', budget: 1800, finish: false })).toEqual([]);
+  });
+
+  it('a new area with no stars still gets a route', () => {
+    const matrix = line([0, 1, 2]);
+    expect(solve({ stops: [stop('a'), stop('b')], matrix, goal: 'popular', budget: 3600, finish: false })).toHaveLength(2);
+  });
+});
+
+describe('twoOpt', () => {
+  it('takes out a crossing', () => {
+    const matrix = line([0, 1, 2, 3, 4]);
+    expect(twoOpt([3, 1, 2, 0], matrix, false)).toEqual([0, 1, 2, 3]);
+  });
+
+  it('counts the stop time in the route time', () => {
+    const matrix: Matrix = [[0, 100], [100, 0]];
+    expect(routeSeconds([0], matrix, false)).toBe(100 + STOP_SECONDS);
+  });
+});
+
+const REQ: RouteRequest = {
+  where: 'me', goal: 'lights', minutes: 60, travel: 'drive', start: { lng: -93, lat: 45 }, finish: null,
+  area: { type: 'Point', coordinates: [-93, 45] }, meters: 8000,
+};
+const STOPS = [stop('a', { lng: -92.99, lat: 45, lit: 1, lights: 2 }), stop('b', { kind: 'street', lng: -92.98, lat: 45, displays: 5, lit: 2, lights: 7 })];
+
+describe('planRoute', () => {
+  it('uses the road network when it answers', async () => {
+    const router: Router = {
+      table: async (points) => points.map(() => points.map(() => 120)),
+      path: async () => ({ seconds: 500, meters: 4000, line: { type: 'LineString', coordinates: [[-93, 45], [-92.98, 45]] } }),
+    };
+    const r = await planRoute(REQ, { candidates: async () => STOPS, router });
+    expect(r.stops.map((s) => s.id).sort()).toEqual(['a', 'b']);
+    expect(r).toMatchObject({ seconds: 500 + 2 * STOP_SECONDS, meters: 4000, displays: 6, lit: 3, estimated: false });
+  });
+
+  it('sends the routing service the start and finish only to about 100 m', async () => {
+    const seen: { lng: number; lat: number }[][] = [];
+    const router: Router = {
+      table: async (points) => {
+        seen.push(points);
+        return estimateTable(points, 'drive');
+      },
+      path: async (points) => {
+        seen.push(points);
+        return { seconds: 1, meters: 1, line: { type: 'LineString', coordinates: [] } };
+      },
+    };
+    const home = { lng: -93.123456, lat: 44.987654 };
+    await planRoute({ ...REQ, start: home, finish: home }, { candidates: async () => STOPS, router });
+    for (const points of seen) {
+      expect(points[0]).toEqual({ lng: -93.123, lat: 44.988 });
+      expect(points.at(-1)).toEqual({ lng: -93.123, lat: 44.988 });
+    }
+  });
+
+  it('after the times fail, skips the road path and uses the estimate at once', async () => {
+    const path = jest.fn();
+    const r = await planRoute(REQ, { candidates: async () => STOPS, router: { table: async () => { throw new Error('down'); }, path } });
+    expect(path).not.toHaveBeenCalled();
+    expect(r.estimated).toBe(true);
+  });
+
+  it('falls back to the straight-line estimate when routing fails', async () => {
+    const fail = async () => {
+      throw new Error('down');
+    };
+    const r = await planRoute(REQ, { candidates: async () => STOPS, router: { table: fail, path: fail } });
+    expect(r.stops).toHaveLength(2);
+    expect(r.estimated).toBe(true);
+    expect(r.line.coordinates[0]).toEqual([-93, 45]);
+  });
+
+  it('passes the area, distance and goal to the stop search, and ends at the finish', async () => {
+    const asked: unknown[] = [];
+    const router: Router = {
+      table: async (points) => estimateTable(points, 'drive'),
+      path: async (points) => ({ seconds: 1, meters: 1, line: { type: 'LineString', coordinates: points.map((p) => [p.lng, p.lat]) } }),
+    };
+    const finish = { lng: -92.9, lat: 45 };
+    const r = await planRoute({ ...REQ, where: 'trip', finish, goal: 'popular' }, {
+      candidates: async (...args) => {
+        asked.push(args.slice(0, 3));
+        return STOPS;
+      },
+      router,
+    });
+    expect(asked).toEqual([[REQ.area, 8000, 'popular']]);
+    expect(r.line.coordinates.at(-1)).toEqual([-92.9, 45]);
+  });
+
+  it('with no displays in reach returns an empty route without routing', async () => {
+    const router: Router = { table: jest.fn(), path: jest.fn() };
+    const r = await planRoute(REQ, { candidates: async () => [], router });
+    expect(r.stops).toEqual([]);
+    expect(router.table).not.toHaveBeenCalled();
+    expect(router.path).not.toHaveBeenCalled();
+  });
+
+  it('a cancelled plan stays cancelled', async () => {
+    const ctrl = new AbortController();
+    const router: Router = {
+      table: async () => {
+        ctrl.abort();
+        throw new Error('aborted');
+      },
+      path: jest.fn(),
+    };
+    await expect(planRoute(REQ, { candidates: async () => STOPS, router }, ctrl.signal)).rejects.toThrow('aborted');
+  });
+});
+
+describe('hand-off links', () => {
+  const points = Array.from({ length: 12 }, (_, i) => ({ lng: -93 + i / 100, lat: 45 }));
+
+  it('splits Google Maps into legs of 9 waypoints and a destination, starting where the phone is', () => {
+    const legs = googleLegs(points, 'drive').map((u) => new URL(u));
+    expect(legs).toHaveLength(2);
+    expect(legs[0].searchParams.get('origin')).toBeNull();
+    expect(legs[0].searchParams.get('waypoints')!.split('|')).toHaveLength(9);
+    expect(legs[0].searchParams.get('destination')).toBe('45.000000,-92.910000');
+    expect(legs[1].searchParams.get('waypoints')).toBe('45.000000,-92.900000');
+    expect(legs[1].searchParams.get('destination')).toBe('45.000000,-92.890000');
+    expect(legs[0].searchParams.get('travelmode')).toBe('driving');
+    expect(new URL(googleLegs(points.slice(0, 1), 'walk')[0]).searchParams.get('travelmode')).toBe('walking');
+    expect(new URL(googleLegs(points.slice(0, 1), 'walk')[0]).searchParams.has('waypoints')).toBe(false);
+  });
+
+  it('opens Apple Maps one stop at a time', () => {
+    expect(appleUrl({ lng: -93.1, lat: 44.9 }, 'walk')).toBe('https://maps.apple.com/?daddr=44.900000,-93.100000&dirflg=w');
+  });
+});
+
+describe('labels', () => {
+  it('formats minutes and the summary', () => {
+    expect(formatMinutes(44 * 60)).toBe('44 min');
+    expect(formatMinutes(80 * 60)).toBe('1 hr 20 min');
+    expect(formatMinutes(120 * 60)).toBe('2 hr');
+    expect(routeSummary({ stops: STOPS, seconds: 52 * 60, meters: 16000, line: { type: 'LineString', coordinates: [] }, displays: 6, lit: 3, estimated: true }))
+      .toBe('2 stops · about 52 min · 9.9 mi · 6 displays, 3 lit tonight');
+  });
+
+  it('names streets and displays', () => {
+    expect(stopName(stop('x', { kind: 'street', title: null, city: 'Edina' }))).toBe('A street in Edina');
+    expect(stopLabel(stop('x', { kind: 'street', displays: 5, lit: 2, city: 'Edina' }))).toBe('A street with 5 displays · Edina · 2 lit tonight');
+    expect(stopLabel(stop('x', { lit: 1, city: 'Blaine' }))).toBe('Blaine · Lit tonight');
+    expect(stopLabel(stop('x', { kind: 'street', displays: 1, lit: 0, city: null }))).toBe('A street with 1 display');
+  });
+
+  it('refuses a map area wider than a metro', () => {
+    expect(boxTooBig({ minLng: -94.1, minLat: 44.4, maxLng: -92.5, maxLat: 45.5 })).toBe(false);
+    expect(boxTooBig({ minLng: -97, minLat: 43, maxLng: -89, maxLat: 49 })).toBe(true);
+  });
+});
+
+describe('routeRequest', () => {
+  const set = { where: 'area' as const, goal: 'popular' as const, minutes: 60 as const, travel: 'drive' as const, miles: 5, detour: 1 as const };
+  const box = { minLng: -93.3, minLat: 44.9, maxLng: -93.1, maxLat: 45 };
+  const none: Places = { box: null, me: null, home: null, place: null, from: null, to: null };
+  const me = { lng: -93.2, lat: 44.95 };
+
+  it('plans this map area from my location when I am in it, else from its middle', () => {
+    const r = routeRequest(set, { ...none, box, me }) as RouteRequest;
+    expect(r.start).toEqual(me);
+    expect(r.area.type).toBe('Polygon');
+    expect(r.meters).toBe(0);
+    const middle = (routeRequest(set, { ...none, box, me: { lng: -90, lat: 40 } }) as RouteRequest).start;
+    expect(middle.lng).toBeCloseTo(-93.2, 9);
+    expect(middle.lat).toBeCloseTo(44.95, 9);
+    expect(routeRequest(set, { ...none, box: { minLng: -97, minLat: 43, maxLng: -89, maxLat: 49 } })).toEqual({ problem: 'Zoom in to plan a route for this area.' });
+  });
+
+  it('plans around me, home or a place within the distance', () => {
+    const home = { lng: -93.1, lat: 44.9 };
+    const r = routeRequest({ ...set, where: 'home', miles: 3 }, { ...none, home }) as RouteRequest;
+    expect(r).toMatchObject({ start: home, area: { type: 'Point', coordinates: [-93.1, 44.9] }, finish: home });
+    expect((routeRequest({ ...set, where: 'me' }, { ...none, me }) as RouteRequest).finish).toBeNull();
+    expect(r.meters).toBeCloseTo(3 * 1609.344, 3);
+    expect(routeRequest({ ...set, where: 'me' }, none)).toEqual({ problem: 'Turn on your location to plan a route around you.' });
+    expect(routeRequest({ ...set, where: 'place' }, none)).toEqual({ problem: 'Search for a place to plan around.' });
+  });
+
+  it('plans start to finish along the way, from my location when no start is chosen', () => {
+    const to = { lng: -93.0, lat: 45.1 };
+    const r = routeRequest({ ...set, where: 'trip', detour: 3 }, { ...none, me, to }) as RouteRequest;
+    expect(r).toMatchObject({ start: me, finish: to, area: { type: 'LineString', coordinates: [[me.lng, me.lat], [to.lng, to.lat]] } });
+    expect(r.meters).toBeCloseTo(3 * 1609.344, 3);
+    expect(routeRequest({ ...set, where: 'trip' }, { ...none, to })).toEqual({ problem: 'Choose where you start, or turn on your location.' });
+    expect(routeRequest({ ...set, where: 'trip' }, { ...none, me })).toEqual({ problem: 'Choose where you are going.' });
+    // Minneapolis to Duluth is about 220 km, past what the database plans along.
+    expect(routeRequest({ ...set, where: 'trip' }, { ...none, from: { lng: -93.27, lat: 44.98 }, to: { lng: -92.1, lat: 46.78 } }))
+      .toEqual({ problem: 'This trip is too long to plan stops along. Choose a closer start or finish.' });
+  });
+});

@@ -4,7 +4,10 @@ set -euo pipefail
 cd "$(dirname "$0")"
 DB=${DB:-glowsota_test}
 dropdb --if-exists "$DB"; createdb "$DB"
-psql -q -v ON_ERROR_STOP=1 -d "$DB" -f stubs.sql -f ../migrations/0001_init.sql -f ../migrations/0003_likes_live_only.sql -f ../migrations/0004_block_comments.sql -f ../migrations/0005_table_grants.sql -f ../migrations/0006_demo.sql -f ../migrations/0008_search.sql -f ../migrations/0009_near.sql -f ../migrations/0010_places.sql -f ../migrations/0011_stars.sql -f ../migrations/0013_filters.sql -f ../migrations/0014_display_saved.sql -f ../migrations/0015_checkin_rules.sql -f ../migrations/0016_hot_streets.sql -f ../migrations/0017_display_source.sql
+# One psql call per file, as Supabase applies each migration in its own session, so a search path set in one never leaks into the next.
+for f in stubs.sql ../migrations/0001_init.sql ../migrations/0003_likes_live_only.sql ../migrations/0004_block_comments.sql ../migrations/0005_table_grants.sql ../migrations/0006_demo.sql ../migrations/0008_search.sql ../migrations/0009_near.sql ../migrations/0010_places.sql ../migrations/0011_stars.sql ../migrations/0013_filters.sql ../migrations/0014_display_saved.sql ../migrations/0015_checkin_rules.sql ../migrations/0016_hot_streets.sql ../migrations/0017_display_source.sql ../migrations/0018_routes.sql; do
+  psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$f"
+done
 psql -q -d "$DB" -f test.sql 2>&1 | grep -E "PASS|FAIL|ERROR"
 psql -q -d "$DB" -f test2.sql 2>&1 | grep -E "PASS|FAIL|ERROR"
 psql -q -d "$DB" -f test3.sql 2>&1 | grep -E "PASS|FAIL|ERROR"
@@ -39,3 +42,4 @@ psql -q -d "$DB" -f test14.sql 2>&1 | grep -E "PASS|FAIL|ERROR"
 bash ../../scripts/load-streets.sh "$DB" fixtures/streets.geojson > /dev/null
 bash ../../scripts/load-streets.sh "$DB" fixtures/streets.geojson > /dev/null
 psql -q -d "$DB" -f test15.sql 2>&1 | grep -E "PASS|FAIL|ERROR"
+psql -q -d "$DB" -f test16.sql 2>&1 | grep -E "PASS|FAIL|ERROR"

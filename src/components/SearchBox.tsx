@@ -17,11 +17,14 @@ type Props = {
   listHeight: number;
   /** On phones the box floats over the top of the map. */
   floating?: boolean;
+  /** Read aloud for the box; also keeps each box's list ids apart when more than one is on the page. */
+  label?: string;
+  placeholder?: string;
 };
 
 const ICON = { display: 'lights', address: 'pin', place: 'place' } as const;
-const LIST_ID = 'search-results';
-const optionId = (i: number) => `search-option-${i}`;
+const MAP_LABEL = 'Search the map';
+const idFor = (label: string) => (label === MAP_LABEL ? 'search' : label.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
 // React Native's types lack these ARIA props and the listbox role; react-native-web passes them to the page.
 const aria = (props: Record<string, string | undefined>) => props as object;
 const SCREEN_READER_ONLY = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 } as const;
@@ -35,7 +38,9 @@ function useDebounced<T>(value: T, ms: number) {
   return [settled, setSettled] as const;
 }
 
-export function SearchBox({ near, onChoose, onClear, listHeight, floating }: Props) {
+export function SearchBox({ near, onChoose, onClear, listHeight, floating, label = MAP_LABEL, placeholder = 'Search a place, address or display' }: Props) {
+  const listId = `${idFor(label)}-results`;
+  const optionId = (i: number) => `${idFor(label)}-option-${i}`;
   const [text, setText] = useState('');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -147,12 +152,12 @@ export function SearchBox({ near, onChoose, onClear, listHeight, floating }: Pro
           onBlur={() => setOpen(false)}
           onKeyPress={(e) => onKey(e.nativeEvent.key)}
           onSubmitEditing={submit}
-          placeholder="Search a place, address or display"
+          placeholder={placeholder}
           placeholderTextColor={c.dim}
-          accessibilityLabel="Search the map"
+          accessibilityLabel={label}
           role="combobox"
           aria-expanded={showList}
-          {...aria({ 'aria-controls': LIST_ID, 'aria-activedescendant': showList && current ? optionId(rows.indexOf(current)) : undefined })}
+          {...aria({ 'aria-controls': listId, 'aria-activedescendant': showList && current ? optionId(rows.indexOf(current)) : undefined })}
           autoCorrect={false}
           autoCapitalize="none"
           enterKeyHint="search"
@@ -167,7 +172,7 @@ export function SearchBox({ near, onChoose, onClear, listHeight, floating }: Pro
       </View>
       {showList ? (
         <ScrollView
-          id={LIST_ID}
+          id={listId}
           {...aria({ role: 'listbox', 'aria-label': 'Search results' })}
           keyboardShouldPersistTaps="handled"
           style={{ maxHeight: listHeight, borderTopWidth: 1, borderColor: c.line }}

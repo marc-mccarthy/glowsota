@@ -120,15 +120,46 @@ function addStreetLayers(map: maplibregl.Map, streets: MapProps['streets'], neig
   });
 }
 
-export default function Map({ pins, streets, neighborhoods, onPinPress, onPick, picked, marker, center, zoom, locate, onMoveEnd, focus, selectedId, hoveredId, onPinHover, bottomInset = 0 }: MapProps) {
+function routeGeoJSON(route: MapProps['route']): { line: FeatureCollection; stops: FeatureCollection } {
+  return {
+    line: { type: 'FeatureCollection', features: route ? [{ type: 'Feature', geometry: route.line, properties: {} }] : [] },
+    stops: {
+      type: 'FeatureCollection',
+      features: (route?.stops ?? []).map((p, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lng, p.lat] }, properties: { n: String(i + 1) } })),
+    },
+  };
+}
+
+/** The route runs over the glowing streets and under the pins; its numbered stops sit on top of everything. */
+function addRouteLine(map: maplibregl.Map, route: MapProps['route']) {
+  const data = routeGeoJSON(route);
+  map.addSource('route', { type: 'geojson', data: data.line });
+  map.addSource('route-stops', { type: 'geojson', data: data.stops });
+  map.addLayer({ id: 'route-casing', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': c.bg, 'line-width': 8 } });
+  map.addLayer({ id: 'route-line', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#8fb8ff', 'line-width': 4 } });
+}
+
+function addRouteStops(map: maplibregl.Map) {
+  map.addLayer({
+    id: 'route-stop', type: 'circle', source: 'route-stops',
+    paint: { 'circle-radius': 12, 'circle-color': '#8fb8ff', 'circle-stroke-color': c.bg, 'circle-stroke-width': 2 },
+  });
+  map.addLayer({
+    id: 'route-stop-n', type: 'symbol', source: 'route-stops',
+    layout: { 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-allow-overlap': true, 'icon-allow-overlap': true },
+    paint: { 'text-color': c.bg },
+  });
+}
+
+export default function Map({ pins, route, streets, neighborhoods, onPinPress, onPick, picked, marker, center, zoom, locate, onMoveEnd, focus, selectedId, hoveredId, onPinHover, bottomInset = 0 }: MapProps) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markerRef = useRef<maplibregl.Marker | null>(null);
   const searchRef = useRef<maplibregl.Marker | null>(null);
   const ready = useRef(false);
-  const latest = useRef({ pins, streets, neighborhoods, onPinPress, onPick, onMoveEnd, selectedId, hoveredId, onPinHover });
+  const latest = useRef({ pins, streets, neighborhoods, route, onPinPress, onPick, onMoveEnd, selectedId, hoveredId, onPinHover });
   useEffect(() => {
-    latest.current = { pins, streets, neighborhoods, onPinPress, onPick, onMoveEnd, selectedId, hoveredId, onPinHover };
+    latest.current = { pins, streets, neighborhoods, route, onPinPress, onPick, onMoveEnd, selectedId, hoveredId, onPinHover };
   });
 
   useEffect(() => {
@@ -167,6 +198,7 @@ export default function Map({ pins, streets, neighborhoods, onPinPress, onPick, 
       if (locate) geolocate.trigger();
       if (NIGHT) applyNight(map);
       addStreetLayers(map, latest.current.streets, latest.current.neighborhoods);
+      addRouteLine(map, latest.current.route);
       map.addSource('pins', {
         type: 'geojson',
         data: toGeoJSON(latest.current.pins ?? []),
@@ -225,6 +257,7 @@ export default function Map({ pins, streets, neighborhoods, onPinPress, onPick, 
         },
         paint: { 'text-color': c.text, 'text-halo-color': c.bg, 'text-halo-width': 1.5 },
       });
+      addRouteStops(map);
       ready.current = true;
 
       map.on('click', 'clusters', async (e) => {
@@ -285,6 +318,21 @@ export default function Map({ pins, streets, neighborhoods, onPinPress, onPick, 
     if (!map || !ready.current) return;
     (map.getSource('halos') as maplibregl.GeoJSONSource | undefined)?.setData(halosGeoJSON(neighborhoods ?? []));
   }, [neighborhoods]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (el.current) el.current.dataset.routeStops = String(route?.stops.length ?? 0);
+    if (!map || !ready.current) return;
+    const data = routeGeoJSON(route);
+    (map.getSource('route') as maplibregl.GeoJSONSource | undefined)?.setData(data.line);
+    (map.getSource('route-stops') as maplibregl.GeoJSONSource | undefined)?.setData(data.stops);
+    if (!route?.line.coordinates.length) return;
+    const bounds = new maplibregl.LngLatBounds();
+    for (const xy of route.line.coordinates) bounds.extend(xy as [number, number]);
+    map.fitBounds(bounds, { padding: { top: 60, left: 40, right: 40, bottom: 40 + bottomInset }, maxZoom: 16, ...motion() });
+    // Fitted when the route changes, not when the sheet moves.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route]);
 
   useEffect(() => {
     const map = mapRef.current;
