@@ -8,3 +8,9 @@ create policy "upload to own folder" on storage.objects for insert to authentica
   with check (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy "delete from own folder" on storage.objects for delete to authenticated
   using (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- Moderators delete rejected photos. The Storage API's remove needs select as well as delete.
+create policy "moderators read photos" on storage.objects for select to authenticated
+  using (bucket_id = 'photos' and (public.is_moderator() or (storage.foldername(name))[1] = auth.uid()::text));
+create policy "moderators delete photos" on storage.objects for delete to authenticated
+  using (bucket_id = 'photos' and public.is_moderator());

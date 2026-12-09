@@ -463,23 +463,29 @@ begin
   end if;
 end $$;
 
--- Report anything. "This is my home, remove it" hides the listing at once.
+-- Report anything. "This is my home, remove it" hides the listing at once, once per account
+-- per day; later ones wait in the queue. Returns true when the listing was hidden.
 create or replace function report(p_target_type text, p_target_id text, p_reason text, p_details text default null)
-returns void language plpgsql security definer
+returns boolean language plpgsql security definer
 set search_path = public, extensions
 as $$
+declare v_hid_today boolean;
 begin
   if auth.uid() is null then raise exception 'login required'; end if;
   if (select count(*) from reports
       where reporter_id = auth.uid() and created_at > now() - interval '1 day') >= 20 then
     raise exception 'report limit reached';
   end if;
+  v_hid_today := exists (select 1 from reports
+    where reporter_id = auth.uid() and reason = 'my_home_remove' and created_at > now() - interval '1 day');
   insert into reports (reporter_id, target_type, target_id, reason, details)
   values (auth.uid(), p_target_type, p_target_id, p_reason, p_details);
-  if p_target_type = 'display' and p_reason = 'my_home_remove' then
+  if p_target_type = 'display' and p_reason = 'my_home_remove' and not v_hid_today then
     update displays set status = 'hidden', updated_at = now()
      where id = p_target_id::uuid and status = 'live';
+    return found;
   end if;
+  return false;
 end $$;
 
 -- ---------------------------------------------------------------- moderation
@@ -520,12 +526,13 @@ end $$;
 
 -- Approve / hide / remove a display. Approving also approves its pending photos and,
 -- after 3 approved displays, makes the poster trusted. 'removed' with p_optout adds
--- the spot to the permanent opt-out list.
+-- the spot to the permanent opt-out list. 'removed' also rejects the display's photos and
+-- returns their storage paths, which the caller deletes through the Storage API.
 create or replace function admin_set_display(p_display uuid, p_status display_status, p_optout boolean default false)
-returns void language plpgsql security definer
+returns text[] language plpgsql security definer
 set search_path = public, extensions
 as $$
-declare v_creator uuid;
+declare v_creator uuid; v_paths text[] := '{}';
 begin
   if not is_moderator() then raise exception 'moderators only'; end if;
   update displays set status = p_status, updated_at = now() where id = p_display
@@ -541,22 +548,33 @@ begin
     insert into location_optouts (location, address)
     select location, address from displays where id = p_display;
   end if;
+  if p_status = 'removed' then
+    update photos set moderation = 'rejected' where display_id = p_display;
+    select coalesce(array_agg(x), '{}') into v_paths
+      from photos, unnest(array[path_full, path_thumb]) x where display_id = p_display;
+  end if;
   update reports set resolved_at = now()
    where target_type = 'display' and target_id = p_display::text and resolved_at is null;
+  return v_paths;
 end $$;
 
+-- Rejecting returns the photo's storage paths, which the caller deletes through the Storage API.
 create or replace function admin_set_photo(p_photo uuid, p_state moderation_state)
-returns void language plpgsql security definer
+returns text[] language plpgsql security definer
 set search_path = public, extensions
 as $$
+declare v_paths text[] := '{}';
 begin
   if not is_moderator() then raise exception 'moderators only'; end if;
-  update photos set moderation = p_state where id = p_photo;
+  update photos set moderation = p_state where id = p_photo
+    returning case when p_state = 'rejected' then array[path_full, path_thumb] else '{}' end into v_paths;
+  if not found then raise exception 'photo not found'; end if;
   if p_state = 'rejected' then
     update displays set cover_photo_id =
       (select id from photos where display_id = displays.id and moderation = 'approved' order by created_at limit 1)
     where cover_photo_id = p_photo;
   end if;
+  return v_paths;
 end $$;
 
 create or replace function admin_resolve_report(p_report bigint)

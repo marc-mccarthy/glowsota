@@ -97,10 +97,10 @@ export default function DisplayScreen() {
 
   const report = (reason: string) =>
     run('report', async () => {
-      const { error } = await supabase.rpc('report', { p_target_type: 'display', p_target_id: d!.id, p_reason: reason });
+      const { data: hidden, error } = await supabase.rpc('report', { p_target_type: 'display', p_target_id: d!.id, p_reason: reason });
       if (error) throw error;
       setReporting(false);
-      return reason === 'my_home_remove' ? 'Done: the listing is hidden now.' : 'Thanks: we review reports within 24 hours.';
+      return hidden ? 'Done: the listing is hidden now.' : 'Thanks: we review reports within 24 hours.';
     });
 
   if (q.isLoading) return <View style={[s.screen, s.pad]}><Text style={s.dim}>Loading</Text></View>;

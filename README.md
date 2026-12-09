@@ -9,7 +9,8 @@ A shared map of holiday light displays, starting in the Twin Cities. One Expo co
 - Lit tonight / It's dark check-ins (must be within 150 m; one per display per 6 hours)
 - Add a display: tap the map or use your location, details, up to 6 photos resized on the device
 - Email-link sign-in; first posts wait for review; `/admin` moderation queue
-- "This is my home, remove it" hides a listing at once; removed homes cannot be re-posted
+- "This is my home, remove it" hides a listing at once (one per account per day) and puts it in the moderation queue; a moderator's "Remove for good" stops the spot being posted again
+- Rejected photos, and the photos of a removed display, are deleted from storage
 
 Not in yet: native map, address autocomplete data, AI photo screening, push, tours, hot streets, in-app account deletion.
 
@@ -35,7 +36,7 @@ Not in yet: native map, address autocomplete data, AI photo screening, push, tou
 | `npm run typecheck` | TypeScript compiles |
 | `npm run lint` | Lint rules pass |
 | `npm run build:web` | The web app builds |
-| `npm run test:db` | 36 database checks: posting rules, duplicates, opt-outs, check-in rules, privacy policies, moderation (needs local PostgreSQL 16 or newer + PostGIS; exits non-zero on the first failure) |
+| `npm run test:db` | 46 database checks: posting rules, duplicates, opt-outs, check-in rules, privacy policies, moderation, photo clean-up (needs local PostgreSQL 16 or newer + PostGIS; exits non-zero on the first failure) |
 
 ## Layout
 

@@ -25,8 +25,12 @@ export default function Admin() {
 
   async function act(fn: string, args: Record<string, unknown>) {
     setError(null);
-    const { error } = await supabase.rpc(fn, args);
+    const { data, error } = await supabase.rpc(fn, args);
     if (error) setError(error.message);
+    else if (Array.isArray(data) && data.length > 0) {
+      const removed = await supabase.storage.from('photos').remove(data as string[]);
+      if (removed.error) setError(`Photo files not deleted: ${removed.error.message}`);
+    }
     await q.refetch();
   }
 
