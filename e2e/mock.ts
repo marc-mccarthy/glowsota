@@ -66,8 +66,12 @@ function isError(v: unknown): v is RpcError {
 /** A Photon search answer: features or an HTTP status, given the query. */
 export type Geocode = (query: string) => object[] | number;
 
+/** Every map page asks for the near-me lists; tests that do not care get empty ones. */
+const QUIET: Mocks = { nearby_displays: [], my_home: [] };
+
 /** Answers every Supabase, map tile and geocoder request in the page; any other outside request fails the test. */
-export async function mockBackend(page: Page, rpcs: Mocks = {}, geocode: Geocode = () => []) {
+export async function mockBackend(page: Page, given: Mocks = {}, geocode: Geocode = () => []) {
+  const rpcs = { ...QUIET, ...given };
   const unmocked: string[] = [];
   // Registered first so the routes below take priority; this one only sees what they do not handle.
   await page.route('**', (route) => {

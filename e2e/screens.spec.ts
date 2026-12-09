@@ -41,3 +41,19 @@ test('search @screens', async ({ page }, info) => {
   await page.waitForTimeout(1_000);
   await page.screenshot({ path: `test-results/screens/${info.project.name}-search.png` });
 });
+
+const NEAR = [
+  { ...PIN, meters: 640 },
+  { ...PIN, id: '10000000-0000-4000-8000-000000000003', slug: 'candy-cane-lane', title: 'Candy Cane Lane', like_count: 31, meters: 1450 },
+  { ...PIN, id: '10000000-0000-4000-8000-000000000002', slug: 'elm-glow', title: 'Elm Street Glow', lit_state: 'unknown', like_count: 2, meters: 5150 },
+];
+
+test('near me @screens', async ({ page }, info) => {
+  await mockBackend(page, { displays_in_bbox: PINS, nearby_displays: (a) => NEAR.filter((r) => !a.p_lit_only || r.lit_state === 'lit') });
+  await page.goto('/?at=44.97000,-93.20000,13.00');
+  await page.getByTestId('near-row-candy-cane-lane').waitFor();
+  const handle = page.getByTestId('sheet-handle');
+  if (await handle.count()) await handle.click();
+  await page.waitForTimeout(1_500);
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-near.png` });
+});

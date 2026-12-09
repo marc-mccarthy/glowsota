@@ -1,0 +1,280 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Image } from 'expo-image';
+import { type Href, Link } from 'expo-router';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+
+import type { LngLat } from '@/lib/geocoder';
+import type { Located } from '@/lib/location';
+import { DISTANCES, type From, FROM_LABEL, type Miles, type NearRow, nearWhat, roundPoint, rowLabel, widerThan, withoutShown } from '@/lib/near';
+import { loginHref } from '@/lib/next';
+import { configured, photoUrl, supabase } from '@/lib/supabase';
+import { c, s } from '@/lib/theme';
+
+const LIT_ROWS = 10;
+const ALL_ROWS = 20;
+
+type Props = {
+  origin: { from: From; point: LngLat } | null;
+  /** What the person picked; null lets the app pick. */
+  chosen: From | null;
+  onChoose: (from: From) => void;
+  miles: Miles;
+  onMiles: (miles: Miles) => void;
+  located: Located;
+  onAskLocation: () => void;
+  center: LngLat | null;
+  place: { label: string } | null;
+  signedIn: boolean;
+  home: LngLat | null;
+  homeFailed: boolean;
+  homeLoading: boolean;
+  onRetryHome: () => void;
+  returnTo: string;
+  hoveredId: string | null;
+  onHover: (id: string | null) => void;
+  onOpen: (row: NearRow) => void;
+};
+
+// Keyed by person, so a cached home never shows to the next person who signs in on this browser.
+export function useHome(userId: string | null) {
+  return useQuery({
+    queryKey: ['home', userId],
+    enabled: configured && !!userId,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('my_home');
+      if (error) throw error;
+      return ((data as LngLat[])[0] ?? null) as LngLat | null;
+    },
+  });
+}
+
+function useNearby(origin: Props['origin'], miles: Miles, litOnly: boolean) {
+  const point = origin ? roundPoint(origin.point) : null;
+  return useQuery({
+    queryKey: ['near', point, miles, litOnly],
+    enabled: configured && !!point,
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('nearby_displays', {
+        p_lng: point!.lng, p_lat: point!.lat, p_miles: miles, p_lit_only: litOnly, p_limit: litOnly ? LIT_ROWS : ALL_ROWS + LIT_ROWS,
+      });
+      if (error) throw error;
+      return data as NearRow[];
+    },
+  });
+}
+
+function Chip({ label, on, onPress, a11y }: { label: string; on: boolean; onPress: () => void; a11y?: string }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      aria-pressed={on}
+      accessibilityLabel={a11y ?? label}
+      onPress={onPress}
+      style={[s.chip, on && s.chipOn, { minHeight: 44, justifyContent: 'center' }]}>
+      <Text style={{ color: on ? '#1a1300' : c.text, fontWeight: on ? '700' : '500', fontSize: 14 }} numberOfLines={1}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function Row({ row, hovered, onHover, onOpen }: { row: NearRow; hovered: boolean; onHover: Props['onHover']; onOpen: Props['onOpen'] }) {
+  const thumb = photoUrl(row.thumb);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${row.title}, ${rowLabel(row)}`}
+      onPress={() => onOpen(row)}
+      onHoverIn={() => onHover(row.id)}
+      onHoverOut={() => onHover(null)}
+      onFocus={() => onHover(row.id)}
+      onBlur={() => onHover(null)}
+      testID={`near-row-${row.slug}`}
+      style={{
+        flexDirection: 'row', gap: 12, alignItems: 'center', padding: 8, minHeight: 64, borderRadius: 12,
+        backgroundColor: hovered ? c.card : 'transparent', borderWidth: 1, borderColor: hovered ? c.line : 'transparent',
+      }}>
+      {thumb ? (
+        <Image source={{ uri: thumb }} contentFit="cover" style={{ width: 56, height: 56, borderRadius: 8 }} accessibilityLabel={`Photo of ${row.title}`} />
+      ) : (
+        <View style={{ width: 56, height: 56, borderRadius: 8, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' }}>
+          <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: row.lit_state === 'lit' ? c.lit : c.dark }} />
+        </View>
+      )}
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={[s.text, { fontWeight: '600' }]} numberOfLines={1}>{row.title}</Text>
+        <Text style={[s.dim, row.lit_state === 'lit' && { color: c.glow }]}>{rowLabel(row)}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+function HomeSetup({ signedIn, located, center, returnTo }: Pick<Props, 'signedIn' | 'located' | 'center' | 'returnTo'>) {
+  const qc = useQueryClient();
+  const save = useMutation({
+    mutationFn: async (p: LngLat) => {
+      const { error } = await supabase.rpc('set_home', { p_lng: Number(p.lng.toFixed(5)), p_lat: Number(p.lat.toFixed(5)) });
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['home'] }),
+  });
+  if (!signedIn) {
+    return (
+      <View style={s.card}>
+        <Text style={s.text}>Sign in to save your home and find lights near it.</Text>
+        <Link href={loginHref(returnTo) as Href} style={[s.btn, s.btnGhost, s.btnGhostText]}>Sign in</Link>
+      </View>
+    );
+  }
+  return (
+    <View style={s.card}>
+      <Text style={s.text}>Save your home to find lights near it. Only you can see it.</Text>
+      <Text style={s.dim}>Search your address first to move the map there, then use the map center.</Text>
+      <View style={s.row}>
+        {located.state === 'on' && (
+          <Pressable accessibilityRole="button" onPress={() => save.mutate(located.point)} style={[s.btn, s.btnGhost]}>
+            <Text style={s.btnGhostText}>Use my location</Text>
+          </Pressable>
+        )}
+        {center && (
+          <Pressable accessibilityRole="button" onPress={() => save.mutate(center)} style={[s.btn, s.btnGhost]}>
+            <Text style={s.btnGhostText}>Use the map center</Text>
+          </Pressable>
+        )}
+      </View>
+      {save.isError && <Text style={s.error} role="alert">Could not save your home. Try again.</Text>}
+    </View>
+  );
+}
+
+function RemoveHome() {
+  const qc = useQueryClient();
+  const clear = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.rpc('clear_home');
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['home'] }),
+  });
+  return (
+    <View style={s.row}>
+      <Pressable accessibilityRole="button" onPress={() => clear.mutate()} style={{ minHeight: 44, justifyContent: 'center' }}>
+        <Text style={[s.dim, { textDecorationLine: 'underline' }]}>Remove my home</Text>
+      </Pressable>
+      {clear.isError && <Text style={s.error} role="alert">Could not remove it. Try again.</Text>}
+    </View>
+  );
+}
+
+function note(props: Props): string | null {
+  const { origin, chosen, located } = props;
+  if (!origin) return null;
+  if (located.state === 'asking' && (chosen === null || chosen === 'me')) return 'Finding your location…';
+  if (chosen === 'me' && located.state === 'refused')
+    return 'Location is blocked for this site. Turn it on in your browser settings, then tap My location again.';
+  if (origin.from === 'center' && (chosen === null || chosen === 'me') && located.state === 'refused')
+    return 'Location is off, so distances are from the map center.';
+  return null;
+}
+
+function Section({ title, rows, props }: { title: string; rows: NearRow[]; props: Props }) {
+  return (
+    <View style={{ gap: 2 }}>
+      <Text role="heading" aria-level={3} style={[s.h2, { marginTop: 8 }]}>{title}</Text>
+      {rows.map((r) => (
+        <Row key={r.id} row={r} hovered={props.hoveredId === r.id} onHover={props.onHover} onOpen={props.onOpen} />
+      ))}
+    </View>
+  );
+}
+
+export function NearList(props: Props) {
+  const { origin, chosen, onChoose, miles, onMiles, onAskLocation, place, home, signedIn } = props;
+  const lit = useNearby(origin, miles, true);
+  const all = useNearby(origin, miles, false);
+  const from = origin?.from ?? null;
+  const shown = chosen === 'home' && !home ? 'home' : from;
+  const choices: From[] = ['me', 'home', 'center', ...(place ? (['place'] as From[]) : [])];
+  const litRows = lit.data ?? [];
+  const otherRows = withoutShown(all.data ?? [], litRows).slice(0, ALL_ROWS);
+  const loading = lit.isPending || all.isPending;
+  const failed = lit.isError || all.isError;
+  const wider = widerThan(miles);
+  const message = note(props);
+  const near = from ? nearWhat(from, place?.label) : 'near you';
+
+  return (
+    <View style={{ gap: 8 }} testID="near-list">
+      {/* One row, so the first results stay in view on a half-open phone sheet. */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} accessibilityLabel="Distances from and distance">
+        {choices.map((f) => (
+          <Chip
+            key={f}
+            label={f === 'place' && place ? place.label : FROM_LABEL[f]}
+            a11y={`From ${f === 'place' && place ? place.label : FROM_LABEL[f]}`}
+            on={shown === f}
+            onPress={() => {
+              if (f === 'me') onAskLocation();
+              onChoose(f);
+            }}
+          />
+        ))}
+        <View style={{ width: 1, alignSelf: 'stretch', backgroundColor: c.line }} />
+        {DISTANCES.map((d) => (
+          <Chip key={d} label={`${d} mi`} a11y={`Within ${d} ${d === 1 ? 'mile' : 'miles'}`} on={miles === d} onPress={() => onMiles(d)} />
+        ))}
+      </ScrollView>
+      {message && <Text style={s.dim} role="status">{message}</Text>}
+      {shown === 'home' && props.homeFailed ? (
+        <View style={[s.row, { justifyContent: 'space-between' }]}>
+          <Text style={s.error} role="alert">Could not load your home.</Text>
+          <Pressable accessibilityRole="button" onPress={props.onRetryHome} style={[s.btn, s.btnGhost]}>
+            <Text style={s.btnGhostText}>Try again</Text>
+          </Pressable>
+        </View>
+      ) : shown === 'home' && props.homeLoading ? (
+        <Text style={s.dim} role="status">Loading your home…</Text>
+      ) : (
+        shown === 'home' && !home && <HomeSetup {...props} />
+      )}
+      {shown === 'home' && home && signedIn && <RemoveHome />}
+
+      {!configured ? null : !origin ? (
+        <Text style={s.dim}>Finding displays near you…</Text>
+      ) : failed ? (
+        <View style={[s.row, { justifyContent: 'space-between' }]}>
+          <Text style={s.error} role="alert">Could not load displays near you.</Text>
+          <Pressable accessibilityRole="button" onPress={() => { lit.refetch(); all.refetch(); }} style={[s.btn, s.btnGhost]}>
+            <Text style={s.btnGhostText}>Try again</Text>
+          </Pressable>
+        </View>
+      ) : loading ? (
+        <Text style={s.dim} role="status">Finding displays near you…</Text>
+      ) : litRows.length + otherRows.length === 0 ? (
+        <View style={s.card}>
+          <Text style={s.text}>No displays within {miles} {miles === 1 ? 'mile' : 'miles'} yet.</Text>
+          {wider && (
+            <Pressable accessibilityRole="button" onPress={() => onMiles(wider)} style={[s.btn, s.btnGhost]}>
+              <Text style={s.btnGhostText}>Look within {wider} miles</Text>
+            </Pressable>
+          )}
+        </View>
+      ) : (
+        <>
+          {litRows.length ? (
+            <Section title={`Lit tonight ${near}`} rows={litRows} props={props} />
+          ) : (
+            <View style={[s.row, { justifyContent: 'space-between', flexWrap: 'wrap' }]}>
+              <Text style={[s.dim, { flexShrink: 1 }]}>Nobody has seen lights on within {miles} {miles === 1 ? 'mile' : 'miles'} tonight yet.</Text>
+              {wider && (
+                <Pressable accessibilityRole="button" onPress={() => onMiles(wider)} style={[s.btn, s.btnGhost]}>
+                  <Text style={s.btnGhostText}>Look within {wider} miles</Text>
+                </Pressable>
+              )}
+            </View>
+          )}
+          {otherRows.length > 0 && <Section title={`${litRows.length ? 'More displays' : 'Displays'} ${near}`} rows={otherRows} props={props} />}
+        </>
+      )}
+    </View>
+  );
+}

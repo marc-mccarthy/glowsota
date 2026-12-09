@@ -18,6 +18,10 @@ export type MapProps = {
   /** The map eases here whenever a new object is passed. */
   focus?: { lng: number; lat: number; zoom?: number } | null;
   selectedId?: string | null;
+  /** A display hovered in a list, ringed on the map. */
+  hoveredId?: string | null;
+  /** Reports the pin under the mouse, or null when it leaves. */
+  onPinHover?: (id: string | null) => void;
   /** Height in pixels of what covers the bottom of the map (the phone's sheet). */
   bottomInset?: number;
 };

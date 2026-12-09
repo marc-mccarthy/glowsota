@@ -72,15 +72,15 @@ function selectedFilter(id: string | null | undefined): maplibregl.FilterSpecifi
   return ['all', ['!', ['has', 'point_count']], ['==', ['get', 'id'], id ?? '']];
 }
 
-export default function Map({ pins, onPinPress, onPick, picked, marker, center, zoom, locate, onMoveEnd, focus, selectedId, bottomInset = 0 }: MapProps) {
+export default function Map({ pins, onPinPress, onPick, picked, marker, center, zoom, locate, onMoveEnd, focus, selectedId, hoveredId, onPinHover, bottomInset = 0 }: MapProps) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markerRef = useRef<maplibregl.Marker | null>(null);
   const searchRef = useRef<maplibregl.Marker | null>(null);
   const ready = useRef(false);
-  const latest = useRef({ pins, onPinPress, onPick, onMoveEnd, selectedId });
+  const latest = useRef({ pins, onPinPress, onPick, onMoveEnd, selectedId, hoveredId, onPinHover });
   useEffect(() => {
-    latest.current = { pins, onPinPress, onPick, onMoveEnd, selectedId };
+    latest.current = { pins, onPinPress, onPick, onMoveEnd, selectedId, hoveredId, onPinHover };
   });
 
   useEffect(() => {
@@ -157,6 +157,13 @@ export default function Map({ pins, onPinPress, onPick, picked, marker, center, 
         },
         'pin',
       );
+      map.addLayer(
+        {
+          id: 'pin-hover', type: 'circle', source: 'pins', filter: selectedFilter(latest.current.hoveredId),
+          paint: { 'circle-radius': 13, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': c.text, 'circle-stroke-width': 2 },
+        },
+        'pin',
+      );
       ready.current = true;
 
       map.on('click', 'clusters', async (e) => {
@@ -175,6 +182,8 @@ export default function Map({ pins, onPinPress, onPick, picked, marker, center, 
         map.on('mouseenter', layer, () => (map.getCanvas().style.cursor = 'pointer'));
         map.on('mouseleave', layer, () => (map.getCanvas().style.cursor = ''));
       }
+      map.on('mousemove', 'pin', (e) => latest.current.onPinHover?.(e.features?.[0]?.properties?.id ?? null));
+      map.on('mouseleave', 'pin', () => latest.current.onPinHover?.(null));
     });
 
     map.on('click', (e) => {
@@ -202,6 +211,13 @@ export default function Map({ pins, onPinPress, onPick, picked, marker, center, 
     if (!map || !ready.current) return;
     map.setFilter('pin-selected', selectedFilter(selectedId));
   }, [selectedId]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (el.current) el.current.dataset.hovered = hoveredId ?? '';
+    if (!map || !ready.current) return;
+    map.setFilter('pin-hover', selectedFilter(hoveredId));
+  }, [hoveredId]);
 
   // Keeps the map's center, and anything focused, in the part of the map the phone's sheet leaves showing.
   useEffect(() => {

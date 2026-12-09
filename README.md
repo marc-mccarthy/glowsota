@@ -8,6 +8,7 @@ A shared map of holiday light displays, starting in the Twin Cities. One Expo co
 - Map-first layout: a full-screen map that opens on your location (when the browser allows it), a left side panel on screens 768 px and wider, and a bottom sheet on phones that drags or taps between peek, half and full
 - Shareable views: the address bar keeps the map position (`?at=lat,lng,zoom`) and the open display (`&d=<slug>`); a link with only `?d=` flies to that display. `/d/<slug>` is still a full page for a single display
 - Search box (floating over the map on phones, top of the side panel on desktop): suggestions as you type from display titles, Twin Cities street addresses (the loaded address points, tried first for a house number in the metro) and addresses, cities and places anywhere (the free Photon geocoder, behind an interface in `src/lib/geocoder.ts` so a paid one can replace it); choosing one flies the map there, and a display also opens
+- Near me: "Lit tonight near you" and "More displays near you" lists, nearest first, with distance, lit state, photo and stars; hovering a row rings its pin. Distance chips (1 to 25 miles) and a "From" chip: your location (the map center when the browser refuses it), your home, the map center, or the last searched place. Home is one private point you save while signed in; only you can read it, and "Remove my home" deletes it in one tap
 - Display panel: photos, address, tags, likes (live displays only), comments (block a person to hide their comments from you), directions, report
 - Lit tonight / It's dark check-ins (must be within 150 m; one per display per 6 hours)
 - Add a display: tap the map or use your location, details, up to 6 photos resized on the device
@@ -56,8 +57,8 @@ fail, their Playwright traces are kept as the `playwright-traces` artifact for 7
 
 ```
 src/app/            screens: index (map), d/[slug], add, login, admin, about
-src/components/     Map.web.tsx (MapLibre GL JS), Map.tsx (native placeholder), Sheet (phone bottom sheet), DisplayView (display panel), SearchBox, Icon (SVG line icons), Button
-src/lib/            supabase client, photo upload, types, theme, mapView (URL view, pin area, sheet stops), geocoder (Photon), search (suggestion sources and ranking)
+src/components/     Map.web.tsx (MapLibre GL JS), Map.tsx (native placeholder), Sheet (phone bottom sheet), DisplayView (display panel), SearchBox, NearList (near-me lists and chips), Icon (SVG line icons), Button
+src/lib/            supabase client, photo upload, types, theme, mapView (URL view, pin area, sheet stops), geocoder (Photon), search (suggestion sources and ranking), near (near-me origin and labels), location (browser location)
 e2e/                Playwright web tests, network mocks, static server for the test build
 supabase/migrations 0001_init.sql (schema, policies, functions), 0002_storage.sql (photo bucket), then one file per later change
 supabase/tests      stubs + tests for plain Postgres

@@ -5,10 +5,13 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions,
 
 import { DisplayView, useDisplay } from '@/components/DisplayView';
 import Map from '@/components/Map';
+import { NearList, useHome } from '@/components/NearList';
 import { SearchBox } from '@/components/SearchBox';
 import { Sheet } from '@/components/Sheet';
 import type { LngLat } from '@/lib/geocoder';
+import { useLocation } from '@/lib/location';
 import { type Box, formatAt, paddedBox, parseAt, type Snap, snapHeights } from '@/lib/mapView';
+import { type From, type Miles, type NearRow, origin } from '@/lib/near';
 import { loginHref } from '@/lib/next';
 import type { Suggestion } from '@/lib/search';
 import { configured, supabase, useSession } from '@/lib/supabase';
@@ -38,7 +41,12 @@ export default function MapScreen() {
   const [snap, setSnap] = useState<Snap>(slug ? 'half' : 'peek');
   const [picked, setPicked] = useState<Focus | null>(null);
   const [center, setCenter] = useState<LngLat | null>(null);
-  const [searched, setSearched] = useState<LngLat | null>(null);
+  const [searched, setSearched] = useState<(LngLat & { label: string }) | null>(null);
+  const [chosen, setChosen] = useState<From | null>(null);
+  const [miles, setMiles] = useState<Miles>(5);
+  const [hovered, setHovered] = useState<string | null>(null);
+  const { located, ask } = useLocation(!slug);
+  const home = useHome(session?.user.id ?? null);
   const pushedEntry = useRef(false);
   const lastView = useRef<string | null>(null);
   const display = useDisplay(slug);
@@ -94,8 +102,13 @@ export default function MapScreen() {
   const choose = (row: Suggestion) => {
     if (row.kind === 'display') showDisplay(row.slug);
     else if (slug) close();
-    setSearched(row.kind === 'display' ? null : { lng: row.lng, lat: row.lat });
+    setSearched(row.kind === 'display' ? null : { lng: row.lng, lat: row.lat, label: row.label });
+    if (row.kind !== 'display') setChosen('place');
     setPicked({ lng: row.lng, lat: row.lat, zoom: row.zoom });
+  };
+  const clearSearch = () => {
+    setSearched(null);
+    if (chosen === 'place') setChosen(null);
   };
   const here = new URLSearchParams();
   if (typeof params.at === 'string') here.set('at', params.at);
@@ -128,6 +141,13 @@ export default function MapScreen() {
     </View>
   );
 
+  const from = origin(chosen, { me: located.point, home: home.data ?? null, center, place: searched });
+  const openRow = (row: NearRow) => {
+    setHovered(null);
+    showDisplay(row.slug);
+    setPicked({ lng: row.lng, lat: row.lat, zoom: 15 });
+  };
+
   const body = slug ? (
     <>
       <Pressable
@@ -139,7 +159,29 @@ export default function MapScreen() {
       <DisplayView key={slug} slug={slug} returnTo={returnTo} onClose={close} />
     </>
   ) : (
-    <Text style={s.dim}>Tap a glowing pin to see the lights. Bright pins: someone saw them lit tonight.</Text>
+    <>
+      <Text style={s.dim}>Tap a glowing pin to see the lights. Bright pins: someone saw them lit tonight.</Text>
+      <NearList
+        origin={from}
+        chosen={chosen}
+        onChoose={setChosen}
+        miles={miles}
+        onMiles={setMiles}
+        located={located}
+        onAskLocation={ask}
+        center={center}
+        place={searched}
+        signedIn={!!session}
+        home={home.data ?? null}
+        homeFailed={home.isError}
+        homeLoading={home.isLoading}
+        onRetryHome={() => home.refetch()}
+        returnTo={returnTo}
+        hoveredId={hovered}
+        onHover={setHovered}
+        onOpen={openRow}
+      />
+    </>
   );
 
   const heights = snapHeights(height);
@@ -157,6 +199,8 @@ export default function MapScreen() {
           marker={searched}
           bottomInset={phone ? Math.min(heights[snap], heights.half) : 0}
           selectedId={display.data?.id ?? null}
+          hoveredId={hovered}
+          onPinHover={setHovered}
           onMoveEnd={(view, bounds) => {
             lastView.current = formatAt(view);
             router.setParams({ at: lastView.current });
@@ -171,7 +215,7 @@ export default function MapScreen() {
           {/* Above the sheet's full height, which stops 64 px short of the top. */}
           <View style={{ position: 'absolute', top: 8, left: 12, right: 12 }}>
             {/* About five rows, so the list stays above a phone keyboard. */}
-            <SearchBox near={center} onChoose={choose} onClear={() => setSearched(null)} listHeight={Math.min(290, height * 0.4)} floating />
+            <SearchBox near={center} onChoose={choose} onClear={clearSearch} listHeight={Math.min(290, height * 0.4)} floating />
           </View>
         </>
       ) : (
@@ -179,7 +223,7 @@ export default function MapScreen() {
           testID="side-panel"
           style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: PANEL_WIDTH, borderRightWidth: 1, borderColor: c.line, backgroundColor: c.bg }}>
           <View style={{ padding: 16, gap: 12, borderBottomWidth: 1, borderColor: c.line }}>
-            <SearchBox near={center} onChoose={choose} onClear={() => setSearched(null)} listHeight={height - 200} />
+            <SearchBox near={center} onChoose={choose} onClear={clearSearch} listHeight={height - 200} />
             {header}
           </View>
           <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>{body}</ScrollView>

@@ -294,3 +294,49 @@ PART 1 COMPLETE
 - Part 2 chunk 4 (near me) was left uncommitted by a stopped session (`NearList.tsx`, `near.ts`,
   `location.ts`, `0009_near.sql`, `test10.sql`, edits to `Map.web.tsx`, `Map.types.ts`, `run.sh`);
   finish and commit it first.
+- Done (part 2, chunk 4): near me, finishing the stopped session's work. Under the map header
+  (side panel on desktop, bottom sheet on phones) "Lit tonight near …" and "More displays near …"
+  list up to 10 lit and 20 other live displays nearest first (`nearby_displays` in `0009_near.sql`,
+  runs as the caller, distance capped at 25 miles and rows at 50), each with distance, lit state,
+  photo or a lit/dark dot, and stars. One chip row: From (my location, home, map center, the last
+  searched place) and distance (1, 3, 5, 10, 25 mi). With nothing chosen the lists use the browser
+  location, else the map center, and say so; choosing a searched place switches to it. Hovering a
+  row rings its pin (`pin-hover` layer) and hovering a pin highlights its row; tapping a row opens
+  the display and flies there. Home: `homes` table with RLS on, no policies and no table rights;
+  `my_home`, `set_home`, `clear_home` are security definer, own row only, signed-in only; even a
+  moderator cannot read it; "Remove my home" is one tap. The home query is keyed by user id. States:
+  finding location, loading, nothing lit (with a wider distance), nothing at all (with a wider
+  distance), error with Try again, home loading, home failed, signed out. Tests: 16 database checks
+  (`test10.sql`; 128 in all), 16 unit tests (`near`, `location`; 95 in all), 8 end-to-end tests at
+  both sizes (73 in all). Fail-first: `test10.sql` failed with `function nearby_displays(numeric,
+  numeric, integer) does not exist` without 0009; the end-to-end tests failed 8 times before the
+  `aria-pressed` and home-rounding fixes; the home-error test failed with the error branch switched
+  off; all pass with the code. Verifier round 1: FAIL (home cached per signed-in state rather than
+  per person, so the next person on the browser could see it; failed home load shown as no home;
+  a misplaced comment); all fixed. Round 2: PASS; its small findings fixed (home loading flash, blank
+  line) or logged below. Expert review (mobile maps UX designer) led to one chip row, titles that
+  name the point ("near the map center"), the blocked-location message, and a wider-distance button
+  when nothing is lit.
+- DECISION: the "Tap a glowing pin" hint stays above the lists; it is the first guidance for a
+  new visitor and existing end-to-end tests rely on it.
+- DECISION: deferred to the Part 3 design pass: selected chips share the gold fill of the main
+  button; the no-photo dot box and the dark dot's low contrast; on phones the chosen distance chip
+  can sit off-screen in the scrolling chip row (a "Within 5 mi" summary chip with a picker would
+  fix it).
+- DECISION: deferred: a radius ring and origin marker on the map, and fitting the map to the
+  radius (chunk 10, the route planner, draws its own "around me" area and should share it);
+  following location while driving (`watchPosition`) — the lists use the location read at start or
+  on a My location tap, so a moving car does not reload them every few seconds; re-sorting after a
+  pan waits for the map to stop and reuses lists within about 100 m.
+- DECISION: dropped finding, header count vs list count: the header counts the displays in the
+  map view and the lists count a distance around a point; both use the same lit rule
+  (`0001_init.sql` and `0009_near.sql`), and the orange pin in the screenshot is mock data with no
+  lit state (`e2e/screens.spec.ts` PINS).
+- DECISION: dropped finding, "Home pressed with no saved home measures from elsewhere": the Save
+  your home card shows in that state and says what to do (`NearList.tsx` HomeSetup).
+- DECISION: opening on a `?d=` link does not ask for location (the map flies to the display);
+  the near lists then use the map center and say so, and tapping My location asks.
+- DECISION: chunk 5 (anonymous sign-in) must also refuse `set_home` for anonymous users and stop
+  counting an anonymous session as signed in for home.
+- NEEDS-HUMAN: on the live project, push migration `0009_near.sql` (`nearby_displays`, `homes`);
+  until then the near lists show "Could not load displays near you".
