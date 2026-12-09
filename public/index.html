@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="%LANG_ISO_CODE%">
+  <head>
+    <meta charset="utf-8" />
+    <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <meta name="color-scheme" content="dark" />
+    <title>%WEB_TITLE%</title>
+    <style id="expo-reset">
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+        background-color: #0b1020;
+      }
+      body {
+        overflow: hidden;
+      }
+      #root {
+        display: flex;
+        height: 100%;
+        flex: 1;
+      }
+      #boot {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      }
+      #boot .name {
+        color: #eef2ff;
+        font-size: 24px;
+        font-weight: 700;
+      }
+      #boot .note {
+        color: #9fb0d0;
+        font-size: 15px;
+      }
+      #boot .dot {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #ffd166;
+        box-shadow: 0 0 16px 4px rgba(255, 209, 102, 0.6);
+        animation: glow 1.2s ease-in-out infinite alternate;
+      }
+      @keyframes glow {
+        from {
+          opacity: 0.4;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #boot .dot {
+          animation: none;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <noscript> You need to enable JavaScript to run this app. </noscript>
+    <div id="root">
+      <div id="boot" role="status">
+        <div class="dot"></div>
+        <div class="name">Glowsota</div>
+        <div class="note">Loading the lights map…</div>
+      </div>
+    </div>
+  </body>
+</html>

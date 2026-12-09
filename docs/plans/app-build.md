@@ -680,9 +680,22 @@ PART 1 COMPLETE
   the sprite's star instead of ours. Our image is now `glowsota-star`, added only when missing.
   `e2e/map-style.spec.ts` serves a style whose sprite has a `star`; it failed with that error
   before the fix and passes after.
-- TODO (next session, before chunk 11): the web app shows a white screen for several seconds before
-  anything paints (seen on PROD at 3 s; drawn at 13 s). Paint the dark background and the panel
-  shell at once (`src/app/+html.tsx` background, a loading state) while the bundle and map load;
-  measure first paint before and after with Playwright.
+- Done: first paint. The page is dark with "Glowsota" and "Loading the lights map…" from the first
+  byte of HTML, and the app replaces that message when it starts. On a slow phone network (150 ms,
+  1.6 Mbps) the first paint went from 15.4 s (white) to 1.5 s (dark); the app is ready at about
+  16 s either way. `e2e/first-paint.spec.ts` holds back the app code: it failed before the fix
+  (no message) and passes after at both sizes. Full end-to-end run: 148 passed, 1 failed
+  (`layout.spec.ts` "the map view stays out of the next page's address", desktop, while a
+  verifier built the site at the same time; its error text was not kept); it then passed 8 of 8
+  runs on its own, so it is logged as a flake under load. Verifier round 1: FAIL on only this log
+  line still being open; fixed here.
+- DECISION: the loading shell lives in `public/index.html`, not `src/app/+html.tsx`: with
+  `web.output: "single"` Expo uses `public/index.html` as the page template and ignores `+html`.
+  Revisit when Part 3 chunk 2 switches to server output.
+- TODO (Part 3, scale): the app code is 2.7 MB before compression (`__common` 1.6 MB, `entry`
+  1.1 MB), so the app is ready only after about 16 s on a slow network. Check that the Worker
+  serves it compressed, and split the map and route planner out of the first load.
+- Left behind: `/tmp/verify-dist`, `/tmp/verify-scripts` and `/tmp/fp` (outside the repo); this
+  session was not allowed to delete them.
 - Orchestrator: migrations through `0018` are on DEV and PROD; both sites run `f15054c`; the route
   planner works on PROD with the 116 guide places.
