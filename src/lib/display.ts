@@ -1,0 +1,68 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+import { supabase } from '@/lib/supabase';
+import type { LitState } from '@/lib/types';
+
+function ago(ms: number) {
+  const min = Math.floor(ms / 60_000);
+  if (min < 1) return 'just now';
+  if (min < 60) return `${min} min ago`;
+  return `${Math.floor(min / 60)} h ago`;
+}
+
+/** The lit-tonight line on the display panel, with the latest lit check-in. */
+export function litLine(state: LitState, lastLitAt: string | null, now = Date.now()) {
+  if (state === 'lit' && lastLitAt) return `Lit tonight · seen ${ago(now - new Date(lastLitAt).getTime())}`;
+  if (state === 'lit') return 'Lit tonight';
+  if (state === 'dark') return 'Reported dark tonight';
+  if (!lastLitAt) return 'No check-in tonight';
+  const seen = new Date(lastLitAt);
+  const otherYear = seen.getFullYear() !== new Date(now).getFullYear();
+  const day = seen.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(otherYear && { year: 'numeric' }) });
+  return `No check-in tonight · last seen lit ${day}`;
+}
+
+export function fmText(station: string | null) {
+  const n = station?.trim().replace(/\s*fm$/i, '');
+  return n ? `Tune to ${n} FM` : null;
+}
+
+export const directionsUrl = (lat: number, lng: number) =>
+  `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${lat},${lng}`)}`;
+
+export const displayLink = (slug: string, origin: string) => `${origin}/d/${encodeURIComponent(slug)}`;
+
+/** The next photo in the full-screen viewer, wrapping at both ends. */
+export const stepPhoto = (index: number, delta: number, count: number) => (index + delta + count) % count;
+
+type ShareNav = {
+  share?: (data: { title: string; url: string }) => Promise<void>;
+  clipboard?: { writeText: (text: string) => Promise<void> };
+};
+
+/** Opens the share sheet, or copies the link where the browser has none. */
+export async function shareLink(item: { title: string; url: string }, nav: ShareNav): Promise<'shared' | 'copied' | 'cancelled'> {
+  if (nav.share) {
+    try {
+      await nav.share(item);
+      return 'shared';
+    } catch (e) {
+      if ((e as Error).name === 'AbortError') return 'cancelled';
+    }
+  }
+  try {
+    if (!nav.clipboard) throw new Error('no clipboard');
+    await nav.clipboard.writeText(item.url);
+    return 'copied';
+  } catch {
+    throw new Error(`Could not share. The link is ${item.url}`);
+  }
+}
+
+/** Saves the display, or removes the save. A save already there counts as done. */
+export async function toggleSave(displayId: string, userId: string, saved: boolean, client: SupabaseClient = supabase) {
+  const { error } = saved
+    ? await client.from('saves').delete().match({ display_id: displayId, user_id: userId })
+    : await client.from('saves').insert({ display_id: displayId, user_id: userId });
+  if (error && error.code !== '23505') throw error;
+}

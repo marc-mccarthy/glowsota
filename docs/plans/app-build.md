@@ -448,3 +448,32 @@ PART 1 COMPLETE
   and Tab.
 - NEEDS-HUMAN: on DEV, then PROD when this ships, push migration `0013_filters.sql`; until then the
   map and near lists fail to load, because the app sends the new filter arguments.
+- Done (part 2, chunk 7): display panel. Order for a family in a car: title, address, the lit line
+  with the latest check-in ("Lit tonight · seen 25 min ago", "Reported dark tonight" in its own red
+  outline, or "No check-in tonight · last seen lit Dec 3", with the year when it was another
+  year), the owner-listed badge, Directions (the one primary button), then Star, Save and Share in
+  one row; then photos (tap for a full-screen viewer: previous and next buttons, arrow keys,
+  Escape, "2 of 3"), hours, "Tune to 99.1 FM", tags, visiting etiquette, description, Add photos,
+  the check-in card, comments and report. `0014_display_saved.sql` adds `saved` to
+  `display_detail`; saving needs an email account (the policy from `0011_stars.sql`). Share uses
+  the browser's share sheet and copies the link where there is none. Pressed Star and Save get a
+  gold tint, not only a gold border. Tests: 6 database checks (`test13.sql`; 181 in all), 16 unit
+  tests (`src/lib/display.test.ts`; 144 in `src/lib`), 6 end-to-end tests at both sizes
+  (`e2e/display.spec.ts`; the full suite passes, 103), and panel and viewer screenshots.
+  Fail-first: test13 failed before the migration ("a display nobody saved reads as not saved");
+  the unit tests failed before `display.ts` existed; a copy with the arrow keys, the Saved state
+  and the share call broken failed 4 of the 6 end-to-end tests at both sizes; all pass with the
+  code (the year check was written with its fix and not run against the old code). Verifier round 1: FAIL (missing DECISION for Add to tour); its two notes (viewer crash when
+  the photo list shrinks, a last-season date without a year) were confirmed and fixed. Expert
+  review (senior mobile maps UX designer) led to the dark style and the filled pressed state.
+- DECISION: "Add to tour" moves to chunks 10-11, where tours exist; a button that does nothing
+  would mislead a family. The panel gets it with the route planner.
+- DECISION: on phones, Directions and Star/Save/Share sit above the photos, so the half-height
+  sheet shows the title, the lit line and the way there without scrolling.
+- DECISION: dropped expert findings: a single "It's dark" tap cannot darken a display (it needs
+  the owner, a trusted user or 2 people, `0001_init.sql` check_in); one-tap "This is my home" is an
+  earlier decision. Deferred: a structured "on until 10 pm" line to chunk 13 (owner hours); swipe
+  gestures in the viewer, photo dates, arrows on the desktop strip and the 1.5:1 outline of ghost
+  buttons (the labels identify them) to the Part 3 design pass.
+- NEEDS-HUMAN: on DEV, then PROD when this ships, push migration `0014_display_saved.sql`; until
+  then the panel shows Save as not saved after a save.

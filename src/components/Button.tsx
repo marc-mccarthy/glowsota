@@ -1,6 +1,8 @@
 import { ActivityIndicator, Pressable, Text, type ViewStyle } from 'react-native';
 
-import { s } from '@/lib/theme';
+import { Icon } from '@/components/Icon';
+import type { IconProps } from '@/components/Icon.types';
+import { c, s } from '@/lib/theme';
 
 type Props = {
   title: string;
@@ -13,9 +15,10 @@ type Props = {
   label?: string;
   /** For on/off buttons such as the star. */
   pressed?: boolean;
+  icon?: IconProps['name'];
 };
 
-export function Button({ title, onPress, ghost, busy, disabled, style, label, pressed }: Props) {
+export function Button({ title, onPress, ghost, busy, disabled, style, label, pressed, icon }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -23,8 +26,13 @@ export function Button({ title, onPress, ghost, busy, disabled, style, label, pr
       aria-pressed={pressed}
       onPress={onPress}
       disabled={disabled || busy}
-      style={[s.btn, ghost && s.btnGhost, (disabled || busy) && { opacity: 0.5 }, style]}>
-      {busy ? <ActivityIndicator /> : <Text style={ghost ? s.btnGhostText : s.btnText}>{title}</Text>}
+      style={[s.btn, ghost && s.btnGhost, ghost && pressed && s.btnGhostOn, icon && { flexDirection: 'row', gap: 8 }, (disabled || busy) && { opacity: 0.5 }, style]}>
+      {busy ? <ActivityIndicator /> : (
+        <>
+          {icon && <Icon name={icon} size={18} color={ghost ? (pressed ? c.glow : c.text) : '#1a1300'} />}
+          <Text style={ghost ? [s.btnGhostText, pressed && { color: c.glow }] : s.btnText}>{title}</Text>
+        </>
+      )}
     </Pressable>
   );
 }

@@ -40,6 +40,7 @@ export const DETAIL: DisplayDetail = {
   mine: false,
   last_lit_at: null,
   liked: false,
+  saved: false,
   photos: [],
   comments: [],
 };

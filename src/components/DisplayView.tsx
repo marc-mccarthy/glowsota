@@ -8,6 +8,8 @@ import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { PhotoViewer } from '@/components/PhotoViewer';
+import { directionsUrl, displayLink, fmText, litLine, shareLink, toggleSave } from '@/lib/display';
 import { loginHref } from '@/lib/next';
 import { starLabel, starText, toggleStar, visitorSession } from '@/lib/stars';
 import { hasEmail, photoUrl, supabase, useSession } from '@/lib/supabase';
@@ -54,6 +56,7 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
   const [busy, setBusy] = useState<string | null>(null);
   const [comment, setComment] = useState('');
   const [reporting, setReporting] = useState(false);
+  const [viewing, setViewing] = useState<number | null>(null);
 
   const q = useDisplay(slug);
   const d = q.data;
@@ -97,6 +100,22 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
       if (!visitor) return void toLogin();
       await toggleStar(d!.id, visitor.user.id, d!.liked);
     });
+
+  const save = () =>
+    run('save', async () => {
+      if (needEmail()) return;
+      await toggleSave(d!.id, session!.user.id, d!.saved);
+    });
+
+  async function share() {
+    setNote(null);
+    try {
+      const url = displayLink(d!.slug, globalThis.location?.origin ?? '');
+      if ((await shareLink({ title: d!.title, url }, navigator)) === 'copied') setNote('Link copied. Paste it anywhere to share these lights.');
+    } catch (e) {
+      setNote((e as Error).message);
+    }
+  }
 
   const addComment = () =>
     run('comment', async () => {
@@ -148,36 +167,53 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
     );
   }
 
-  const directions = `https://www.google.com/maps/dir/?api=1&destination=${d.lat},${d.lng}`;
+  const fm = fmText(d.fm_station);
+  const lit = d.lit_state === 'lit';
   return (
     <View style={{ gap: 12 }}>
       {d.status !== 'live' && <Text style={[s.card, s.text]}>Waiting for review. Only you can see this until it is approved.</Text>}
       {d.is_demo && <Text style={[s.card, s.text]}>Sample listing for testing the map. It is not a real display, so please do not visit.</Text>}
+      <View style={{ gap: 4 }}>
+        <Text role="heading" style={s.h1}>{d.title}</Text>
+        <Text style={s.text}>{d.address}, {d.city}</Text>
+      </View>
+      <View style={s.row}>
+        <Text style={[s.chip, s.dim, lit && { backgroundColor: c.glow, color: '#1a1300', borderColor: c.glow }, d.lit_state === 'dark' && { color: c.text, borderColor: c.danger }]}>{litLine(d.lit_state, d.last_lit_at)}</Text>
+        {d.owner_listed && <Text style={[s.chip, { color: c.glow, borderColor: c.glow, fontSize: 13, fontWeight: '600' }]}>Listed by the owner</Text>}
+      </View>
+      <Button title="Directions" icon="directions" onPress={() => Linking.openURL(directionsUrl(d.lat, d.lng))} />
+      {d.status === 'live' && (
+        <View style={[s.row, { flexWrap: 'nowrap' }]}>
+          <Button title={starText(d.like_count)} label={starLabel(d.like_count)} pressed={d.liked} ghost style={{ flex: 1 }} busy={busy === 'star'} onPress={star} />
+          <Button title={d.saved ? 'Saved' : 'Save'} icon="save" pressed={d.saved} ghost style={{ flex: 1 }} busy={busy === 'save'} onPress={save} />
+          <Button title="Share" icon="share" ghost style={{ flex: 1 }} onPress={share} />
+        </View>
+      )}
+      {note && <Text role="status" style={[s.card, s.text]}>{note}</Text>}
       {d.photos.length > 0 && (
         <ScrollView horizontal contentContainerStyle={{ gap: 8 }}>
-          {d.photos.map((p) => (
-            <Image key={p.id} source={{ uri: photoUrl(p.full) }} placeholder={{ uri: photoUrl(p.thumb) }} contentFit="cover" style={{ width: 300, height: 220, borderRadius: 12, opacity: p.pending ? 0.6 : 1 }} accessibilityLabel={`Photo of ${d.title}`} />
+          {d.photos.map((p, i) => (
+            <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`Open photo ${i + 1} of ${d.photos.length} full screen`} onPress={() => setViewing(i)}>
+              <Image source={{ uri: photoUrl(p.full) }} placeholder={{ uri: photoUrl(p.thumb) }} contentFit="cover" style={{ width: 240, height: 160, borderRadius: 12, opacity: p.pending ? 0.6 : 1 }} accessibilityLabel={`Photo of ${d.title}`} />
+            </Pressable>
           ))}
         </ScrollView>
       )}
-      <Text role="heading" style={s.h1}>{d.title}</Text>
-      <Text style={s.text}>{d.address}, {d.city}</Text>
-      <View style={s.row}>
-        <Text style={[s.chip, s.dim, d.lit_state === 'lit' && { backgroundColor: c.glow, color: '#1a1300', borderColor: c.glow }]}>
-          {d.lit_state === 'lit' ? 'Lit tonight' : d.lit_state === 'dark' ? 'Reported dark' : 'No check-in tonight'}
-        </Text>
-        {d.owner_listed && <Text style={[s.chip, s.dim]}>Listed by the owner</Text>}
-        {d.tags.map((t) => <Text key={t} style={[s.chip, s.dim]}>{TAGS.find((x) => x.key === t)?.label ?? t}</Text>)}
-      </View>
+      <PhotoViewer photos={d.photos} title={d.title} index={viewing} onIndex={setViewing} />
+      {(d.hours || fm) && (
+        <View style={{ gap: 4 }}>
+          {d.hours && <Text style={s.text}><Text style={s.dim}>Hours  </Text>{d.hours}</Text>}
+          {fm && <Text style={s.text}>{fm}</Text>}
+        </View>
+      )}
+      {d.tags.length > 0 && (
+        <View style={s.row}>
+          {d.tags.map((t) => <Text key={t} style={[s.chip, s.dim]}>{TAGS.find((x) => x.key === t)?.label ?? t}</Text>)}
+        </View>
+      )}
+      <Text style={s.dim}>Visiting? Stay on the street, keep driveways clear, and treat lights-off as closed.</Text>
       {d.description && <Text style={s.text}>{d.description}</Text>}
-
-      <View style={s.row}>
-        <Button title="Directions" onPress={() => Linking.openURL(directions)} />
-        {d.status === 'live' && (
-          <Button title={starText(d.like_count)} label={starLabel(d.like_count)} pressed={d.liked} ghost style={d.liked ? { borderColor: c.glow } : undefined} busy={busy === 'star'} onPress={star} />
-        )}
-        <Button title="Add photos" ghost busy={busy === 'photo'} onPress={() => !needEmail() && addPhotos()} />
-      </View>
+      <Button title="Add photos" ghost style={{ alignSelf: 'flex-start' }} busy={busy === 'photo'} onPress={() => !needEmail() && addPhotos()} />
       {d.status === 'live' && (
         <View style={s.card}>
           <Text style={s.h2}>Are you there now?</Text>
@@ -187,7 +223,6 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
           </View>
         </View>
       )}
-      {note && <Text style={[s.card, s.text]}>{note}</Text>}
 
       <Text style={s.h2}>Comments ({d.comments.length})</Text>
       {d.status === 'live' && (
@@ -224,7 +259,6 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
           {REASONS.map((r) => <Button key={r.key} title={r.label} ghost busy={busy === 'report'} onPress={() => report(r.key)} />)}
         </View>
       )}
-      <Text style={s.dim}>Stay on the street, keep driveways clear, and treat lights-off as closed.</Text>
     </View>
   );
 }

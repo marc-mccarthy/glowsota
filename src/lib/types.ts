@@ -34,6 +34,7 @@ export type DisplayDetail = {
   lit_state: LitState;
   last_lit_at: string | null;
   liked: boolean;
+  saved: boolean;
   photos: { id: string; full: string; thumb: string; pending: boolean }[];
   comments: { id: string; body: string; created_at: string; handle: string; user_id: string }[];
 };

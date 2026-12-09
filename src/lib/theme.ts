@@ -26,6 +26,7 @@ export const s = StyleSheet.create({
   btn: { backgroundColor: c.glow, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   btnText: { color: '#1a1300', fontWeight: '700', fontSize: 15 },
   btnGhost: { backgroundColor: 'transparent', borderWidth: 1, borderColor: c.line },
+  btnGhostOn: { borderColor: c.glow, backgroundColor: 'rgba(255,209,102,0.14)' },
   btnGhostText: { color: c.text, fontWeight: '600', fontSize: 14 },
   chip: { borderRadius: 999, borderWidth: 1, borderColor: c.line, paddingHorizontal: 10, paddingVertical: 6 },
   chipOn: { backgroundColor: c.glow, borderColor: c.glow },

@@ -68,3 +68,29 @@ test('season chips @screens', async ({ page }, info) => {
   await page.waitForTimeout(1_500);
   await page.screenshot({ path: `test-results/screens/${info.project.name}-seasons.png` });
 });
+
+const NIGHT_PHOTO = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="560"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1020"/><stop offset="1" stop-color="#3a2a10"/></linearGradient></defs><rect width="800" height="560" fill="url(#g)"/>${Array.from({ length: 40 }, (_, i) => `<circle cx="${20 + i * 19}" cy="${300 + 30 * Math.sin(i)}" r="5" fill="#ffd166"/>`).join('')}</svg>`;
+
+test('display panel @screens', async ({ page }, info) => {
+  await mockBackend(page, {
+    displays_in_bbox: PINS,
+    display_detail: {
+      ...DETAIL_WITH_COMMENT,
+      hours: '5 to 10 pm nightly through Jan 1',
+      owner_listed: true,
+      saved: true,
+      tags: ['drive_by', 'music_sync', 'free'],
+      last_lit_at: new Date(Date.now() - 25 * 60_000).toISOString(),
+      photos: [1, 2, 3].map((n) => ({ id: `p${n}`, full: `demo/${n}.svg`, thumb: `demo/${n}_t.svg`, pending: false })),
+    },
+  });
+  await page.route('**/storage/v1/object/public/photos/**', (route) => route.fulfill({ contentType: 'image/svg+xml', body: NIGHT_PHOTO }));
+  await page.goto('/?at=44.97000,-93.20000,13.00&d=maple-street-lights');
+  const handle = page.getByTestId('sheet-handle');
+  if (await handle.count()) await handle.click();
+  await page.waitForTimeout(2_000);
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-panel.png` });
+  await page.getByRole('button', { name: 'Open photo 1 of 3 full screen' }).click();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-photo-viewer.png` });
+});

@@ -1,0 +1,77 @@
+import { Image } from 'expo-image';
+import { useEffect } from 'react';
+import { Modal, Platform, Pressable, Text, View } from 'react-native';
+
+import { Icon } from '@/components/Icon';
+import type { IconProps } from '@/components/Icon.types';
+import { stepPhoto } from '@/lib/display';
+import { photoUrl } from '@/lib/supabase';
+import { c } from '@/lib/theme';
+
+type Photo = { id: string; full: string; thumb: string };
+
+type Props = {
+  photos: Photo[];
+  title: string;
+  /** The open photo, or null when the viewer is closed. */
+  index: number | null;
+  onIndex: (index: number | null) => void;
+};
+
+function RoundButton({ icon, label, onPress }: { icon: IconProps['name']; label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(11,16,32,0.75)' }}>
+      <Icon name={icon} size={24} color={c.text} />
+    </Pressable>
+  );
+}
+
+/** A display's photos one at a time on a black screen. Escape closes it; the arrow keys move on the web. */
+export function PhotoViewer({ photos, title, index, onIndex }: Props) {
+  const count = photos.length;
+  // The list can shrink while open, when a refetch drops a removed photo.
+  const open = index !== null && index < count;
+  const step = (delta: number) => index !== null && onIndex(stepPhoto(index, delta, count));
+
+  useEffect(() => {
+    if (!open || Platform.OS !== 'web' || count < 2) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') onIndex(stepPhoto(index, -1, count));
+      if (e.key === 'ArrowRight') onIndex(stepPhoto(index, 1, count));
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open, index, count, onIndex]);
+
+  if (!open) return null;
+  const p = photos[index];
+  return (
+    <Modal visible transparent animationType="none" onRequestClose={() => onIndex(null)}>
+      <View role="dialog" aria-modal aria-label={`Photos of ${title}`} style={{ flex: 1, backgroundColor: '#000' }}>
+        <Image
+          source={{ uri: photoUrl(p.full) }}
+          placeholder={{ uri: photoUrl(p.thumb) }}
+          contentFit="contain"
+          style={{ flex: 1 }}
+          accessibilityLabel={`Photo ${index + 1} of ${count} of ${title}`}
+        />
+        <View style={{ position: 'absolute', top: 12, left: 12, right: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          <Text style={{ color: c.text, fontSize: 15, fontWeight: '600', backgroundColor: 'rgba(11,16,32,0.75)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
+            {index + 1} of {count}
+          </Text>
+          <RoundButton icon="close" label="Close photos" onPress={() => onIndex(null)} />
+        </View>
+        {count > 1 && (
+          <View style={{ position: 'absolute', bottom: 24, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 24 }}>
+            <RoundButton icon="back" label="Previous photo" onPress={() => step(-1)} />
+            <RoundButton icon="forward" label="Next photo" onPress={() => step(1)} />
+          </View>
+        )}
+      </View>
+    </Modal>
+  );
+}
