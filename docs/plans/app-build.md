@@ -284,3 +284,5 @@ PART 1 COMPLETE
 - NEEDS-HUMAN: the public Photon server is fair-use only; before a big launch, run a Photon
   instance or switch `src/lib/geocoder.ts` to a paid geocoder (Geocodio, per the design) and set
   `EXPO_PUBLIC_GEOCODER_URL` or the new provider's key.
+- DECISION: migration number `0010` is reserved for the places loader (the data session's import
+  of public light displays); the loop's next new migration is `0011`.
