@@ -340,3 +340,61 @@ PART 1 COMPLETE
   counting an anonymous session as signed in for home.
 - NEEDS-HUMAN: on the live project, push migration `0009_near.sql` (`nearby_displays`, `homes`);
   until then the near lists show "Could not load displays near you".
+- Done (part 2, chunk 5): stars, one ranking score, and anonymous sign-in. The Like button is a
+  star ("★ 4", `aria-pressed`, gold border when starred); star counts also sit under pins from
+  zoom 14 (a drawn star icon, because map fonts may lack ★) and in the near lists. Tapping Star,
+  Lit tonight or It's dark with no session signs the visitor in anonymously
+  (`src/lib/stars.ts` `visitorSession`, one shared sign-in for taps that arrive together), with a
+  Cloudflare Turnstile token when `EXPO_PUBLIC_TURNSTILE_SITE_KEY` is set (`src/lib/turnstile.ts`:
+  hidden unless Cloudflare needs a tap, gives up after 60 s, retries a failed script load); when
+  anonymous sign-in is off it goes to the email page. `hasEmail()` replaces "has a session"
+  wherever posting, home, add and admin are gated. Email sign-in sends a Turnstile token too, and a
+  guest's email is added to the same account (`src/lib/signin.ts`, `updateUser`), so stars stay;
+  if the email already has an account, the guest's stars are dropped and the link signs in there.
+  `0011_stars.sql`: `is_anonymous()` from `auth.jwt()`; restrictive insert/update policies on
+  comments, saves, user_blocks, push_tokens and profiles; `refuse_anonymous` triggers on displays,
+  photos, reports, owner_claims and homes (the security definer functions skip row level
+  security); `checkins.anonymous`, and `check_in` counts only email accounts toward the 2-person
+  dark rule; `compute_display_scores` (one score: star 1, lit check-in this season 0.5 once per
+  person per day, both halving every 60 days, plus 0.5 per approved photo up to 3) and the
+  `display_scores` table, refreshed every 10 minutes by `pg_cron` where it exists.
+  `0012_storage_email_only.sql` (Supabase only) refuses photo file uploads from anonymous accounts.
+  Tests: 27 database checks (`test11.sql`; 155 in all), 24 unit tests (`stars`, `turnstile`,
+  `signin`, `hasEmail`; 119 in all), 5 end-to-end tests at both sizes (`e2e/stars.spec.ts`).
+  Fail-first: with `is_anonymous()` always false and no star decay, 11 `test11.sql` checks failed;
+  without `and not anonymous` the dark-rule check failed; broken copies of `stars.ts` (no anonymous-
+  off branch, no shared sign-in, duplicate star thrown), `turnstile.ts` (no key check, no clean-up,
+  no timer, no load reset) and `signin.ts` (no guest linking) failed 2 to 4 unit tests each; a
+  `hasEmail` that ignores anonymity failed the email-gate end-to-end test; all pass with the code.
+  Verifier round 1: FAIL (anonymous photo file uploads, missing log, guest stars left behind on
+  email sign-in, robot check could hang); all fixed. Expert review (consumer maps and Supabase
+  Auth engineer) led to the anonymous dark rule, the 60-day half-life, plain error messages, the
+  shared sign-in, the duplicate-star fix and the label that leaves on/off to `aria-pressed`.
+- DECISION: "Like" tests that checked the sign-in return path now use "Report this listing",
+  because a star no longer needs email (`e2e/beta.spec.ts`, `e2e/layout.spec.ts`).
+- DECISION: the score lives only in SQL (`compute_display_scores`); unit tests cover the app's
+  star text, labels and sign-in, not a second copy of the formula. Its weights: a star is the
+  strongest signal; a lit check-in is half, since it says "on tonight" more than "worth the
+  drive"; photos are a small, capped boost. A 60-day half-life keeps a display starred by many in
+  late November above one with a few fresh stars, while last year's stars fade to almost nothing.
+- DECISION: scores are a table refreshed every 10 minutes rather than computed per query, so
+  rankings over 100,000 displays sort on an index; a new or newly starred display waits up to 10
+  minutes for its rank (the "★ N" count is live). Rankings must `left join` it with
+  `coalesce(score, 0)`. `compute_display_scores` and `season_start` run as the caller (not
+  security definer) because they only read and `compute_display_scores` is revoked from the API
+  roles; `refresh_display_scores` is security definer and also revoked from them.
+- DECISION: seasons run July 1 to June 30, so a Christmas season spans New Year.
+- DECISION: anonymous stars count the same as email stars; the guard against farming accounts is
+  Turnstile plus Supabase's own sign-in rate limit. Weighting them lower, and deleting idle
+  anonymous accounts, belong to Part 3 chunk 5 (moderation).
+- DECISION: search keeps sorting by distance, then star count (`0008_search.sql`): it finds a
+  named place rather than ranking, and star count breaks ties well enough.
+- DECISION: Turnstile runs on the web only; the native apps (LATER) need a webview Turnstile
+  before Supabase CAPTCHA can stay on for them.
+- DECISION: deferred to the Part 3 design pass: near-list rows read "★ 4" as "black star 4" to
+  screen readers (the row label should say "4 stars"); the robot check box does not move focus;
+  one busy action does not disable the others.
+- NEEDS-HUMAN: on DEV, then PROD when this ships, push migrations `0011_stars.sql` and
+  `0012_storage_email_only.sql`; check that `select * from cron.job` lists
+  `refresh-display-scores` (enable `pg_cron` under Database > Extensions if the migration could not);
+  then allow anonymous sign-ins and turn on Turnstile CAPTCHA in Authentication (README step 3).

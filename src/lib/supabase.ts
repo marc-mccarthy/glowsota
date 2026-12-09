@@ -28,6 +28,11 @@ export function useSession() {
   return session;
 }
 
+/** Signed in with email. Anonymous visitors may only star and check in. */
+export function hasEmail(session: Session | null | undefined): session is Session {
+  return !!session && !session.user.is_anonymous;
+}
+
 export function photoUrl(path: string | null | undefined) {
   if (!path) return undefined;
   return supabase.storage.from('photos').getPublicUrl(path).data.publicUrl;

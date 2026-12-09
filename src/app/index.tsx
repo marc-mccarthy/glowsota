@@ -14,7 +14,7 @@ import { type Box, formatAt, paddedBox, parseAt, type Snap, snapHeights } from '
 import { type From, type Miles, type NearRow, origin } from '@/lib/near';
 import { loginHref } from '@/lib/next';
 import type { Suggestion } from '@/lib/search';
-import { configured, supabase, useSession } from '@/lib/supabase';
+import { configured, hasEmail, supabase, useSession } from '@/lib/supabase';
 import { c, s } from '@/lib/theme';
 import type { Pin } from '@/lib/types';
 
@@ -46,7 +46,7 @@ export default function MapScreen() {
   const [miles, setMiles] = useState<Miles>(5);
   const [hovered, setHovered] = useState<string | null>(null);
   const { located, ask } = useLocation(!slug);
-  const home = useHome(session?.user.id ?? null);
+  const home = useHome(hasEmail(session) ? session.user.id : null);
   const pushedEntry = useRef(false);
   const lastView = useRef<string | null>(null);
   const display = useDisplay(slug);
@@ -133,7 +133,7 @@ export default function MapScreen() {
         <Link href="/about" style={[s.dim, { paddingHorizontal: 12, paddingVertical: 14, lineHeight: 16 }]}>Rules</Link>
         {/* With a display open, Directions is the one primary action. */}
         <Link
-          href={session ? '/add' : (loginHref('/add') as Href)}
+          href={hasEmail(session) ? '/add' : (loginHref('/add') as Href)}
           style={slug ? [s.btn, s.btnGhost, s.btnGhostText] : [s.btn, s.btnText]}>
           + Add lights
         </Link>
@@ -171,7 +171,7 @@ export default function MapScreen() {
         onAskLocation={ask}
         center={center}
         place={searched}
-        signedIn={!!session}
+        signedIn={hasEmail(session)}
         home={home.data ?? null}
         homeFailed={home.isError}
         homeLoading={home.isLoading}

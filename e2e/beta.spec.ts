@@ -31,7 +31,7 @@ test.describe('map', () => {
     await expect(page.getByRole('heading', { name: 'Maple Street Lights' })).toBeVisible();
     await expect(page.getByText('123 Maple St, Minneapolis')).toBeVisible();
     await expect(page.getByText('Lit tonight', { exact: true }).first()).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Like (4)' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Star, 4 stars' })).toHaveText('★ 4');
     await expect(page.getByText('Sample listing for testing the map')).toHaveCount(0);
   });
 
@@ -43,10 +43,10 @@ test.describe('map', () => {
 });
 
 test.describe('sign-in gate', () => {
-  test('liking while signed out goes to sign-in and the link returns to the display', async ({ page }) => {
+  test('reporting while signed out goes to sign-in and the link returns to the display', async ({ page }) => {
     unmocked = await mockBackend(page, { display_detail: DETAIL });
     await page.goto('/d/maple-street-lights');
-    await page.getByRole('button', { name: 'Like (4)' }).click();
+    await page.getByRole('button', { name: 'Report this listing' }).click();
     await expect(page).toHaveURL(/\/login\?next=%2Fd%2Fmaple-street-lights$/);
     await expect(page.getByText('Sign in to post')).toBeVisible();
 

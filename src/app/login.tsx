@@ -4,7 +4,8 @@ import { Platform, Text, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { safeNext } from '@/lib/next';
-import { supabase, useSession } from '@/lib/supabase';
+import { sendSignInLink } from '@/lib/signin';
+import { hasEmail, supabase, useSession } from '@/lib/supabase';
 import { c, s } from '@/lib/theme';
 
 export default function Login() {
@@ -19,17 +20,18 @@ export default function Login() {
   async function send() {
     setBusy(true);
     setError(null);
-    const { error } = await supabase.auth.signInWithOtp({
-      email: email.trim(),
-      options: { emailRedirectTo: Platform.OS === 'web' ? window.location.origin + next : undefined },
-    });
-    setBusy(false);
-    if (error) setError(error.message);
-    else setSent(true);
+    try {
+      await sendSignInLink(email.trim(), Platform.OS === 'web' ? window.location.origin + next : undefined, session);
+      setSent(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
   }
 
-  if (session && params.next) return <Redirect href={next as Href} />;
-  if (session) {
+  if (hasEmail(session) && params.next) return <Redirect href={next as Href} />;
+  if (hasEmail(session)) {
     return (
       <View style={[s.screen, s.pad]}>
         <Text style={s.text}>Signed in as {session.user.email}</Text>
@@ -41,7 +43,7 @@ export default function Login() {
   return (
     <View style={[s.screen, s.pad]}>
       <Text style={s.h1}>Sign in to post</Text>
-      <Text style={s.dim}>Browsing needs no account. To add lights, comment or check in, we email you a sign-in link. No password.</Text>
+      <Text style={s.dim}>Browsing, stars and check-ins need no account. To add lights, photos or comments, we email you a sign-in link. No password.</Text>
       {sent ? (
         <Text style={s.text}>Check {email.trim()} for your sign-in link, then come back to this tab.</Text>
       ) : (

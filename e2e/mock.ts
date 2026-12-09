@@ -46,6 +46,8 @@ export const DETAIL: DisplayDetail = {
 
 type RpcError = { status: number; body: { code: string; message: string } };
 type Rpc = object | null | ((args: Record<string, unknown>) => unknown);
+/** Answers for any other Supabase path, such as `/auth/v1/signup` or `/rest/v1/likes`. */
+export type PathMock = (method: string, body: Record<string, unknown> | null) => { status: number; json?: unknown };
 export type Mocks = Record<string, Rpc>;
 
 const NIGHT_STYLE = {
@@ -70,7 +72,7 @@ export type Geocode = (query: string) => object[] | number;
 const QUIET: Mocks = { nearby_displays: [], my_home: [] };
 
 /** Answers every Supabase, map tile and geocoder request in the page; any other outside request fails the test. */
-export async function mockBackend(page: Page, given: Mocks = {}, geocode: Geocode = () => []) {
+export async function mockBackend(page: Page, given: Mocks = {}, geocode: Geocode = () => [], paths: Record<string, PathMock> = {}) {
   const rpcs = { ...QUIET, ...given };
   const unmocked: string[] = [];
   // Registered first so the routes below take priority; this one only sees what they do not handle.
@@ -95,15 +97,40 @@ export async function mockBackend(page: Page, given: Mocks = {}, geocode: Geocod
       return isError(value) ? route.fulfill({ status: value.status, json: value.body }) : route.fulfill({ json: value });
     }
     if (url.pathname === '/auth/v1/otp') return route.fulfill({ json: {} });
+    const path = paths[url.pathname];
+    if (path) {
+      const answer = path(route.request().method(), route.request().postDataJSON() ?? null);
+      return answer.json === undefined ? route.fulfill({ status: answer.status, body: '' }) : route.fulfill({ status: answer.status, json: answer.json });
+    }
     unmocked.push(`${route.request().method()} ${url.pathname}`);
     return route.fulfill({ status: 500, json: { message: `not mocked: ${url.pathname}` } });
   });
   return unmocked;
 }
 
-function fakeJwt(exp: number) {
+function fakeJwt(exp: number, sub: string, anonymous: boolean) {
   const part = (o: object) => btoa(JSON.stringify(o)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
-  return `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub: USER_ID, role: 'authenticated', aud: 'authenticated', exp })}.sig`;
+  return `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub, role: 'authenticated', aud: 'authenticated', exp, is_anonymous: anonymous })}.sig`;
+}
+
+export const ANON_ID = '00000000-0000-4000-8000-0000000000a0';
+
+/** A session as Supabase Auth returns it; anonymous ones have no email. */
+export function fakeSession(anonymous = false) {
+  const exp = Math.floor(Date.now() / 1000) + 3600;
+  const id = anonymous ? ANON_ID : USER_ID;
+  return {
+    access_token: fakeJwt(exp, id, anonymous),
+    refresh_token: 'e2e-refresh',
+    token_type: 'bearer',
+    expires_in: 3600,
+    expires_at: exp,
+    user: {
+      id, aud: 'authenticated', role: 'authenticated', is_anonymous: anonymous,
+      ...(anonymous ? {} : { email: 'family@example.com' }),
+      app_metadata: {}, user_metadata: {}, created_at: '2026-12-01T00:00:00Z',
+    },
+  };
 }
 
 /** Clicks the map's center: on phones the middle of the part above the bottom sheet, where the map keeps its center. */
@@ -117,15 +144,7 @@ export async function clickMapCenter(page: Page) {
 }
 
 /** Starts the page with a stored session, as if the user had followed their email link. */
-export async function signIn(page: Page) {
-  const exp = Math.floor(Date.now() / 1000) + 3600;
-  const session = {
-    access_token: fakeJwt(exp),
-    refresh_token: 'e2e-refresh',
-    token_type: 'bearer',
-    expires_in: 3600,
-    expires_at: exp,
-    user: { id: USER_ID, aud: 'authenticated', role: 'authenticated', email: 'family@example.com', app_metadata: {}, user_metadata: {}, created_at: '2026-12-01T00:00:00Z' },
-  };
+export async function signIn(page: Page, anonymous = false) {
+  const session = fakeSession(anonymous);
   await page.addInitScript(([key, value]) => window.localStorage.setItem(key, value), [STORAGE_KEY, JSON.stringify(session)]);
 }

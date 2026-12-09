@@ -45,9 +45,27 @@ function toGeoJSON(pins: NonNullable<MapProps['pins']>): FeatureCollection {
     features: pins.map((p) => ({
       type: 'Feature',
       geometry: { type: 'Point', coordinates: [p.lng, p.lat] },
-      properties: { id: p.id, slug: p.slug, title: p.title, lit: p.lit_state, confirmed: p.confirmed },
+      properties: { id: p.id, slug: p.slug, title: p.title, lit: p.lit_state, confirmed: p.confirmed, stars: p.like_count },
     })),
   };
+}
+
+/** A small gold star drawn at twice its size for sharp screens; map fonts may not hold the ★ character. */
+function starImage() {
+  const size = 24;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 ? 5 : 11;
+    const a = (Math.PI / 5) * i - Math.PI / 2;
+    ctx.lineTo(12 + r * Math.cos(a), 12 + r * Math.sin(a));
+  }
+  ctx.closePath();
+  ctx.fillStyle = c.glow;
+  ctx.fill();
+  return ctx.getImageData(0, 0, size, size);
 }
 
 /** Map moves stay under 250 ms and jump when the person asked for reduced motion. */
@@ -164,6 +182,18 @@ export default function Map({ pins, onPinPress, onPick, picked, marker, center, 
         },
         'pin',
       );
+      // Star counts under pins once the map is close enough for them to fit.
+      map.addImage('star', starImage(), { pixelRatio: 2 });
+      map.addLayer({
+        id: 'pin-stars', type: 'symbol', source: 'pins', minzoom: 14,
+        filter: ['all', ['!', ['has', 'point_count']], ['>', ['get', 'stars'], 0]],
+        layout: {
+          'icon-image': 'star', 'icon-anchor': 'right', 'icon-offset': [-1, 20],
+          'text-field': ['to-string', ['get', 'stars']], 'text-font': ['Noto Sans Bold'], 'text-size': 12,
+          'text-anchor': 'left', 'text-offset': [0.15, 1.65],
+        },
+        paint: { 'text-color': c.text, 'text-halo-color': c.bg, 'text-halo-width': 1.5 },
+      });
       ready.current = true;
 
       map.on('click', 'clusters', async (e) => {

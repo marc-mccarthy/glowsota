@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
-import { photoUrl, supabase, useSession } from '@/lib/supabase';
+import { hasEmail, photoUrl, supabase, useSession } from '@/lib/supabase';
 import { s } from '@/lib/theme';
 import type { QueueItem } from '@/lib/types';
 
@@ -14,7 +14,7 @@ export default function Admin() {
   const [error, setError] = useState<string | null>(null);
   const q = useQuery({
     queryKey: ['admin-queue'],
-    enabled: !!session,
+    enabled: hasEmail(session),
     refetchInterval: 60_000,
     queryFn: async () => {
       const { data, error } = await supabase.rpc('admin_queue');
@@ -34,7 +34,7 @@ export default function Admin() {
     await q.refetch();
   }
 
-  if (!session) return <View style={[s.screen, s.pad]}><Text style={s.text}>Sign in as a moderator.</Text></View>;
+  if (!hasEmail(session)) return <View style={[s.screen, s.pad]}><Text style={s.text}>Sign in as a moderator.</Text></View>;
   if (q.isError) return <View style={[s.screen, s.pad]}><Text style={s.error}>{(q.error as { message?: string }).message ?? 'Moderators only'}</Text></View>;
 
   return (

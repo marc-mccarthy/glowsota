@@ -8,7 +8,7 @@ import { Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-nati
 import { Button } from '@/components/Button';
 import Map from '@/components/Map';
 import { loginHref } from '@/lib/next';
-import { supabase, useSession } from '@/lib/supabase';
+import { hasEmail, supabase, useSession } from '@/lib/supabase';
 import { c, s } from '@/lib/theme';
 import { TAGS } from '@/lib/types';
 import { uploadPhoto } from '@/lib/upload';
@@ -58,7 +58,7 @@ export default function AddScreen() {
   }
 
   async function submit() {
-    if (!spot || !session) return;
+    if (!spot || !hasEmail(session)) return;
     setBusy(true);
     setError(null);
     setDuplicate(null);
@@ -95,7 +95,7 @@ export default function AddScreen() {
   }
 
   if (session === undefined) return <View style={s.screen} />;
-  if (!session)
+  if (!hasEmail(session))
     return (
       <View style={[s.screen, s.pad]}>
         <Text style={s.text}>Sign in to add a display.</Text>

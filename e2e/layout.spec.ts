@@ -55,7 +55,7 @@ test.describe('shareable map view', () => {
   test('signing in from the panel returns to the same view and display', async ({ page }) => {
     unmocked = await mockBackend(page, { displays_in_bbox: [PIN], display_detail: DETAIL });
     await page.goto('/?at=45.00000,-93.30000,14.00&d=maple-street-lights');
-    await page.getByRole('button', { name: 'Like (4)' }).click();
+    await page.getByRole('button', { name: 'Report this listing' }).click();
     await expect(page).toHaveURL(/\/login\?next=/);
     expect(new URL(page.url()).searchParams.get('next')).toBe('/?at=45.00000,-93.30000,14.00&d=maple-street-lights');
   });

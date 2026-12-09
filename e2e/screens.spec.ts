@@ -13,6 +13,8 @@ const DETAIL_WITH_COMMENT = {
 const SCREENS = {
   map: '/',
   display: '/?at=44.97000,-93.20000,13.00&d=maple-street-lights',
+  // Close enough for star counts under the pins (the test build has no map font, so only the star icon draws).
+  stars: '/?at=44.97000,-93.19500,15.00',
 };
 
 for (const [name, url] of Object.entries(SCREENS)) {

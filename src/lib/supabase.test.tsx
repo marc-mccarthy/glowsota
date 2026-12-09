@@ -1,7 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { act, renderHook } from '@testing-library/react-native';
 
-import { photoUrl, supabase, useSession } from './supabase';
+import { hasEmail, photoUrl, supabase, useSession } from './supabase';
 
 function loadWith(env: { url?: string; key?: string }) {
   const saved = { ...process.env };
@@ -70,4 +70,13 @@ describe('useSession', () => {
     await unmount();
     expect(unsubscribe).toHaveBeenCalledTimes(1);
   });
+});
+
+test('hasEmail is true only for a signed-in person who is not anonymous', () => {
+  const as = (is_anonymous?: boolean) => ({ user: { id: 'u', is_anonymous } }) as unknown as Session;
+  expect(hasEmail(as(false))).toBe(true);
+  expect(hasEmail(as(undefined))).toBe(true);
+  expect(hasEmail(as(true))).toBe(false);
+  expect(hasEmail(null)).toBe(false);
+  expect(hasEmail(undefined)).toBe(false);
 });

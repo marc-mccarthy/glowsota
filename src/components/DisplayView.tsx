@@ -9,7 +9,8 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { loginHref } from '@/lib/next';
-import { photoUrl, supabase, useSession } from '@/lib/supabase';
+import { starLabel, starText, toggleStar, visitorSession } from '@/lib/stars';
+import { hasEmail, photoUrl, supabase, useSession } from '@/lib/supabase';
 import { c, s } from '@/lib/theme';
 import { TAGS, type DisplayDetail } from '@/lib/types';
 import { uploadPhoto } from '@/lib/upload';
@@ -28,6 +29,8 @@ export function useDisplay(slug: string | undefined) {
   return useQuery({
     queryKey: ['display', slug, session?.user.id ?? null],
     enabled: !!slug,
+    // A first star signs the visitor in, which changes the key; keep showing the same display meanwhile.
+    placeholderData: (prev, prevQuery) => (prevQuery?.queryKey[1] === slug ? prev : undefined),
     queryFn: async () => {
       const { data, error } = await supabase.rpc('display_detail', { p_slug: slug });
       if (error) throw error;
@@ -55,10 +58,12 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
   const q = useDisplay(slug);
   const d = q.data;
 
-  const refresh = () => Promise.all([q.refetch(), qc.invalidateQueries({ queryKey: ['pins'] })]);
-  const needLogin = () => {
-    if (session) return false;
-    router.push(loginHref(returnTo) as Href);
+  const refresh = () => Promise.all([q.refetch(), qc.invalidateQueries({ queryKey: ['pins'] }), qc.invalidateQueries({ queryKey: ['near'] })]);
+  const toLogin = () => router.push(loginHref(returnTo) as Href);
+  // Posting needs an email account; starring and check-ins sign a visitor in anonymously instead.
+  const needEmail = () => {
+    if (hasEmail(session)) return false;
+    toLogin();
     return true;
   };
   async function run(name: string, fn: () => Promise<string | void>) {
@@ -77,6 +82,7 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
 
   const checkIn = (state: 'lit' | 'dark') =>
     run(state, async () => {
+      if (!(await visitorSession())) return void toLogin();
       const perm = await Location.requestForegroundPermissionsAsync();
       if (!perm.granted) return 'Location is needed to check in: you have to be at the display.';
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
@@ -85,13 +91,11 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
       return state === 'lit' ? 'Thanks: marked lit tonight.' : 'Thanks: noted as dark.';
     });
 
-  const like = () =>
-    run('like', async () => {
-      const uid = session!.user.id;
-      const { error } = d!.liked
-        ? await supabase.from('likes').delete().match({ display_id: d!.id, user_id: uid })
-        : await supabase.from('likes').insert({ display_id: d!.id, user_id: uid });
-      if (error) throw error;
+  const star = () =>
+    run('star', async () => {
+      const visitor = await visitorSession();
+      if (!visitor) return void toLogin();
+      await toggleStar(d!.id, visitor.user.id, d!.liked);
     });
 
   const addComment = () =>
@@ -170,16 +174,16 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
       <View style={s.row}>
         <Button title="Directions" onPress={() => Linking.openURL(directions)} />
         {d.status === 'live' && (
-          <Button title={`${d.liked ? 'Liked' : 'Like'} (${d.like_count})`} ghost busy={busy === 'like'} onPress={() => !needLogin() && like()} />
+          <Button title={starText(d.like_count)} label={starLabel(d.like_count)} pressed={d.liked} ghost style={d.liked ? { borderColor: c.glow } : undefined} busy={busy === 'star'} onPress={star} />
         )}
-        <Button title="Add photos" ghost busy={busy === 'photo'} onPress={() => !needLogin() && addPhotos()} />
+        <Button title="Add photos" ghost busy={busy === 'photo'} onPress={() => !needEmail() && addPhotos()} />
       </View>
       {d.status === 'live' && (
         <View style={s.card}>
           <Text style={s.h2}>Are you there now?</Text>
           <View style={s.row}>
-            <Button title="Lit tonight" ghost busy={busy === 'lit'} onPress={() => !needLogin() && checkIn('lit')} />
-            <Button title="It's dark" ghost busy={busy === 'dark'} onPress={() => !needLogin() && checkIn('dark')} />
+            <Button title="Lit tonight" ghost busy={busy === 'lit'} onPress={() => checkIn('lit')} />
+            <Button title="It's dark" ghost busy={busy === 'dark'} onPress={() => checkIn('dark')} />
           </View>
         </View>
       )}
@@ -189,7 +193,7 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
       {d.status === 'live' && (
         <View style={s.row}>
           <TextInput style={[s.input, { flex: 1, minWidth: 200 }]} placeholder="Say something nice" placeholderTextColor={c.dim} maxLength={500} value={comment} onChangeText={setComment} />
-          <Button title="Post" busy={busy === 'comment'} disabled={!comment.trim()} onPress={() => !needLogin() && addComment()} />
+          <Button title="Post" busy={busy === 'comment'} disabled={!comment.trim()} onPress={() => !needEmail() && addComment()} />
         </View>
       )}
       {d.comments.map((cm) => (
@@ -201,7 +205,7 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
               accessibilityRole="button"
               accessibilityLabel={`Block ${cm.handle}`}
               disabled={busy !== null}
-              onPress={() => !needLogin() && block(cm.user_id, cm.handle)}
+              onPress={() => !needEmail() && block(cm.user_id, cm.handle)}
               style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
               <Text style={[s.dim, { textDecorationLine: 'underline' }]}>Block</Text>
             </Pressable>
@@ -212,7 +216,7 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: reporting }}
-        onPress={() => !needLogin() && setReporting((v) => !v)}
+        onPress={() => !needEmail() && setReporting((v) => !v)}
         style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
         <Text style={[s.dim, { textDecorationLine: 'underline' }]}>Report this listing</Text></Pressable>
       {reporting && (
