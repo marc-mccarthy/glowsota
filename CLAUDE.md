@@ -8,18 +8,50 @@ Supabase (Postgres + PostGIS). `AGENTS.md` is a symlink to this file. What it do
 checks: `README.md`. The product brief and build order: `docs/build-prompt.md`. Progress and
 decisions: `docs/plans/app-build.md`.
 
+## How the app works
+
+- Shape: a map-first Expo Router app (`src/app/` screens, `src/components/`, `src/lib/` logic,
+  tests next to the code). Supabase holds the data and the rules: tables with row level security,
+  and SQL functions the app calls. The schema's home is `supabase/migrations/`; database behaviour
+  is tested in `supabase/tests/`. The web build is a static site on a Cloudflare Worker.
+- Flow: a feature branch push runs CI checks, then migrates and deploys DEV; a push to `main`
+  does the same for PROD. Migrations reach DEV first and are frozen there: fix forward with a new
+  file. Each migration file runs in its own session on Supabase, so one that names a PostGIS type
+  starts with `set search_path = public, extensions;`.
+- Specifics live in: README.md (features, setup, commands, deploys), docs/build-prompt.md (product
+  brief and build order), docs/plans/app-build.md (progress and the DECISION log),
+  docs/plans/dev-prod-split.md (environments).
+
+## Stack and services
+
+- Cloudflare (Workers Paid): the web Workers `glowsota` (PROD) and `glowsota-dev` (DEV, behind
+  Cloudflare Access), on workers.dev until the app is renamed. Make Cloudflare changes through the
+  Cloudflare MCP connector, not the dashboard.
+- Supabase (free plan): PROD `iyxxyjqfchbumpilwdyl` (us-east-2), DEV `jmsosrmkkvepxkytlzbk`
+  (us-west-2, linked locally). Always name the project (`--remote=<ref>` or an explicit database
+  URL); never rely on the local link for PROD. PROD never gets demo or fake rows.
+- 1Password is the only home for credentials: vault `Glowsota`, items `Glowsota Prod` and
+  `Glowsota Dev`. Committed env files hold only `op://` references: `app.*.env` (the app),
+  `db.*.env` (data scripts), `deploy.env` (deploys). Never hardcode or echo a secret.
+- GitHub Actions `ci.yml`: checks, then the deploy job, through a 1Password service account.
+- Expo SDK 58 with pnpm. Web now; iPhone and Android store builds through EAS under the owner's
+  LLC in about two weeks, with `APP_VARIANT` as the one native DEV/PROD switch.
+
 ## How work runs here
 
-- Keep working until the task is done. Make the best call on your own judgment and ask the owner
-  only when truly blocked. A decision the owner has made stands; never raise it again.
-- When something is unclear, pick the option that best fits `docs/build-prompt.md` and a family
-  heading out to see lights, append `DECISION: <what and why>` to `docs/plans/app-build.md`, and
-  go on. The owner reviews those lines later.
-- `pnpm build-loop` runs unattended sessions through the brief until `ALL PARTS COMPLETE`.
-  Loop sessions never push, deploy, use `op`, run `supabase`, `eas` or `wrangler`, or rewrite git
-  history; the owner's own session does those (migrations, demo data on DEV, secrets, deploys).
-- Verify every step before the next: tests that were seen to fail and then pass, typecheck, lint,
-  and Playwright screenshots for screens.
+- Work through the whole task without the owner. Break big work into small verified steps, make
+  the best call, log it as one `DECISION:` line in `docs/plans/app-build.md`, and keep going. Ask
+  only when truly blocked (a missing credential or a paid action), once, with everything batched.
+  A decision the owner has made stands; never raise it again.
+- mj-baton routes the work: scout or Antigravity (`baton`) for big reads, executor for fixed-design
+  work a script can prove, architect for hard or risky work. Antigravity also makes brand and UI
+  assets. Independent expert subagents check each step.
+- Every change ships with real pass/fail tests, seen to fail and then pass. Run only the tests for
+  changed files, Playwright end to end before a push, and look at screenshots for screens.
+- As simple as possible without giving up robustness. One home per fact; no dead code.
+- `pnpm build-loop` runs unattended sessions through the brief. Loop sessions never push, deploy,
+  use `op`, run `supabase`, `eas` or `wrangler`, or rewrite git history; the owner's own session
+  does those (migrations, DEV data, secrets, deploys).
 
 ## Owner decisions (settled; never re-ask)
 
@@ -32,15 +64,9 @@ decisions: `docs/plans/app-build.md`.
   (`is_demo`, DEV only), or posted by a user (neither).
 - Partnering with GiveMeTheMike waits until DEV and PROD work well on all three platforms; the
   owner then sends `docs/givemethemike-partner-message.md`.
-- Platforms: web first; iPhone and Android store apps under the owner's LLC in about two weeks.
-  Build every feature for all three.
+- Platforms: web first; iPhone and Android store apps in about two weeks. Build every feature for
+  all three.
 - DEV and PROD pipelines stay professional and as simple as possible while robust.
-
-## Settings, projects and secrets
-
-- DEV and PROD are separate Supabase projects (README.md step 1 and 4). Always name the project
-  (`--remote=<ref>`, an explicit database URL); the local link points at DEV, so never rely on
-  it for PROD. PROD never gets demo or fake rows.
 
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
@@ -57,7 +83,7 @@ Expo ships breaking changes every SDK release. APIs you remember are likely rena
 This repo uses pnpm (`pnpm-lock.yaml`): `pnpm <script>`, `pnpm exec <bin>`, `pnpm dlx <tool>`; never npm or npx. pnpm 12 runs dependency build scripts only for packages listed under `allowBuilds` in `pnpm-workspace.yaml`, and refuses versions published less than a day ago.
 
 ```bash
-pnpm expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
+pnpm expo install <package>  # ALWAYS use instead of pnpm add: it resolves SDK-compatible versions
 pnpm expo start              # start the dev server
 pnpm expo lint               # lint
 pnpm exec tsc --noEmit            # typecheck
@@ -75,7 +101,7 @@ Run lint and typecheck before declaring any task done.
 
 ## Building with EAS
 
-Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `pnpm dlx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
+Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `pnpm dlx eas-cli@latest <command>`; substitute that for bare `eas` in docs examples.
 Docs: https://docs.expo.dev/eas/index.md
 
 ## Rules
