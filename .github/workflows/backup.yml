@@ -1,0 +1,43 @@
+name: Backup
+
+# Supabase's free plan keeps no backups, so PROD is dumped every night and kept for 30 days.
+on:
+  schedule:
+    - cron: '17 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: 1password/install-cli-action@1a3160d5e9de1ae0803eaa08a88746f5ae3daa50 # v4.1.0
+
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
+        with:
+          version: 3.5.0
+
+      - name: Dump the PROD schema and data
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+        run: |
+          mkdir -p backup
+          op run --env-file=app.prod.env --env-file=deploy.env -- env -u OP_SERVICE_ACCOUNT_TOKEN sh -c '
+            supabase db dump --remote="$SUPABASE_PROJECT_REF" -f backup/schema.sql &&
+            supabase db dump --remote="$SUPABASE_PROJECT_REF" --data-only -f backup/data.sql'
+          test -s backup/schema.sql && test -s backup/data.sql
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: prod-backup-${{ github.run_id }}
+          path: backup/
+          retention-days: 30

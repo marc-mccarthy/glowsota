@@ -56,7 +56,10 @@ fail, their Playwright traces are kept as the `playwright-traces` artifact for 7
 After the checks pass on a push, the `deploy` job migrates the database and then deploys the site:
 pushes to `main` go to PROD, pushes to any other branch go to DEV. It reads `app.<target>.env` and
 `deploy.env` through the `OP_SERVICE_ACCOUNT_TOKEN` repository secret (a 1Password service account
-that can read the `Glowsota` vault), and a running deploy is never cancelled.
+that can read the `Glowsota` vault), and a running deploy is never cancelled. After each deploy it
+checks the live site (PROD answers a deep link; DEV is behind Cloudflare Access). Pushes that change
+only Markdown skip CI. `backup.yml` dumps PROD every night (kept 30 days, since the free plan keeps
+no backups); `rollback.yml` redeploys the site from an earlier commit (PROD only from `main`).
 
 ## Unattended build
 

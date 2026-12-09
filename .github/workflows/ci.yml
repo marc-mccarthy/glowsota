@@ -3,7 +3,9 @@ name: CI
 on:
   push:
     branches: ['**']
+    paths-ignore: ['docs/**', '**/*.md']
   pull_request:
+    paths-ignore: ['docs/**', '**/*.md']
 
 permissions:
   contents: read
@@ -33,11 +35,11 @@ jobs:
       PGUSER: postgres
       PGPASSWORD: postgres
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 26
           cache: pnpm
@@ -71,6 +73,15 @@ jobs:
       - name: Build the web app
         run: pnpm build:web
 
+      - name: Find the Playwright version
+        id: playwright
+        run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
       - name: Install the Playwright browser
         run: pnpm exec playwright install --with-deps chromium
 
@@ -79,7 +90,7 @@ jobs:
 
       - name: Keep the Playwright traces of failed tests
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: playwright-traces
           path: test-results/
@@ -97,28 +108,52 @@ jobs:
     env:
       TARGET: ${{ github.ref == 'refs/heads/main' && 'prod' || 'dev' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 26
           cache: pnpm
 
       - uses: 1password/install-cli-action@1a3160d5e9de1ae0803eaa08a88746f5ae3daa50 # v4.1.0
 
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
         with:
           version: 3.5.0
 
       - name: Migrate the database first
         env:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
-        run: op run --env-file=app.$TARGET.env --env-file=deploy.env -- sh -c 'supabase db push --remote="$SUPABASE_PROJECT_REF" --include-all --yes'
+        run: op run --env-file=app.$TARGET.env --env-file=deploy.env -- env -u OP_SERVICE_ACCOUNT_TOKEN sh -c 'supabase db push --remote="$SUPABASE_PROJECT_REF" --include-all --yes'
 
       # scripts/deploy.mjs installs in a clean copy and keeps secrets from everything but wrangler.
       - name: Build, check and deploy the site
         env:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
         run: pnpm run deploy:$TARGET
+
+      - name: Check the live site
+        run: |
+          set -euo pipefail
+          if [ "$TARGET" = prod ]; then site=https://glowsota.theory-of-mars.workers.dev; else site=https://glowsota-dev.theory-of-mars.workers.dev; fi
+          code=000
+          for i in $(seq 1 30); do
+            code=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$site/d/smoke-check" || echo 000)
+            if [ "$TARGET" = prod ] && [ "$code" = 200 ]; then break; fi
+            if [ "$TARGET" = dev ] && [ "$code" = 302 ]; then break; fi
+            sleep 10
+          done
+          if [ "$TARGET" = prod ]; then
+            test "$code" = 200 || { echo "::error::$site/d/smoke-check returned $code" >&2; exit 1; }
+            curl -fsSI --max-time 20 "$site/" | grep -qi '^x-frame-options: DENY'
+          else
+            test "$code" = 302 || { echo "::error::DEV is not behind Cloudflare Access ($code)" >&2; exit 1; }
+            curl -sSI --max-time 20 "$site/" | grep -qi '^location: https://[a-z-]*\.cloudflareaccess\.com/'
+          fi
+          {
+            echo "### Deployed $TARGET"
+            echo "- Commit: \`${GITHUB_SHA::7}\`"
+            echo "- Site: $site"
+          } >> "$GITHUB_STEP_SUMMARY"
