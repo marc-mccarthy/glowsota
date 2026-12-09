@@ -67,15 +67,15 @@ Each step ends with checks run and an independent expert review before the next 
 - Owner decisions: stay on the free plan (a nightly backup from CI instead), no email sender yet
   (anonymous sign-in for stars and check-ins, in the brief's chunk 5), and workers.dev until the
   app is renamed.
-- Done: step 1 (PROD `iyxxyjqfchbumpilwdyl` in us-east-2; items `Glowsota Dev` and `Glowsota
-  Prod`), step 2 (settings files, bundle check; database URL in `db.*.env` for scripts only),
-  step 3 (Site URLs and Redirect URLs on both; anonymous sign-in on DEV only, off on PROD until
-  row level security limits anonymous users), DEV site deployed behind Access.
-- Done: step 4 (both projects at `0009`, pushed from a clean copy of the committed migrations,
-  because `supabase db push` sends every file on disk), step 5 (both Workers live; deploys build a
-  clean copy of HEAD; `public/_headers`), step 6 written (the CI `deploy` job), Turnstile widgets
-  made and their keys stored. Supabase captcha and PROD anonymous sign-in wait for the stars chunk.
-- To prove: the first CI run. GitHub already had an `OP_SERVICE_ACCOUNT_TOKEN` secret, of unknown
-  scope; a new read-only service account for the `Glowsota` vault needs a 1Password user sign-in.
+- Done: both projects at `0017` (pushed from a clean copy of the committed migrations, because
+  `supabase db push` sends every file on disk); both Workers live and deployed from a clean copy
+  of HEAD; captcha (Turnstile) and anonymous sign-in on for DEV and PROD; DEV holds the 235 guide
+  places plus 5,000 demo displays, PROD the 116 public guide places and nothing fake (counted with
+  psql). CI: checks pass on GitHub; the deploy job, live-site check, nightly backup and rollback are
+  written.
+- Blocked on the owner: the GitHub secret `OP_SERVICE_ACCOUNT_TOKEN` belongs to a service account
+  that cannot read the `Glowsota` vault, so CI deploys and backups fail until a new read-only
+  service account replaces it (command in the NEEDS-HUMAN line of `docs/plans/app-build.md`).
 - The Cloudflare token is the Sleeper project's Workers token, copied into `Glowsota Prod`; replace
   it with a token made for Glowsota (Workers Scripts edit, this account only) when convenient.
+- Step 7 (restart the build loop) follows the current loop session's commit.
