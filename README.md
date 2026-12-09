@@ -35,7 +35,7 @@ Not in yet: native map, address autocomplete data, AI photo screening, push, tou
 | `npm run typecheck` | TypeScript compiles |
 | `npm run lint` | Lint rules pass |
 | `npm run build:web` | The web app builds |
-| `npm run test:db` | 36 database checks: posting rules, duplicates, opt-outs, check-in rules, privacy policies, moderation (needs local PostgreSQL 16 + PostGIS) |
+| `npm run test:db` | 36 database checks: posting rules, duplicates, opt-outs, check-in rules, privacy policies, moderation (needs local PostgreSQL 16 or newer + PostGIS; exits non-zero on the first failure) |
 
 ## Layout
 
