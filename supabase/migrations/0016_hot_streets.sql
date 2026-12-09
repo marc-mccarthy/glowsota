@@ -1,3 +1,4 @@
+set search_path = public, extensions;
 -- Hot streets and light neighborhoods (design: "Light tours and hot streets"). A street segment
 -- with 3 or more live displays glows, brighter as more are lit tonight; 4 or more displays within
 -- 150 m of each other form a light neighborhood. Both are materialized views that pg_cron
