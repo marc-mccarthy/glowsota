@@ -12,38 +12,56 @@ work; this plan covers settings, projects and deploys.
 
 | | PROD | DEV |
 | --- | --- | --- |
-| Supabase project | `jmsosrmkkvepxkytlzbk` (exists, empty) | new free project `glowsota-dev`, same org and region |
-| 1Password item (vault `Glowsota`) | `Glowsota Prod` (today's `Glowsota`, renamed) | `Glowsota Dev` |
+| Supabase project | new `glowsota`, us-east-2 (nearest to Minnesota) | `jmsosrmkkvepxkytlzbk` (exists, empty, us-west-2) |
+| 1Password item (vault `Glowsota`) | `Glowsota Prod` (new) | `Glowsota Dev` (today's `Glowsota`, renamed) |
 | Settings file (committed, `op://` refs only) | `app.prod.env` | `app.dev.env` |
 | Data | public places only: no demo or fake rows | all guide places, demo seed, fake activity |
-| Web host | Cloudflare Worker `glowsota` (static assets) | Worker `glowsota-dev`, behind Cloudflare Access, `X-Robots-Tag: noindex` |
-| Deployed by | CI on push to `main` | CI on push to any other branch; `npm run deploy:dev` locally |
-| Native (later) | EAS profile `production` | EAS profiles `development`, `preview`; one `APP_VARIANT` switch |
+| Web host | Cloudflare Worker `glowsota` (static assets, `preview_urls: false`) | Worker `glowsota-dev`, the whole Worker behind Cloudflare Access |
+| Deployed by | the CI `deploy` job on push to `main` | the CI `deploy` job on push to any other branch; `npm run deploy:dev` |
+| Native (later) | EAS profile `production` | EAS profiles `development`, `preview`; one `APP_VARIANT` switch, EAS env vars |
 
-- Item fields: `SUPABASE_URL`, `SUPABASE_KEY` (publishable), `SUPABASE_SERVICE_ROLE_KEY` (secret
-  key, scripts only, never `EXPO_PUBLIC_`), `SUPABASE_PROJECT_REF`, `CONTACT_EMAIL`, plus the
-  deploy values the CI step needs.
-- Local `npm run start|web|ios|android` use DEV, so nobody works against PROD by accident.
-  `build:prod` and `build:dev` pick the file; `build:web` stays plain for CI and e2e tests.
-- Migrations: the same files on both projects, PROD only from `main`. CI uses
-  `SUPABASE_ACCESS_TOKEN`; the CLI needs no database password.
-- CI reads the env files through a 1Password service account (`OP_SERVICE_ACCOUNT_TOKEN`, the
-  only GitHub secret), as the owner's other repos do.
+- Item fields: `SUPABASE_URL`, `SUPABASE_KEY` (publishable), `SUPABASE_PROJECT_REF`,
+  `CONTACT_EMAIL`, plus the deploy values CI needs. No service role key until a script needs one.
+- Local `npm run start|web|ios|android` use DEV, and the local checkout is linked to DEV, so
+  nobody touches PROD by accident. Scripts and CI always name the project with
+  `--remote=<ref>`. `build:dev` and `build:prod` build with `--clear` and fail when the bundle
+  holds the other project's ref. `build:web` stays plain for CI and e2e tests.
+- Migrations: the same files on both projects; database first, then the web build. A migration
+  is frozen once it reaches DEV; fixes go in a new file. PROD migrates only from `main`.
+- CI: one `deploy` job in `ci.yml`, `needs: check`, pushes only, its own concurrency group per
+  environment with `cancel-in-progress: false`. It reads the env files through a 1Password
+  service account (`OP_SERVICE_ACCOUNT_TOKEN`) and uses one Supabase access token per project.
+  Risk accepted: any branch's workflow could read the PROD item; only the owner pushes, and the
+  build loop cannot push or deploy.
+- Sign-in: magic links need a real email sender (the built-in one sends only to the Supabase
+  team, 2 an hour), set per project with its Site URL, Redirect URLs (`<site>/**`, and on DEV
+  `http://localhost:8081/**`), a raised email rate limit and Turnstile on sign-in.
+- Guards: `seed-demo` refuses the PROD ref; the build loop also may not run `wrangler`,
+  `npx wrangler` or `npm run deploy`; nobody runs `wrangler login` here (the token comes through
+  `op`).
 
 ## Steps
 
 Each step ends with checks run and an independent expert review before the next starts.
 
-1. Create the DEV project; create `Glowsota Dev`, rename `Glowsota` to `Glowsota Prod`, add the
-   service role key and project ref to both.
-2. Replace `app.env` with `app.prod.env` and `app.dev.env`; update `package.json` scripts,
-   README, CLAUDE.md and the build brief. Push the committed migrations to DEV.
-3. Web hosting: Worker config, `deploy:dev` and `deploy:prod` scripts, Access and noindex on DEV.
-   First deploy of both by hand.
-4. `.github/workflows/deploy.yml`: migrate and deploy DEV on feature-branch pushes, PROD on
-   `main`; the 1Password service account and its GitHub secret.
-5. Restart the build loop with the brief updated for DEV and PROD.
+1. Create the PROD project in us-east-2; rename `Glowsota` to `Glowsota Dev`; create
+   `Glowsota Prod`.
+2. Replace `app.env` with `app.dev.env` and `app.prod.env`; scripts with `--clear` and the ref
+   check; link the checkout to DEV; extend the loop's blocked list; rewrite the brief's CD item;
+   update README and CLAUDE.md.
+3. Sign-in per project: email sender, Site URL, Redirect URLs, rate limit, Turnstile.
+4. Migrations: commit `0009`, then migrate DEV and PROD to the latest committed migration.
+5. Web hosting: Worker config (SPA fallback), deploy both by hand, Access on DEV; check sign-in
+   and a `/d/<slug>` link on PROD.
+6. CI deploy job.
+7. Restart the build loop.
 
 ## Status
 
-- Owner approved the design on 2026-12-09.
+- Owner approved the design on 2026-12-09. An independent release-engineering review the same
+  day led to: the PROD and DEV swap (PROD nearer users), the sign-in step, migrating PROD before
+  the first deploy, linking locally to DEV, `--clear` builds with a ref check, deploys after the
+  checks in `ci.yml`, frozen migrations, and the extra guards. Dropped on its advice: the
+  service role key and a DEV `noindex` header (Access already blocks crawlers).
+- Waiting on the owner: Supabase Pro for PROD (backups, no pausing), the email sender account,
+  and a domain.
