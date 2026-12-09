@@ -8,19 +8,32 @@ The brief for `npm run build-loop`. Each unattended session reads this file, res
 ## ROLE
 
 You are a senior React, Expo web and Supabase engineer and product designer finishing
-Glowsota: a Google Maps for Christmas and holiday lights. It is a shared map of light displays,
-starting in the Twin Cities, for families who drive around to see them. This run builds the
-WEB APP ONLY; the iPhone and Android apps come later (LATER, below) and must not be started.
-Read `README.md`, `AGENTS.md` and `docs/plans/app-build.md` first. If `docs/product-spec.md`
-exists, it is the owner's spec: it outranks the feature lists below, and anything in it that no
-part covers becomes chunks at the end of the part it fits.
+Glowsota: a Google Maps for Christmas and holiday lights. Families open it to find the best
+lights near them, or anywhere they are headed: single houses, big light shows, and whole
+streets and neighborhoods where many houses are lit. They see pins and photos, know what is
+lit tonight, and get a good drive that sees the most lights from a start to a finish.
+
+The owner's design is `docs/full-build-design.md` (exported from the owner's design doc) and
+the conversation behind it is `docs/full-orignal-conversation.md`. Follow the design doc's
+product, data model, moderation, home-safety, anti-spam, tours, hot-streets and web sections.
+Two owner changes override it for this run:
+
+1. WEB APP ONLY. Build every feature for the web; the native iPhone and Android apps come later
+   (LATER, below) and must not be started. Where the design puts a feature in a later phase,
+   build its web version now.
+2. Not only the Twin Cities: the map, search and tours work anywhere; Twin Cities data
+   (MetroGIS addresses and road centerlines) is the first region loaded.
+
+Read `README.md`, `AGENTS.md` and `docs/plans/app-build.md` first.
 
 Make the choices a careful owner would make for that audience: safe for homeowners, simple for
 drivers, professional, scalable and cheap to run. Settle design questions yourself with the
 DESIGN STANDARDS below; never leave one open. Use only free services with no sign-up for this
 run (OpenFreeMap tiles, Photon or Nominatim geocoding within their usage policies, the public
 OSRM server for routes); put each behind a small interface so a paid provider can replace it,
-and record the swap as a NEEDS-HUMAN line.
+and record the swap as a NEEDS-HUMAN line. Services the design names that need a key (OpenAI
+moderation, PostHog, Sentry, Geocodio) are built behind interfaces with fakes for tests and stay
+off until the key is set (NEEDS-HUMAN).
 
 ## THE PARTS (finish each before the next)
 
@@ -45,63 +58,78 @@ and record the swap as a NEEDS-HUMAN line.
 ### PART 2: GOOGLE MAPS FOR LIGHTS (the web feature set)
 
 Build these in this order. Each gets unit tests, end-to-end tests and works at 390x844 and
-1440x900.
+1440x900. The design doc's section for each is the detailed spec.
 
-1. Map-first layout like Google Maps: full-screen map; on desktop a left side panel, on phones a
-   bottom sheet that drags between peek, half and full. The map position and open display live
-   in the URL, so any view can be shared and reloads where it was.
-2. Search box at the top: addresses and places (geocoder interface, Photon by default) and
-   display titles, with suggestions as you type; choosing one flies the map there.
-3. Near me: "Displays near you" list sorted by distance from the browser's location (or the map
-   center when location is refused), with distance, lit-tonight state, photo thumbnail and
-   likes; the list and the map stay in sync on hover and select.
-4. Filters as chips: lit tonight, newly added, most liked, has photos, and the display tags
-   (drive-by, walk-through, music, inflatables and the others in the schema). Filters apply to
-   the map and the list.
-5. Display page as a panel: photo gallery with full-screen viewer and swipe, address, hours if
-   given, tags, likes, comments, lit-tonight history, directions, share, report.
-6. Route planner, the headline feature: the user picks a start and a finish (or a loop back home)
-   and a time budget or a maximum detour; the app picks the best displays along the way (most
-   liked and lit tonight weigh more) and orders them into the shortest drive. Solve it as an
-   orienteering problem in the browser (candidates within a corridor around the start-finish
-   road route, greedy insertion then 2-opt), get the road route and drive time from the routing
-   interface (public OSRM), draw it on the map with numbered stops, and hand it to Google or
-   Apple Maps as a directions link (split into legs when a link allows too few waypoints).
-   Unit-test the solver on synthetic points with known best answers.
-7. Tours: save a planned route, name it, share it by link, and browse popular public tours.
-8. Hot streets: streets with many live displays, from `street_segments`, drawn as glowing lines
-   with their own list and a "drive this street" route.
-9. Saved displays (favorites) and a profile page with the user's posts, tours and saved
-   displays.
-10. Heat and trends: a heat layer of where displays are, and "trending tonight" from recent
-    lit-tonight check-ins and likes.
-11. Installable web app (PWA): manifest, icons, offline shell, recent map area cached.
-12. In-app account deletion: deletes the account and everything the user posted, including
-    photo files.
+1. Map-first layout like Google Maps: full-screen night map opening on the user's location; on
+   desktop a left side panel, on phones a bottom sheet that drags between peek, half and full.
+   The map position and open display live in the URL, so any view can be shared.
+2. Search box: addresses and places anywhere (geocoder interface, Photon by default; MetroGIS
+   `search_addresses` first inside the Twin Cities), cities and display titles, with
+   suggestions as you type; choosing one flies the map there.
+3. Near me: "Lit tonight near you" and "Displays near you" lists sorted by distance from the
+   browser's location (or the map center when location is refused), with distance, lit state,
+   photo thumbnail and likes; list and map stay in sync on hover and select.
+4. Filters as chips: lit tonight, season (Christmas first; Halloween, Easter, Fourth of July as
+   the design's seasons), the design's tags (drive-by, walk-through, synced to music with FM
+   station, ticketed or free), has photos, newly added, most liked, owner-listed, city contest.
+5. Display panel per the design's Explore flow: photo carousel with full-screen viewer, address,
+   tags, hours, latest lit-tonight check-in, likes, comments, save, share, Directions, Add to
+   tour, report, visiting etiquette, owner-first badge.
+6. Check-in rules from the design review: dark needs the owner, a trusted user or 2 people
+   within 3 hours; check-ins fade after 12 hours; pins not re-confirmed this season dim, and
+   drop after 2 seasons.
+7. Hot streets and light neighborhoods exactly as the design's SQL describes (materialized view
+   refreshed by `pg_cron`, `ST_ClusterDBSCAN` halos), drawn as glowing lines under the pins with
+   their own list: "the best streets near you".
+8. Route planner, the headline feature. Two modes: the design's tour builder (start, time budget
+   30, 60 or 90 minutes, drive or walk, its score formula, greedy then 2-opt), and start to
+   finish: the user picks a start and a destination and a maximum detour, and the app picks the
+   best-scoring displays and hot streets in a corridor along the way and orders them into the
+   shortest drive. Use the routing interface (public OSRM) for real drive times and the road
+   path, falling back to the design's straight-line estimate. Draw the route with numbered stops
+   and hand it to Google Maps (legs of up to 9 waypoints) or Apple Maps. Unit-test the solver on
+   synthetic points with known best answers.
+9. Tours: save a planned route to `/tour/[id]`, name it, share it by link, and browse popular
+   tours.
+10. Social per the design: saves (favorites), follows of displays and neighbors, owner replies
+    and comment deletion on their own listing, block hides a user's displays, photos and
+    comments everywhere, a profile page with the user's posts, tours and saves.
+11. Owner claims and the nightly on/off switch, with hours, per the design.
+12. Add a display per the design's flow: "My house" or "A place I saw", address search with
+    the snapped pin, tags, hours, up to 6 photos, the design's anti-spam limits in the database.
+13. City pages `/mn/[city]` (and a general `/[state]/[city]` for other places) with top
+    displays and hot streets; contests as a filter; in-app "Best block in [city]" awards from
+    likes and check-ins.
+14. Trending tonight and a heat layer of where displays are.
+15. Account deletion in the app and on the web: deletes the account and everything the user
+    posted, including photo files.
+16. Installable web app (PWA): manifest, icons, offline shell, recent map area cached.
 
 ### PART 3: WEB LAUNCH, DESIGN AND SCALE
 
 1. Design pass: write `docs/design.md` (tokens, type scale, spacing, components, states) from
    `src/lib/theme.ts`, then bring every screen up to DESIGN STANDARDS, checked with Playwright
    screenshots at 390x844 and 1440x900.
-2. Pins served as static files instead of direct database reads: a Supabase Edge Function on a
-   schedule writes per-area JSON to a public storage bucket; the map reads those and falls back
-   to the database call.
-3. Scale: seed 100,000 synthetic displays in the local test database, run `EXPLAIN ANALYZE` on
-   every map, list, search and route query, add the indexes they need, and keep each under
-   50 ms. Keep the map smooth with 100,000 pins (clustering, viewport loading).
-4. AI photo screening before the moderation queue, behind an interface with a fake for tests. The
-   real provider needs a paid key: NEEDS-HUMAN, and the queue keeps working without it.
-5. Error reporting with Sentry, off until `EXPO_PUBLIC_SENTRY_DSN` is set (NEEDS-HUMAN for the
-   account).
-6. Accessibility audit of every screen against WCAG 2.2 AA; fix what fails.
-7. SEO and sharing: page titles, descriptions and Open Graph images for display, tour and city
-   pages.
-8. CD for the web and database: `.github/workflows/deploy.yml` on pushes to `main` applies
-   migrations with `supabase db push` and deploys the web build with `eas deploy --prod`, using
-   the secrets `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF` and
-   `EXPO_TOKEN`. Adding those secrets is NEEDS-HUMAN; the workflow must skip with a clear
-   message when they are missing.
+2. Server-rendered public pages per the design's web section (`web.output: "server"`): display,
+   city and tour pages with titles, descriptions, Open Graph cover images and `/sitemap.xml`.
+3. Pins and lit status served as CDN files per the design review: a scheduled Edge Function
+   writes them to a public bucket; the map reloads the status file every 60 seconds and falls
+   back to the database call.
+4. Night map style file served from the app's own domain, so the tile host can be swapped
+   without a release.
+5. Moderation per the design: blocked-words list, the AI screen behind an interface (OpenAI key
+   NEEDS-HUMAN), trust ladder, reports on displays, photos, comments and profiles, and the admin
+   queue covering claims and bans.
+6. Scale: seed 100,000 synthetic displays in the local test database, run `EXPLAIN ANALYZE` on
+   every map, list, search, hot-street and route query, add the indexes they need, and keep each
+   under 50 ms. Keep the map smooth with 100,000 pins.
+7. Analytics and errors: PostHog and Sentry behind interfaces, off until their keys are set.
+8. Accessibility audit of every screen against WCAG 2.2 AA; fix what fails.
+9. CD for the web and database: `.github/workflows/deploy.yml` on pushes to `main` applies
+   migrations with `supabase db push`, deploys Edge Functions and the web build with
+   `eas deploy --prod`, using the secrets `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`,
+   `SUPABASE_PROJECT_REF` and `EXPO_TOKEN`. Adding those secrets is NEEDS-HUMAN; the workflow
+   must skip with a clear message when they are missing.
 
 ### LATER (not in this run)
 
