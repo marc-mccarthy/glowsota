@@ -699,3 +699,10 @@ PART 1 COMPLETE
   session was not allowed to delete them.
 - Orchestrator: migrations through `0018` are on DEV and PROD; both sites run `f15054c`; the route
   planner works on PROD with the 116 guide places.
+- Done (data session): DEV and PROD loaded. DEV has 235 guide places and 5,000 demo displays, with
+  demo stars, comments and check-ins on the guide places; PROD has the 116 public guide places and
+  nothing fake. The DEV demo photo pool is uploaded (`scripts/upload-demo-photos.sh`).
+- DECISION (data session): the DEV demo photo pool is 48 drawn placeholder night scenes, not
+  generated photos, because Antigravity runs stopped with "interrupted" before doing anything
+  (0 turns) and DEV needs working photos to test the photo features now. Replace the pool with
+  better images whenever Antigravity works: rerun the upload script on a folder of new files.
