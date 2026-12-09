@@ -2,6 +2,7 @@
   "name": "glowsota",
   "version": "1.0.0",
   "main": "expo-router/entry",
+  "packageManager": "pnpm@12.26.0",
   "dependencies": {
     "@expo/ui": "~58.1.1",
     "@react-native-async-storage/async-storage": "2.2.0",
@@ -37,6 +38,7 @@
   "devDependencies": {
     "@playwright/test": "~1.64.0",
     "@testing-library/react-native": "14.1.1",
+    "@types/geojson": "7946.0.16",
     "@types/jest": "30.0.0",
     "@types/react": "~19.3.0",
     "eslint": "^9.0.0",
@@ -54,8 +56,8 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "build:web": "node scripts/copy-map-worker.js && expo export --platform web",
-    "build:dev": "op run --env-file=app.dev.env -- sh -c 'npm run build:web -- --clear && node scripts/check-bundle.mjs dist'",
-    "build:prod": "op run --env-file=app.prod.env -- sh -c 'npm run build:web -- --clear && node scripts/check-bundle.mjs dist'",
+    "build:dev": "op run --env-file=app.dev.env -- sh -c 'pnpm build:web --clear && node scripts/check-bundle.mjs dist'",
+    "build:prod": "op run --env-file=app.prod.env -- sh -c 'pnpm build:web --clear && node scripts/check-bundle.mjs dist'",
     "deploy:dev": "op run --env-file=app.dev.env --env-file=deploy.env -- node scripts/deploy.mjs dev",
     "deploy:prod": "op run --env-file=app.prod.env --env-file=deploy.env -- node scripts/deploy.mjs prod",
     "test:db": "bash supabase/tests/run.sh",

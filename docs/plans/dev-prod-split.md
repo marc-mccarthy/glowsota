@@ -17,12 +17,12 @@ work; this plan covers settings, projects and deploys.
 | Settings file (committed, `op://` refs only) | `app.prod.env` | `app.dev.env` |
 | Data | public places only: no demo or fake rows | all guide places, demo seed, fake activity |
 | Web host | Cloudflare Worker `glowsota` (static assets, `preview_urls: false`) | Worker `glowsota-dev`, the whole Worker behind Cloudflare Access |
-| Deployed by | the CI `deploy` job on push to `main` | the CI `deploy` job on push to any other branch; `npm run deploy:dev` |
+| Deployed by | the CI `deploy` job on push to `main` | the CI `deploy` job on push to any other branch; `pnpm run deploy:dev` |
 | Native (later) | EAS profile `production` | EAS profiles `development`, `preview`; one `APP_VARIANT` switch, EAS env vars |
 
 - Item fields: `SUPABASE_URL`, `SUPABASE_KEY` (publishable), `SUPABASE_PROJECT_REF`,
   `CONTACT_EMAIL`, plus the deploy values CI needs. No service role key until a script needs one.
-- Local `npm run start|web|ios|android` use DEV, and the local checkout is linked to DEV, so
+- Local `pnpm start|web|ios|android` use DEV, and the local checkout is linked to DEV, so
   nobody touches PROD by accident. Scripts and CI always name the project with
   `--remote=<ref>`. `build:dev` and `build:prod` build with `--clear` and fail when the bundle
   holds the other project's ref. `build:web` stays plain for CI and e2e tests.
@@ -38,7 +38,7 @@ work; this plan covers settings, projects and deploys.
   team, 2 an hour), set per project with its Site URL, Redirect URLs (`<site>/**`, and on DEV
   `http://localhost:8081/**`), a raised email rate limit and Turnstile on sign-in.
 - Guards: `seed-demo` refuses the PROD ref; the build loop also may not run `wrangler`,
-  `npx wrangler` or `npm run deploy`; nobody runs `wrangler login` here (the token comes through
+  `pnpm exec wrangler` or `pnpm deploy`; nobody runs `wrangler login` here (the token comes through
   `op`).
 
 ## Steps

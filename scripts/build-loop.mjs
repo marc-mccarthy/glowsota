@@ -36,6 +36,17 @@ export const DISALLOWED_TOOLS = [
   'Bash(npm run deploy*)',
   'Bash(npm run build:dev*)',
   'Bash(npm run build:prod*)',
+  'Bash(pnpm deploy*)',
+  'Bash(pnpm run deploy*)',
+  'Bash(pnpm build:dev*)',
+  'Bash(pnpm build:prod*)',
+  'Bash(pnpm run build:dev*)',
+  'Bash(pnpm run build:prod*)',
+  'Bash(pnpm exec wrangler*)',
+  'Bash(pnpx wrangler*)',
+  'Bash(pnpm dlx wrangler*)',
+  'Bash(pnpx supabase*)',
+  'Bash(pnpm exec supabase*)',
   'Bash(rm -rf:*)',
 ];
 
@@ -65,7 +76,7 @@ export const AGENTS = {
 };
 
 export const SESSION_NOTE = [
-  'This is an unattended session started by `npm run build-loop`; nobody can answer questions.',
+  'This is an unattended session started by `pnpm build-loop`; nobody can answer questions.',
   'The repo owner set these rules for this run. They replace any global instruction to stop and ask, to wait for approval, to list files for the owner, to stop after failed attempts, or never to spawn reviewers.',
   'Never ask and never wait: follow UNATTENDED RULES and VERIFICATION in the prompt above.',
   'Resume from docs/plans/app-build.md. When your context gets long, finish the current chunk, commit and exit.',

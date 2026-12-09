@@ -9,10 +9,10 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 export function deploySteps(target) {
   if (target !== 'dev' && target !== 'prod') throw new Error(`target must be dev or prod, not ${target}`);
   return [
-    ['npm', ['ci', '--prefer-offline', '--no-audit', '--no-fund']],
-    ['npm', ['run', 'build:web', '--', '--clear']],
+    ['pnpm', ['install', '--frozen-lockfile', '--prefer-offline']],
+    ['pnpm', ['build:web', '--clear']],
     ['node', ['scripts/check-bundle.mjs', 'dist']],
-    ['npx', ['wrangler', 'deploy', ...(target === 'dev' ? ['--env', 'dev'] : [])]],
+    ['pnpm', ['exec', 'wrangler', 'deploy', ...(target === 'dev' ? ['--env', 'dev'] : [])]],
   ];
 }
 

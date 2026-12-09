@@ -8,7 +8,7 @@ export default defineConfig({
   // Each browser draws the map in software WebGL; more than two at once starves the CPU.
   workers: 2,
   expect: { timeout: 15_000 },
-  // Review screenshots run only when their file is named: `npx playwright test e2e/screens.spec.ts`.
+  // Review screenshots run only when their file is named: `pnpm exec playwright test e2e/screens.spec.ts`.
   grepInvert: process.argv.some((a: string) => a.includes('screens.spec')) ? undefined : /@screens/,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
@@ -25,7 +25,7 @@ export default defineConfig({
   ],
   webServer: {
     // The test build points Supabase and the map style at fake hosts that every test mocks.
-    command: `npm run build:web -- --clear --output-dir dist-e2e && node e2e/serve.mjs dist-e2e ${PORT}`,
+    command: `pnpm build:web --clear --output-dir dist-e2e && node e2e/serve.mjs dist-e2e ${PORT}`,
     url: `http://127.0.0.1:${PORT}`,
     timeout: 300_000,
     // Never reuse a running server: it could be a real build that talks to the live project.

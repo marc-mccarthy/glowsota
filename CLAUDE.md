@@ -15,7 +15,7 @@ decisions: `docs/plans/app-build.md`.
 - When something is unclear, pick the option that best fits `docs/build-prompt.md` and a family
   heading out to see lights, append `DECISION: <what and why>` to `docs/plans/app-build.md`, and
   go on. The owner reviews those lines later.
-- `npm run build-loop` runs unattended sessions through the brief until `ALL PARTS COMPLETE`.
+- `pnpm build-loop` runs unattended sessions through the brief until `ALL PARTS COMPLETE`.
   Loop sessions never push, deploy, use `op`, run `supabase`, `eas` or `wrangler`, or rewrite git
   history; the owner's own session does those (migrations, demo data on DEV, secrets, deploys).
 - Verify every step before the next: tests that were seen to fail and then pass, typecheck, lint,
@@ -54,15 +54,15 @@ Expo ships breaking changes every SDK release. APIs you remember are likely rena
 
 ## Commands
 
-Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
+This repo uses pnpm (`pnpm-lock.yaml`): `pnpm <script>`, `pnpm exec <bin>`, `pnpm dlx <tool>`; never npm or npx. pnpm 12 runs dependency build scripts only for packages listed under `allowBuilds` in `pnpm-workspace.yaml`, and refuses versions published less than a day ago.
 
 ```bash
-npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
-npx expo start              # start the dev server
-npx expo lint               # lint
-npx tsc --noEmit            # typecheck
-npx expo-doctor             # diagnose dependency and config issues
-npx expo install --fix      # fix incompatible package versions
+pnpm expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
+pnpm expo start              # start the dev server
+pnpm expo lint               # lint
+pnpm exec tsc --noEmit            # typecheck
+pnpm dlx expo-doctor             # diagnose dependency and config issues
+pnpm expo install --fix      # fix incompatible package versions
 ```
 
 Run lint and typecheck before declaring any task done.
@@ -75,11 +75,11 @@ Run lint and typecheck before declaring any task done.
 
 ## Building with EAS
 
-Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
+Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `pnpm dlx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
 Docs: https://docs.expo.dev/eas/index.md
 
 ## Rules
 
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
-- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
+- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `pnpm expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md

@@ -2,7 +2,7 @@
 
 Created: 2026-12-09 · Last updated: 2026-12-09
 
-The brief for `npm run build-loop`. Each unattended session reads this file, resumes from
+The brief for `pnpm build-loop`. Each unattended session reads this file, resumes from
 `docs/plans/app-build.md`, does the next chunk and appends what it did there.
 
 ## ROLE
@@ -52,14 +52,14 @@ off until the key is set (NEEDS-HUMAN).
    GeoPackage from the Minnesota Geospatial Commons and loads `address_points` with `ogr2ogr`
    (installed). Inspect field names with `ogrinfo -so` first. Test it against the local test
    database only. Loading the live project is NEEDS-HUMAN.
-5. Unit tests: set up `jest-expo` as the Expo docs for this SDK describe (`npm run test:app`),
+5. Unit tests: set up `jest-expo` as the Expo docs for this SDK describe (`pnpm test:app`),
    move the existing `node:test` app tests into it, and cover `src/lib/`.
-6. Web end-to-end tests with `@playwright/test` (`npm run test:e2e`) against `npm run build:web`
+6. Web end-to-end tests with `@playwright/test` (`pnpm test:e2e`) against `pnpm build:web`
    served locally, with Supabase calls mocked at the network layer: map loads, pin opens a
    display, sign-in gate, add-display form validation, admin gate.
 7. CI: `.github/workflows/ci.yml` runs on every push and pull request: install, typecheck, lint,
    `test:app`, `test:loop`, `test:db` (a `postgis/postgis` service container), `build:web`,
-   `test:e2e`. Cache npm. It must pass the same commands locally first.
+   `test:e2e`. Cache the package store. It must pass the same commands locally first.
 
 ### PART 2: GOOGLE MAPS FOR LIGHTS (the web feature set)
 
@@ -231,7 +231,7 @@ in a phone browser meanwhile.
 1. Nobody can answer questions. Never ask and never wait. When something is unclear, pick the
    safest option that keeps every rule here, append `DECISION: <what and why>` to
    `docs/plans/app-build.md`, and continue.
-2. Add packages only with `npx expo install <package>` (`-- --save-dev` for dev tools), and only
+2. Add packages only with `pnpm expo install <package>` (`-- -D` for dev tools), and only
    when the chunk needs them. Never push, deploy, run `eas`, use `op`, or touch the live
    Supabase project. When work needs one of those, append `NEEDS-HUMAN: <what and why>` and go
    on with other work.
@@ -252,8 +252,8 @@ in a phone browser meanwhile.
 2. Spawn a fresh `verifier` agent with the chunk goal, the part, and the changed files.
 3. On `VERDICT: FAIL`, fix the real findings and spawn a new verifier, up to 3 rounds. To reject a
    finding, write why with file:line in `docs/plans/app-build.md`.
-4. Run the checks: `npm run typecheck`, `npm run lint`, `npm run test:db` when SQL changed,
-   `npm run build:web` and `npm run test:e2e` when app code changed (once they exist), and the
+4. Run the checks: `pnpm typecheck`, `pnpm lint`, `pnpm test:db` when SQL changed,
+   `pnpm build:web` and `pnpm test:e2e` when app code changed (once they exist), and the
    chunk's own tests. Fix the code until they pass; never change a test only to make it pass.
 5. Spawn a new verifier with the check output; it runs the checks again itself. Fix and repeat on
    FAIL, up to 3 rounds.

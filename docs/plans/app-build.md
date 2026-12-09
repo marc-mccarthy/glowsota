@@ -603,3 +603,13 @@ PART 1 COMPLETE
   `op run --env-file=db.dev.env -- node scripts/load-places.mjs` and
   `op run --env-file=db.dev.env -- node scripts/seed-demo.mjs`. On PROD, after the same
   migrations: `op run --env-file=db.prod.env -- node scripts/load-places.mjs` (public places only).
+- DECISION: the repo uses pnpm 12 (owner's request): `pnpm-lock.yaml` was converted from the npm
+  lock with `pnpm import`, so every version stayed the same. pnpm's default isolated install (which
+  Expo supports from SDK 54) showed one undeclared dependency, the `geojson` types `Map.web.tsx`
+  imports, now declared as `@types/geojson`. `pnpm-workspace.yaml` allows the build scripts of
+  `esbuild`, `workerd` and `@parcel/watcher` only, and exempts only the Expo 58.1.2 release
+  already in use from pnpm's one-day minimum release age.
+- NEEDS-HUMAN: the GitHub secret `OP_SERVICE_ACCOUNT_TOKEN` belongs to a 1Password service account
+  that cannot read the `Glowsota` vault (CI: `could not find item Glowsota Dev`), so CI deploys
+  fail. Signed in to 1Password as yourself, run: `op service-account create "Glowsota CI" --vault
+  Glowsota:read_items --raw | gh secret set OP_SERVICE_ACCOUNT_TOKEN --repo marc-mccarthy/glowsota`.

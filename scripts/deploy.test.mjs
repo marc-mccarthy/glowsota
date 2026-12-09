@@ -5,15 +5,15 @@ import { deploySteps, stepEnv } from './deploy.mjs';
 
 test('deploySteps builds, checks and deploys PROD to the default Worker', () => {
   assert.deepEqual(deploySteps('prod'), [
-    ['npm', ['ci', '--prefer-offline', '--no-audit', '--no-fund']],
-    ['npm', ['run', 'build:web', '--', '--clear']],
+    ['pnpm', ['install', '--frozen-lockfile', '--prefer-offline']],
+    ['pnpm', ['build:web', '--clear']],
     ['node', ['scripts/check-bundle.mjs', 'dist']],
-    ['npx', ['wrangler', 'deploy']],
+    ['pnpm', ['exec', 'wrangler', 'deploy']],
   ]);
 });
 
 test('deploySteps deploys DEV to the dev Worker', () => {
-  assert.deepEqual(deploySteps('dev').at(-1), ['npx', ['wrangler', 'deploy', '--env', 'dev']]);
+  assert.deepEqual(deploySteps('dev').at(-1), ['pnpm', ['exec', 'wrangler', 'deploy', '--env', 'dev']]);
 });
 
 test('deploySteps refuses any other target', () => {
