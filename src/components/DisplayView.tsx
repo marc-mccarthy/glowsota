@@ -9,6 +9,7 @@ import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { PhotoViewer } from '@/components/PhotoViewer';
+import { checkInError, checkInMessage, type CheckInResult } from '@/lib/checkin';
 import { directionsUrl, displayLink, fmText, litLine, shareLink, toggleSave } from '@/lib/display';
 import { loginHref } from '@/lib/next';
 import { starLabel, starText, toggleStar, visitorSession } from '@/lib/stars';
@@ -89,9 +90,9 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
       const perm = await Location.requestForegroundPermissionsAsync();
       if (!perm.granted) return 'Location is needed to check in: you have to be at the display.';
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-      const { error } = await supabase.rpc('check_in', { p_display: d!.id, p_lng: pos.coords.longitude, p_lat: pos.coords.latitude, p_state: state });
-      if (error) throw error;
-      return state === 'lit' ? 'Thanks: marked lit tonight.' : 'Thanks: noted as dark.';
+      const { data, error } = await supabase.rpc('check_in', { p_display: d!.id, p_lng: pos.coords.longitude, p_lat: pos.coords.latitude, p_state: state });
+      if (error) return checkInError(error.message);
+      return checkInMessage(data as CheckInResult);
     });
 
   const star = () =>
@@ -178,7 +179,7 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
         <Text style={s.text}>{d.address}, {d.city}</Text>
       </View>
       <View style={s.row}>
-        <Text style={[s.chip, s.dim, lit && { backgroundColor: c.glow, color: '#1a1300', borderColor: c.glow }, d.lit_state === 'dark' && { color: c.text, borderColor: c.danger }]}>{litLine(d.lit_state, d.last_lit_at)}</Text>
+        <Text style={[s.chip, s.dim, lit && { backgroundColor: c.glow, color: '#1a1300', borderColor: c.glow }, d.lit_state === 'dark' && { color: c.text, borderColor: c.danger }]}>{litLine(d.lit_state, d.last_lit_at, undefined, d.confirmed)}</Text>
         {d.owner_listed && <Text style={[s.chip, { color: c.glow, borderColor: c.glow, fontSize: 13, fontWeight: '600' }]}>Listed by the owner</Text>}
       </View>
       <Button title="Directions" icon="directions" onPress={() => Linking.openURL(directionsUrl(d.lat, d.lng))} />

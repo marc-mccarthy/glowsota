@@ -477,3 +477,47 @@ PART 1 COMPLETE
   buttons (the labels identify them) to the Part 3 design pass.
 - NEEDS-HUMAN: on DEV, then PROD when this ships, push migration `0014_display_saved.sql`; until
   then the panel shows Save as not saved after a save.
+- Done (part 2, chunk 8): check-in rules. Most already held (the dark rule in `0011_stars.sql`
+  check_in, the 12-hour fade in every lit state, dimmed unconfirmed pins in `Map.web.tsx`); the gaps
+  were fixed in `0015_checkin_rules.sql`. "This season" is now `season_year()` (July 1 to June 30,
+  from `season_start`), not the calendar year, in check_in, create_display, the map, near lists,
+  search and the panel, so Christmas pins no longer all dim on January 1 and a January check-in no
+  longer confirms next Christmas. check_in returns `lit`, `dark` or `dark_pending`, and locks the
+  display row so two dark reports at once see each other. Posting a live display that dropped off
+  (unconfirmed for 2 seasons) brings the old row back instead of a refused duplicate nobody can
+  see. The panel says "Not seen lit yet this season · last seen lit Jan 3, 2026", the near list
+  "Not seen this season", and check-in messages are plain (`src/lib/checkin.ts`): a lone dark
+  report "shows as dark once more people say so", too far and 6-hour repeats are explained.
+  Tests: 23 database checks (`test14.sql`; 204 in all), 6 unit tests (`checkin.test.ts` and the
+  label tests), 4 end-to-end tests at both sizes (`e2e/checkin.spec.ts`; checkin, display, near
+  and stars specs pass, 45 and 1 skipped). Fail-first: test14 failed before the migration
+  (`season_year` missing); a copy where dark always counts failed "one stranger's dark report
+  waits"; a copy without the revival failed with `duplicate:rule-gone`; the anonymous-revival test
+  failed before its fix; the new unit tests failed before the code; the old panel code failed all 4
+  end-to-end tests. Race shown by hand with two sessions: without the lock both dark reports
+  returned `dark_pending`; with it the second returned `dark`. Three test reads were split from
+  the writes they checked, because a stable function does not see writes made earlier in its own
+  statement (shown by hand). `test:db` ran without the demo seed steps (test7, test8), because
+  another session's unfinished `scripts/seed-demo.mjs` does not load ("Identifier 'copy' has
+  already been declared"); that session was told. Verifier round 1: FAIL (an anonymous account
+  could revive a dropped display, as the revival is an update the 0011 insert trigger cannot
+  see); fixed. Round 2: PASS, checks rerun. Expert review (senior PostGIS and Supabase security
+  engineer) led to the row lock, the anonymous refusal, the location-settle hint and the year on
+  unconfirmed dates.
+- DECISION: posting a display that dropped off the map revives the old row (same page, stars and
+  comments; title and owner unchanged) and opens it for the poster's photos, as the design keeps
+  one lasting row per house. Only email accounts may; it does not count toward 5 posts a day,
+  since the row was already moderated.
+- DECISION: dropped expert findings: one faked lit vote can undo a dark (the design accepts this,
+  "A faked GPS can still add a lit vote"; the owner's switch in chunk 13 is the fix); 2 new email
+  accounts can still mark dark (the design's rule); the season boundary is read in UTC (only June
+  30 evening, when no holiday runs); check-in rows keep user and time forever (unreadable by
+  clients; retention belongs with account deletion, chunk 17); the dark-pending message to
+  anonymous visitors is still true ("once more people say so"); "login required" cannot reach
+  the button, which signs the visitor in first.
+- NEEDS-HUMAN: `scripts/seed-demo.mjs` and `scripts/load-places.mjs` (another session's files)
+  write the calendar year into `confirmed_year`; from January to June that puts rows one season
+  ahead. They should use the season year.
+- NEEDS-HUMAN: on DEV, then PROD when this ships, push migration `0015_checkin_rules.sql`; until
+  then a check-in still saves but shows no thank-you message (the old function returns nothing),
+  and pins dim by calendar year.

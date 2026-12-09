@@ -11,15 +11,16 @@ function ago(ms: number) {
 }
 
 /** The lit-tonight line on the display panel, with the latest lit check-in. */
-export function litLine(state: LitState, lastLitAt: string | null, now = Date.now()) {
+export function litLine(state: LitState, lastLitAt: string | null, now = Date.now(), confirmed = true) {
   if (state === 'lit' && lastLitAt) return `Lit tonight · seen ${ago(now - new Date(lastLitAt).getTime())}`;
   if (state === 'lit') return 'Lit tonight';
   if (state === 'dark') return 'Reported dark tonight';
-  if (!lastLitAt) return 'No check-in tonight';
+  const lead = confirmed ? 'No check-in tonight' : 'Not seen lit yet this season';
+  if (!lastLitAt) return lead;
   const seen = new Date(lastLitAt);
-  const otherYear = seen.getFullYear() !== new Date(now).getFullYear();
+  const otherYear = !confirmed || seen.getFullYear() !== new Date(now).getFullYear();
   const day = seen.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(otherYear && { year: 'numeric' }) });
-  return `No check-in tonight · last seen lit ${day}`;
+  return `${lead} · last seen lit ${day}`;
 }
 
 export function fmText(station: string | null) {

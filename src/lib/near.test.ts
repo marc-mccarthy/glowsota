@@ -33,6 +33,9 @@ describe('rowLabel', () => {
   it('leaves out an unknown lit state', () => {
     expect(rowLabel(row('a', { meters: 644, like_count: 3 }))).toBe('0.4 mi · ★ 3');
   });
+  it('says when it was not seen lit yet this season', () => {
+    expect(rowLabel(row('a', { meters: 644, like_count: 3, confirmed: false }))).toBe('0.4 mi · Not seen this season · ★ 3');
+  });
 });
 
 describe('origin', () => {

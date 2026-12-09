@@ -19,6 +19,11 @@ describe('litLine', () => {
     expect(litLine('unknown', null, NOW)).toBe('No check-in tonight');
     expect(litLine('unknown', '2025-12-20T12:00:00-06:00', NOW)).toBe('No check-in tonight · last seen lit Dec 20, 2025');
   });
+  it('says when it was not seen lit yet this season', () => {
+    expect(litLine('unknown', '2025-12-20T12:00:00-06:00', NOW, false)).toBe('Not seen lit yet this season · last seen lit Dec 20, 2025');
+    expect(litLine('unknown', null, NOW, false)).toBe('Not seen lit yet this season');
+    expect(litLine('unknown', '2026-01-03T20:00:00-06:00', NOW, false)).toBe('Not seen lit yet this season · last seen lit Jan 3, 2026');
+  });
 });
 
 describe('fmText', () => {

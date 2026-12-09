@@ -31,6 +31,7 @@ export type DisplayDetail = {
   owner_listed: boolean;
   is_demo: boolean;
   mine: boolean;
+  confirmed: boolean;
   lit_state: LitState;
   last_lit_at: string | null;
   liked: boolean;

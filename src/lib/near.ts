@@ -33,7 +33,7 @@ export function nearWhat(from: From, placeLabel?: string): string {
 }
 
 export function rowLabel(row: NearRow): string {
-  const lit = row.lit_state === 'lit' ? 'Lit tonight' : row.lit_state === 'dark' ? 'Dark tonight' : null;
+  const lit = row.lit_state === 'lit' ? 'Lit tonight' : row.lit_state === 'dark' ? 'Dark tonight' : row.confirmed ? null : 'Not seen this season';
   return [formatMiles(row.meters), lit, `★ ${row.like_count}`].filter(Boolean).join(' · ');
 }
 
