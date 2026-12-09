@@ -10,7 +10,8 @@ decisions: `docs/plans/app-build.md`.
 
 ## How work runs here
 
-- Keep working until the task is done. Never stop to ask the owner and never wait for approval.
+- Keep working until the task is done. Make the best call on your own judgment and ask the owner
+  only when truly blocked. A decision the owner has made stands; never raise it again.
 - When something is unclear, pick the option that best fits `docs/build-prompt.md` and a family
   heading out to see lights, append `DECISION: <what and why>` to `docs/plans/app-build.md`, and
   go on. The owner reviews those lines later.
@@ -19,6 +20,21 @@ decisions: `docs/plans/app-build.md`.
   history; the owner's own session does those (migrations, demo data on DEV, secrets, deploys).
 - Verify every step before the next: tests that were seen to fail and then pass, typecheck, lint,
   and Playwright screenshots for screens.
+
+## Owner decisions (settled; never re-ask)
+
+- Data use is settled. PROD starts with every public-facing place from GiveMeTheMike's 2026
+  Minnesota Holiday Lights Guide map (a website or Facebook page, businesses, churches, cities,
+  nonprofits, parks), credited to the guide, with no fake rows of any kind. DEV holds the whole
+  guide, private homes included, plus demo accounts and fake activity, so every feature can be
+  tested there.
+- Every display shows where it came from: imported from the guide (`displays.source`), demo data
+  (`is_demo`, DEV only), or posted by a user (neither).
+- Partnering with GiveMeTheMike waits until DEV and PROD work well on all three platforms; the
+  owner then sends `docs/givemethemike-partner-message.md`.
+- Platforms: web first; iPhone and Android store apps under the owner's LLC in about two weeks.
+  Build every feature for all three.
+- DEV and PROD pipelines stay professional and as simple as possible while robust.
 
 ## Settings, projects and secrets
 
