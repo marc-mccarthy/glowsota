@@ -15,18 +15,16 @@ decisions: `docs/plans/app-build.md`.
   heading out to see lights, append `DECISION: <what and why>` to `docs/plans/app-build.md`, and
   go on. The owner reviews those lines later.
 - `npm run build-loop` runs unattended sessions through the brief until `ALL PARTS COMPLETE`.
-  Loop sessions never push, deploy, use `op`, run `supabase` or `eas`, or rewrite git history;
-  the owner's own session does those (migrations and demo data on the live project, secrets,
-  deploys).
+  Loop sessions never push, deploy, use `op`, run `supabase`, `eas` or `wrangler`, or rewrite git
+  history; the owner's own session does those (migrations, demo data on DEV, secrets, deploys).
 - Verify every step before the next: tests that were seen to fail and then pass, typecheck, lint,
   and Playwright screenshots for screens.
 
-## Settings and secrets
+## Settings, projects and secrets
 
-- Values live in the 1Password item `Glowsota` (vault `Glowsota`); the committed `app.env` holds
-  only `op://` references. `npm run start|web|ios|android|build:prod` resolve them with `op run`.
-  `build:web` stays plain for CI and the e2e tests, which set fake values.
-- Live Supabase project ref `jmsosrmkkvepxkytlzbk` (linked). Migrations: `supabase db push --remote`.
+- DEV and PROD are separate Supabase projects (README.md step 1 and 4). Always name the project
+  (`--remote=<ref>`, an explicit database URL); the local link points at DEV, so never rely on
+  it for PROD. PROD never gets demo or fake rows.
 
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 

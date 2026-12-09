@@ -19,10 +19,10 @@ Not in yet: native map, address autocomplete on the add screen, AI photo screeni
 
 ## Set up (about 30 minutes)
 
-1. **Supabase.** Create a project (Pro before you invite the public; Free projects pause). In the SQL editor run every file in `supabase/migrations/` in number order. Or with the CLI: `npx supabase link` then `npx supabase db push`.
+1. **Supabase.** Two projects: PROD (`iyxxyjqfchbumpilwdyl`, us-east-2), the public site with real places only, and DEV (`jmsosrmkkvepxkytlzbk`, us-west-2), for building and testing with demo data. Both get the same migrations (`supabase db push --remote=<ref> --yes`), DEV first; a migration is frozen once it reaches DEV, so fix forward with a new file. The local checkout is linked to DEV. Design and steps: `docs/plans/dev-prod-split.md`.
 2. **Email.** Authentication > Emails > SMTP: connect Resend, Postmark or SES. The built-in sender is capped at 2 emails an hour and is for testing only.
 3. **Sign-in URLs.** Authentication > URL Configuration: set Site URL to your domain and add `https://<your domain>/**` and `http://localhost:8081/**` to Redirect URLs. The `/**` lets the sign-in link return people to the page they started on.
-4. **Settings.** Values live in 1Password, in the `Glowsota` vault under the `Glowsota` item: `SUPABASE_URL`, `SUPABASE_KEY` (the publishable key) and `CONTACT_EMAIL`. The committed `app.env` holds only `op://` references to them, and `npm run start`, `web`, `ios`, `android` and `build:prod` resolve them with `op run`, so no `.env` file is written. Install the 1Password CLI and sign in first. A new setting needs its field in the item and its line in `app.env`. The optional `EXPO_PUBLIC_MAP_STYLE` (your own map style URL) and `EXPO_PUBLIC_MAP_NIGHT=0` (turn off the night recolor) and `EXPO_PUBLIC_GEOCODER_URL` (a Photon-compatible place search; default `https://photon.komoot.io`) can be set in your shell.
+4. **Settings.** Values live in 1Password, vault `Glowsota`, items `Glowsota Dev` and `Glowsota Prod`: `SUPABASE_URL`, `SUPABASE_KEY` (the publishable key), `CONTACT_EMAIL`, `SUPABASE_PROJECT_REF` and `SUPABASE_DB_URL` (the `postgres` role through the session pooler). The committed `app.dev.env` and `app.prod.env` hold only `op://` references for the app; `db.dev.env` and `db.prod.env` hold only the database URL, for data scripts (`op run --env-file=db.dev.env -- sh -c 'node scripts/<script> "$SUPABASE_DB_URL"'`; the `sh -c` makes the variable expand after `op run` sets it). `npm run start`, `web`, `ios` and `android` use DEV; `build:dev` and `build:prod` build with `--clear` and then `scripts/check-bundle.mjs` fails the build unless the bundle names only the project in `SUPABASE_PROJECT_REF`; plain `build:web` is for CI and tests, which set fake values. No `.env` file is ever written. Install the 1Password CLI and sign in first. A new setting needs its field in both items and its line in both matching files. The optional `EXPO_PUBLIC_MAP_STYLE` (your own map style URL), `EXPO_PUBLIC_MAP_NIGHT=0` (turn off the night recolor) and `EXPO_PUBLIC_GEOCODER_URL` (a Photon-compatible place search; default `https://photon.komoot.io`) can be set in your shell.
 5. **Run.** `npm install`, then `npm run web`.
 6. **Make yourself a moderator.** Sign in once in the app, then in the SQL editor:
    ```sql
@@ -30,7 +30,7 @@ Not in yet: native map, address autocomplete on the add screen, AI photo screeni
    where id = (select id from auth.users where email = 'you@example.com');
    ```
    Open `/admin` to approve posts.
-7. **Deploy.** `npm run build:prod` (`build:web` with the 1Password settings; plain `build:web` is for CI and tests), then `npx eas-cli@latest deploy --prod`. A custom domain needs a paid Expo plan.
+7. **Deploy.** `npm run build:prod` for the public site, `npm run build:dev` for DEV. Hosting is being set up (`docs/plans/dev-prod-split.md`, step 5).
 
 ## Checks
 

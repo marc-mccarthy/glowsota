@@ -83,7 +83,8 @@ Build these in this order. Each gets unit tests, end-to-end tests and works at 3
    `demo/` file. Every demo row is marked as demo, and `--remove` deletes all of them and
    nothing else. Database tests: the same seed gives the same rows, the counts are right, the
    rows obey every policy, and `--remove` leaves real rows alone. Seed the local test database
-   with 20,000 to check speed. Seeding the live project is the orchestrator's job, not the loop's.
+   with 20,000 to check speed. Demo data goes only on the DEV project, never PROD; loading DEV is
+   the orchestrator's job, not the loop's.
 3. Search box: addresses and places anywhere (geocoder interface, Photon by default; MetroGIS
    `search_addresses` first inside the Twin Cities), cities and display titles, with
    suggestions as you type; choosing one flies the map there.
@@ -164,12 +165,9 @@ Build these in this order. Each gets unit tests, end-to-end tests and works at 3
    under 50 ms. Keep the map smooth with 100,000 pins.
 7. Analytics and errors: PostHog and Sentry behind interfaces, off until their keys are set.
 8. Accessibility audit of every screen against WCAG 2.2 AA; fix what fails.
-9. CD for the web and database: `.github/workflows/deploy.yml` on pushes to `main` applies
-   migrations with `supabase db push`, deploys Edge Functions and the web build with
-   `eas deploy --prod`, using the secrets `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`,
-   `SUPABASE_PROJECT_REF` and `EXPO_TOKEN`. Adding those secrets is NEEDS-HUMAN; the workflow
-   must skip with a clear message when they are missing. Build it early: once Part 2 chunk 4
-   is committed, do this chunk next, then return to Part 2.
+9. CD: the orchestrator builds it (`docs/plans/dev-prod-split.md`): a `deploy` job in `ci.yml`
+   that migrates and deploys DEV from feature-branch pushes and PROD from `main`. The loop does
+   not build or run deploys.
 
 ### LATER (not in this run)
 

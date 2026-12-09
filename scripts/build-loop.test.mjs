@@ -21,7 +21,7 @@ test('claudeArgs runs headless without prompts, with project settings and the de
   assert.deepEqual(args.slice(args.indexOf('--setting-sources'), args.indexOf('--setting-sources') + 2), ['--setting-sources', 'project,local']);
   assert.deepEqual(args.slice(args.indexOf('--disallowedTools') + 1), DISALLOWED_TOOLS);
   assert.ok(!args.includes('--allowedTools'));
-  for (const tool of ['Bash(git push:*)', 'Bash(git reset:*)', 'Bash(op:*)', 'Bash(supabase:*)', 'Bash(npx eas-cli:*)']) {
+  for (const tool of ['Bash(git push:*)', 'Bash(git reset:*)', 'Bash(op:*)', 'Bash(supabase:*)', 'Bash(npx eas-cli:*)', 'Bash(wrangler:*)', 'Bash(npx wrangler:*)', 'Bash(npm run deploy*)', 'Bash(npm run build:dev*)', 'Bash(npm run build:prod*)']) {
     assert.ok(DISALLOWED_TOOLS.includes(tool), tool);
   }
   assert.equal(JSON.parse(args[args.indexOf('--agents') + 1]).verifier.model, 'sonnet');

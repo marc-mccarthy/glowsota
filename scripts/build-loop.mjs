@@ -31,6 +31,11 @@ export const DISALLOWED_TOOLS = [
   'Bash(npx supabase:*)',
   'Bash(eas:*)',
   'Bash(npx eas-cli:*)',
+  'Bash(wrangler:*)',
+  'Bash(npx wrangler:*)',
+  'Bash(npm run deploy*)',
+  'Bash(npm run build:dev*)',
+  'Bash(npm run build:prod*)',
   'Bash(rm -rf:*)',
 ];
 
