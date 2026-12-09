@@ -1,12 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
-import { Link, router } from 'expo-router';
+import { type Href, Link, router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import Map from '@/components/Map';
+import { loginHref } from '@/lib/next';
 import { supabase, useSession } from '@/lib/supabase';
 import { s } from '@/lib/theme';
 import { TAGS } from '@/lib/types';
@@ -98,7 +99,7 @@ export default function AddScreen() {
     return (
       <View style={[s.screen, s.pad]}>
         <Text style={s.text}>Sign in to add a display.</Text>
-        <Button title="Sign in" onPress={() => router.push('/login')} />
+        <Button title="Sign in" onPress={() => router.push(loginHref('/add') as Href)} />
       </View>
     );
 

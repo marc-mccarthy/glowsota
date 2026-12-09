@@ -1,13 +1,16 @@
-import { router } from 'expo-router';
+import { type Href, Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Platform, Text, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { safeNext } from '@/lib/next';
 import { supabase, useSession } from '@/lib/supabase';
 import { s } from '@/lib/theme';
 
 export default function Login() {
   const session = useSession();
+  const params = useLocalSearchParams<{ next?: string }>();
+  const next = safeNext(params.next);
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -18,13 +21,14 @@ export default function Login() {
     setError(null);
     const { error } = await supabase.auth.signInWithOtp({
       email: email.trim(),
-      options: { emailRedirectTo: Platform.OS === 'web' ? window.location.origin : undefined },
+      options: { emailRedirectTo: Platform.OS === 'web' ? window.location.origin + next : undefined },
     });
     setBusy(false);
     if (error) setError(error.message);
     else setSent(true);
   }
 
+  if (session && params.next) return <Redirect href={next as Href} />;
   if (session) {
     return (
       <View style={[s.screen, s.pad]}>

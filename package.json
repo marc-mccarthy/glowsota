@@ -50,6 +50,7 @@
     "build:web": "node scripts/copy-map-worker.js && expo export --platform web",
     "test:db": "bash supabase/tests/run.sh",
     "test:loop": "node --test scripts/",
+    "test:app": "node --test \"src/**/*.test.mjs\"",
     "build-loop": "node scripts/build-loop.mjs"
   },
   "private": true

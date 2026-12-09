@@ -18,7 +18,7 @@ Not in yet: native map, address autocomplete data, AI photo screening, push, tou
 
 1. **Supabase.** Create a project (Pro before you invite the public; Free projects pause). In the SQL editor run `supabase/migrations/0001_init.sql`, then `0002_storage.sql`. Or with the CLI: `npx supabase link` then `npx supabase db push`.
 2. **Email.** Authentication > Emails > SMTP: connect Resend, Postmark or SES. The built-in sender is capped at 2 emails an hour and is for testing only.
-3. **Sign-in URLs.** Authentication > URL Configuration: set Site URL to your domain and add `http://localhost:8081` to Redirect URLs.
+3. **Sign-in URLs.** Authentication > URL Configuration: set Site URL to your domain and add `https://<your domain>/**` and `http://localhost:8081/**` to Redirect URLs. The `/**` lets the sign-in link return people to the page they started on.
 4. **Keys.** `cp .env.example .env.local` and fill in the project URL and publishable (anon) key.
 5. **Run.** `npm install`, then `npm run web`.
 6. **Make yourself a moderator.** Sign in once in the app, then in the SQL editor:
@@ -38,6 +38,7 @@ Not in yet: native map, address autocomplete data, AI photo screening, push, tou
 | `npm run build:web` | The web app builds |
 | `npm run test:db` | 46 database checks: posting rules, duplicates, opt-outs, check-in rules, privacy policies, moderation, photo clean-up (needs local PostgreSQL 16 or newer + PostGIS; exits non-zero on the first failure) |
 | `npm run test:loop` | The build loop's script works |
+| `npm run test:app` | App logic that runs without a device (`src/**/*.test.mjs`, which import the `.ts` files directly; needs Node 23.6 or newer), such as the sign-in return path |
 
 ## Unattended build
 

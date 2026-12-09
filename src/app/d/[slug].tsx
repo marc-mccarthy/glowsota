@@ -3,11 +3,12 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import * as Linking from 'expo-linking';
 import * as Location from 'expo-location';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { type Href, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { loginHref } from '@/lib/next';
 import { photoUrl, supabase, useSession } from '@/lib/supabase';
 import { c, s } from '@/lib/theme';
 import { TAGS, type DisplayDetail } from '@/lib/types';
@@ -44,7 +45,7 @@ export default function DisplayScreen() {
   const refresh = () => Promise.all([q.refetch(), qc.invalidateQueries({ queryKey: ['pins'] })]);
   const needLogin = () => {
     if (session) return false;
-    router.push('/login');
+    router.push(loginHref(`/d/${encodeURIComponent(slug)}`) as Href);
     return true;
   };
   async function run(name: string, fn: () => Promise<string | void>) {

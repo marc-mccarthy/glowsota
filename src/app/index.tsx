@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link, router } from 'expo-router';
+import { type Href, Link, router } from 'expo-router';
 import { Text, View } from 'react-native';
 
 import Map from '@/components/Map';
+import { loginHref } from '@/lib/next';
 import { configured, supabase, useSession } from '@/lib/supabase';
 import { c, s } from '@/lib/theme';
 import { METRO, type Pin } from '@/lib/types';
@@ -36,7 +37,7 @@ export default function MapScreen() {
           </View>
           <View style={s.row}>
             <Link href="/about" style={s.dim}>Rules</Link>
-            <Link href={session ? '/add' : '/login'} style={[s.btn, s.btnText]}>+ Add lights</Link>
+            <Link href={session ? '/add' : (loginHref('/add') as Href)} style={[s.btn, s.btnText]}>+ Add lights</Link>
           </View>
         </View>
       </View>
