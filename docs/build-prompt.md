@@ -24,9 +24,10 @@ the conversation behind it is `docs/full-orignal-conversation.md`. Follow the de
 product, data model, moderation, home-safety, anti-spam, tours, hot-streets and web sections.
 Two owner changes override it for this run:
 
-1. WEB APP ONLY. Build every feature for the web; the native iPhone and Android apps come later
-   (LATER, below) and must not be started. Where the design puts a feature in a later phase,
-   build its web version now.
+1. ALL THREE PLATFORMS. Web ships first, and iPhone and Android store apps follow in about two
+   weeks from the same codebase (PART 4). Build every feature so it works on all three: shared
+   logic in `src/lib/`, platform files (`.web.tsx`, `.native.tsx`) only where the platform truly
+   differs, such as the map. Where the design puts a feature in a later phase, build it now.
 2. Not only the Twin Cities: the map, search and tours work anywhere; Twin Cities data
    (MetroGIS addresses and road centerlines) is the first region loaded.
 
@@ -176,11 +177,18 @@ Build these in this order. Each gets unit tests, end-to-end tests and works at 3
    that migrates and deploys DEV from feature-branch pushes and PROD from `main`. The loop does
    not build or run deploys.
 
-### LATER (not in this run)
+### PART 4: IPHONE AND ANDROID (start after Part 2 chunk 10)
 
-Native iPhone and Android apps: MapLibre React Native, EAS build profiles, store submission
-pipelines, push notifications, store listings. Do not start these; the web app keeps working
-in a phone browser meanwhile.
+1. Native map with MapLibre React Native (the same night style, pins, hot streets and route line
+   as the web), in a development build; `Map.tsx` stops being a placeholder.
+2. `app.config.ts` with `APP_VARIANT` (`development`, `preview`, `production`): app name, bundle
+   id and Supabase settings per variant, so DEV and PROD apps install side by side.
+3. `eas.json` profiles `development`, `preview` (DEV) and `production` (PROD), with their public
+   settings as EAS environment variables. Running `eas build` and store submission is the
+   orchestrator's job (NEEDS-HUMAN until the owner's developer accounts exist).
+4. Every Part 2 feature checked on the iOS simulator and Android emulator where available, with
+   native unit tests where the code differs from the web.
+5. Push notifications for followed displays and saved tours, behind a setting, off by default.
 
 ## TOOLS AND TEAM
 
