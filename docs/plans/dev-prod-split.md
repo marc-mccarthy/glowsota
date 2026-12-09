@@ -30,7 +30,8 @@ work; this plan covers settings, projects and deploys.
   is frozen once it reaches DEV; fixes go in a new file. PROD migrates only from `main`.
 - CI: one `deploy` job in `ci.yml`, `needs: check`, pushes only, its own concurrency group per
   environment with `cancel-in-progress: false`. It reads the env files through a 1Password
-  service account (`OP_SERVICE_ACCOUNT_TOKEN`) and uses one Supabase access token per project.
+  service account (`OP_SERVICE_ACCOUNT_TOKEN`), given only to the two steps that use `op`, and one
+  Supabase access token from the `Glowsota Prod` item for both projects.
   Risk accepted: any branch's workflow could read the PROD item; only the owner pushes, and the
   build loop cannot push or deploy.
 - Sign-in: magic links need a real email sender (the built-in one sends only to the Supabase

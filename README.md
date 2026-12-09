@@ -49,6 +49,11 @@ GitHub Actions (`.github/workflows/ci.yml`) runs all of these on every push and 
 Node 26, with a `postgis/postgis:16-3.5` service container for `test:db`. When end-to-end tests
 fail, their Playwright traces are kept as the `playwright-traces` artifact for 7 days.
 
+After the checks pass on a push, the `deploy` job migrates the database and then deploys the site:
+pushes to `main` go to PROD, pushes to any other branch go to DEV. It reads `app.<target>.env` and
+`deploy.env` through the `OP_SERVICE_ACCOUNT_TOKEN` repository secret (a 1Password service account
+that can read the `Glowsota` vault), and a running deploy is never cancelled.
+
 ## Unattended build
 
 `npm run build-loop` runs headless Claude Code sessions, one after another, until the app is done. Each session reads the brief in `docs/build-prompt.md`, resumes from `docs/plans/app-build.md`, builds one chunk, has a fresh reviewer agent check it, runs the checks and commits. It never asks: unclear points become `DECISION:` lines, and anything that needs you (accounts, keys, deploys, the live database) becomes a `NEEDS-HUMAN:` line in `docs/plans/app-build.md`. The loop stops at `ALL PARTS COMPLETE`, or after 3 sessions in a row with no progress. Edit the brief to change what gets built.

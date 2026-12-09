@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { deploySteps } from './deploy.mjs';
+import { deploySteps, stepEnv } from './deploy.mjs';
 
 test('deploySteps builds, checks and deploys PROD to the default Worker', () => {
   assert.deepEqual(deploySteps('prod'), [
@@ -18,4 +18,18 @@ test('deploySteps deploys DEV to the dev Worker', () => {
 
 test('deploySteps refuses any other target', () => {
   assert.throws(() => deploySteps('staging'), /dev or prod/);
+});
+
+test('stepEnv keeps every secret away from install, build and check, and gives wrangler only Cloudflare', () => {
+  const env = {
+    PATH: '/bin',
+    EXPO_PUBLIC_SUPABASE_URL: 'u',
+    OP_SERVICE_ACCOUNT_TOKEN: 'op',
+    CLOUDFLARE_API_TOKEN: 'cf',
+    CLOUDFLARE_ACCOUNT_ID: 'acct',
+    SUPABASE_ACCESS_TOKEN: 'sb',
+    SUPABASE_DB_URL: 'db',
+  };
+  assert.deepEqual(stepEnv(env, false), { PATH: '/bin', EXPO_PUBLIC_SUPABASE_URL: 'u' });
+  assert.deepEqual(stepEnv(env, true), { PATH: '/bin', EXPO_PUBLIC_SUPABASE_URL: 'u', CLOUDFLARE_API_TOKEN: 'cf', CLOUDFLARE_ACCOUNT_ID: 'acct' });
 });

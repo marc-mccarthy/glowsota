@@ -16,6 +16,15 @@ export function deploySteps(target) {
   ];
 }
 
+const SECRETS = ['OP_SERVICE_ACCOUNT_TOKEN', 'SUPABASE_ACCESS_TOKEN', 'SUPABASE_DB_URL'];
+const CLOUDFLARE = ['CLOUDFLARE_API_TOKEN', 'CLOUDFLARE_ACCOUNT_ID'];
+
+// Install scripts and the build run third-party code, so only wrangler gets the Cloudflare token.
+export function stepEnv(env, isDeploy) {
+  const drop = isDeploy ? SECRETS : [...SECRETS, ...CLOUDFLARE];
+  return Object.fromEntries(Object.entries(env).filter(([key]) => !drop.includes(key)));
+}
+
 // Other sessions edit the working tree, so a deploy builds only what is committed.
 function cleanCopy() {
   const dir = mkdtempSync(join(tmpdir(), 'glowsota-deploy-'));
@@ -28,7 +37,9 @@ if (import.meta.main) {
   const dir = cleanCopy();
   try {
     console.log(`deploy: ${process.argv[2]} from ${execFileSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD']).toString().trim()}`);
-    for (const [command, args] of steps) execFileSync(command, args, { cwd: dir, stdio: 'inherit' });
+    steps.forEach(([command, args], i) =>
+      execFileSync(command, args, { cwd: dir, stdio: 'inherit', env: stepEnv(process.env, i === steps.length - 1) }),
+    );
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
