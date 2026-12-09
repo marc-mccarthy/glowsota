@@ -756,3 +756,65 @@ PART 1 COMPLETE
   tour's duplicate check and Remove; ids are now stored in one standard form, with a database test (written with its fix, not run
   against the old code).
 - Chunk 11 verifier round 3: PASS (typecheck, lint, 19 tours unit tests, 298 database checks, 22 tours end-to-end tests).
+- Done: Part 2 chunk 12, social (`0020_social.sql`, `src/lib/social.ts`, `/u/[handle]`, `/me`). Follow a
+  display from its panel and a neighbor from their profile (email accounts; follows are private).
+  The listing's owner (who listed their own home or had a claim approved) replies under a comment
+  as "The owner", never by name, and deletes any comment on their listing with a second tap (it
+  disarms after 4 seconds). "Posted by" on the panel (not on owner-listed homes) opens the poster's
+  profile: the lights they posted (never their own home), their tours, Follow, Block and Report. Your own
+  profile (the person icon in the map header) lets you choose your name, and lists your saves,
+  followed displays and neighbors, your home with the one-tap remove, and the people you blocked,
+  with Unblock. A block now hides the person's displays, photos, comments and tours from you on the
+  map, near lists, search, display pages, route planner, tour pages and popular tours (row level
+  security on displays and photos, plus the security definer route and tour functions). A block also
+  protects the blocker's listings: it ends the blocked person's follows of them, and they can no
+  longer comment on or follow those listings or follow the blocker; the owner still sees their old
+  comments there, to delete them. Profiles expose only id, handle, name, picture, join date and the
+  demo flag (trust levels named the moderators), and the database refuses reserved names.
+  Tests: 54 new database checks (`test18.sql`; 352 in all), 13 unit tests (`src/lib/social.test.ts`),
+  11 end-to-end tests at both sizes (`e2e/social.spec.ts`), profile and comment-thread screenshots.
+  Fail-first: test18 failed without the migration at "a block hides A's displays from B on the
+  map"; with the thread sort and the made-up handle rule broken, 3 unit tests failed; with Reply
+  shown to everyone and a one-tap delete, 4 end-to-end tests failed; with the poster counted as
+  owner, without the blocked-comment policy, and without the follow clean-up, test18 failed at "and
+  cannot delete comments on it", "the blocked person cannot comment on the blocker's listing" and
+  "a block ends the blocked person's follows"; without the plain refusal message and the profile
+  Report button, 4 end-to-end tests failed; all pass with the code.
+- DECISION: a block hides what the blocked person posted (`displays.created_by`), not places they
+  later claimed; hot-street glow counts stay as they are, since they show no person's content.
+- DECISION: the block check reads the blocker's list once per query (`created_by not in (select
+  blocked_ids())`, a hashed subplan in the plan), so the map stays fast for 100,000 pins.
+- DECISION: only the listing's owner replies, one level deep, as the design says; a reply goes when
+  its comment is deleted.
+- DECISION: names are chosen on the profile page, 3 to 24 lower-case letters, numbers or `_`. The
+  database refuses names starting with `user_` (made-up names, shown as "A neighbor"), `glowsota` or
+  `givemethemike`, and staff words (admin, moderator, support and so on), for people only: the
+  guide's own account (`glowsota_guide`, set by `load-places.mjs`) keeps its name. The form warns
+  against using a real name or address.
+- DECISION: the owner of a listing is `owner_id` only (their own home, or an approved claim); a
+  person who posted a place they saw is not its owner and cannot reply or delete comments there.
+- DECISION: a name never leads to a home: owner-listed homes stay off public profiles, carry no
+  "Posted by", and the owner comments as "The owner". Places a person saw still show, as posts.
+- DECISION: the map header shows Profile as a 44-point person icon, so the header keeps one line
+  on phones; the status line under "Glowsota" wraps instead of pushing the links down.
+- DECISION: following has no notifications yet; push for followed displays and tours is Part 4
+  chunk 5. Following now keeps the display (with tonight's lit state) or neighbor on your profile,
+  so Follow stays on the panel (expert review suggested hiding it until push exists).
+- Chunk 12 expert review (senior Supabase security engineer): confirmed and fixed: the poster was
+  treated as the owner; blocks did not protect the blocker's listings and hid a blocked person's
+  comments from the owner who had to delete them; a name led to an owner's home through the
+  profile; profiles exposed trust levels (pre-existing, fixed here as profiles became prominent);
+  reserved and `user_` names were only refused in the app; profiles had no Report. Kept: tours
+  on public profiles (they are already listed publicly with their author's name near their first
+  stop, `0019_tours.sql`, and never keep a start or finish); a name someone gives up can be taken
+  by another person (old links then open the new owner's profile; noted for Part 3 moderation).
+- Chunk 12 verifier round 1: FAIL. Confirmed and fixed: the comment author link and "Posted by"
+  were under 44 points tall (now 44), and an owner who blocked a commenter could no longer see
+  that comment to delete it (fixed with the expert's finding). The full end-to-end run had 2 phone
+  route tests fail while both reviewers ran servers and databases at the same time; they passed 11
+  of 11 alone (`e2e/route.spec.ts --project phone`).
+- NEEDS-HUMAN: on DEV, then PROD when this ships, push migration `0020_social.sql` (the deploy job
+  does it on push); until then Follow, profiles and owner replies fail there.
+- DECISION: settings now come from the 1Password vault `Lit & Found` (items `Lit & Found Dev` and
+  `Lit & Found Prod`, same values as the old `Glowsota` items), referenced by vault and item ID,
+  because `op://` references cannot contain `&`. The app's name is now Lit & Found (owner).

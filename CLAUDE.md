@@ -30,8 +30,9 @@ decisions: `docs/plans/app-build.md`.
 - Supabase (free plan): PROD `iyxxyjqfchbumpilwdyl` (us-east-2), DEV `jmsosrmkkvepxkytlzbk`
   (us-west-2, linked locally). Always name the project (`--remote=<ref>` or an explicit database
   URL); never rely on the local link for PROD. PROD never gets demo or fake rows.
-- 1Password is the only home for credentials: vault `Glowsota`, items `Glowsota Prod` and
-  `Glowsota Dev`. Committed env files hold only `op://` references: `app.*.env` (the app),
+- 1Password is the only home for credentials: vault `Lit & Found`, items `Lit & Found Prod` and
+  `Lit & Found Dev`. Committed env files hold only `op://` references, by ID (`op://` names
+  cannot contain `&`): `app.*.env` (the app),
   `db.*.env` (data scripts), `deploy.env` (deploys). Never hardcode or echo a secret.
 - GitHub Actions `ci.yml`: checks, then the deploy job, through a 1Password service account.
 - Expo SDK 58 with pnpm. Web now; iPhone and Android store builds through EAS under the owner's
