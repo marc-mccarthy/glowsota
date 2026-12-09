@@ -1,0 +1,53 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Platform, Text, TextInput, View } from 'react-native';
+
+import { Button } from '@/components/Button';
+import { supabase, useSession } from '@/lib/supabase';
+import { s } from '@/lib/theme';
+
+export default function Login() {
+  const session = useSession();
+  const [email, setEmail] = useState('');
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function send() {
+    setBusy(true);
+    setError(null);
+    const { error } = await supabase.auth.signInWithOtp({
+      email: email.trim(),
+      options: { emailRedirectTo: Platform.OS === 'web' ? window.location.origin : undefined },
+    });
+    setBusy(false);
+    if (error) setError(error.message);
+    else setSent(true);
+  }
+
+  if (session) {
+    return (
+      <View style={[s.screen, s.pad]}>
+        <Text style={s.text}>Signed in as {session.user.email}</Text>
+        <Button title="Add a display" onPress={() => router.replace('/add')} />
+        <Button title="Sign out" ghost onPress={() => supabase.auth.signOut()} />
+      </View>
+    );
+  }
+  return (
+    <View style={[s.screen, s.pad]}>
+      <Text style={s.h1}>Sign in to post</Text>
+      <Text style={s.dim}>Browsing needs no account. To add lights, comment or check in, we email you a sign-in link. No password.</Text>
+      {sent ? (
+        <Text style={s.text}>Check {email.trim()} for your sign-in link, then come back to this tab.</Text>
+      ) : (
+        <>
+          <TextInput style={s.input} placeholder="you@example.com" placeholderTextColor="#6b7a9c" autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} onSubmitEditing={send} />
+          {error && <Text style={s.error}>{error}</Text>}
+          <Button title="Email me a link" busy={busy} disabled={!/^\S+@\S+\.\S+$/.test(email.trim())} onPress={send} />
+          <Text style={s.dim}>By signing in you agree to the rules on the About page. You must be 13 or older.</Text>
+        </>
+      )}
+    </View>
+  );
+}

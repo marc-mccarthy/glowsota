@@ -1,0 +1,53 @@
+# Glowsota
+
+A shared map of holiday light displays, starting in the Twin Cities. One Expo codebase (web now, iPhone and Android next) on Supabase (Postgres + PostGIS).
+
+## What works in this beta build
+
+- Map of displays with clustering, lit-tonight glow, and a night-tinted OpenFreeMap base map
+- Display page: photos, address, tags, likes, comments, directions, report
+- Lit tonight / It's dark check-ins (must be within 150 m; one per display per 6 hours)
+- Add a display: tap the map or use your location, details, up to 6 photos resized on the device
+- Email-link sign-in; first posts wait for review; `/admin` moderation queue
+- "This is my home, remove it" hides a listing at once; removed homes cannot be re-posted
+
+Not in yet: native map, address autocomplete data, AI photo screening, push, tours, hot streets, in-app account deletion.
+
+## Set up (about 30 minutes)
+
+1. **Supabase.** Create a project (Pro before you invite the public; Free projects pause). In the SQL editor run `supabase/migrations/0001_init.sql`, then `0002_storage.sql`. Or with the CLI: `npx supabase link` then `npx supabase db push`.
+2. **Email.** Authentication > Emails > SMTP: connect Resend, Postmark or SES. The built-in sender is capped at 2 emails an hour and is for testing only.
+3. **Sign-in URLs.** Authentication > URL Configuration: set Site URL to your domain and add `http://localhost:8081` to Redirect URLs.
+4. **Keys.** `cp .env.example .env.local` and fill in the project URL and publishable (anon) key.
+5. **Run.** `npm install`, then `npm run web`.
+6. **Make yourself a moderator.** Sign in once in the app, then in the SQL editor:
+   ```sql
+   update profiles set trust_level = 2
+   where id = (select id from auth.users where email = 'you@example.com');
+   ```
+   Open `/admin` to approve posts.
+7. **Deploy.** `npm run build:web`, then `npx eas-cli@latest deploy --prod`. A custom domain needs a paid Expo plan.
+
+## Checks
+
+| Command | What it proves |
+| --- | --- |
+| `npm run typecheck` | TypeScript compiles |
+| `npm run lint` | Lint rules pass |
+| `npm run build:web` | The web app builds |
+| `npm run test:db` | 36 database checks: posting rules, duplicates, opt-outs, check-in rules, privacy policies, moderation (needs local PostgreSQL 16 + PostGIS) |
+
+## Layout
+
+```
+src/app/            screens: index (map), d/[slug], add, login, admin, about
+src/components/     Map.web.tsx (MapLibre GL JS), Map.tsx (native placeholder), Button
+src/lib/            supabase client, photo upload, types, theme
+supabase/migrations 0001_init.sql (schema, policies, functions), 0002_storage.sql (photo bucket)
+supabase/tests      stubs + tests for plain Postgres
+scripts/            copy-map-worker.js (runs after npm install)
+```
+
+## Address data (optional for the beta)
+
+The add screen works without it: people place the pin and type the address. To prefill addresses, load the MetroGIS "Metro Address Points" GeoPackage from the Minnesota Geospatial Commons into `address_points` (`id`, `full_address`, `city`, `zip`, `geom`). Inspect its field names with `ogrinfo -so` first; `nearest_address` and `search_addresses` then start returning results with no app change.

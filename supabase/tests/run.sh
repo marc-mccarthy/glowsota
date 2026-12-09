@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Runs the migration and its tests on a scratch local database (needs PostgreSQL 16 + PostGIS).
+set -euo pipefail
+cd "$(dirname "$0")"
+DB=${DB:-glowsota_test}
+dropdb --if-exists "$DB"; createdb "$DB"
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f stubs.sql -f ../migrations/0001_init.sql
+psql -q -d "$DB" -f test.sql 2>&1 | grep -E "PASS|FAIL|ERROR" || true
+psql -q -d "$DB" -f test2.sql 2>&1 | grep -E "PASS|FAIL|ERROR" || true

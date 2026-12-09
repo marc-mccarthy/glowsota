@@ -1,0 +1,30 @@
+import '@/global.css';
+
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useState } from 'react';
+
+import { c } from '@/lib/theme';
+
+export default function RootLayout() {
+  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } }));
+  return (
+    <QueryClientProvider client={client}>
+      <StatusBar style="light" />
+      <Stack
+        screenOptions={{
+          headerStyle: { backgroundColor: c.bg },
+          headerTintColor: c.text,
+          contentStyle: { backgroundColor: c.bg },
+        }}>
+        <Stack.Screen name="index" options={{ headerShown: false, title: 'Glowsota' }} />
+        <Stack.Screen name="d/[slug]" options={{ title: 'Display' }} />
+        <Stack.Screen name="add" options={{ title: 'Add a display' }} />
+        <Stack.Screen name="login" options={{ title: 'Sign in' }} />
+        <Stack.Screen name="admin" options={{ title: 'Moderation' }} />
+        <Stack.Screen name="about" options={{ title: 'About and rules' }} />
+      </Stack>
+    </QueryClientProvider>
+  );
+}

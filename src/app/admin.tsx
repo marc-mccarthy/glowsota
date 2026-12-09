@@ -1,0 +1,74 @@
+import { useQuery } from '@tanstack/react-query';
+import { Image } from 'expo-image';
+import { Link } from 'expo-router';
+import { useState } from 'react';
+import { ScrollView, Text, View } from 'react-native';
+
+import { Button } from '@/components/Button';
+import { photoUrl, supabase, useSession } from '@/lib/supabase';
+import { s } from '@/lib/theme';
+import type { QueueItem } from '@/lib/types';
+
+export default function Admin() {
+  const session = useSession();
+  const [error, setError] = useState<string | null>(null);
+  const q = useQuery({
+    queryKey: ['admin-queue'],
+    enabled: !!session,
+    refetchInterval: 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('admin_queue');
+      if (error) throw error;
+      return data as QueueItem[];
+    },
+  });
+
+  async function act(fn: string, args: Record<string, unknown>) {
+    setError(null);
+    const { error } = await supabase.rpc(fn, args);
+    if (error) setError(error.message);
+    await q.refetch();
+  }
+
+  if (!session) return <View style={[s.screen, s.pad]}><Text style={s.text}>Sign in as a moderator.</Text></View>;
+  if (q.isError) return <View style={[s.screen, s.pad]}><Text style={s.error}>{(q.error as { message?: string }).message ?? 'Moderators only'}</Text></View>;
+
+  return (
+    <ScrollView style={s.screen} contentContainerStyle={s.pad}>
+      <Text style={s.h1}>Queue ({q.data?.length ?? 0})</Text>
+      {error && <Text style={s.error}>{error}</Text>}
+      {q.data?.length === 0 && <Text style={s.dim}>Nothing waiting.</Text>}
+      {q.data?.map((it) => (
+        <View key={`${it.kind}-${it.id}`} style={s.card}>
+          <Text style={s.dim}>{it.kind.toUpperCase()} · {it.reporter} · {new Date(it.created_at).toLocaleString()}</Text>
+          <Text style={s.h2}>{it.title}</Text>
+          <Text style={s.text}>{it.detail}</Text>
+          {it.thumb && <Image source={{ uri: photoUrl(it.thumb) }} style={{ width: 240, height: 170, borderRadius: 8 }} contentFit="cover" />}
+          {it.slug && <Link href={`/d/${it.slug}`} style={[s.dim, { textDecorationLine: 'underline' }]}>Open listing</Link>}
+          <View style={s.row}>
+            {it.kind === 'display' && (
+              <>
+                <Button title="Approve" onPress={() => act('admin_set_display', { p_display: it.id, p_status: 'live' })} />
+                <Button title="Reject" ghost onPress={() => act('admin_set_display', { p_display: it.id, p_status: 'removed' })} />
+              </>
+            )}
+            {it.kind === 'photo' && (
+              <>
+                <Button title="Approve" onPress={() => act('admin_set_photo', { p_photo: it.id, p_state: 'approved' })} />
+                <Button title="Reject" ghost onPress={() => act('admin_set_photo', { p_photo: it.id, p_state: 'rejected' })} />
+              </>
+            )}
+            {it.kind === 'report' && (
+              <>
+                {it.display_id && <Button title="Remove for good" onPress={() => act('admin_set_display', { p_display: it.display_id, p_status: 'removed', p_optout: true })} />}
+                {it.display_id && <Button title="Hide" ghost onPress={() => act('admin_set_display', { p_display: it.display_id, p_status: 'hidden' })} />}
+                {it.display_id && <Button title="Restore" ghost onPress={() => act('admin_set_display', { p_display: it.display_id, p_status: 'live' })} />}
+                <Button title="Dismiss" ghost onPress={() => act('admin_resolve_report', { p_report: Number(it.id) })} />
+              </>
+            )}
+          </View>
+        </View>
+      ))}
+    </ScrollView>
+  );
+}

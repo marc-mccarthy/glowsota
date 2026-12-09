@@ -1,0 +1,33 @@
+import { StyleSheet } from 'react-native';
+
+export const c = {
+  bg: '#0b1020',
+  card: '#141b33',
+  line: '#27304f',
+  text: '#eef2ff',
+  dim: '#9fb0d0',
+  glow: '#ffd166',
+  lit: '#ffd166',
+  dark: '#5b6788',
+  danger: '#ff6b6b',
+  ok: '#4ade80',
+};
+
+export const s = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: c.bg },
+  pad: { padding: 16, gap: 12, maxWidth: 720, width: '100%', alignSelf: 'center' },
+  h1: { color: c.text, fontSize: 24, fontWeight: '700' },
+  h2: { color: c.text, fontSize: 17, fontWeight: '600' },
+  text: { color: c.text, fontSize: 15, lineHeight: 21 },
+  dim: { color: c.dim, fontSize: 13 },
+  card: { backgroundColor: c.card, borderRadius: 12, padding: 12, gap: 8, borderWidth: 1, borderColor: c.line },
+  input: { backgroundColor: c.card, color: c.text, borderRadius: 10, borderWidth: 1, borderColor: c.line, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 },
+  row: { flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' },
+  btn: { backgroundColor: c.glow, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, alignItems: 'center' },
+  btnText: { color: '#1a1300', fontWeight: '700', fontSize: 15 },
+  btnGhost: { backgroundColor: 'transparent', borderWidth: 1, borderColor: c.line },
+  btnGhostText: { color: c.text, fontWeight: '600', fontSize: 14 },
+  chip: { borderRadius: 999, borderWidth: 1, borderColor: c.line, paddingHorizontal: 10, paddingVertical: 6 },
+  chipOn: { backgroundColor: c.glow, borderColor: c.glow },
+  error: { color: c.danger, fontSize: 14 },
+});
