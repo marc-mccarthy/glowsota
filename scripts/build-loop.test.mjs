@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { ALLOWED_TOOLS, claudeArgs, describeEvent, isComplete, nextStalls, sessionEnv } from './build-loop.mjs';
+import { DISALLOWED_TOOLS, claudeArgs, describeEvent, isComplete, nextStalls, sessionEnv } from './build-loop.mjs';
 
 test('isComplete needs the mark on its own line', () => {
   assert.equal(isComplete('- PART 1 COMPLETE\nALL PARTS COMPLETE\n'), true);
@@ -13,23 +13,24 @@ test('nextStalls counts unchanged sessions and resets on change', () => {
   assert.equal(nextStalls(2, 'a', 'b'), 0);
 });
 
-test('claudeArgs runs headless with only the allowed tools and project settings', () => {
+test('claudeArgs runs headless without prompts, with project settings and the deny list last', () => {
   const args = claudeArgs('BRIEF');
   assert.equal(args[0], '-p');
   assert.match(args[1], /^BRIEF\n\nThis is an unattended session/);
+  assert.deepEqual(args.slice(args.indexOf('--permission-mode'), args.indexOf('--permission-mode') + 2), ['--permission-mode', 'bypassPermissions']);
   assert.deepEqual(args.slice(args.indexOf('--setting-sources'), args.indexOf('--setting-sources') + 2), ['--setting-sources', 'project,local']);
-  assert.deepEqual(args.slice(args.indexOf('--allowedTools') + 1), ALLOWED_TOOLS);
-  assert.ok(!ALLOWED_TOOLS.some((tool) => /eas|supabase|push|op /.test(tool)));
+  assert.deepEqual(args.slice(args.indexOf('--disallowedTools') + 1), DISALLOWED_TOOLS);
+  assert.ok(!args.includes('--allowedTools'));
+  for (const tool of ['Bash(git push:*)', 'Bash(git reset:*)', 'Bash(op:*)', 'Bash(supabase:*)', 'Bash(npx eas-cli:*)']) {
+    assert.ok(DISALLOWED_TOOLS.includes(tool), tool);
+  }
   assert.equal(JSON.parse(args[args.indexOf('--agents') + 1]).verifier.model, 'sonnet');
 });
 
-test('claudeArgs loads each plugin dir and allows the team tools', () => {
+test('claudeArgs loads each plugin dir', () => {
   const args = claudeArgs('BRIEF', ['/p/mj-baton']);
   assert.deepEqual(args.slice(args.indexOf('--plugin-dir'), args.indexOf('--plugin-dir') + 2), ['--plugin-dir', '/p/mj-baton']);
   assert.ok(!claudeArgs('BRIEF', []).includes('--plugin-dir'));
-  for (const tool of ['Skill', 'Bash(baton:*)', 'Bash(playwright-cli:*)', 'Bash(node scripts/seed-demo.mjs:*)']) {
-    assert.ok(ALLOWED_TOOLS.includes(tool), tool);
-  }
 });
 
 test('sessionEnv drops the API key and keeps the rest', () => {

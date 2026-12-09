@@ -14,50 +14,24 @@ export const MAX_FAILURES = 24;
 export const RETRY_MS = 15 * 60 * 1000;
 export const DONE_MARK = 'ALL PARTS COMPLETE';
 
-// Everything else is refused in a headless session, which cannot ask.
-export const ALLOWED_TOOLS = [
-  'Read',
-  'Write',
-  'Edit',
-  'Glob',
-  'Grep',
-  'Agent',
-  'WebFetch',
-  'WebSearch',
-  'mcp__parallel-search',
-  'mcp__playwright',
-  'Bash(npm run typecheck:*)',
-  'Bash(npm run lint:*)',
-  'Bash(npm run build:web:*)',
-  'Bash(npm run test:*)',
-  'Bash(npm test:*)',
-  'Bash(node --test:*)',
-  'Bash(npx expo install:*)',
-  'Bash(npx expo lint:*)',
-  'Bash(npx tsc:*)',
-  'Bash(npx jest:*)',
-  'Bash(npx playwright:*)',
-  'Bash(psql:*)',
-  'Bash(ogrinfo:*)',
-  'Bash(ogr2ogr:*)',
-  'Bash(bash scripts/load-addresses.sh:*)',
-  'Bash(curl:*)',
-  'Bash(ls:*)',
-  'Bash(mkdir:*)',
-  'Bash(git status:*)',
-  'Bash(git diff:*)',
-  'Bash(git log:*)',
-  'Bash(git show:*)',
-  'Bash(git add:*)',
-  'Bash(git rm:*)',
-  'Bash(git commit:*)',
-  'Bash(git revert:*)',
-  'Skill',
-  'Bash(baton:*)',
-  'Bash(playwright-cli:*)',
-  'Bash(node scripts/seed-demo.mjs:*)',
-  'Bash(cwebp:*)',
-  'Bash(magick:*)',
+// Sessions run without permission prompts; these stay refused because they touch history, live
+// services or secrets, which only the owner's own session handles.
+export const DISALLOWED_TOOLS = [
+  'Bash(git push:*)',
+  'Bash(git reset:*)',
+  'Bash(git rebase:*)',
+  'Bash(git stash:*)',
+  'Bash(git checkout:*)',
+  'Bash(git switch:*)',
+  'Bash(git restore:*)',
+  'Bash(git clean:*)',
+  'Bash(gh:*)',
+  'Bash(op:*)',
+  'Bash(supabase:*)',
+  'Bash(npx supabase:*)',
+  'Bash(eas:*)',
+  'Bash(npx eas-cli:*)',
+  'Bash(rm -rf:*)',
 ];
 
 // Plugins load from user settings, which the session skips; load mj-baton directly.
@@ -110,14 +84,14 @@ export function claudeArgs(prompt, pluginDirs = PLUGIN_DIRS) {
     'stream-json',
     '--verbose',
     '--permission-mode',
-    'acceptEdits',
-    // The user settings allow every Bash command, which would make ALLOWED_TOOLS a no-op.
+    'bypassPermissions',
+    // User settings carry global ask-first rules that do not fit an unattended run.
     '--setting-sources',
     'project,local',
     '--agents',
     JSON.stringify(AGENTS),
-    '--allowedTools',
-    ...ALLOWED_TOOLS,
+    '--disallowedTools',
+    ...DISALLOWED_TOOLS,
   ];
 }
 

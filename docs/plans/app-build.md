@@ -130,3 +130,10 @@ PART 1 COMPLETE
   owner asked for independent experts, although mj-baton's own policy spawns no reviewers.
 - DECISION: the project's `expo` plugin is enabled in `.claude/settings.json` but not installed;
   it stays uninstalled, because installs need the owner's yes and the versioned Expo docs cover it.
+- DECISION: loop sessions now run with `--permission-mode bypassPermissions` and a deny list
+  (`DISALLOWED_TOOLS` in `scripts/build-loop.mjs`: push, history rewrites, `gh`, `op`,
+  `supabase`, `eas`, `rm -rf`) instead of an allowlist, because the owner wants no prompts and
+  refused commands kept turning into NEEDS-HUMAN lines; interactive sessions in this repo start in
+  bypass mode through the untracked `.claude/settings.local.json`.
+- DECISION: `CLAUDE.md` is the repo's agent guide, with `AGENTS.md` a symlink to it (as in the
+  mndex repo), and it says to keep working without asking, at the owner's request.
