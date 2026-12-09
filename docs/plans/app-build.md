@@ -680,3 +680,9 @@ PART 1 COMPLETE
   the sprite's star instead of ours. Our image is now `glowsota-star`, added only when missing.
   `e2e/map-style.spec.ts` serves a style whose sprite has a `star`; it failed with that error
   before the fix and passes after.
+- TODO (next session, before chunk 11): the web app shows a white screen for several seconds before
+  anything paints (seen on PROD at 3 s; drawn at 13 s). Paint the dark background and the panel
+  shell at once (`src/app/+html.tsx` background, a loading state) while the bundle and map load;
+  measure first paint before and after with Playwright.
+- Orchestrator: migrations through `0018` are on DEV and PROD; both sites run `f15054c`; the route
+  planner works on PROD with the 116 guide places.
