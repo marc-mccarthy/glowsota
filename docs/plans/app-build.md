@@ -398,3 +398,10 @@ PART 1 COMPLETE
   `0012_storage_email_only.sql`; check that `select * from cron.job` lists
   `refresh-display-scores` (enable `pg_cron` under Database > Extensions if the migration could not);
   then allow anonymous sign-ins and turn on Turnstile CAPTCHA in Authentication (README step 3).
+- Done: fix from CI (GitHub run 48370673888, `beta.spec.ts:72` on both sizes): the map screen
+  stays mounted under other pages, so a map move that ended after "+ Add lights" opened the
+  sign-in page wrote `&at=...` onto `/login?next=%2Fadd` (`src/app/index.tsx`, `onMoveEnd`).
+  Reproduced locally with an 8x slower CPU (same URL as CI). The map now writes its view only
+  while it is the page on top, and writes the latest view when it is back on top. New end-to-end
+  test (location answering 1.5 s late) failed with `?next=%2Fadd&at=45.05000%2C-93.10000%2C13.00`
+  before the fix and passes after; the full suite passes (85).

@@ -77,6 +77,29 @@ test.describe('opening on the user', () => {
   });
 });
 
+test.describe('a map move after leaving the map', () => {
+  test.use({ geolocation: { latitude: 45.05, longitude: -93.1 }, permissions: ['geolocation'] });
+
+  test('the map view stays out of the next page\'s address', async ({ page }) => {
+    // The location answers late, as on a slow phone, so the map moves after the sign-in page opens.
+    await page.addInitScript(() => {
+      const geo = navigator.geolocation;
+      const late = <T extends (...a: never[]) => unknown>(fn: T) =>
+        ((ok: PositionCallback, ...rest: unknown[]) => fn.call(geo, ((p: GeolocationPosition) => setTimeout(() => ok(p), 1500)) as never, ...(rest as never[]))) as unknown as T;
+      geo.getCurrentPosition = late(geo.getCurrentPosition);
+      geo.watchPosition = late(geo.watchPosition);
+    });
+    unmocked = await mockBackend(page, { displays_in_bbox: [] });
+    await page.goto('/');
+    await page.getByText('+ Add lights').click();
+    await expect(page).toHaveURL(/\/login\?next=%2Fadd$/);
+    await page.waitForTimeout(3_000);
+    expect(new URL(page.url()).search).toBe('?next=%2Fadd');
+    await page.goBack();
+    await expect.poll(() => at(page)?.split(',').slice(0, 2).join(','), { timeout: 20_000 }).toBe('45.05000,-93.10000');
+  });
+});
+
 test.describe('desktop side panel', () => {
   test.skip(({ viewport }) => (viewport?.width ?? 0) < 768, 'desktop layout only');
 

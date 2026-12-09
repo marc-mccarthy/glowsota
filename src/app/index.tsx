@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { type Href, Link, router, useLocalSearchParams } from 'expo-router';
+import { type Href, Link, router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
@@ -49,6 +49,8 @@ export default function MapScreen() {
   const home = useHome(hasEmail(session) ? session.user.id : null);
   const pushedEntry = useRef(false);
   const lastView = useRef<string | null>(null);
+  // The map stays mounted under other pages; only the page on top may write its URL.
+  const focused = useIsFocused();
   const display = useDisplay(slug);
   const lng = flyToDisplay ? display.data?.lng : undefined;
   const lat = flyToDisplay ? display.data?.lat : undefined;
@@ -63,10 +65,10 @@ export default function MapScreen() {
 
   // Going back restores the URL from before the display opened; keep the map's current view in it.
   useEffect(() => {
-    if (slug) return;
+    if (slug || !focused) return;
     pushedEntry.current = false;
     if (lastView.current && params.at !== lastView.current) router.setParams({ at: lastView.current });
-  }, [slug, params.at]);
+  }, [slug, params.at, focused]);
 
   const pins = useQuery({
     queryKey: ['pins', box],
@@ -203,7 +205,7 @@ export default function MapScreen() {
           onPinHover={setHovered}
           onMoveEnd={(view, bounds) => {
             lastView.current = formatAt(view);
-            router.setParams({ at: lastView.current });
+            if (focused) router.setParams({ at: lastView.current });
             setBox(paddedBox(bounds, view.zoom));
             setCenter({ lng: view.lng, lat: view.lat });
           }}
