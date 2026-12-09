@@ -674,3 +674,9 @@ PART 1 COMPLETE
   says the trip is too long, with a unit test), a dropped comma and the stale unit-test row in
   README.md. Its note on `AbortSignal.any` in React Native is for the native apps later; there,
   `planRoute` falls back to the estimate.
+- Done: fix for the console error `An image named "star" already exists` on DEV and PROD. The live
+  map style's sprite (OpenFreeMap liberty, `ofm.json`) has its own `star`, so `addImage('star')`
+  was refused (MapLibre reports it as an error event, so the page kept working) and the pins drew
+  the sprite's star instead of ours. Our image is now `glowsota-star`, added only when missing.
+  `e2e/map-style.spec.ts` serves a style whose sprite has a `star`; it failed with that error
+  before the fix and passes after.

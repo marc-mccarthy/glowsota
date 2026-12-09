@@ -17,6 +17,8 @@ const NIGHT = process.env.EXPO_PUBLIC_MAP_NIGHT !== '0';
 // so scripts/copy-map-worker.js copies it into public/ and it is served from the site root.
 maplibregl.setWorkerUrl('/maplibre-gl-worker.mjs');
 
+const STAR = 'glowsota-star';
+
 /** Recolors a daytime style into a night map so lit pins stand out. */
 function applyNight(map: maplibregl.Map) {
   for (const layer of map.getStyle().layers ?? []) {
@@ -246,12 +248,13 @@ export default function Map({ pins, route, streets, neighborhoods, onPinPress, o
         'pin',
       );
       // Star counts under pins once the map is close enough for them to fit.
-      map.addImage('star', starImage(), { pixelRatio: 2 });
+      // Our own name: the map style's sprite may already hold a "star" of its own.
+      if (!map.hasImage(STAR)) map.addImage(STAR, starImage(), { pixelRatio: 2 });
       map.addLayer({
         id: 'pin-stars', type: 'symbol', source: 'pins', minzoom: 14,
         filter: ['all', ['!', ['has', 'point_count']], ['>', ['get', 'stars'], 0]],
         layout: {
-          'icon-image': 'star', 'icon-anchor': 'right', 'icon-offset': [-1, 20],
+          'icon-image': STAR, 'icon-anchor': 'right', 'icon-offset': [-1, 20],
           'text-field': ['to-string', ['get', 'stars']], 'text-font': ['Noto Sans Bold'], 'text-size': 12,
           'text-anchor': 'left', 'text-offset': [0.15, 1.65],
         },
