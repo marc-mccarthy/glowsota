@@ -573,3 +573,6 @@ PART 1 COMPLETE
   PROD). Demo displays on made-up street grids glow only where they fall within 60 m of a real
   road; the other session's `scripts/seed-demo.mjs` could write its made-up streets into
   `street_segments` so every demo street can glow.
+- NOTE: commit b7c5def (chunk 9) also carries the deletion of `package-lock.json` that another
+  session had already staged for its move to pnpm; the loop never rewrites history, so it stays
+  there. That session's pnpm change should land with or after it.
