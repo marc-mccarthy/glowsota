@@ -44,11 +44,10 @@
     "start": "expo start",
     "android": "expo start --android",
     "ios": "expo start --ios",
-    "web": "expo start --web",
+    "web": "node scripts/copy-map-worker.js && expo start --web",
     "lint": "expo lint",
-    "postinstall": "node scripts/copy-map-worker.js",
     "typecheck": "tsc --noEmit",
-    "build:web": "expo export --platform web",
+    "build:web": "node scripts/copy-map-worker.js && expo export --platform web",
     "test:db": "bash supabase/tests/run.sh"
   },
   "private": true

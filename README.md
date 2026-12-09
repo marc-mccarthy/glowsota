@@ -45,7 +45,7 @@ src/components/     Map.web.tsx (MapLibre GL JS), Map.tsx (native placeholder), 
 src/lib/            supabase client, photo upload, types, theme
 supabase/migrations 0001_init.sql (schema, policies, functions), 0002_storage.sql (photo bucket)
 supabase/tests      stubs + tests for plain Postgres
-scripts/            copy-map-worker.js (runs after npm install)
+scripts/            copy-map-worker.js (runs before npm run web and build:web)
 ```
 
 ## Address data (optional for the beta)
