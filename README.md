@@ -19,7 +19,7 @@ Not in yet: native map, address autocomplete, AI photo screening, push, tours, h
 1. **Supabase.** Create a project (Pro before you invite the public; Free projects pause). In the SQL editor run every file in `supabase/migrations/` in number order. Or with the CLI: `npx supabase link` then `npx supabase db push`.
 2. **Email.** Authentication > Emails > SMTP: connect Resend, Postmark or SES. The built-in sender is capped at 2 emails an hour and is for testing only.
 3. **Sign-in URLs.** Authentication > URL Configuration: set Site URL to your domain and add `https://<your domain>/**` and `http://localhost:8081/**` to Redirect URLs. The `/**` lets the sign-in link return people to the page they started on.
-4. **Keys.** `cp .env.example .env.local` and fill in the project URL and publishable (anon) key.
+4. **Settings.** Values live in 1Password, in the `Glowsota` vault under the `Glowsota` item: `SUPABASE_URL`, `SUPABASE_KEY` (the publishable key) and `CONTACT_EMAIL`. The committed `app.env` holds only `op://` references to them, and `npm run start`, `web`, `ios`, `android` and `build:prod` resolve them with `op run`, so no `.env` file is written. Install the 1Password CLI and sign in first. A new setting needs its field in the item and its line in `app.env`. The optional `EXPO_PUBLIC_MAP_STYLE` (your own map style URL) and `EXPO_PUBLIC_MAP_NIGHT=0` (turn off the night recolor) can be set in your shell.
 5. **Run.** `npm install`, then `npm run web`.
 6. **Make yourself a moderator.** Sign in once in the app, then in the SQL editor:
    ```sql
@@ -27,7 +27,7 @@ Not in yet: native map, address autocomplete, AI photo screening, push, tours, h
    where id = (select id from auth.users where email = 'you@example.com');
    ```
    Open `/admin` to approve posts.
-7. **Deploy.** `npm run build:web`, then `npx eas-cli@latest deploy --prod`. A custom domain needs a paid Expo plan.
+7. **Deploy.** `npm run build:prod` (`build:web` with the 1Password settings; plain `build:web` is for CI and tests), then `npx eas-cli@latest deploy --prod`. A custom domain needs a paid Expo plan.
 
 ## Checks
 

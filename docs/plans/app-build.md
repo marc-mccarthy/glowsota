@@ -7,12 +7,12 @@ The progress log for `npm run build-loop`. The brief, with the parts and rules, 
 
 ## Owner steps (interactive, not the loop)
 
-1. Sign up at supabase.com and run `supabase login`.
-2. Create the project with the CLI, apply the migrations, set Site URL and redirect URLs, write
-   `.env.local`, make the owner a moderator.
+1. Done: Supabase login; project `Glowsota` (ref `jmsosrmkkvepxkytlzbk`) linked; migrations
+   0001-0004 pushed; settings in the 1Password item `Glowsota` (vault `Glowsota`) via `app.env`.
+2. Set Site URL and redirect URLs, then make the owner a moderator.
 3. Smoke-test against the live project: sign-in, add a display, photo, approve, check-in, report.
 4. Connect an email sender (Resend, Postmark or SES) before inviting the public.
-5. Deploy with `npm run build:web` and `npx eas-cli@latest deploy --prod`.
+5. Deploy with `npm run build:prod` and `npx eas-cli@latest deploy --prod`.
 
 ## Log
 

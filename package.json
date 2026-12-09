@@ -46,13 +46,14 @@
     "typescript": "~6.0.3"
   },
   "scripts": {
-    "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
-    "web": "node scripts/copy-map-worker.js && expo start --web",
+    "start": "op run --env-file=app.env -- expo start",
+    "android": "op run --env-file=app.env -- expo start --android",
+    "ios": "op run --env-file=app.env -- expo start --ios",
+    "web": "node scripts/copy-map-worker.js && op run --env-file=app.env -- expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "build:web": "node scripts/copy-map-worker.js && expo export --platform web",
+    "build:prod": "op run --env-file=app.env -- npm run build:web",
     "test:db": "bash supabase/tests/run.sh",
     "test:loop": "node --test scripts/",
     "test:app": "jest",
