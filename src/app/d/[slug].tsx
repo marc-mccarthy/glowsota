@@ -88,6 +88,14 @@ export default function DisplayScreen() {
       setComment('');
     });
 
+  const block = (userId: string, handle: string) =>
+    run(`block-${userId}`, async () => {
+      const { error } = await supabase.from('user_blocks')
+        .upsert({ blocker_id: session!.user.id, blocked_id: userId }, { ignoreDuplicates: true });
+      if (error) throw error;
+      return `Blocked: you will no longer see comments from ${handle}.`;
+    });
+
   const addPhotos = () =>
     run('photo', async () => {
       const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: 6, quality: 1 });
@@ -159,6 +167,16 @@ export default function DisplayScreen() {
         <View key={cm.id} style={s.card}>
           <Text style={s.dim}>{cm.handle} · {new Date(cm.created_at).toLocaleDateString()}</Text>
           <Text style={s.text}>{cm.body}</Text>
+          {cm.user_id !== session?.user.id && (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Block ${cm.handle}`}
+              disabled={busy !== null}
+              onPress={() => !needLogin() && block(cm.user_id, cm.handle)}
+              style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+              <Text style={[s.dim, { textDecorationLine: 'underline' }]}>Block</Text>
+            </Pressable>
+          )}
         </View>
       ))}
 

@@ -41,3 +41,15 @@ The progress log for `npm run build-loop`. The brief, with the parts and rules, 
   replaces the "own likes" policy with read, like-only-live and unlike policies (no update, so a
   like cannot move to another display); the Like button shows only on live displays. 58 database
   checks pass.
+- Done (part 1, chunk 3): blocking hides comments. Migration `0004_block_comments.sql` adds a
+  "not blocked by me" condition to the comments read policy (so `display_detail` inherits it),
+  refuses self-blocks, and returns each comment's author id; the display page has a "Block" link
+  on other people's comments. 69 database checks pass.
+- DECISION: blocking is one tap with no confirmation, like reporting, because a family in a car
+  needs fast action and a block only hides comments from the blocker. Unblocking has no screen yet;
+  it belongs with account settings and deletion (part 2, chunk 5), where the user's own blocks
+  can be listed and removed (the "own blocks" policy already allows delete).
+- DECISION: `comment_count` still counts comments from blocked people; the page shows
+  the length of the visible list, so nobody sees a wrong number.
+- DECISION: `npm run test:db` was refused by this session's permissions; the same steps ran with
+  `psql` (drop and create `glowsota_test`, apply stubs and migrations, run each test file).

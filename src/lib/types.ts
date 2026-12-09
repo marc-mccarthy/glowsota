@@ -34,7 +34,7 @@ export type DisplayDetail = {
   last_lit_at: string | null;
   liked: boolean;
   photos: { id: string; full: string; thumb: string; pending: boolean }[];
-  comments: { id: string; body: string; created_at: string; handle: string }[];
+  comments: { id: string; body: string; created_at: string; handle: string; user_id: string }[];
 };
 
 export type QueueItem = {

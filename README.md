@@ -5,7 +5,7 @@ A shared map of holiday light displays, starting in the Twin Cities. One Expo co
 ## What works in this beta build
 
 - Map of displays with clustering, lit-tonight glow, and a night-tinted OpenFreeMap base map
-- Display page: photos, address, tags, likes (live displays only), comments, directions, report
+- Display page: photos, address, tags, likes (live displays only), comments (block a person to hide their comments from you), directions, report
 - Lit tonight / It's dark check-ins (must be within 150 m; one per display per 6 hours)
 - Add a display: tap the map or use your location, details, up to 6 photos resized on the device
 - Email-link sign-in; first posts wait for review; `/admin` moderation queue
