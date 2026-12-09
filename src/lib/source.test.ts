@@ -11,7 +11,7 @@ test('a guide place credits the guide and links to it', () => {
 });
 
 test('user-posted listings say who added them, and demo listings say nothing here', () => {
-  expect(originLine(base)).toEqual({ text: 'Added by a Glowsota visitor' });
+  expect(originLine(base)).toEqual({ text: 'Added by a Lit & Found visitor' });
   expect(originLine({ ...base, owner_listed: true })).toEqual({ text: 'Added by the owner' });
   expect(originLine({ ...base, is_demo: true, source: 'givemethemike-2026' })).toBeNull();
 });

@@ -18,7 +18,7 @@ export default function RootLayout() {
           headerTintColor: c.text,
           contentStyle: { backgroundColor: c.bg },
         }}>
-        <Stack.Screen name="index" options={{ headerShown: false, title: 'Glowsota' }} />
+        <Stack.Screen name="index" options={{ headerShown: false, title: 'Lit & Found' }} />
         <Stack.Screen name="d/[slug]" options={{ title: 'Display' }} />
         <Stack.Screen name="tour/[id]" options={{ title: 'Lights tour' }} />
         <Stack.Screen name="u/[handle]" options={{ title: 'Profile' }} />

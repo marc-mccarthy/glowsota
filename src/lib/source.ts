@@ -15,7 +15,7 @@ export function originLine(d: Origin): { text: string; url?: string } | null {
     const guide = GUIDES[d.source];
     return guide ? { text: `From ${guide.name}`, url: guide.url } : { text: 'From a public holiday lights guide' };
   }
-  return { text: d.owner_listed ? 'Added by the owner' : 'Added by a Glowsota visitor' };
+  return { text: d.owner_listed ? 'Added by the owner' : 'Added by a Lit & Found visitor' };
 }
 
 function shortDate(iso: string) {

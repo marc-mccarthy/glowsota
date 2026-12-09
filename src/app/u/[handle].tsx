@@ -123,7 +123,7 @@ export default function ProfileScreen() {
       <Stack.Screen options={{ title: name }} />
       <View style={{ gap: 4 }}>
         <Text role="heading" style={s.h1}>{p.mine ? shownName(p.handle) : name}</Text>
-        <Text style={s.dim}>On Glowsota since {joined}</Text>
+        <Text style={s.dim}>On Lit & Found since {joined}</Text>
       </View>
 
       {p.mine && userId && <NameForm profile={p} />}

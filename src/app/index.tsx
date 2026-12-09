@@ -153,7 +153,7 @@ export default function MapScreen() {
     <View style={[s.row, { justifyContent: 'space-between', flexWrap: 'nowrap' }]}>
       {/* A long status wraps inside its column, so the links stay on the title's line. */}
       <View style={{ flexShrink: 1 }}>
-        <Text role="heading" style={[s.h2, { color: c.glow }]}>Glowsota</Text>
+        <Text role="heading" style={[s.h2, { color: c.glow }]}>Lit & Found</Text>
         <Text style={s.dim}>{status}</Text>
       </View>
       <View style={[s.row, { flexWrap: 'nowrap', gap: 4 }]}>

@@ -8,7 +8,7 @@ select t('every guide place loads once, live, even after a second run',
 select t('guide places belong to the one guide account, have no owner and are not demo rows',
   (select bool_and(d.created_by = '00000000-0000-4000-a000-000000000001' and d.owner_id is null and not d.is_demo)
    from displays d where d.source is not null)
-  and (select handle = 'glowsota_guide' and display_name = 'Glowsota' and not is_demo
+  and (select handle = 'glowsota_guide' and display_name = 'Lit & Found' and not is_demo
        from profiles where id = '00000000-0000-4000-a000-000000000001'));
 select t('guide facts come through: dates, light count, cost, website, tags',
   (select starts_on = '2026-11-27' and ends_on = '2027-01-02' and light_count = 26000000 and cost = '$12-25'

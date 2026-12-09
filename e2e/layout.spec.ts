@@ -13,6 +13,16 @@ async function sheetHeight(page: Page) {
   return Math.round(box?.height ?? 0);
 }
 
+test('the app is called Lit & Found on the map, in the tab and on the rules page', async ({ page }) => {
+  unmocked = await mockBackend(page, { displays_in_bbox: [PIN] });
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Lit & Found' })).toBeVisible();
+  await expect(page).toHaveTitle(/Lit & Found/);
+  await page.getByRole('link', { name: 'Rules' }).click();
+  await expect(page.getByText('Lit & Found beta')).toBeVisible();
+  await expect(page.locator('body')).not.toContainText('Glowsota');
+});
+
 test.describe('shareable map view', () => {
   test('a shared link opens the same view with its display', async ({ page }) => {
     unmocked = await mockBackend(page, { displays_in_bbox: [PIN], display_detail: DETAIL });

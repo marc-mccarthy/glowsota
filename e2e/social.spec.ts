@@ -56,7 +56,7 @@ test('"Posted by" opens the poster\'s profile with their lights and tours', asyn
   await page.getByRole('link', { name: 'Posted by jingle_jo' }).click();
   await expect(page).toHaveURL(/\/u\/jingle_jo$/);
   await expect(page.getByTestId('profile-page').getByRole('heading', { name: 'jingle_jo' })).toBeVisible();
-  await expect(page.getByText('On Glowsota since November 2025')).toBeVisible();
+  await expect(page.getByText('On Lit & Found since November 2025')).toBeVisible();
   await expect(page.getByRole('link', { name: /Maple Street Lights.*Minneapolis · ★ 12/ })).toBeVisible();
   await expect(page.getByRole('link', { name: /Lake loop · 6 stops · ★ 3/ })).toBeVisible();
 });

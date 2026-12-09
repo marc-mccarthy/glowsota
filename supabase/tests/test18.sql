@@ -221,6 +221,9 @@ update displays set owner_id = '80000001-0000-4000-a000-000000000001' where slug
 set role authenticated;
 select t('names that pass for the app, its staff or a new account are refused',
   fails($$ update profiles set handle = 'glowsota_team' where id = '80000003-0000-4000-a000-000000000003' $$)
+  and fails($$ update profiles set handle = 'litandfound' where id = '80000003-0000-4000-a000-000000000003' $$)
+  and fails($$ update profiles set handle = 'lit_and_found_team' where id = '80000003-0000-4000-a000-000000000003' $$)
+  and fails($$ update profiles set handle = 'lit_found' where id = '80000003-0000-4000-a000-000000000003' $$)
   and fails($$ update profiles set handle = 'admin' where id = '80000003-0000-4000-a000-000000000003' $$)
   and fails($$ update profiles set handle = 'user_0123456789ab' where id = '80000003-0000-4000-a000-000000000003' $$));
 update profiles set handle = 'modern_lights' where id = '80000003-0000-4000-a000-000000000003';

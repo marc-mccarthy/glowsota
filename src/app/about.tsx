@@ -2,12 +2,12 @@ import { ScrollView, Text } from 'react-native';
 
 import { s } from '@/lib/theme';
 
-const CONTACT = process.env.EXPO_PUBLIC_CONTACT_EMAIL ?? 'hello@glowsota.com';
+const CONTACT = process.env.EXPO_PUBLIC_CONTACT_EMAIL;
 
 export default function About() {
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.pad}>
-      <Text style={s.h1}>Glowsota beta</Text>
+      <Text style={s.h1}>Lit & Found beta</Text>
       <Text style={s.text}>A shared map of holiday light displays in the Twin Cities. Add the displays you know, and tap Lit tonight when you drive past one.</Text>
       <Text style={s.h2}>Rules</Text>
       <Text style={s.text}>Post only light displays that are meant to be seen from the street. No photos of people, license plates or the inside of homes. No harassment, spam or offensive content: it is removed and the account is closed.</Text>
@@ -16,7 +16,7 @@ export default function About() {
       <Text style={s.h2}>Visiting</Text>
       <Text style={s.text}>Stay on the street, keep driveways clear, and treat lights-off as closed.</Text>
       <Text style={s.h2}>Contact</Text>
-      <Text style={s.text}>{CONTACT}. Reports are reviewed within 24 hours. To delete your account and everything you posted, email us from the address you signed in with.</Text>
+      <Text style={s.text}>{CONTACT ? `${CONTACT}. ` : ''}Reports are reviewed within 24 hours. To delete your account and everything you posted, email us from the address you signed in with.</Text>
       <Text style={s.dim}>Map data from OpenStreetMap, tiles by OpenFreeMap.</Text>
     </ScrollView>
   );

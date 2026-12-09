@@ -830,3 +830,17 @@ PART 1 COMPLETE
   because `op://` references cannot contain `&`. The app's name is now Lit & Found (owner).
 - Chunk 12 verifier round 3: PASS (typecheck, lint, 13 social unit tests, 352 database checks, 22
   social end-to-end tests). Full end-to-end suite afterwards: 193 passed, 7 screenshot tests skipped.
+- Rename to Lit & Found (owner, before chunk 13): every screen, the tab title, the boot screen, the
+  profile "since" line, the "Added by a Lit & Found visitor" line, the guide account's name and the
+  partner email now say Lit & Found. Internal names nobody sees (CSS ids, the test database, the
+  `glowsota_guide` handle, demo emails, the package name) stay. `0021_reserved_names.sql` also
+  refuses names like `litandfound`, `lit_and_found` and `lit_found`. Fail-first: the new layout
+  test, the profile test and the origin unit test failed before the screens changed; test18 failed
+  at "names that pass for the app" before the migration; all pass after (352 database checks).
+- DECISION: the rules page shows the contact email only when `EXPO_PUBLIC_CONTACT_EMAIL` is set
+  (both env files set it), instead of falling back to a made-up `glowsota.com` address.
+- NEEDS-HUMAN: after `0021_reserved_names.sql` reaches DEV and PROD, rerun `scripts/load-places.mjs`
+  on each (README "Places") so the guide account's name changes from Glowsota to Lit & Found.
+- Rename verifier round 1: FAIL. Fixed: the partner email still said Glowsota. Its other finding is
+  the NEEDS-HUMAN line above. Checks it ran: typecheck, lint, 4 unit tests, 352 database checks,
+  46 end-to-end tests (layout and social), all passing.

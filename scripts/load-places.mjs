@@ -12,7 +12,7 @@ export const GUIDE_ACCOUNT = {
   id: '00000000-0000-4000-a000-000000000001',
   email: 'guide-import@glowsota.invalid',
   handle: 'glowsota_guide',
-  display_name: 'Glowsota',
+  display_name: 'Lit & Found',
 };
 
 function slugify(s) {
