@@ -1,8 +1,11 @@
 #!/usr/bin/env node
-// Demo data for the map: node scripts/seed-demo.mjs <database URL> [--count N] [--real-addresses] [--remove]
+// Demo data for DEV and local databases, never PROD:
+//   op run --env-file=db.dev.env -- node scripts/seed-demo.mjs [<database URL>] [--count N] [--real-addresses] [--remove]
 // The same seed, count and database contents always give the same rows. Seeding replaces earlier demo data.
-import { execFileSync } from 'node:child_process';
+// Demo accounts also star, comment, check in and add photos on the real guide places (scripts/load-places.mjs).
+import { authDefaults, copy, psql, rows, seasonYear } from './db.mjs';
 import * as C from './demo-content.mjs';
+import { databaseUrl, targetOf } from './projects.mjs';
 
 export const SEED = 20261209;
 export const ACCOUNTS = 200;
@@ -194,9 +197,9 @@ function slugify(title) {
  * Every demo row, from the fixed seed. `addresses` are real address points ({full_address, city, zip, lng, lat});
  * `blocked` are points no display may be placed near (real displays and opt-outs). Times count back from `now`.
  */
-export function generate({ count, now, addresses = [], blocked = [] }) {
+export function generate({ count, now, addresses = [], blocked = [], real = [] }) {
   const t = tools(SEED);
-  const year = new Date(now).getUTCFullYear();
+  const year = seasonYear(now);
   const ts = (agoMs) => new Date(now - Math.round(agoMs)).toISOString();
   const accounts = makeAccounts(t);
   const trusted = accounts.filter((a) => a.trust_level >= 1);
@@ -271,6 +274,19 @@ export function generate({ count, now, addresses = [], blocked = [] }) {
     }
     if (emptyInARow < 20) emptyInARow = out.displays.length === before ? emptyInARow + 1 : 0;
   }
+  // Real places get activity as if listed 30 days ago; their counts and lit state are recounted in SQL.
+  for (const d of real) {
+    const createdAgo = 30 * DAY;
+    const photographer = t.pick(accounts);
+    if (t.chance(0.6)) {
+      const name = `demo/night-${String(t.int(1, PHOTO_POOL)).padStart(2, '0')}`;
+      out.photos.push({
+        id: t.uuid(), display_id: d.id, user_id: photographer.id, path_full: `${name}.jpg`,
+        path_thumb: `${name}-thumb.jpg`, created_at: ts(t.next() * createdAgo),
+      });
+    }
+    addActivity({ ...d, created_by: null }, { others: accounts, createdAgo, yearsAgo: 0, season: 'christmas', hot: d.show, kind: d.show ? 'show' : 'house' });
+  }
   return out;
 
   function addDisplay({ spot, kind, hot }) {
@@ -314,6 +330,10 @@ export function generate({ count, now, addresses = [], blocked = [] }) {
       });
     });
 
+    addActivity(d, { others, createdAgo, yearsAgo, season, hot, kind });
+  }
+
+  function addActivity(d, { others, createdAgo, yearsAgo, season, hot, kind }) {
     let r = t.next();
     if (hot) r = Math.max(r, t.next());
     if (kind === 'show') r = Math.max(r, t.next(), t.next());
@@ -358,41 +378,31 @@ export function generate({ count, now, addresses = [], blocked = [] }) {
 
 // ---------------------------------------------------------------- SQL
 
-function cell(v) {
-  if (v === null || v === undefined) return '\\N';
-  if (Array.isArray(v)) return `{${v.join(',')}}`;
-  if (typeof v === 'boolean') return v ? 't' : 'f';
-  return String(v).replace(/\\/g, '\\\\').replace(/\t/g, '\\t').replace(/\n/g, '\\n').replace(/\r/g, '\\r');
-}
-
-function copy(table, cols, rows) {
-  const body = rows.map((r) => cols.map((c) => cell(r[c])).join('\t')).join('\n');
-  return `copy ${table} (${cols.join(', ')}) from stdin;\n${body ? `${body}\n` : ''}\\.\n`;
-}
-
 const TRIGGERS_OFF = 'alter table likes disable trigger user;\nalter table comments disable trigger user;\n';
 const TRIGGERS_ON = 'alter table likes enable trigger user;\nalter table comments enable trigger user;\n';
-// Demo stars and comments only ever sit on demo displays, so their count triggers can stay off while they go.
+// The count triggers are off while demo rows go, so the real displays demo accounts touched are recounted.
+const DEMO_TOUCHED = `select a.display_id from (
+    select display_id, user_id from likes union all select display_id, user_id from comments
+    union all select display_id, user_id from checkins union all select display_id, user_id from photos) a
+  join profiles p on p.id = a.user_id where p.is_demo`;
+const MARK_TOUCHED = `create temp table if not exists touched (display_id uuid) on commit drop;
+insert into touched ${DEMO_TOUCHED};
+`;
 const DELETE_DEMO = `delete from displays where is_demo;
 delete from auth.users where id in (select id from profiles where is_demo);
 `;
-export const REMOVE_SQL = `${TRIGGERS_OFF}${DELETE_DEMO}${TRIGGERS_ON}`;
-
-// Supabase Auth fails to list users whose token columns are null; the local test stub has none of these columns.
-const AUTH_DEFAULTS = `do $$ declare c record; begin
-  for c in select x.col, x.val from (values
-      ('instance_id', '''00000000-0000-0000-0000-000000000000'''), ('aud', '''authenticated'''),
-      ('role', '''authenticated'''), ('created_at', 'now()'), ('updated_at', 'now()'),
-      ('raw_app_meta_data', '''{"provider":"email","providers":["email"]}'''), ('raw_user_meta_data', '''{}'''),
-      ('confirmation_token', ''''''), ('recovery_token', ''''''), ('email_change', ''''''),
-      ('email_change_token_new', ''''''), ('email_change_token_current', ''''''), ('phone_change', ''''''),
-      ('phone_change_token', ''''''), ('reauthentication_token', '''''')) x(col, val)
-    where exists (select 1 from information_schema.columns i
-                  where i.table_schema = 'auth' and i.table_name = 'users' and i.column_name = x.col)
-  loop
-    execute format('update auth.users set %I = %s where %I is null and id in (select id from demo_profiles)', c.col, c.val, c.col);
-  end loop;
-end $$;`;
+const RECOUNT_REAL = `update displays d set
+    like_count = (select count(*) from likes l where l.display_id = d.id),
+    comment_count = (select count(*) from comments c where c.display_id = d.id),
+    last_lit_at = (select max(created_at) from checkins k where k.display_id = d.id and k.state = 'lit'),
+    last_dark_at = (select max(created_at) from checkins k where k.display_id = d.id and k.state = 'dark')
+  where d.id in (select display_id from touched) and not d.is_demo;
+update displays d set cover_photo_id = c.id
+  from (select distinct on (p.display_id) p.display_id, p.id from photos p order by p.display_id, p.created_at, p.id) c
+ where d.id = c.display_id and d.cover_photo_id is null and d.id in (select display_id from touched) and not d.is_demo;
+select refresh_display_scores();
+`;
+export const REMOVE_SQL = `${TRIGGERS_OFF}${MARK_TOUCHED}${DELETE_DEMO}${RECOUNT_REAL}${TRIGGERS_ON}`;
 
 export function toSql(data) {
   const displays = data.displays.map((d) => ({
@@ -403,13 +413,14 @@ export function toSql(data) {
     'begin;',
     'set local search_path = public, extensions;',
     TRIGGERS_OFF,
+    MARK_TOUCHED,
     DELETE_DEMO,
     copy('auth.users', ['id', 'email'], data.accounts),
     'create temp table demo_profiles (id uuid, handle text, display_name text, trust_level smallint) on commit drop;',
     copy('demo_profiles', ['id', 'handle', 'display_name', 'trust_level'], data.accounts),
     `update profiles p set handle = d.handle, display_name = d.display_name, trust_level = d.trust_level, is_demo = true
   from demo_profiles d where p.id = d.id;`,
-    AUTH_DEFAULTS,
+    authDefaults('select id from demo_profiles'),
     copy('displays', [
       'id', 'slug', 'season', 'confirmed_year', 'title', 'description', 'location', 'address', 'city', 'zip',
       'address_source', 'tags', 'fm_station', 'hours', 'created_by', 'owner_id', 'status', 'like_count',
@@ -424,6 +435,8 @@ export function toSql(data) {
     copy('comments', ['id', 'display_id', 'user_id', 'body', 'status', 'created_at'], data.comments.map((c) => ({ ...c, status: 'approved' }))),
     copy('likes', ['display_id', 'user_id', 'created_at'], data.likes),
     copy('checkins', ['display_id', 'user_id', 'state', 'created_at'], data.checkins),
+    `insert into touched ${DEMO_TOUCHED};`,
+    RECOUNT_REAL,
     TRIGGERS_ON,
     'commit;',
     'analyze displays; analyze photos; analyze comments; analyze likes; analyze checkins; analyze profiles;',
@@ -433,18 +446,7 @@ export function toSql(data) {
 
 // ---------------------------------------------------------------- command line
 
-function psql(db, args, input) {
-  return execFileSync('psql', ['-X', '-q', '-v', 'ON_ERROR_STOP=1', '-d', db, ...args], {
-    encoding: 'utf8', input, maxBuffer: 1 << 30, stdio: ['pipe', 'pipe', 'inherit'],
-  });
-}
-
-function rows(db, sql) {
-  const text = psql(db, ['-At', '-F', '\t', '-c', 'set search_path = public, extensions', '-c', sql]);
-  return text ? text.trimEnd().split('\n').map((l) => l.split('\t')) : [];
-}
-
-function parseArgs(argv) {
+export function parseArgs(argv) {
   const opts = { count: 5000, remove: false, realAddresses: false };
   const rest = [];
   for (let i = 0; i < argv.length; i++) {
@@ -453,11 +455,13 @@ function parseArgs(argv) {
     else if (argv[i] === '--count') opts.count = Number(argv[++i]);
     else rest.push(argv[i]);
   }
-  if (rest.length !== 1)
-    throw new Error('usage: node scripts/seed-demo.mjs <database URL> [--count N] [--real-addresses] [--remove]');
+  if (rest.length > 1)
+    throw new Error('usage: node scripts/seed-demo.mjs [<database URL>] [--count N] [--real-addresses] [--remove]');
   if (!Number.isInteger(opts.count) || opts.count < 1 || opts.count > 100000)
     throw new Error('--count must be a whole number from 1 to 100000');
-  return { ...opts, db: rest[0] };
+  const db = databaseUrl(rest[0]);
+  if (targetOf(db) === 'prod') throw new Error('refusing PROD: demo data goes only on DEV and local databases');
+  return { ...opts, db };
 }
 
 function main() {
@@ -475,10 +479,12 @@ function main() {
       where not is_demo and status in ('pending', 'live')
     union all select st_x(location::geometry), st_y(location::geometry) from location_optouts
     order by 1, 2`).map(([lng, lat]) => ({ lng: Number(lng), lat: Number(lat) }));
-  const data = generate({ count, now: Math.floor(Date.now() / 1000) * 1000, addresses, blocked });
+  const real = rows(db, `select id, 'ticketed' = any(tags) or coalesce(light_count, 0) >= 100000 from displays
+      where source is not null and status = 'live' order by id`).map(([id, show]) => ({ id, show: show === 't' }));
+  const data = generate({ count, now: Math.floor(Date.now() / 1000) * 1000, addresses, blocked, real });
   psql(db, ['-f', '-'], toSql(data));
   const onAddresses = data.displays.filter((d) => d.address_source === 'metrogis').length;
-  console.log(`Seeded ${data.displays.length} demo displays from ${ACCOUNTS} demo accounts (${onAddresses} on real addresses).`);
+  console.log(`Seeded ${data.displays.length} demo displays from ${ACCOUNTS} demo accounts (${onAddresses} on real addresses), with activity on ${real.length} guide places.`);
 }
 
 if (import.meta.main) {

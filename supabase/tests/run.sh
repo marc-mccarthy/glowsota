@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 DB=${DB:-glowsota_test}
 dropdb --if-exists "$DB"; createdb "$DB"
-psql -q -v ON_ERROR_STOP=1 -d "$DB" -f stubs.sql -f ../migrations/0001_init.sql -f ../migrations/0003_likes_live_only.sql -f ../migrations/0004_block_comments.sql -f ../migrations/0005_table_grants.sql -f ../migrations/0006_demo.sql -f ../migrations/0008_search.sql -f ../migrations/0009_near.sql -f ../migrations/0011_stars.sql -f ../migrations/0013_filters.sql -f ../migrations/0014_display_saved.sql -f ../migrations/0015_checkin_rules.sql -f ../migrations/0016_hot_streets.sql
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f stubs.sql -f ../migrations/0001_init.sql -f ../migrations/0003_likes_live_only.sql -f ../migrations/0004_block_comments.sql -f ../migrations/0005_table_grants.sql -f ../migrations/0006_demo.sql -f ../migrations/0008_search.sql -f ../migrations/0009_near.sql -f ../migrations/0010_places.sql -f ../migrations/0011_stars.sql -f ../migrations/0013_filters.sql -f ../migrations/0014_display_saved.sql -f ../migrations/0015_checkin_rules.sql -f ../migrations/0016_hot_streets.sql -f ../migrations/0017_display_source.sql
 psql -q -d "$DB" -f test.sql 2>&1 | grep -E "PASS|FAIL|ERROR"
 psql -q -d "$DB" -f test2.sql 2>&1 | grep -E "PASS|FAIL|ERROR"
 psql -q -d "$DB" -f test3.sql 2>&1 | grep -E "PASS|FAIL|ERROR"
@@ -13,6 +13,15 @@ psql -q -d "$DB" -f test5.sql 2>&1 | grep -E "PASS|FAIL|ERROR"
 bash ../../scripts/load-addresses.sh "$DB" fixtures/addresses.geojson > /dev/null
 bash ../../scripts/load-addresses.sh "$DB" fixtures/addresses.geojson > /dev/null
 psql -q -d "$DB" -f test6.sql 2>&1 | grep -E "PASS|FAIL|ERROR"
+# Guide places load before the demo seed, so the seed's activity on them is tested too; they leave after test8.
+node ../../scripts/load-places.mjs "$DB" > /dev/null
+node ../../scripts/load-places.mjs "$DB" > /dev/null
+psql -q -d "$DB" -f places.sql 2>&1 | grep -E "PASS|FAIL|ERROR"
+MINUS5=$(mktemp)
+node -e 'const f=require("fs");const d=JSON.parse(f.readFileSync(process.argv[1]));f.writeFileSync(process.argv[2],JSON.stringify(d.slice(0,-5)))' ../../data/givemethemike-2026.json "$MINUS5"
+node ../../scripts/load-places.mjs "$DB" --file "$MINUS5" > /dev/null
+rm -f "$MINUS5"
+psql -q -d "$DB" -f places-reload.sql 2>&1 | grep -E "PASS|FAIL|ERROR"
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -f demo-setup.sql
 node ../../scripts/seed-demo.mjs "$DB" --count 1000 --real-addresses > /dev/null
 psql -q -v ON_ERROR_STOP=1 -d "$DB" -c "create table demo_first as select demo_fingerprint() as f"
@@ -20,6 +29,7 @@ node ../../scripts/seed-demo.mjs "$DB" --count 1000 --real-addresses > /dev/null
 psql -q -v count=1000 -d "$DB" -f test7.sql 2>&1 | grep -E "PASS|FAIL|ERROR"
 node ../../scripts/seed-demo.mjs "$DB" --remove > /dev/null
 psql -q -d "$DB" -f test8.sql 2>&1 | grep -E "PASS|FAIL|ERROR"
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -c "delete from displays where source is not null; delete from location_optouts where address = 'places test opt-out'; delete from auth.users where id = '00000000-0000-4000-a000-000000000001'"
 psql -q -d "$DB" -f test9.sql 2>&1 | grep -E "PASS|FAIL|ERROR"
 psql -q -d "$DB" -f test10.sql 2>&1 | grep -E "PASS|FAIL|ERROR"
 psql -q -d "$DB" -f test11.sql 2>&1 | grep -E "PASS|FAIL|ERROR"

@@ -30,6 +30,12 @@ export type DisplayDetail = {
   comment_count: number;
   owner_listed: boolean;
   is_demo: boolean;
+  source: string | null;
+  website: string | null;
+  starts_on: string | null;
+  ends_on: string | null;
+  light_count: number | null;
+  cost: string | null;
   mine: boolean;
   confirmed: boolean;
   lit_state: LitState;

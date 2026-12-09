@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ACCOUNTS, PHOTO_POOL, SPACING_M, distanceM, generate, toSql } from './seed-demo.mjs';
+import { DEV_REF, PROD_REF } from './projects.mjs';
+import { ACCOUNTS, PHOTO_POOL, SPACING_M, distanceM, generate, parseArgs, REMOVE_SQL, toSql } from './seed-demo.mjs';
 
 const NOW = Date.UTC(2026, 11, 9, 3, 0, 0);
 const HOUR = 3600e3;
@@ -159,4 +160,52 @@ test('with address points given, every display sits on a real address, each used
 test('a small address table still gives the full count', () => {
   const addresses = [{ full_address: '150 W Kellogg Blvd', city: 'St Paul', zip: '55102', lng: -93.1, lat: 44.95 }];
   assert.equal(generate({ count: 10000, now: NOW, addresses }).displays.length, 10000);
+});
+
+const real = Array.from({ length: 120 }, (_, i) => ({ id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, show: i % 10 === 0 }));
+
+test('real guide places get demo stars, comments, check-ins and photos, all from demo accounts', () => {
+  const data = generate({ count: 500, now: NOW, real });
+  const realIds = new Set(real.map((d) => d.id));
+  const accountIds = new Set(data.accounts.map((a) => a.id));
+  for (const kind of ['likes', 'comments', 'checkins', 'photos']) {
+    const onReal = data[kind].filter((r) => realIds.has(r.display_id));
+    assert.ok(onReal.length > 0, `no demo ${kind} on real places`);
+    assert.ok(onReal.every((r) => accountIds.has(r.user_id)), `${kind} on real places from a non-demo account`);
+  }
+  assert.ok(data.displays.every((d) => !realIds.has(d.id)), 'a real place became a demo display');
+  const pairs = data.likes.map((l) => `${l.display_id}|${l.user_id}`);
+  assert.equal(new Set(pairs).size, pairs.length, 'someone starred a display twice');
+});
+
+test('adding real places leaves the demo displays and their rows unchanged', () => {
+  const plain = generate({ count: 500, now: NOW });
+  const withReal = generate({ count: 500, now: NOW, real });
+  const demoIds = new Set(plain.displays.map((d) => d.id));
+  const onDemo = (rows) => rows.filter((r) => demoIds.has(r.display_id));
+  assert.deepEqual(withReal.displays, plain.displays);
+  assert.deepEqual(withReal.accounts, plain.accounts);
+  for (const kind of ['likes', 'comments', 'checkins', 'photos']) assert.deepEqual(onDemo(withReal[kind]), plain[kind]);
+});
+
+test('removal recounts only the real displays demo accounts touched', () => {
+  assert.match(REMOVE_SQL, /insert into touched/);
+  assert.match(REMOVE_SQL, /where d\.id in \(select display_id from touched\) and not d\.is_demo/);
+  assert.ok(REMOVE_SQL.indexOf('insert into touched') < REMOVE_SQL.indexOf('delete from displays where is_demo'));
+});
+
+test('seeding refuses PROD and takes the database from SUPABASE_DB_URL', () => {
+  const url = (ref) => `postgresql://postgres.${ref}:pw@aws-1-us-east-2.pooler.supabase.com:5432/postgres`;
+  assert.throws(() => parseArgs([url(PROD_REF)]), /refusing PROD/);
+  assert.equal(parseArgs([url(DEV_REF), '--count', '10']).db, url(DEV_REF));
+  const saved = process.env.SUPABASE_DB_URL;
+  try {
+    process.env.SUPABASE_DB_URL = url(PROD_REF);
+    assert.throws(() => parseArgs(['--remove']), /refusing PROD/);
+    process.env.SUPABASE_DB_URL = 'glowsota_test';
+    assert.equal(parseArgs([]).db, 'glowsota_test');
+  } finally {
+    if (saved === undefined) delete process.env.SUPABASE_DB_URL;
+    else process.env.SUPABASE_DB_URL = saved;
+  }
 });

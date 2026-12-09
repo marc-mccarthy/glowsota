@@ -12,6 +12,7 @@ import { PhotoViewer } from '@/components/PhotoViewer';
 import { checkInError, checkInMessage, type CheckInResult } from '@/lib/checkin';
 import { directionsUrl, displayLink, fmText, litLine, shareLink, toggleSave } from '@/lib/display';
 import { loginHref } from '@/lib/next';
+import { lightsText, originLine, seasonDates } from '@/lib/source';
 import { starLabel, starText, toggleStar, visitorSession } from '@/lib/stars';
 import { hasEmail, photoUrl, supabase, useSession } from '@/lib/supabase';
 import { c, s } from '@/lib/theme';
@@ -169,6 +170,9 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
   }
 
   const fm = fmText(d.fm_station);
+  const dates = seasonDates(d.starts_on, d.ends_on);
+  const lights = lightsText(d.light_count);
+  const origin = originLine(d);
   const lit = d.lit_state === 'lit';
   return (
     <View style={{ gap: 12 }}>
@@ -201,11 +205,21 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
         </ScrollView>
       )}
       <PhotoViewer photos={d.photos} title={d.title} index={viewing} onIndex={setViewing} />
-      {(d.hours || fm) && (
+      {(d.hours || fm || dates || lights || d.cost || d.website) && (
         <View style={{ gap: 4 }}>
+          {dates && <Text style={s.text}><Text style={s.dim}>Season  </Text>{dates}</Text>}
           {d.hours && <Text style={s.text}><Text style={s.dim}>Hours  </Text>{d.hours}</Text>}
+          {d.cost && <Text style={s.text}><Text style={s.dim}>Cost  </Text>{d.cost}</Text>}
+          {lights && <Text style={s.text}>{lights}</Text>}
           {fm && <Text style={s.text}>{fm}</Text>}
+          {d.website && <Text role="link" style={[s.text, { color: c.glow }]} onPress={() => Linking.openURL(d.website!)}>Website</Text>}
         </View>
+      )}
+      {origin && (
+        <Text style={s.dim}>
+          {origin.text}
+          {origin.url && <Text role="link" style={{ color: c.glow }} onPress={() => Linking.openURL(origin.url!)}>  Visit the guide</Text>}
+        </Text>
       )}
       {d.tags.length > 0 && (
         <View style={s.row}>

@@ -17,14 +17,25 @@ select t('every demo display is live and has 1 or 2 approved demo photos',
 select t('every cover is one of the display''s own photos',
   (select bool_and(p.display_id = d.id) from displays d join photos p on p.id = d.cover_photo_id where d.is_demo)
   and (select count(*) = 0 from displays where is_demo and cover_photo_id is null));
-select t('demo content is written by demo accounts and sits only on demo displays',
+select t('demo content is written by demo accounts and sits only on demo displays and guide places',
   (select bool_and(pr.is_demo) from displays d join profiles pr on pr.id = d.created_by where d.is_demo)
   and (select count(*) = 0 from comments c join profiles pr on pr.id = c.user_id join displays d on d.id = c.display_id
-       where pr.is_demo <> d.is_demo)
+       where pr.is_demo and not d.is_demo and d.source is null or d.is_demo and not pr.is_demo)
   and (select count(*) = 0 from likes l join profiles pr on pr.id = l.user_id join displays d on d.id = l.display_id
-       where pr.is_demo <> d.is_demo)
+       where pr.is_demo and not d.is_demo and d.source is null or d.is_demo and not pr.is_demo)
   and (select count(*) = 0 from checkins c join profiles pr on pr.id = c.user_id join displays d on d.id = c.display_id
-       where pr.is_demo <> d.is_demo));
+       where pr.is_demo and not d.is_demo and d.source is null or d.is_demo and not pr.is_demo)
+  and (select count(*) = 0 from photos p join profiles pr on pr.id = p.user_id join displays d on d.id = p.display_id
+       where pr.is_demo and not d.is_demo and d.source is null));
+select t('guide places get demo stars, comments, check-ins and photos, with counts that match the rows',
+  (select count(distinct l.display_id) > 0 from likes l join displays d on d.id = l.display_id where d.source is not null)
+  and (select count(distinct c.display_id) > 0 from comments c join displays d on d.id = c.display_id where d.source is not null)
+  and (select count(distinct c.display_id) > 0 from checkins c join displays d on d.id = c.display_id where d.source is not null)
+  and (select count(distinct p.display_id) > 0 from photos p join displays d on d.id = p.display_id where d.source is not null)
+  and (select count(*) = 0 from displays d where d.source is not null and (
+     d.like_count <> (select count(*) from likes l where l.display_id = d.id)
+     or d.comment_count <> (select count(*) from comments c where c.display_id = d.id)
+     or d.last_lit_at is distinct from (select max(created_at) from checkins k where k.display_id = d.id and k.state = 'lit'))));
 select t('no two displays of a season within 25 m (the duplicate rule)',
   (select count(*) = 0 from displays a join displays b
      on a.id <> b.id and a.season = b.season and st_dwithin(a.location, b.location, 25)

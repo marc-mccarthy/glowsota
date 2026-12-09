@@ -576,3 +576,30 @@ PART 1 COMPLETE
 - NOTE: commit b7c5def (chunk 9) also carries the deletion of `package-lock.json` that another
   session had already staged for its move to pnpm; the loop never rewrites history, so it stays
   there. That session's pnpm change should land with or after it.
+- DECISION (data session): guide places come from GiveMeTheMike's public 2026 Minnesota Holiday
+  Lights Guide map (`data/givemethemike-2026.json`, 235 places). PROD gets the 116 that are
+  public-facing: 99 with their own website or Facebook page in the guide, plus 17 that two research
+  agents found with their own page, a venue, or a news story about that display (each with
+  `public_url`). Lists that repeat the guide, contest winner lists and multi-display roundups do
+  not count, so 8 such finds stay off PROD. DEV gets all 235.
+- DECISION (data session): imported rows are marked by `displays.source` and `source_id`
+  (`0010_places.sql`), demo rows by `is_demo`, user rows by neither; the display page says which
+  (`0017_display_source.sql`, `src/lib/source.ts`). The guide's facts go in columns (website, season
+  dates, light count, cost), not the description, so filters can use them later.
+- DECISION (data session): one guide account (`glowsota_guide`, a fixed id) owns every imported
+  place, made in SQL like the demo accounts, because `displays.created_by` is required. It is not a
+  demo account and has no owner badge.
+- DECISION (data session): the loader never brings back a place a moderator removed or an opted-out
+  home; a place that leaves the file (or stops being public on PROD) is set to `removed`, not
+  deleted, so its stars and comments survive if it comes back by hand.
+- DECISION (data session): on DEV, demo accounts also star, comment, check in and add pool photos
+  on the guide places, as the owner asked. `--remove` recounts only the real displays demo accounts
+  touched, so it still leaves every real row exactly as it was (test8).
+- DECISION (data session): data scripts read `SUPABASE_DB_URL` (no password in the process list),
+  name their target from the URL's project ref (`scripts/projects.mjs`), and `seed-demo` refuses
+  PROD.
+- NEEDS-HUMAN (owner's session): push `0010_places.sql` (with `--include-all`, it sorts before
+  0011) and `0017_display_source.sql` to DEV, then run
+  `op run --env-file=db.dev.env -- node scripts/load-places.mjs` and
+  `op run --env-file=db.dev.env -- node scripts/seed-demo.mjs`. On PROD, after the same
+  migrations: `op run --env-file=db.prod.env -- node scripts/load-places.mjs` (public places only).
