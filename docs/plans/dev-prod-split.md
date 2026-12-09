@@ -70,7 +70,11 @@ Each step ends with checks run and an independent expert review before the next 
   Prod`), step 2 (settings files, bundle check; database URL in `db.*.env` for scripts only),
   step 3 (Site URLs and Redirect URLs on both; anonymous sign-in on DEV only, off on PROD until
   row level security limits anonymous users), DEV site deployed behind Access.
-- Step 4 waits for the loop to commit `0009_near.sql`: `supabase db push` sends every migration
-  file on disk, including uncommitted ones.
+- Done: step 4 (both projects at `0009`, pushed from a clean copy of the committed migrations,
+  because `supabase db push` sends every file on disk), step 5 (both Workers live; deploys build a
+  clean copy of HEAD; `public/_headers`), step 6 written (the CI `deploy` job), Turnstile widgets
+  made and their keys stored. Supabase captcha and PROD anonymous sign-in wait for the stars chunk.
+- To prove: the first CI run. GitHub already had an `OP_SERVICE_ACCOUNT_TOKEN` secret, of unknown
+  scope; a new read-only service account for the `Glowsota` vault needs a 1Password user sign-in.
 - The Cloudflare token is the Sleeper project's Workers token, copied into `Glowsota Prod`; replace
   it with a token made for Glowsota (Workers Scripts edit, this account only) when convenient.
