@@ -286,3 +286,11 @@ PART 1 COMPLETE
   `EXPO_PUBLIC_GEOCODER_URL` or the new provider's key.
 - DECISION: migration number `0010` is reserved for the places loader (the data session's import
   of public light displays); the loop's next new migration is `0011`.
+- DECISION: the data session owns `scripts/seed-demo.mjs`, `scripts/demo-content.mjs`,
+  `scripts/seed-demo.test.mjs`, the places data file and its loader, and migration `0010`; loop
+  sessions do not edit them. Settings are now `app.dev.env` and `app.prod.env`
+  (`docs/plans/dev-prod-split.md`); loop sessions use neither and keep testing on the local
+  database.
+- Part 2 chunk 4 (near me) was left uncommitted by a stopped session (`NearList.tsx`, `near.ts`,
+  `location.ts`, `0009_near.sql`, `test10.sql`, edits to `Map.web.tsx`, `Map.types.ts`, `run.sh`);
+  finish and commit it first.
