@@ -5,6 +5,7 @@ import { deploySteps } from './deploy.mjs';
 
 test('deploySteps builds, checks and deploys PROD to the default Worker', () => {
   assert.deepEqual(deploySteps('prod'), [
+    ['npm', ['ci', '--prefer-offline', '--no-audit', '--no-fund']],
     ['npm', ['run', 'build:web', '--', '--clear']],
     ['node', ['scripts/check-bundle.mjs', 'dist']],
     ['npx', ['wrangler', 'deploy']],
