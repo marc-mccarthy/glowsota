@@ -4,10 +4,6 @@ on:
   push:
   pull_request:
 
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
-
 permissions:
   contents: read
 
@@ -15,6 +11,9 @@ jobs:
   check:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    concurrency:
+      group: check-${{ github.ref }}
+      cancel-in-progress: true
     services:
       postgres:
         image: postgis/postgis:16-3.5
@@ -79,3 +78,38 @@ jobs:
           name: playwright-traces
           path: test-results/
           retention-days: 7
+
+  deploy:
+    needs: check
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    # A deploy must never stop halfway through a migration.
+    concurrency:
+      group: deploy-${{ github.ref == 'refs/heads/main' && 'prod' || 'dev' }}
+      cancel-in-progress: false
+    env:
+      TARGET: ${{ github.ref == 'refs/heads/main' && 'prod' || 'dev' }}
+      OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - uses: 1password/install-cli-action@1a3160d5e9de1ae0803eaa08a88746f5ae3daa50 # v4.1.0
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+
+      - name: Migrate the database first
+        run: op run --env-file=app.$TARGET.env --env-file=deploy.env -- sh -c 'supabase db push --remote="$SUPABASE_PROJECT_REF" --yes'
+
+      - name: Build, check and deploy the site
+        run: npm run deploy:$TARGET
