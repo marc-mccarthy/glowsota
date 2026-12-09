@@ -1,7 +1,7 @@
 import { ImageManipulator } from 'expo-image-manipulator';
 
 import { supabase } from './supabase';
-import { uploadPhoto } from './upload';
+import { uploadClaimPhoto, uploadPhoto } from './upload';
 
 jest.mock('expo-image-manipulator', () => ({
   SaveFormat: { JPEG: 'jpeg' },
@@ -77,4 +77,14 @@ test('throws when registering the photo fails', async () => {
   const failure = new Error('rate limited');
   rpc.mockResolvedValueOnce({ error: failure });
   await expect(uploadPhoto('d1', 'u1', wide)).rejects.toBe(failure);
+});
+
+test('a claim photo goes, in one size, to the private claims bucket and is not added to the display', async () => {
+  const path = await uploadClaimPhoto('d1', 'u1', wide);
+  expect(resizes).toEqual([{ width: 1600 }]);
+  expect(supabase.storage.from).toHaveBeenCalledWith('claims');
+  expect(supabase.storage.from).not.toHaveBeenCalledWith('photos');
+  expect(path).toMatch(/^u1\/d1\/\d+-[a-z0-9]+\.jpg$/);
+  expect(upload.mock.calls.map((c) => c[0])).toEqual([path]);
+  expect(rpc).not.toHaveBeenCalled();
 });

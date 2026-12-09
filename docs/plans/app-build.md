@@ -844,3 +844,69 @@ PART 1 COMPLETE
 - Rename verifier round 1: FAIL. Fixed: the partner email still said Glowsota. Its other finding is
   the NEEDS-HUMAN line above. Checks it ran: typecheck, lint, 4 unit tests, 352 database checks,
   46 end-to-end tests (layout and social), all passing.
+- Part 2 chunk 13 (owner claims and the nightly on/off switch, with hours): `0022_owner_claims.sql`,
+  `0023_claim_storage.sql` (Supabase only), `src/lib/claims.ts`, `OwnerPanel.tsx`, `ClaimListing.tsx`.
+  A person claims a live listing nobody owns with a photo from the street showing their code for it;
+  a moderator approves it in `/admin`, which makes them the owner. The owner gets "Your listing": On
+  tonight / Off tonight, the hours, and Remove my listing. Tests: 46 new database checks
+  (`test19.sql`; 398 in all), 15 claims unit tests plus upload and check-in ones, 10 end-to-end tests
+  at both sizes (`e2e/owner.spec.ts`), owner, claim and admin screenshots. Fail-first: test19 failed
+  at the first claim before the migration; with broken copies it failed at "the claimant is not the
+  owner yet" (switch without the owner check), "a claim needs a photo in the claimant's own folder"
+  (no path check), "a passer-by's lit does not overrule the owner's off", "a moderator cannot approve
+  their own claim", "a listing leaving the map turns down the claims waiting on it", "decided claims
+  keep no photo path" and "its photo waits in the queue to be deleted"; the unit tests failed before
+  `claims.ts` existed and on the missing `owner_off` message; 7 of 9 end-to-end tests failed with the
+  panel components taken out, and the photo-delete test failed without its button; all pass with the code.
+- DECISION: claim proof is a photo from the street that shows a 6-character code the app gives that
+  person for that listing, placed in a front window or on the door. The design's mailed code needs a
+  paid mail service (NEEDS-HUMAN below); a plain on-site photo proves only that someone stood on the
+  sidewalk (expert review). The photo may come from the library (on phones the web picker offers the
+  camera); the code is what makes an old photo useless.
+- DECISION: claim photos live in a private `claims` bucket that only moderators and the claimant
+  read, never in `photos`, because public photo paths start with the uploader's id and would tie a
+  name to a home. The photo is deleted when the claim is decided; a claim turned down because its
+  listing left the map waits in `/admin` as "Claim photo" with Delete photo.
+- DECISION: the owner's switch sets tonight's lit state with no check-in row, and the owner's "off"
+  holds for 12 hours against passers-by's "lit" check-ins (they still confirm the season and are
+  told the owner switched it off). Like check-ins, the switch lasts 12 hours and is tapped each
+  night; a standing schedule from the hours is not built (expert M5, kept simple on purpose).
+- DECISION: owners remove their listing with `remove_my_listing`: two taps (Remove my listing, then
+  Remove it), it hides the listing at once whatever its state and however often, and files a "This is
+  my home" report so a moderator removes it for good with its photos. The one-tap report stays for
+  everyone else, and is the dispute path for a homeowner whose listing someone else owns (the claim
+  refusal message says so).
+- Chunk 13 expert review (senior Supabase security engineer): confirmed and fixed: a photo from the
+  street did not prove ownership (H1, the code); the evidence photo was public and its path named
+  the claimant (H3, the private bucket); a claim could be approved on a hidden listing and waiting
+  claims survived a "This is my home" hide (M1, `0022` admin_set_claim and the trigger); owner
+  removal through `report()` failed silently on a second removal in a day or a pending listing (M2,
+  `remove_my_listing`); one stranger's "lit" overruled the owner's "off" (M3, `owner_dark_at`); a
+  moderator could approve their own claim (L3). Not changed, with reasons: H2 (direct API reads of
+  `displays.owner_id`/`created_by`, `photos.user_id`, `comments.user_id`, and photo paths that start
+  with the uploader's id) is older than this chunk and is the OPEN item for Part 3 chunk 6, widened
+  below; M4 ("My house" posts set the owner unchecked, `0016_hot_streets.sql:99`) belongs to Part 2
+  chunk 14, which rebuilds the add flow (OPEN below); M5 above; L2 (3 claims a day can be beaten by
+  parallel requests on different listings) costs only queue noise, each waits for a moderator; L4
+  (the lit line's time shows when the owner tapped) is the same "seen 25 min ago" line every
+  check-in shows.
+- OPEN (Part 3 chunk 6): the earlier owner_id/created_by item also covers `photos.user_id`,
+  `comments.user_id`, and photo paths in the public bucket that start with the uploader's id.
+- OPEN (Part 2 chunk 14): a "My house" post makes the poster the owner unchecked; ask for the same
+  code photo as a claim before the owner controls switch on.
+- OPEN (Part 2 chunk 17): account deletion must also delete the person's `claims/<user id>/` folder,
+  since their claim rows go with the account.
+- NEEDS-HUMAN: push `0022_owner_claims.sql` and the Supabase-only `0023_claim_storage.sql` to DEV,
+  then PROD (the deploy job does it on push); until then claims and the owner panel fail there.
+- NEEDS-HUMAN: a code mailed to the address (the design's other claim proof) needs a paid postcard
+  service such as Lob; it would slot in beside the photo code.
+- Chunk 13 verifier round 1: FAIL. Fixed: two type errors in `e2e/owner.spec.ts` (Node's `Buffer`,
+  now a checked-in JPEG fixture; a bare string mock). All other checks passed.
+- Chunk 13 verifier round 2: FAIL. Fixed: photos of claims turned down by a listing leaving the map
+  were never deleted (now the queue's Delete photo, `admin_clear_claim_photo`); comments said only
+  moderators read claim photos (the claimant can too); this log had no chunk 13 entry.
+- Chunk 13 verifier round 3: FAIL on one stale comment (`src/lib/upload.ts:37` still said only
+  moderators read claim photos), now fixed; every check passed (typecheck, lint, 25 unit tests, 398
+  database checks, 86 end-to-end tests).
+- Chunk 13 check verifier: PASS (typecheck, lint, 25 unit tests, 398 database checks, `build:web`,
+  110 end-to-end tests across owner, beta, display, social, checkin and layout).

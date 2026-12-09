@@ -188,3 +188,28 @@ test('profile pages @screens', async ({ page }, info) => {
     await page.screenshot({ path: `test-results/screens/${info.project.name}-profile-${handle.startsWith('user') ? 'mine' : 'other'}.png`, fullPage: true });
   }
 });
+
+test('owner controls and claim @screens', async ({ page }, info) => {
+  await signIn(page);
+  let owned = true;
+  await mockBackend(page, {
+    display_detail: () => (owned ? { ...DETAIL, owner: true, owner_listed: true, hours: '5 to 10 pm nightly', lit_state: 'lit' } : DETAIL),
+    claim_code: () => 'A1B2C3',
+    admin_queue: [{ kind: 'claim', id: '7', display_id: PIN.id, created_at: '2026-12-08T02:00:00Z', title: PIN.title, detail: '123 Maple St, Minneapolis\nCode: A1B2C3\nWe put these up every year', slug: PIN.slug, thumb: 'u/d/1.jpg', reporter: 'maple_fam' }],
+  });
+  await page.route('**/storage/v1/object/sign/**', (route) =>
+    route.request().method() === 'POST'
+      ? route.fulfill({ json: { signedURL: '/object/sign/claims/u/d/1.jpg?token=t' } })
+      : route.fulfill({ contentType: 'image/svg+xml', body: NIGHT_PHOTO }));
+  await page.goto('/d/maple-street-lights');
+  await page.getByTestId('owner-panel').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-owner-panel.png` });
+  owned = false;
+  await page.reload();
+  await page.getByRole('button', { name: 'Is this your home or place? Claim it' }).click();
+  await page.getByTestId('claim-form').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-claim-form.png` });
+  await page.goto('/admin');
+  await page.getByText('Queue (1)').waitFor();
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-admin-claim.png` });
+});

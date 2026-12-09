@@ -43,8 +43,10 @@ export type DisplayDetail = {
   liked: boolean;
   saved: boolean;
   following: boolean;
-  /** The caller posted or claimed it, so they may reply to and delete its comments. */
+  /** The caller listed it as their own or had a claim approved, so they run it: replies, deletes, hours, tonight's switch. */
   owner: boolean;
+  /** The caller's latest claim on it; null when they have none or own it. */
+  claim: 'pending' | 'approved' | 'rejected' | null;
   /** The poster's handle; null for places imported from a guide. */
   poster: string | null;
   photos: { id: string; full: string; thumb: string; pending: boolean }[];
@@ -80,7 +82,7 @@ export type Person = { id: string; handle: string };
 export type MySocial = { saved: ListedDisplay[]; following: ListedDisplay[]; people: Person[]; blocked: Person[] };
 
 export type QueueItem = {
-  kind: 'display' | 'photo' | 'report';
+  kind: 'display' | 'photo' | 'report' | 'claim' | 'claim_photo';
   id: string;
   display_id: string | null;
   created_at: string;

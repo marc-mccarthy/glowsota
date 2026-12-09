@@ -8,6 +8,9 @@ describe('checkInMessage', () => {
   it('says a lone dark report waits for others', () => {
     expect(checkInMessage('dark_pending')).toBe('Thanks. It shows as dark once more people say so.');
   });
+  it('says the owner switched the lights off tonight', () => {
+    expect(checkInMessage('owner_off')).toBe('Thanks. The owner switched these lights off tonight, so it shows as dark.');
+  });
 });
 
 describe('checkInError', () => {

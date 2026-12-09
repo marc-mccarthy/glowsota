@@ -9,7 +9,9 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { AddToTour } from '@/components/AddToTour';
 import { Button } from '@/components/Button';
+import { ClaimListing } from '@/components/ClaimListing';
 import { Comments } from '@/components/Comments';
+import { OwnerPanel } from '@/components/OwnerPanel';
 import { PhotoViewer } from '@/components/PhotoViewer';
 import { checkInError, checkInMessage, type CheckInResult } from '@/lib/checkin';
 import { directionsUrl, displayLink, fmText, litLine, shareLink, toggleSave } from '@/lib/display';
@@ -156,6 +158,7 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
   if (!d) {
     return (
       <View style={{ gap: 12 }}>
+        {note && <Text role="status" style={[s.card, s.text]}>{note}</Text>}
         <Text style={s.text}>This display is not available.</Text>
         <Button title="Back to the map" onPress={close} />
       </View>
@@ -204,6 +207,7 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
         />
       )}
       {note && <Text role="status" style={[s.card, s.text]}>{note}</Text>}
+      {d.owner && <OwnerPanel display={d} run={run} busy={busy} />}
       {d.photos.length > 0 && (
         <ScrollView horizontal contentContainerStyle={{ gap: 8 }}>
           {d.photos.map((p, i) => (
@@ -238,7 +242,7 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
       <Text style={s.dim}>Visiting? Stay on the street, keep driveways clear, and treat lights-off as closed.</Text>
       {d.description && <Text style={s.text}>{d.description}</Text>}
       <Button title="Add photos" ghost style={{ alignSelf: 'flex-start' }} busy={busy === 'photo'} onPress={() => !needEmail() && addPhotos()} />
-      {d.status === 'live' && (
+      {d.status === 'live' && !d.owner && (
         <View style={s.card}>
           <Text style={s.h2}>Are you there now?</Text>
           <View style={s.row}>
@@ -249,6 +253,7 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
       )}
 
       <Comments display={d} needEmail={needEmail} run={run} busy={busy} />
+      <ClaimListing display={d} needEmail={needEmail} run={run} busy={busy} />
 
       <Pressable
         accessibilityRole="button"

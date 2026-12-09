@@ -9,6 +9,22 @@ import { hasEmail, photoUrl, supabase, useSession } from '@/lib/supabase';
 import { s } from '@/lib/theme';
 import type { QueueItem } from '@/lib/types';
 
+/** A claim photo from the private claims bucket, through a link that works for 10 minutes. */
+function ClaimPhoto({ path }: { path: string }) {
+  const url = useQuery({
+    queryKey: ['claim-photo', path],
+    staleTime: 5 * 60_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.storage.from('claims').createSignedUrl(path, 600);
+      if (error) throw error;
+      return data.signedUrl;
+    },
+  });
+  if (url.isError) return <Text style={s.error}>Could not load the claim photo.</Text>;
+  if (!url.data) return <Text style={s.dim}>Loading the claim photo</Text>;
+  return <Image source={{ uri: url.data }} accessibilityLabel="Claim photo: check it shows the code" style={{ width: 320, height: 240, borderRadius: 8 }} contentFit="contain" />;
+}
+
 export default function Admin() {
   const session = useSession();
   const [error, setError] = useState<string | null>(null);
@@ -23,12 +39,13 @@ export default function Admin() {
     },
   });
 
-  async function act(fn: string, args: Record<string, unknown>) {
+  /** Runs a moderator action; photo paths it returns are deleted from the bucket. */
+  async function act(fn: string, args: Record<string, unknown>, bucket = 'photos') {
     setError(null);
     const { data, error } = await supabase.rpc(fn, args);
     if (error) setError(error.message);
     else if (Array.isArray(data) && data.length > 0) {
-      const removed = await supabase.storage.from('photos').remove(data as string[]);
+      const removed = await supabase.storage.from(bucket).remove(data as string[]);
       if (removed.error) setError(`Photo files not deleted: ${removed.error.message}`);
     }
     await q.refetch();
@@ -44,10 +61,11 @@ export default function Admin() {
       {q.data?.length === 0 && <Text style={s.dim}>Nothing waiting.</Text>}
       {q.data?.map((it) => (
         <View key={`${it.kind}-${it.id}`} style={s.card}>
-          <Text style={s.dim}>{it.kind.toUpperCase()} · {it.reporter} · {new Date(it.created_at).toLocaleString()}</Text>
+          <Text style={s.dim}>{it.kind.replace('_', ' ').toUpperCase()} · {it.reporter} · {new Date(it.created_at).toLocaleString()}</Text>
           <Text style={s.h2}>{it.title}</Text>
           <Text style={s.text}>{it.detail}</Text>
-          {it.thumb && <Image source={{ uri: photoUrl(it.thumb) }} style={{ width: 240, height: 170, borderRadius: 8 }} contentFit="cover" />}
+          {it.thumb && it.kind !== 'claim' && <Image source={{ uri: photoUrl(it.thumb) }} style={{ width: 240, height: 170, borderRadius: 8 }} contentFit="cover" />}
+          {it.thumb && it.kind === 'claim' && <ClaimPhoto path={it.thumb} />}
           {it.slug && <Link href={`/d/${it.slug}`} style={[s.dim, { textDecorationLine: 'underline' }]}>Open listing</Link>}
           <View style={s.row}>
             {it.kind === 'display' && (
@@ -69,6 +87,15 @@ export default function Admin() {
                 {it.display_id && <Button title="Restore" ghost onPress={() => act('admin_set_display', { p_display: it.display_id, p_status: 'live' })} />}
                 <Button title="Dismiss" ghost onPress={() => act('admin_resolve_report', { p_report: Number(it.id) })} />
               </>
+            )}
+            {it.kind === 'claim' && (
+              <>
+                <Button title="Make them the owner" onPress={() => act('admin_set_claim', { p_claim: Number(it.id), p_approve: true }, 'claims')} />
+                <Button title="Turn down" ghost onPress={() => act('admin_set_claim', { p_claim: Number(it.id), p_approve: false }, 'claims')} />
+              </>
+            )}
+            {it.kind === 'claim_photo' && (
+              <Button title="Delete photo" onPress={() => act('admin_clear_claim_photo', { p_claim: Number(it.id) }, 'claims')} />
             )}
           </View>
         </View>

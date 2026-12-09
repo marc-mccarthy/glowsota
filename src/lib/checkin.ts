@@ -1,10 +1,11 @@
-/** What check_in did: a dark report from one stranger waits until more people agree. */
-export type CheckInResult = 'lit' | 'dark' | 'dark_pending';
+/** What check_in did: a dark report from one stranger waits until more people agree; a lit one never overrules the owner's "off". */
+export type CheckInResult = 'lit' | 'dark' | 'dark_pending' | 'owner_off';
 
 const MESSAGES: Record<CheckInResult, string> = {
   lit: 'Thanks: marked lit tonight.',
   dark: 'Thanks: marked dark tonight.',
   dark_pending: 'Thanks. It shows as dark once more people say so.',
+  owner_off: 'Thanks. The owner switched these lights off tonight, so it shows as dark.',
 };
 
 export const checkInMessage = (result: CheckInResult) => MESSAGES[result];

@@ -49,6 +49,7 @@ export const DETAIL: DisplayDetail = {
   saved: false,
   following: false,
   owner: false,
+  claim: null,
   poster: null,
   photos: [],
   comments: [],
