@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "Glowsota",
-    "slug": "glowsota",
+    "name": "Lit & Found",
+    "slug": "lit-and-found",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "glowsota",
+    "scheme": "litandfound",
     "userInterfaceStyle": "dark",
     "ios": {
       "icon": "./assets/expo.icon"
@@ -22,7 +22,7 @@
     "web": {
       "output": "single",
       "favicon": "./assets/images/favicon.png",
-      "name": "Glowsota",
+      "name": "Lit & Found",
       "themeColor": "#0b1020",
       "backgroundColor": "#0b1020"
     },
