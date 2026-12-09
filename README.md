@@ -5,7 +5,7 @@ A shared map of holiday light displays, starting in the Twin Cities. One Expo co
 ## What works in this beta build
 
 - Map of displays with clustering, lit-tonight glow, and a night-tinted OpenFreeMap base map
-- Display page: photos, address, tags, likes, comments, directions, report
+- Display page: photos, address, tags, likes (live displays only), comments, directions, report
 - Lit tonight / It's dark check-ins (must be within 150 m; one per display per 6 hours)
 - Add a display: tap the map or use your location, details, up to 6 photos resized on the device
 - Email-link sign-in; first posts wait for review; `/admin` moderation queue
@@ -16,7 +16,7 @@ Not in yet: native map, address autocomplete data, AI photo screening, push, tou
 
 ## Set up (about 30 minutes)
 
-1. **Supabase.** Create a project (Pro before you invite the public; Free projects pause). In the SQL editor run `supabase/migrations/0001_init.sql`, then `0002_storage.sql`. Or with the CLI: `npx supabase link` then `npx supabase db push`.
+1. **Supabase.** Create a project (Pro before you invite the public; Free projects pause). In the SQL editor run every file in `supabase/migrations/` in number order. Or with the CLI: `npx supabase link` then `npx supabase db push`.
 2. **Email.** Authentication > Emails > SMTP: connect Resend, Postmark or SES. The built-in sender is capped at 2 emails an hour and is for testing only.
 3. **Sign-in URLs.** Authentication > URL Configuration: set Site URL to your domain and add `https://<your domain>/**` and `http://localhost:8081/**` to Redirect URLs. The `/**` lets the sign-in link return people to the page they started on.
 4. **Keys.** `cp .env.example .env.local` and fill in the project URL and publishable (anon) key.
@@ -36,7 +36,7 @@ Not in yet: native map, address autocomplete data, AI photo screening, push, tou
 | `npm run typecheck` | TypeScript compiles |
 | `npm run lint` | Lint rules pass |
 | `npm run build:web` | The web app builds |
-| `npm run test:db` | 46 database checks: posting rules, duplicates, opt-outs, check-in rules, privacy policies, moderation, photo clean-up (needs local PostgreSQL 16 or newer + PostGIS; exits non-zero on the first failure) |
+| `npm run test:db` | 58 database checks: posting rules, duplicates, opt-outs, check-in rules, privacy policies, moderation, photo clean-up, likes on live displays only (needs local PostgreSQL 16 or newer + PostGIS; exits non-zero on the first failure) |
 | `npm run test:loop` | The build loop's script works |
 | `npm run test:app` | App logic that runs without a device (`src/**/*.test.mjs`, which import the `.ts` files directly; needs Node 23.6 or newer), such as the sign-in return path |
 
@@ -50,7 +50,7 @@ Not in yet: native map, address autocomplete data, AI photo screening, push, tou
 src/app/            screens: index (map), d/[slug], add, login, admin, about
 src/components/     Map.web.tsx (MapLibre GL JS), Map.tsx (native placeholder), Button
 src/lib/            supabase client, photo upload, types, theme
-supabase/migrations 0001_init.sql (schema, policies, functions), 0002_storage.sql (photo bucket)
+supabase/migrations 0001_init.sql (schema, policies, functions), 0002_storage.sql (photo bucket), then one file per later change
 supabase/tests      stubs + tests for plain Postgres
 scripts/            copy-map-worker.js (runs before npm run web and build:web), build-loop.mjs
 docs/               build-prompt.md (the build loop's brief), plans/app-build.md (its progress log)

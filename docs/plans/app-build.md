@@ -35,5 +35,9 @@ The progress log for `npm run build-loop`. The brief, with the parts and rules, 
 - DECISION: app logic tests are `src/**/*.test.mjs` that import the `.ts` file (Node strips the
   types), because the project has no `@types/node` and adding it is not needed. Loop sessions run
   them with `node --test "src/**/*.test.mjs"`; `npm run test:app` is not on the loop's allowed list.
-- DECISION: verifier agents cannot run `npm run ...` (the command is blocked for them), so they
-  review against the main session's check output and rerun `node --test` themselves.
+- DECISION: verifier agents are sometimes blocked from `npm run ...`; when they are, they review
+  against the main session's check output and say so.
+- Done (part 1, chunk 2): likes only on live displays. Migration `0003_likes_live_only.sql`
+  replaces the "own likes" policy with read, like-only-live and unlike policies (no update, so a
+  like cannot move to another display); the Like button shows only on live displays. 58 database
+  checks pass.

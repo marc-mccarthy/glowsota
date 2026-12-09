@@ -132,7 +132,9 @@ export default function DisplayScreen() {
 
       <View style={s.row}>
         <Button title="Directions" onPress={() => Linking.openURL(directions)} />
-        <Button title={`${d.liked ? 'Liked' : 'Like'} (${d.like_count})`} ghost busy={busy === 'like'} onPress={() => !needLogin() && like()} />
+        {d.status === 'live' && (
+          <Button title={`${d.liked ? 'Liked' : 'Like'} (${d.like_count})`} ghost busy={busy === 'like'} onPress={() => !needLogin() && like()} />
+        )}
         <Button title="Add photos" ghost busy={busy === 'photo'} onPress={() => !needLogin() && addPhotos()} />
       </View>
       {d.status === 'live' && (
