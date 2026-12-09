@@ -98,6 +98,13 @@ Build these in this order. Each gets unit tests, end-to-end tests and works at 3
    rated", the route planner's "Most popular" goal, city pages, trending) all use one score in
    SQL: stars, plus lit-tonight check-ins this season, plus a small boost for photos, with older
    activity counting less. Unit- and database-test the score's ordering.
+   Starring and lit/dark check-ins need no email: the first tap signs the visitor in
+   anonymously (`supabase.auth.signInAnonymously`, with Cloudflare Turnstile when its site key
+   is set), because Supabase sends sign-in emails only to the project team until an email
+   sender is connected. Anonymous accounts may star and check in only; posting displays,
+   photos, comments, reports and claims still need an email account. Enforce that in row level
+   security (`auth.jwt() ->> 'is_anonymous'`), with database tests that an anonymous user is
+   refused each of those. PROD keeps anonymous sign-in switched off until this chunk is live.
 6. Filters as chips: lit tonight, season (Christmas first; Halloween, Easter, Fourth of July as
    the design's seasons), the design's tags (drive-by, walk-through, synced to music with FM
    station, ticketed or free), has photos, newly added, top rated, owner-listed, city contest.
