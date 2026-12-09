@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 DB=${DB:-glowsota_test}
 dropdb --if-exists "$DB"; createdb "$DB"
-psql -q -v ON_ERROR_STOP=1 -d "$DB" -f stubs.sql -f ../migrations/0001_init.sql -f ../migrations/0003_likes_live_only.sql -f ../migrations/0004_block_comments.sql -f ../migrations/0005_table_grants.sql
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f stubs.sql -f ../migrations/0001_init.sql -f ../migrations/0003_likes_live_only.sql -f ../migrations/0004_block_comments.sql -f ../migrations/0005_table_grants.sql -f ../migrations/0006_demo.sql
 psql -q -d "$DB" -f test.sql 2>&1 | grep -E "PASS|FAIL|ERROR"
 psql -q -d "$DB" -f test2.sql 2>&1 | grep -E "PASS|FAIL|ERROR"
 psql -q -d "$DB" -f test3.sql 2>&1 | grep -E "PASS|FAIL|ERROR"
@@ -13,3 +13,10 @@ psql -q -d "$DB" -f test5.sql 2>&1 | grep -E "PASS|FAIL|ERROR"
 bash ../../scripts/load-addresses.sh "$DB" fixtures/addresses.geojson > /dev/null
 bash ../../scripts/load-addresses.sh "$DB" fixtures/addresses.geojson > /dev/null
 psql -q -d "$DB" -f test6.sql 2>&1 | grep -E "PASS|FAIL|ERROR"
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -f demo-setup.sql
+node ../../scripts/seed-demo.mjs "$DB" --count 1000 --real-addresses > /dev/null
+psql -q -v ON_ERROR_STOP=1 -d "$DB" -c "create table demo_first as select demo_fingerprint() as f"
+node ../../scripts/seed-demo.mjs "$DB" --count 1000 --real-addresses > /dev/null
+psql -q -v count=1000 -d "$DB" -f test7.sql 2>&1 | grep -E "PASS|FAIL|ERROR"
+node ../../scripts/seed-demo.mjs "$DB" --remove > /dev/null
+psql -q -d "$DB" -f test8.sql 2>&1 | grep -E "PASS|FAIL|ERROR"

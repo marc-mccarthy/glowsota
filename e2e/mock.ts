@@ -35,6 +35,7 @@ export const DETAIL: DisplayDetail = {
   status: 'live',
   comment_count: 0,
   owner_listed: false,
+  is_demo: false,
   mine: false,
   last_lit_at: null,
   liked: false,

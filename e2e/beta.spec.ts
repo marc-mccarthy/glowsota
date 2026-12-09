@@ -32,6 +32,13 @@ test.describe('map', () => {
     await expect(page.getByText('123 Maple St, Minneapolis')).toBeVisible();
     await expect(page.getByText('Lit tonight', { exact: true }).first()).toBeVisible();
     await expect(page.getByRole('button', { name: 'Like (4)' })).toBeVisible();
+    await expect(page.getByText('Sample listing for testing the map')).toHaveCount(0);
+  });
+
+  test('a demo display says it is a sample, not a place to visit', async ({ page }) => {
+    unmocked = await mockBackend(page, { display_detail: { ...DETAIL, is_demo: true } });
+    await page.goto('/d/maple-street-lights');
+    await expect(page.getByText('Sample listing for testing the map. It is not a real display, so please do not visit.')).toBeVisible();
   });
 });
 

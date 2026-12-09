@@ -166,3 +166,75 @@ PART 1 COMPLETE
   list-to-display back stack in the panel (chunk 3), a note when location is refused (chunk 4),
   dragging the sheet from its content (Part 3 design pass). A comment being typed is lost if the
   window crosses 768 px; rare, left as is.
+- Done (part 2, chunk 2): demo data. `scripts/seed-demo.mjs <database> [--count N]
+  [--real-addresses] [--remove]` builds every row in JavaScript from a fixed seed (word lists in
+  `scripts/demo-content.mjs`) and loads them with `COPY` through `psql` in one transaction,
+  replacing earlier demo data. Neighborhood street grids across 40 metro cities, with hot streets
+  (55% of houses lit) and light neighborhoods, a light show in some; 200 demo accounts (30%
+  trusted); titles and descriptions in the poster's or a visitor's voice; tags, hours, FM station
+  with music; 1 or 2 pool photos; long-tail stars (median 2); comments; lit, dark and older
+  check-ins. Every rule holds: 32 m spacing (duplicate rule is 25 m) from each other, real displays
+  and opt-outs, 5 posts a day, 30 comments an hour, one check-in per person per display, dark only
+  by a trusted person. Migration `0006_demo.sql`: `is_demo` on profiles and displays,
+  `display_detail` returns it, the photo clean-up functions never return `demo/` paths;
+  `0007_demo_storage.sql` (Supabase only) stops moderators deleting `demo/` files. A demo display's
+  page says "Sample listing for testing the map. It is not a real display, so please do not
+  visit." Tests: 19 generator unit tests (`node --test scripts/`), 27 new database checks
+  (`test7.sql` at any count, `test8.sql` after `--remove`; 105 in all), 1 new end-to-end test
+  and 1 new check in an existing one. Verifier rounds: FAIL (made-up houses mixed into address
+  mode, README, double trigger toggling), FAIL (README line break, missing DECISION, 0007 note),
+  PASS. Expert review (PostGIS data engineer) led to the home-safety, auth-column, star-tail and
+  lit-share fixes.
+  Fail-first: broken copies failed their tests (no spacing, no posting gaps, an extra star, no
+  address snapping, all-lit, flat fill rate; the dark check-in repeating a person failed for real
+  and was fixed), the seed with triggers left on failed the trigger check, the old 0001
+  `admin_set_photo` failed the `demo/` check, a `--remove` that also deleted pending displays
+  failed the real-rows check, a seed without the auth defaults failed that check, the panel
+  without the note failed its end-to-end test, and the address test failed at 172 of 300 before
+  made-up fallbacks were dropped. Speed: 20,000 displays (98,000 stars, 41% lit tonight) seed in
+  about 5 s; `displays_in_bbox` takes 19 ms for the metro and 3 ms for a neighborhood. Checks:
+  typecheck, lint, 19 script tests, 105 database checks (all 24 demo checks also at 20,000), web
+  build, 44 end-to-end tests.
+- DECISION: demo displays go on real `address_points` rows only with `--real-addresses`, used for
+  local databases; made-up street grids are the default. The brief says to use real addresses when
+  loaded, but on the live map a demo listing with fake photos and "lit tonight" at a real family's
+  home would send strangers to their door. With the flag, a house goes only on a free real address;
+  made-up grids take over after 20 empty neighborhoods in a row, so a small table still fills.
+- DECISION: demo pages show a "Sample listing ... please do not visit" note, because made-up points
+  can still fall on a real house.
+- DECISION: only profiles and displays carry `is_demo`; photos, comments, stars and check-ins are
+  demo because a demo account wrote them, and demo accounts only touch demo displays (tested).
+  Real people's stars, comments, check-ins and saves on a demo display go with it on `--remove`;
+  their reports about it stay in the queue with no display.
+- DECISION: seeding needs the table owner (`postgres`), because it turns all user triggers on
+  `likes` and `comments` off while loading (the per-row count updates and the comment rate limit
+  would make 500,000 rows slow) and sets the counts itself; writes to those tables wait until it
+  ends. Any trigger a later chunk adds to `likes` or `comments` will not fire for demo rows, so
+  that chunk must fill its own values for them.
+- DECISION: demo accounts get Supabase Auth's token columns set to empty strings (only where the
+  column exists), because Auth is known to fail listing users with null token columns. Inserting
+  into `auth.users` as `postgres` on the live project is untested here.
+- DECISION: "lit tonight" in demo data counts from the seeding moment and fades after 12 hours;
+  seeding again refreshes it. About 40% lit, 6% dark, the rest unknown.
+- DECISION: demo photos are 1200x900 and 400x300 JPEGs, not WebP, because the photo bucket accepts
+  only JPEG and the app shows them at 300x220.
+- DECISION: `test7.sql` takes the count as `-v count=N`, so the same checks run at 1,000 in
+  `run.sh` and at 20,000 by hand.
+- DECISION: deferred, not rejected: `displays_in_bbox` returns 2,000 unordered rows for a
+  metro-wide view (pre-existing, `0001_init.sql:298`), for Part 3 chunk 6 (scale); city names stay
+  the center city's within a made-up neighborhood, and some grids may cross water, acceptable for
+  demo rows.
+- BLOCKED: part 2 chunk 2 (demo photo pool): `baton batch` with the default model failed at once
+  with `error: invalid model selection (--model "gemini-3.8-flash-high" ...): model
+  gemini-3.8-flash-high is not recognized`; with `"model": "gemini-4-hydrogen-high"` a probe and the
+  12-house task both ended with `error: interrupted` after 330 s and no files. The briefs are in
+  `.cache/demo-photos/manifest.json` (4 sets of 12: houses, yards, streets, light shows). Retry in
+  the Part 3 design pass. Until then demo photo paths `demo/night-01.jpg` to `night-48.jpg` point
+  at nothing and the panel shows empty frames.
+- NEEDS-HUMAN: mj-baton's default agy model `gemini-3.8-flash-high` is no longer offered by agy
+  (it lists Gemini 4 Hydrogen Low to XHigh), and Hydrogen runs were interrupted at 330 s; update
+  baton's model and timeout.
+- NEEDS-HUMAN: on the live project, push migrations 0006 and 0007, then run
+  `node scripts/seed-demo.mjs "<postgres URL, direct or session pooler>" --count 5000` (no
+  `--real-addresses`), and check that the 200 demo accounts show in the Auth dashboard. Upload the
+  photo pool under `demo/` once it exists. Before the public launch, `--remove`.

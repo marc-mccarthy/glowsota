@@ -38,8 +38,8 @@ Not in yet: native map, address autocomplete, AI photo screening, push, tours, h
 | `npm run typecheck` | TypeScript compiles |
 | `npm run lint` | Lint rules pass |
 | `npm run build:web` | The web app builds |
-| `npm run test:db` | 78 database checks: posting rules, duplicates, opt-outs, check-in rules, privacy policies, moderation, photo clean-up, likes on live displays only, blocking, the address loader (needs local PostgreSQL 16 or newer + PostGIS, and GDAL; exits non-zero on the first failure) |
-| `npm run test:loop` | The build loop's script works |
+| `npm run test:db` | 105 database checks: posting rules, duplicates, opt-outs, check-in rules, privacy policies, moderation, photo clean-up, likes on live displays only, blocking, the address loader, demo data (the same seed gives the same rows, every rule holds, `--remove` leaves real rows alone) (needs local PostgreSQL 16 or newer + PostGIS, and GDAL; exits non-zero on the first failure) |
+| `npm run test:loop` | The build loop's script and the demo data generator work (`node --test scripts/`) |
 | `npm run test:app` | Unit tests with Jest (`jest-expo/web` preset, `src/**/*.test.ts(x)`; hooks through React Native Testing Library): the sign-in return path, sessions, photo upload, theme contrast, the map view in the URL, the bottom sheet stops |
 | `npm run test:e2e` | Web end-to-end tests with Playwright at 1440x900 and 390x844 (`e2e/*.spec.ts`): the map loads, a pin opens its display, shareable map links, the side panel and the bottom sheet, the sign-in gate and return path, add-display form checks, the admin gate. It builds the site into `dist-e2e/` with Supabase and the map style pointed at fake hosts, serves it with `e2e/serve.mjs`, and answers every network call in `e2e/mock.ts`; any request to another site, or to a Supabase function with no mock, is blocked and fails the test. First run `npx playwright install chromium`. `npx playwright test e2e/screens.spec.ts` instead saves design-review screenshots of each screen at both sizes to `test-results/screens/`; normal runs skip it |
 
@@ -60,7 +60,7 @@ src/lib/            supabase client, photo upload, types, theme, mapView (URL vi
 e2e/                Playwright web tests, network mocks, static server for the test build
 supabase/migrations 0001_init.sql (schema, policies, functions), 0002_storage.sql (photo bucket), then one file per later change
 supabase/tests      stubs + tests for plain Postgres
-scripts/            copy-map-worker.js (runs before npm run web and build:web), build-loop.mjs, load-addresses.sh
+scripts/            copy-map-worker.js (runs before npm run web and build:web), build-loop.mjs, load-addresses.sh, seed-demo.mjs (+ demo-content.mjs word lists)
 docs/               build-prompt.md (the build loop's brief), plans/app-build.md (its progress log)
 ```
 
@@ -72,3 +72,14 @@ The add screen works without it: people place the pin and type the address. To p
 - It writes addresses the way people type them ("3832 232nd Ave NW").
 
 `nearest_address` and `search_addresses` then return results with no app change. The download is cached in `.cache/addresses/` and fetched again only when the source file changes. A second argument loads any GDAL source with an `AddressPoints` layer instead (the tests use `supabase/tests/fixtures/addresses.geojson`).
+
+## Demo data
+
+`node scripts/seed-demo.mjs <database> [--count N] [--real-addresses]` fills the map with realistic demo displays (default 5,000; tested from 1,000 to 20,000; 20,000 take about 5 seconds locally). `<database>` is a local database name or a `postgresql://` connection URI as the table owner (`postgres`), because the script turns the star and comment triggers off while it loads (stars and comments wait until it finishes). On Supabase use the direct connection or the session pooler, not the transaction pooler. It needs `psql` and migration `0006_demo.sql` (and `0007_demo_storage.sql` on Supabase, which keeps the shared demo photos from being deleted).
+
+- Displays cluster into neighborhoods with hot streets on made-up street grids across the Twin Cities metro. With `--real-addresses` they sit on real `address_points` rows instead, until the table runs out. Use that only on a local database: on the live map a demo listing at a real family's address would send strangers there.
+- About 200 demo accounts post them, with titles and descriptions in the poster's voice, tags, hours, 1 or 2 photos, stars (most have a few, a rare few many), comments and a mix of lit-tonight (about 40%), dark and older check-ins. Every rule a real post meets holds (no duplicates within 25 m, no opted-out homes, 5 posts a day, 30 comments an hour).
+- "Lit tonight" counts from the moment of seeding and fades after 12 hours; seed again to refresh it.
+- A fixed random seed makes the same rows every time for the same count and database. Seeding again replaces the earlier demo data.
+- Demo accounts and displays have `is_demo = true`; their photos, comments, stars and check-ins belong to them. A demo display's page says it is a sample, not a place to visit. `--remove` deletes all of it and nothing else, except what real people added to demo displays (their stars, comments and check-ins go with the display).
+- Photos point at a shared pool, `demo/night-01.jpg` to `demo/night-48.jpg` (with `-thumb.jpg` versions), in the `photos` bucket (1200x900 and 400x300 JPEGs). The pool is not made yet, so demo photos do not load until it is uploaded there. Photo clean-up never deletes a `demo/` file.

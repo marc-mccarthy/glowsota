@@ -148,6 +148,7 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
   return (
     <View style={{ gap: 12 }}>
       {d.status !== 'live' && <Text style={[s.card, s.text]}>Waiting for review. Only you can see this until it is approved.</Text>}
+      {d.is_demo && <Text style={[s.card, s.text]}>Sample listing for testing the map. It is not a real display, so please do not visit.</Text>}
       {d.photos.length > 0 && (
         <ScrollView horizontal contentContainerStyle={{ gap: 8 }}>
           {d.photos.map((p) => (

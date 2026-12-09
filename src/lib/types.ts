@@ -29,6 +29,7 @@ export type DisplayDetail = {
   like_count: number;
   comment_count: number;
   owner_listed: boolean;
+  is_demo: boolean;
   mine: boolean;
   lit_state: LitState;
   last_lit_at: string | null;
