@@ -48,7 +48,9 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "build:web": "node scripts/copy-map-worker.js && expo export --platform web",
-    "test:db": "bash supabase/tests/run.sh"
+    "test:db": "bash supabase/tests/run.sh",
+    "test:loop": "node --test scripts/",
+    "build-loop": "node scripts/build-loop.mjs"
   },
   "private": true
 }

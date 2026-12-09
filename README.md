@@ -37,6 +37,11 @@ Not in yet: native map, address autocomplete data, AI photo screening, push, tou
 | `npm run lint` | Lint rules pass |
 | `npm run build:web` | The web app builds |
 | `npm run test:db` | 46 database checks: posting rules, duplicates, opt-outs, check-in rules, privacy policies, moderation, photo clean-up (needs local PostgreSQL 16 or newer + PostGIS; exits non-zero on the first failure) |
+| `npm run test:loop` | The build loop's script works |
+
+## Unattended build
+
+`npm run build-loop` runs headless Claude Code sessions, one after another, until the app is done. Each session reads the brief in `docs/build-prompt.md`, resumes from `docs/plans/app-build.md`, builds one chunk, has a fresh reviewer agent check it, runs the checks and commits. It never asks: unclear points become `DECISION:` lines, and anything that needs you (accounts, keys, deploys, the live database) becomes a `NEEDS-HUMAN:` line in `docs/plans/app-build.md`. The loop stops at `ALL PARTS COMPLETE`, or after 3 sessions in a row with no progress. Edit the brief to change what gets built.
 
 ## Layout
 
@@ -46,7 +51,8 @@ src/components/     Map.web.tsx (MapLibre GL JS), Map.tsx (native placeholder), 
 src/lib/            supabase client, photo upload, types, theme
 supabase/migrations 0001_init.sql (schema, policies, functions), 0002_storage.sql (photo bucket)
 supabase/tests      stubs + tests for plain Postgres
-scripts/            copy-map-worker.js (runs before npm run web and build:web)
+scripts/            copy-map-worker.js (runs before npm run web and build:web), build-loop.mjs
+docs/               build-prompt.md (the build loop's brief), plans/app-build.md (its progress log)
 ```
 
 ## Address data (optional for the beta)
