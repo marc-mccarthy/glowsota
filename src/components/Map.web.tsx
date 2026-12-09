@@ -50,30 +50,69 @@ function toGeoJSON(pins: NonNullable<MapProps['pins']>): FeatureCollection {
   };
 }
 
-export default function Map({ pins, onPinPress, onPick, picked, center, zoom }: MapProps) {
+/** Map moves stay under 250 ms and jump when the person asked for reduced motion. */
+function motion() {
+  return { duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 250 };
+}
+
+const CONTROL_CSS = '.maplibregl-ctrl-group button{width:44px;height:44px}';
+
+function addControlCss() {
+  if (document.getElementById('glowsota-map-css')) return;
+  const style = document.createElement('style');
+  style.id = 'glowsota-map-css';
+  style.textContent = CONTROL_CSS;
+  document.head.appendChild(style);
+}
+
+function selectedFilter(id: string | null | undefined): maplibregl.FilterSpecification {
+  return ['all', ['!', ['has', 'point_count']], ['==', ['get', 'id'], id ?? '']];
+}
+
+export default function Map({ pins, onPinPress, onPick, picked, center, zoom, locate, onMoveEnd, focus, selectedId, bottomInset = 0 }: MapProps) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markerRef = useRef<maplibregl.Marker | null>(null);
   const ready = useRef(false);
-  const latest = useRef({ pins, onPinPress, onPick });
+  const latest = useRef({ pins, onPinPress, onPick, onMoveEnd, selectedId });
   useEffect(() => {
-    latest.current = { pins, onPinPress, onPick };
+    latest.current = { pins, onPinPress, onPick, onMoveEnd, selectedId };
   });
 
   useEffect(() => {
     if (!el.current) return;
+    addControlCss();
     const map = new maplibregl.Map({
       container: el.current,
       style: STYLE_URL,
       center: center ?? METRO.center,
       zoom: zoom ?? 9.5,
-      attributionControl: { compact: true },
+      attributionControl: false,
     });
     mapRef.current = map;
-    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
-    map.addControl(new maplibregl.GeolocateControl({ positionOptions: { enableHighAccuracy: true }, trackUserLocation: true }), 'bottom-right');
+    // Top of the map, so the phone's bottom sheet never covers the controls or the required map credits.
+    map.addControl(new maplibregl.AttributionControl({ compact: true }), 'top-left');
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+    const geolocate = new maplibregl.GeolocateControl({
+      positionOptions: { enableHighAccuracy: true },
+      fitBoundsOptions: { maxZoom: 13, ...motion() },
+      trackUserLocation: true,
+    });
+    map.addControl(geolocate, 'top-right');
+
+    const reportMove = () => {
+      const b = map.getBounds();
+      const c0 = map.getCenter();
+      latest.current.onMoveEnd?.(
+        { lng: c0.lng, lat: c0.lat, zoom: map.getZoom() },
+        { minLng: b.getWest(), minLat: b.getSouth(), maxLng: b.getEast(), maxLat: b.getNorth() },
+      );
+    };
+    map.on('moveend', reportMove);
 
     map.on('load', () => {
+      reportMove();
+      if (locate) geolocate.trigger();
       if (NIGHT) applyNight(map);
       map.addSource('pins', {
         type: 'geojson',
@@ -107,6 +146,13 @@ export default function Map({ pins, onPinPress, onPick, picked, center, zoom }: 
           'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5,
         },
       });
+      map.addLayer(
+        {
+          id: 'pin-selected', type: 'circle', source: 'pins', filter: selectedFilter(latest.current.selectedId),
+          paint: { 'circle-radius': 14, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': c.glow, 'circle-stroke-width': 3 },
+        },
+        'pin',
+      );
       ready.current = true;
 
       map.on('click', 'clusters', async (e) => {
@@ -114,7 +160,7 @@ export default function Map({ pins, onPinPress, onPick, picked, center, zoom }: 
         if (!f) return;
         const src = map.getSource('pins') as maplibregl.GeoJSONSource;
         const z = await src.getClusterExpansionZoom(f.properties.cluster_id);
-        map.easeTo({ center: (f.geometry as Point).coordinates as [number, number], zoom: z });
+        map.easeTo({ center: (f.geometry as Point).coordinates as [number, number], zoom: z, ...motion() });
       });
       map.on('click', 'pin', (e) => {
         const id = e.features?.[0]?.properties?.id;
@@ -149,6 +195,22 @@ export default function Map({ pins, onPinPress, onPick, picked, center, zoom }: 
 
   useEffect(() => {
     const map = mapRef.current;
+    if (!map || !ready.current) return;
+    map.setFilter('pin-selected', selectedFilter(selectedId));
+  }, [selectedId]);
+
+  useEffect(() => {
+    if (!focus) return;
+    mapRef.current?.easeTo({ center: [focus.lng, focus.lat], zoom: focus.zoom ?? mapRef.current.getZoom(), ...motion() });
+  }, [focus]);
+
+  // Keeps the map's center, and anything focused, in the part of the map the phone's sheet leaves showing.
+  useEffect(() => {
+    mapRef.current?.easeTo({ padding: { top: 0, left: 0, right: 0, bottom: bottomInset }, ...motion() });
+  }, [bottomInset]);
+
+  useEffect(() => {
+    const map = mapRef.current;
     if (!map) return;
     if (!picked) {
       markerRef.current?.remove();
@@ -157,7 +219,7 @@ export default function Map({ pins, onPinPress, onPick, picked, center, zoom }: 
     }
     if (!markerRef.current) markerRef.current = new maplibregl.Marker({ color: c.glow }).setLngLat([picked.lng, picked.lat]).addTo(map);
     else markerRef.current.setLngLat([picked.lng, picked.lat]);
-    if (!map.getBounds().contains([picked.lng, picked.lat]) || map.getZoom() < 15) map.easeTo({ center: [picked.lng, picked.lat], zoom: Math.max(map.getZoom(), 16) });
+    if (!map.getBounds().contains([picked.lng, picked.lat]) || map.getZoom() < 15) map.easeTo({ center: [picked.lng, picked.lat], zoom: Math.max(map.getZoom(), 16), ...motion() });
   }, [picked]);
 
   return <div ref={el} style={{ position: 'absolute', inset: 0 }} />;

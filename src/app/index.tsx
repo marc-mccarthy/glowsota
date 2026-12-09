@@ -1,46 +1,164 @@
-import { useQuery } from '@tanstack/react-query';
-import { type Href, Link, router } from 'expo-router';
-import { Text, View } from 'react-native';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { type Href, Link, router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
+import { DisplayView, useDisplay } from '@/components/DisplayView';
 import Map from '@/components/Map';
+import { Sheet } from '@/components/Sheet';
+import { type Box, formatAt, paddedBox, parseAt, type Snap, snapHeights } from '@/lib/mapView';
 import { loginHref } from '@/lib/next';
 import { configured, supabase, useSession } from '@/lib/supabase';
 import { c, s } from '@/lib/theme';
-import { METRO, type Pin } from '@/lib/types';
+import type { Pin } from '@/lib/types';
+
+const PANEL_WIDTH = 400;
+
+type Focus = { lng: number; lat: number; zoom?: number };
+
+function summary(pins: Pin[]) {
+  const lit = pins.filter((p) => p.lit_state === 'lit').length;
+  return `${pins.length} ${pins.length === 1 ? 'display' : 'displays'}, ${lit} lit tonight`;
+}
 
 export default function MapScreen() {
   const session = useSession();
+  const params = useLocalSearchParams<{ at?: string; d?: string }>();
+  const { width, height } = useWindowDimensions();
+  const phone = width < 768;
+  const slug = typeof params.d === 'string' && params.d ? params.d : undefined;
+
+  // The view in the URL is read once; after that the map owns it and writes it back.
+  const [start] = useState(() => parseAt(params.at));
+  const [flyToDisplay] = useState(() => !start && !!slug);
+  const [box, setBox] = useState<Box | null>(null);
+  const [snap, setSnap] = useState<Snap>(slug ? 'half' : 'peek');
+  const [picked, setPicked] = useState<Focus | null>(null);
+  const pushedEntry = useRef(false);
+  const lastView = useRef<string | null>(null);
+  const display = useDisplay(slug);
+  const lng = flyToDisplay ? display.data?.lng : undefined;
+  const lat = flyToDisplay ? display.data?.lat : undefined;
+  const linked = useMemo(() => (lng !== undefined && lat !== undefined ? { lng, lat, zoom: 15 } : null), [lng, lat]);
+
+  // The browser's Back can close the display, so the sheet follows the URL rather than the close button.
+  const [shownSlug, setShownSlug] = useState(slug);
+  if (slug !== shownSlug) {
+    setShownSlug(slug);
+    if (!slug) setSnap('peek');
+  }
+
+  // Going back restores the URL from before the display opened; keep the map's current view in it.
+  useEffect(() => {
+    if (slug) return;
+    pushedEntry.current = false;
+    if (lastView.current && params.at !== lastView.current) router.setParams({ at: lastView.current });
+  }, [slug, params.at]);
+
   const pins = useQuery({
-    queryKey: ['pins'],
-    enabled: configured,
+    queryKey: ['pins', box],
+    enabled: configured && !!box,
+    placeholderData: keepPreviousData,
     refetchInterval: 60_000,
     queryFn: async () => {
       const { data, error } = await supabase.rpc('displays_in_bbox', {
-        min_lng: METRO.minLng, min_lat: METRO.minLat, max_lng: METRO.maxLng, max_lat: METRO.maxLat,
+        min_lng: box!.minLng, min_lat: box!.minLat, max_lng: box!.maxLng, max_lat: box!.maxLat,
       });
       if (error) throw error;
       return data as Pin[];
     },
   });
-  const lit = pins.data?.filter((p) => p.lit_state === 'lit').length ?? 0;
 
+  const open = (pin: Pin) => {
+    // Expo Router replaces history when only params change; a new entry lets the browser's Back close the display.
+    if (Platform.OS === 'web' && !slug) {
+      window.history.pushState(window.history.state, '');
+      pushedEntry.current = true;
+    }
+    router.setParams({ d: pin.slug });
+    if (snap === 'peek') setSnap('half');
+    if (phone) setPicked({ lng: pin.lng, lat: pin.lat });
+  };
+  const close = () => {
+    if (pushedEntry.current) window.history.back();
+    else router.setParams({ d: undefined });
+  };
+  const here = new URLSearchParams();
+  if (typeof params.at === 'string') here.set('at', params.at);
+  if (slug) here.set('d', slug);
+  const query = here.toString();
+  // Commas are safe in a query value; keeping them makes the return link match the shared one.
+  const returnTo = `/${query ? `?${query.replaceAll('%2C', ',')}` : ''}`;
+
+  const status = !configured
+    ? 'Not connected: set the Supabase keys in .env'
+    : pins.isError ? 'Could not load displays'
+    : !pins.data ? 'Loading displays'
+    : summary(pins.data);
+
+  const header = (
+    <View style={[s.row, { justifyContent: 'space-between' }]}>
+      <View>
+        <Text role="heading" style={[s.h2, { color: c.glow }]}>Glowsota</Text>
+        <Text style={s.dim}>{status}</Text>
+      </View>
+      <View style={s.row}>
+        <Link href="/about" style={[s.dim, { paddingHorizontal: 12, paddingVertical: 14, lineHeight: 16 }]}>Rules</Link>
+        {/* With a display open, Directions is the one primary action. */}
+        <Link
+          href={session ? '/add' : (loginHref('/add') as Href)}
+          style={slug ? [s.btn, s.btnGhost, s.btnGhostText] : [s.btn, s.btnText]}>
+          + Add lights
+        </Link>
+      </View>
+    </View>
+  );
+
+  const body = slug ? (
+    <>
+      <Pressable
+        accessibilityRole="button"
+        onPress={close}
+        style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+        <Text style={[s.text, { color: c.glow }]}>‹ Back to the map</Text>
+      </Pressable>
+      <DisplayView key={slug} slug={slug} returnTo={returnTo} onClose={close} />
+    </>
+  ) : (
+    <Text style={s.dim}>Tap a glowing pin to see the lights. Bright pins: someone saw them lit tonight.</Text>
+  );
+
+  const heights = snapHeights(height);
   return (
     <View style={s.screen}>
-      <Map pins={pins.data} onPinPress={(p) => router.push(`/d/${p.slug}`)} />
-      <View pointerEvents="box-none" style={{ position: 'absolute', top: 12, left: 12, right: 12, gap: 8 }}>
-        <View style={[s.card, s.row, { justifyContent: 'space-between' }]}>
-          <View>
-            <Text style={[s.h2, { color: c.glow }]}>Glowsota</Text>
-            <Text style={s.dim}>
-              {!configured ? 'Not connected: set the Supabase keys in .env' : pins.isError ? 'Could not load displays' : pins.isLoading ? 'Loading displays' : `${pins.data?.length ?? 0} displays, ${lit} lit tonight`}
-            </Text>
-          </View>
-          <View style={s.row}>
-            <Link href="/about" style={s.dim}>Rules</Link>
-            <Link href={session ? '/add' : (loginHref('/add') as Href)} style={[s.btn, s.btnText]}>+ Add lights</Link>
-          </View>
-        </View>
+      {/* The map stays at the same place in the tree in both layouts, so resizing never rebuilds it. */}
+      <View style={phone ? StyleSheet.absoluteFill : [StyleSheet.absoluteFill, { left: PANEL_WIDTH }]}>
+        <Map
+          pins={pins.data}
+          onPinPress={open}
+          center={start ? [start.lng, start.lat] : undefined}
+          zoom={start?.zoom}
+          locate={!start && !slug}
+          focus={picked ?? linked}
+          bottomInset={phone ? Math.min(heights[snap], heights.half) : 0}
+          selectedId={display.data?.id ?? null}
+          onMoveEnd={(view, bounds) => {
+            lastView.current = formatAt(view);
+            router.setParams({ at: lastView.current });
+            setBox(paddedBox(bounds, view.zoom));
+          }}
+        />
       </View>
+      {phone ? (
+        <Sheet snap={snap} onSnap={setSnap} windowHeight={height} header={header}>{body}</Sheet>
+      ) : (
+        <View
+          testID="side-panel"
+          style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: PANEL_WIDTH, borderRightWidth: 1, borderColor: c.line, backgroundColor: c.bg }}>
+          <View style={{ padding: 16, borderBottomWidth: 1, borderColor: c.line }}>{header}</View>
+          <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>{body}</ScrollView>
+        </View>
+      )}
     </View>
   );
 }

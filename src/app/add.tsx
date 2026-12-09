@@ -9,7 +9,7 @@ import { Button } from '@/components/Button';
 import Map from '@/components/Map';
 import { loginHref } from '@/lib/next';
 import { supabase, useSession } from '@/lib/supabase';
-import { s } from '@/lib/theme';
+import { c, s } from '@/lib/theme';
 import { TAGS } from '@/lib/types';
 import { uploadPhoto } from '@/lib/upload';
 
@@ -114,13 +114,13 @@ export default function AddScreen() {
       <Button title="Use my location" ghost onPress={useMyLocation} />
 
       <Text style={s.h2}>2. What is it?</Text>
-      <TextInput style={s.input} placeholder="Name, for example: The Johnson Family Light Show" placeholderTextColor="#6b7a9c" maxLength={80} value={title} onChangeText={setTitle} />
-      <TextInput style={s.input} placeholder="Street address" placeholderTextColor="#6b7a9c" maxLength={200} value={address} onChangeText={(t) => { setAddress(t); setSource('pin'); }} />
+      <TextInput style={s.input} placeholder="Name, for example: The Johnson Family Light Show" placeholderTextColor={c.dim} maxLength={80} value={title} onChangeText={setTitle} />
+      <TextInput style={s.input} placeholder="Street address" placeholderTextColor={c.dim} maxLength={200} value={address} onChangeText={(t) => { setAddress(t); setSource('pin'); }} />
       <View style={s.row}>
-        <TextInput style={[s.input, { flex: 2, minWidth: 160 }]} placeholder="City" placeholderTextColor="#6b7a9c" value={city} onChangeText={setCity} />
-        <TextInput style={[s.input, { flex: 1, minWidth: 100 }]} placeholder="ZIP" placeholderTextColor="#6b7a9c" keyboardType="number-pad" maxLength={5} value={zip} onChangeText={setZip} />
+        <TextInput style={[s.input, { flex: 2, minWidth: 160 }]} placeholder="City" placeholderTextColor={c.dim} value={city} onChangeText={setCity} />
+        <TextInput style={[s.input, { flex: 1, minWidth: 100 }]} placeholder="ZIP" placeholderTextColor={c.dim} keyboardType="number-pad" maxLength={5} value={zip} onChangeText={setZip} />
       </View>
-      <TextInput style={[s.input, { minHeight: 90 }]} multiline placeholder="What should people know? Hours, radio station, best side of the street" placeholderTextColor="#6b7a9c" maxLength={2000} value={description} onChangeText={setDescription} />
+      <TextInput style={[s.input, { minHeight: 90 }]} multiline placeholder="What should people know? Hours, radio station, best side of the street" placeholderTextColor={c.dim} maxLength={2000} value={description} onChangeText={setDescription} />
       <View style={s.row}>
         {TAGS.map((t) => {
           const on = tags.includes(t.key);

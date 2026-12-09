@@ -5,7 +5,7 @@ import { Platform, Text, TextInput, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { safeNext } from '@/lib/next';
 import { supabase, useSession } from '@/lib/supabase';
-import { s } from '@/lib/theme';
+import { c, s } from '@/lib/theme';
 
 export default function Login() {
   const session = useSession();
@@ -46,7 +46,7 @@ export default function Login() {
         <Text style={s.text}>Check {email.trim()} for your sign-in link, then come back to this tab.</Text>
       ) : (
         <>
-          <TextInput style={s.input} placeholder="you@example.com" placeholderTextColor="#6b7a9c" autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} onSubmitEditing={send} />
+          <TextInput style={s.input} placeholder="you@example.com" placeholderTextColor={c.dim} autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} onSubmitEditing={send} />
           {error && <Text style={s.error}>{error}</Text>}
           <Button title="Email me a link" busy={busy} disabled={!/^\S+@\S+\.\S+$/.test(email.trim())} onPress={send} />
           <Text style={s.dim}>By signing in you agree to the rules on the About page. You must be 13 or older.</Text>

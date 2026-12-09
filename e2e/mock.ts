@@ -93,6 +93,16 @@ function fakeJwt(exp: number) {
   return `${part({ alg: 'HS256', typ: 'JWT' })}.${part({ sub: USER_ID, role: 'authenticated', aud: 'authenticated', exp })}.sig`;
 }
 
+/** Clicks the map's center: on phones the middle of the part above the bottom sheet, where the map keeps its center. */
+export async function clickMapCenter(page: Page) {
+  const map = await page.locator('canvas.maplibregl-canvas').boundingBox();
+  if (!map) throw new Error('map canvas not rendered');
+  const sheetLocator = page.getByTestId('sheet');
+  const sheet = (await sheetLocator.count()) ? await sheetLocator.boundingBox() : null;
+  const bottom = sheet ? sheet.y : map.y + map.height;
+  await page.mouse.click(map.x + map.width / 2, map.y + (bottom - map.y) / 2);
+}
+
 /** Starts the page with a stored session, as if the user had followed their email link. */
 export async function signIn(page: Page) {
   const exp = Math.floor(Date.now() / 1000) + 3600;

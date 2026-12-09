@@ -137,3 +137,32 @@ PART 1 COMPLETE
   bypass mode through the untracked `.claude/settings.local.json`.
 - DECISION: `CLAUDE.md` is the repo's agent guide, with `AGENTS.md` a symlink to it (as in the
   mndex repo), and it says to keep working without asking, at the owner's request.
+- Done (part 2, chunk 1): map-first layout. A full-screen map opens on the browser's location
+  (or the `?at=` view, or the metro). Screens 768 px and wider get a 400 px left panel; phones get
+  a bottom sheet (`src/components/Sheet.tsx`) that drags, or steps by its handle, between peek
+  (148 px), half and full. The open display shows in the panel (`src/components/DisplayView.tsx`,
+  also used by `/d/[slug]`). The URL holds `at=lat,lng,zoom` and `d=<slug>`; a link with only `d`
+  flies there. Browser Back closes an opened display. On phones the map keeps its center, and the
+  opened pin, above the sheet. Map moves last 250 ms at most and jump under reduced motion; map
+  controls are 44 px; the map credits sit top left, clear of the sheet. Pins load for the visible
+  area, snapped to a grid so small pans reuse the cache (`src/lib/mapView.ts`). Tests: 23 unit
+  tests for `mapView`; 11 new end-to-end tests in `e2e/layout.spec.ts`. Fail-first: the sign-in
+  return test failed on `%2C` commas, the drag test stuck at 176 px and then opened `/about`, the
+  Back test landed on `about:blank`, the pin-above-sheet test failed with the inset off, and the
+  keyboard-after-drag step failed with the old click filter; all pass with the code. Checks:
+  typecheck, lint, 60 unit tests, 42 end-to-end tests.
+- DECISION: opening a display pushes a browser history entry by hand, because Expo Router
+  replaces history when only params change, so Back would leave the app.
+- DECISION: the sheet refuses to give up a drag when the header text gets selected, and it cancels
+  the browser's own link drag, because react-native-web otherwise ends the drag; a click within
+  500 ms of a drag is dropped so a drag never opens a header link.
+- DECISION: with a display open, "+ Add lights" and "Lit tonight" are outline buttons, so
+  Directions is the one primary action. All buttons are at least 44 px tall. Placeholders use the
+  theme's dim color, because the old `#6b7a9c` measured 3.96:1 on the card color.
+- DECISION: `e2e/screens.spec.ts` takes design-review screenshots at both sizes into
+  `test-results/screens/` only when its file is named (`npx playwright test
+  e2e/screens.spec.ts`), because environment prefixes were refused in this session.
+- DECISION: deferred from the design review, each to the chunk that needs it: a search bar and a
+  list-to-display back stack in the panel (chunk 3), a note when location is refused (chunk 4),
+  dragging the sheet from its content (Part 3 design pass). A comment being typed is lost if the
+  window crosses 768 px; rare, left as is.

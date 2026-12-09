@@ -8,6 +8,8 @@ export default defineConfig({
   // Each browser draws the map in software WebGL; more than two at once starves the CPU.
   workers: 2,
   expect: { timeout: 15_000 },
+  // Review screenshots run only when their file is named: `npx playwright test e2e/screens.spec.ts`.
+  grepInvert: process.argv.some((a: string) => a.includes('screens.spec')) ? undefined : /@screens/,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? 'github' : 'list',

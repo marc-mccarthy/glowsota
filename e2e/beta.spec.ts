@@ -1,15 +1,9 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
-import { DETAIL, mockBackend, PIN, rpcError, signIn } from './mock';
+import { clickMapCenter, DETAIL, mockBackend, PIN, rpcError, signIn } from './mock';
 
 let unmocked: string[] = [];
 test.afterEach(() => expect(unmocked, 'requests without a mock').toEqual([]));
-
-async function clickMapCenter(page: Page) {
-  const box = await page.locator('canvas.maplibregl-canvas').boundingBox();
-  if (!box) throw new Error('map canvas not rendered');
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-}
 
 test.describe('map', () => {
   test('loads the night map with the display count', async ({ page }) => {
@@ -25,15 +19,16 @@ test.describe('map', () => {
     await expect(page.getByText('Could not load displays')).toBeVisible();
   });
 
-  test('a pin opens its display', async ({ page }) => {
+  test('a pin opens its display in the panel and the URL', async ({ page }) => {
     unmocked = await mockBackend(page, { displays_in_bbox: [PIN], display_detail: DETAIL });
     await page.goto('/');
-    await expect(page.getByText('1 displays, 1 lit tonight')).toBeVisible();
+    await expect(page.getByText('1 display, 1 lit tonight')).toBeVisible();
     // The pin sits at the map's opening center; retry until MapLibre has drawn the pin layer.
     await expect(async () => {
       await clickMapCenter(page);
-      await expect(page).toHaveURL(/\/d\/maple-street-lights$/, { timeout: 1_000 });
+      await expect(page).toHaveURL(/[?&]d=maple-street-lights(&|$)/, { timeout: 1_000 });
     }).toPass({ timeout: 20_000 });
+    await expect(page.getByRole('heading', { name: 'Maple Street Lights' })).toBeVisible();
     await expect(page.getByText('123 Maple St, Minneapolis')).toBeVisible();
     await expect(page.getByText('Lit tonight', { exact: true }).first()).toBeVisible();
     await expect(page.getByRole('button', { name: 'Like (4)' })).toBeVisible();

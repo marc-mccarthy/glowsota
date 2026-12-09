@@ -1,3 +1,4 @@
+import type { Box, View } from '@/lib/mapView';
 import type { Pin } from '@/lib/types';
 
 export type MapProps = {
@@ -8,4 +9,13 @@ export type MapProps = {
   picked?: { lng: number; lat: number } | null;
   center?: [number, number];
   zoom?: number;
+  /** Asks for the browser's location once the map loads and flies there when allowed. */
+  locate?: boolean;
+  /** Called once the map loads and after every pan or zoom. */
+  onMoveEnd?: (view: View, bounds: Box) => void;
+  /** The map eases here whenever a new object is passed. */
+  focus?: { lng: number; lat: number; zoom?: number } | null;
+  selectedId?: string | null;
+  /** Height in pixels of what covers the bottom of the map (the phone's sheet). */
+  bottomInset?: number;
 };

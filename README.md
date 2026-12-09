@@ -5,7 +5,9 @@ A shared map of holiday light displays, starting in the Twin Cities. One Expo co
 ## What works in this beta build
 
 - Map of displays with clustering, lit-tonight glow, and a night-tinted OpenFreeMap base map
-- Display page: photos, address, tags, likes (live displays only), comments (block a person to hide their comments from you), directions, report
+- Map-first layout: a full-screen map that opens on your location (when the browser allows it), a left side panel on screens 768 px and wider, and a bottom sheet on phones that drags or taps between peek, half and full
+- Shareable views: the address bar keeps the map position (`?at=lat,lng,zoom`) and the open display (`&d=<slug>`); a link with only `?d=` flies to that display. `/d/<slug>` is still a full page for a single display
+- Display panel: photos, address, tags, likes (live displays only), comments (block a person to hide their comments from you), directions, report
 - Lit tonight / It's dark check-ins (must be within 150 m; one per display per 6 hours)
 - Add a display: tap the map or use your location, details, up to 6 photos resized on the device
 - Email-link sign-in; first posts wait for review; `/admin` moderation queue
@@ -38,8 +40,8 @@ Not in yet: native map, address autocomplete, AI photo screening, push, tours, h
 | `npm run build:web` | The web app builds |
 | `npm run test:db` | 78 database checks: posting rules, duplicates, opt-outs, check-in rules, privacy policies, moderation, photo clean-up, likes on live displays only, blocking, the address loader (needs local PostgreSQL 16 or newer + PostGIS, and GDAL; exits non-zero on the first failure) |
 | `npm run test:loop` | The build loop's script works |
-| `npm run test:app` | Unit tests with Jest (`jest-expo/web` preset, `src/**/*.test.ts(x)`; hooks through React Native Testing Library): the sign-in return path, sessions, photo upload, theme contrast |
-| `npm run test:e2e` | Web end-to-end tests with Playwright at 1440x900 and 390x844 (`e2e/*.spec.ts`): the map loads, a pin opens its display, the sign-in gate and return path, add-display form checks, the admin gate. It builds the site into `dist-e2e/` with Supabase and the map style pointed at fake hosts, serves it with `e2e/serve.mjs`, and answers every network call in `e2e/mock.ts`; any request to another site, or to a Supabase function with no mock, is blocked and fails the test. First run `npx playwright install chromium` |
+| `npm run test:app` | Unit tests with Jest (`jest-expo/web` preset, `src/**/*.test.ts(x)`; hooks through React Native Testing Library): the sign-in return path, sessions, photo upload, theme contrast, the map view in the URL, the bottom sheet stops |
+| `npm run test:e2e` | Web end-to-end tests with Playwright at 1440x900 and 390x844 (`e2e/*.spec.ts`): the map loads, a pin opens its display, shareable map links, the side panel and the bottom sheet, the sign-in gate and return path, add-display form checks, the admin gate. It builds the site into `dist-e2e/` with Supabase and the map style pointed at fake hosts, serves it with `e2e/serve.mjs`, and answers every network call in `e2e/mock.ts`; any request to another site, or to a Supabase function with no mock, is blocked and fails the test. First run `npx playwright install chromium`. `npx playwright test e2e/screens.spec.ts` instead saves design-review screenshots of each screen at both sizes to `test-results/screens/`; normal runs skip it |
 
 GitHub Actions (`.github/workflows/ci.yml`) runs all of these on every push and pull request, on
 Node 26, with a `postgis/postgis:16-3.5` service container for `test:db`. When end-to-end tests
@@ -53,8 +55,8 @@ fail, their Playwright traces are kept as the `playwright-traces` artifact for 7
 
 ```
 src/app/            screens: index (map), d/[slug], add, login, admin, about
-src/components/     Map.web.tsx (MapLibre GL JS), Map.tsx (native placeholder), Button
-src/lib/            supabase client, photo upload, types, theme
+src/components/     Map.web.tsx (MapLibre GL JS), Map.tsx (native placeholder), Sheet (phone bottom sheet), DisplayView (display panel), Button
+src/lib/            supabase client, photo upload, types, theme, mapView (URL view, pin area, sheet stops)
 e2e/                Playwright web tests, network mocks, static server for the test build
 supabase/migrations 0001_init.sql (schema, policies, functions), 0002_storage.sql (photo bucket), then one file per later change
 supabase/tests      stubs + tests for plain Postgres
