@@ -23,3 +23,21 @@ for (const [name, url] of Object.entries(SCREENS)) {
     await page.screenshot({ path: `test-results/screens/${info.project.name}-${name}.png` });
   });
 }
+
+const FOUND = [
+  { slug: 'maple-street-lights', title: 'Maple Street Lights', city: 'Minneapolis', lng: -93.25, lat: 44.95 },
+  { slug: 'maple-grove-glow', title: 'Maple Grove Holiday Glow on the Lake', city: 'Maple Grove', lng: -93.45, lat: 45.07 },
+];
+const PLACES = [
+  { geometry: { coordinates: [-93.46, 45.07] }, properties: { type: 'city', name: 'Maple Grove', city: 'Maple Grove', state: 'Minnesota', country: 'United States' } },
+  { geometry: { coordinates: [-93.1, 44.9] }, properties: { type: 'street', name: 'Maple Street', city: 'St Paul', state: 'Minnesota', country: 'United States' } },
+];
+
+test('search @screens', async ({ page }, info) => {
+  await mockBackend(page, { displays_in_bbox: PINS, search_displays: FOUND }, () => PLACES);
+  await page.goto('/?at=44.97000,-93.20000,13.00');
+  await page.getByRole('combobox', { name: 'Search the map' }).fill('maple');
+  await page.getByRole('option').first().waitFor();
+  await page.waitForTimeout(1_000);
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-search.png` });
+});

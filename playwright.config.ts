@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-import { APP_PORT as PORT, MOCK_SUPABASE, MOCK_TILES } from './e2e/mock';
+import { APP_PORT as PORT, MOCK_GEOCODER, MOCK_SUPABASE, MOCK_TILES } from './e2e/mock';
 
 export default defineConfig({
   testDir: './e2e',
@@ -34,6 +34,7 @@ export default defineConfig({
       EXPO_PUBLIC_SUPABASE_URL: MOCK_SUPABASE,
       EXPO_PUBLIC_SUPABASE_KEY: 'e2e-anon-key',
       EXPO_PUBLIC_MAP_STYLE: `${MOCK_TILES}/style.json`,
+      EXPO_PUBLIC_GEOCODER_URL: MOCK_GEOCODER,
     },
   },
 });

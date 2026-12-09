@@ -7,6 +7,8 @@ export type MapProps = {
   /** Pick mode: a tap drops one marker and reports its position. */
   onPick?: (lng: number, lat: number) => void;
   picked?: { lng: number; lat: number } | null;
+  /** A searched place, marked without moving the map. */
+  marker?: { lng: number; lat: number } | null;
   center?: [number, number];
   zoom?: number;
   /** Asks for the browser's location once the map loads and flies there when allowed. */

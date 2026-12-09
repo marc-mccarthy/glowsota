@@ -238,3 +238,49 @@ PART 1 COMPLETE
   `node scripts/seed-demo.mjs "<postgres URL, direct or session pooler>" --count 5000` (no
   `--real-addresses`), and check that the 200 demo accounts show in the Auth dashboard. Upload the
   photo pool under `demo/` once it exists. Before the public launch, `--remove`.
+- Done: removed `src/lib/next.test.mjs` (the NEEDS-HUMAN above); its tests live in
+  `src/lib/next.test.ts`.
+- Done (part 2, chunk 3): search box. On phones a rounded bar floats over the top of the map (the
+  map controls move below it); on desktop it tops the side panel. From 3 letters, after a 300 ms
+  pause, it suggests matching displays (`search_displays` in `0008_search.sql`: live, this or last
+  season, title contains the words, trigram index), Twin Cities addresses (`search_addresses`, used
+  first when the query starts with a house number and the map is in the metro) and addresses,
+  cities and places anywhere (Photon behind `src/lib/geocoder.ts`, `EXPO_PUBLIC_GEOCODER_URL`).
+  Names starting with the query come first (displays, then places), then other matches; at most 5
+  displays and 5 places; the list scrolls. Choosing a display opens it and flies there at zoom 16;
+  choosing a place flies there (zoom by its size), drops a pale marker, and closes an open display.
+  Enter picks the highlighted row, or the first one once results arrive; arrow keys, Escape,
+  `aria-activedescendant` and a live result count work; every state has a message (under 3
+  letters, nothing found, not working, some results missing). Fix found on the way: a focus move
+  in the same render as the sheet rising was cancelled by the sheet's padding move, so the map now
+  carries the padding in the focus move. When the MetroGIS search fails, the geocoder looks the
+  address up instead and the list says some results are missing. Photon gets the map center to 2
+  decimals (about 1 km). Tests: 7 database checks (`test9.sql`; 112 in all), 19 unit tests
+  (`geocoder`, `search`; 79 in all), 7 end-to-end tests at both sizes (58 in all).
+  Fail-first: `test9.sql` failed with `function search_displays ... does not exist` before 0008;
+  a copy without MetroGIS-first and de-duplication failed 2 unit tests; the phone display test
+  failed (map stayed at 13.00) before the padding fix; a copy without the error rethrow, the
+  display close and the marker failed 4 end-to-end tests; a fallback that rethrew failed its unit
+  test; a function without the `_` escape failed the wildcard check; all pass with the code. Speed at 20,000
+  demo displays: 2 to 11 ms warm (42 ms on the first, cold call). Verifier round 1: FAIL (failed
+  place search shown as nothing found, function security, blur race, arrow index, ARIA, abort
+  signal, repeated search of a chosen label); all fixed except the function security, kept with
+  the DECISION below. Round 2: PASS, with three small findings, all fixed (no geocoder fallback
+  when the MetroGIS search fails, the underscore check could not fail, center sent to Photon to
+  about 100 m). Expert review (maps search UX designer) led to the ranking, scrolling list,
+  kept results while typing, early Enter, marker and display-close fixes.
+- DECISION: `search_displays` runs as the caller (not `security definer`), like `displays_in_bbox`,
+  so the displays read policy, and any later block or hide rule on it, applies to search too. It
+  reads only, has `set search_path`, and filters to live displays itself.
+- DECISION: Photon is the default geocoder because Nominatim's usage policy forbids
+  autocomplete; the box asks only after 3 letters and a 300 ms pause, caches answers for 5 minutes
+  and cancels stale requests, and a chosen label is not searched again.
+- DECISION: deferred, each to the chunk that owns it: one-tap shortcuts when the empty box is
+  focused, and distance and lit state on display rows (chunk 4, near me); sorting MetroGIS address
+  matches by distance changes the `0001` `search_addresses` and needs a timing test on the full
+  1.1 million rows (Part 3 chunk 6, scale).
+- NEEDS-HUMAN: on the live project, push migration `0008_search.sql` (`search_displays`, and
+  address search for signed-out visitors); until then search shows places from Photon only.
+- NEEDS-HUMAN: the public Photon server is fair-use only; before a big launch, run a Photon
+  instance or switch `src/lib/geocoder.ts` to a paid geocoder (Geocodio, per the design) and set
+  `EXPO_PUBLIC_GEOCODER_URL` or the new provider's key.

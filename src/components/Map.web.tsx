@@ -55,7 +55,10 @@ function motion() {
   return { duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 250 };
 }
 
-const CONTROL_CSS = '.maplibregl-ctrl-group button{width:44px;height:44px}';
+// Below 768 px the search bar floats over the top of the map, so the controls start under it.
+const CONTROL_CSS =
+  '.maplibregl-ctrl-group button{width:44px;height:44px}' +
+  '@media (max-width:767px){.maplibregl-ctrl-top-left,.maplibregl-ctrl-top-right{top:60px}}';
 
 function addControlCss() {
   if (document.getElementById('glowsota-map-css')) return;
@@ -69,10 +72,11 @@ function selectedFilter(id: string | null | undefined): maplibregl.FilterSpecifi
   return ['all', ['!', ['has', 'point_count']], ['==', ['get', 'id'], id ?? '']];
 }
 
-export default function Map({ pins, onPinPress, onPick, picked, center, zoom, locate, onMoveEnd, focus, selectedId, bottomInset = 0 }: MapProps) {
+export default function Map({ pins, onPinPress, onPick, picked, marker, center, zoom, locate, onMoveEnd, focus, selectedId, bottomInset = 0 }: MapProps) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markerRef = useRef<maplibregl.Marker | null>(null);
+  const searchRef = useRef<maplibregl.Marker | null>(null);
   const ready = useRef(false);
   const latest = useRef({ pins, onPinPress, onPick, onMoveEnd, selectedId });
   useEffect(() => {
@@ -199,15 +203,18 @@ export default function Map({ pins, onPinPress, onPick, picked, center, zoom, lo
     map.setFilter('pin-selected', selectedFilter(selectedId));
   }, [selectedId]);
 
-  useEffect(() => {
-    if (!focus) return;
-    mapRef.current?.easeTo({ center: [focus.lng, focus.lat], zoom: focus.zoom ?? mapRef.current.getZoom(), ...motion() });
-  }, [focus]);
-
   // Keeps the map's center, and anything focused, in the part of the map the phone's sheet leaves showing.
   useEffect(() => {
     mapRef.current?.easeTo({ padding: { top: 0, left: 0, right: 0, bottom: bottomInset }, ...motion() });
   }, [bottomInset]);
+
+  // After the padding move, which it would otherwise cancel when the sheet rises in the same render.
+  useEffect(() => {
+    if (!focus) return;
+    mapRef.current?.easeTo({ center: [focus.lng, focus.lat], zoom: focus.zoom ?? mapRef.current.getZoom(), padding: { top: 0, left: 0, right: 0, bottom: bottomInset }, ...motion() });
+    // bottomInset changes alone are handled by the effect above
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -221,6 +228,14 @@ export default function Map({ pins, onPinPress, onPick, picked, center, zoom, lo
     else markerRef.current.setLngLat([picked.lng, picked.lat]);
     if (!map.getBounds().contains([picked.lng, picked.lat]) || map.getZoom() < 15) map.easeTo({ center: [picked.lng, picked.lat], zoom: Math.max(map.getZoom(), 16), ...motion() });
   }, [picked]);
+
+  // Pale, so a searched place never reads as a glowing display.
+  useEffect(() => {
+    const map = mapRef.current;
+    searchRef.current?.remove();
+    searchRef.current = map && marker ? new maplibregl.Marker({ color: c.text }).setLngLat([marker.lng, marker.lat]).addTo(map) : null;
+    if (searchRef.current) searchRef.current.getElement().dataset.testid = 'search-marker';
+  }, [marker]);
 
   return <div ref={el} style={{ position: 'absolute', inset: 0 }} />;
 }

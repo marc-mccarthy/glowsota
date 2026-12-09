@@ -5,9 +5,12 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions,
 
 import { DisplayView, useDisplay } from '@/components/DisplayView';
 import Map from '@/components/Map';
+import { SearchBox } from '@/components/SearchBox';
 import { Sheet } from '@/components/Sheet';
+import type { LngLat } from '@/lib/geocoder';
 import { type Box, formatAt, paddedBox, parseAt, type Snap, snapHeights } from '@/lib/mapView';
 import { loginHref } from '@/lib/next';
+import type { Suggestion } from '@/lib/search';
 import { configured, supabase, useSession } from '@/lib/supabase';
 import { c, s } from '@/lib/theme';
 import type { Pin } from '@/lib/types';
@@ -34,6 +37,8 @@ export default function MapScreen() {
   const [box, setBox] = useState<Box | null>(null);
   const [snap, setSnap] = useState<Snap>(slug ? 'half' : 'peek');
   const [picked, setPicked] = useState<Focus | null>(null);
+  const [center, setCenter] = useState<LngLat | null>(null);
+  const [searched, setSearched] = useState<LngLat | null>(null);
   const pushedEntry = useRef(false);
   const lastView = useRef<string | null>(null);
   const display = useDisplay(slug);
@@ -69,19 +74,28 @@ export default function MapScreen() {
     },
   });
 
-  const open = (pin: Pin) => {
+  const showDisplay = (next: string) => {
     // Expo Router replaces history when only params change; a new entry lets the browser's Back close the display.
     if (Platform.OS === 'web' && !slug) {
       window.history.pushState(window.history.state, '');
       pushedEntry.current = true;
     }
-    router.setParams({ d: pin.slug });
+    router.setParams({ d: next });
     if (snap === 'peek') setSnap('half');
+  };
+  const open = (pin: Pin) => {
+    showDisplay(pin.slug);
     if (phone) setPicked({ lng: pin.lng, lat: pin.lat });
   };
   const close = () => {
     if (pushedEntry.current) window.history.back();
     else router.setParams({ d: undefined });
+  };
+  const choose = (row: Suggestion) => {
+    if (row.kind === 'display') showDisplay(row.slug);
+    else if (slug) close();
+    setSearched(row.kind === 'display' ? null : { lng: row.lng, lat: row.lat });
+    setPicked({ lng: row.lng, lat: row.lat, zoom: row.zoom });
   };
   const here = new URLSearchParams();
   if (typeof params.at === 'string') here.set('at', params.at);
@@ -140,22 +154,34 @@ export default function MapScreen() {
           zoom={start?.zoom}
           locate={!start && !slug}
           focus={picked ?? linked}
+          marker={searched}
           bottomInset={phone ? Math.min(heights[snap], heights.half) : 0}
           selectedId={display.data?.id ?? null}
           onMoveEnd={(view, bounds) => {
             lastView.current = formatAt(view);
             router.setParams({ at: lastView.current });
             setBox(paddedBox(bounds, view.zoom));
+            setCenter({ lng: view.lng, lat: view.lat });
           }}
         />
       </View>
       {phone ? (
-        <Sheet snap={snap} onSnap={setSnap} windowHeight={height} header={header}>{body}</Sheet>
+        <>
+          <Sheet snap={snap} onSnap={setSnap} windowHeight={height} header={header}>{body}</Sheet>
+          {/* Above the sheet's full height, which stops 64 px short of the top. */}
+          <View style={{ position: 'absolute', top: 8, left: 12, right: 12 }}>
+            {/* About five rows, so the list stays above a phone keyboard. */}
+            <SearchBox near={center} onChoose={choose} onClear={() => setSearched(null)} listHeight={Math.min(290, height * 0.4)} floating />
+          </View>
+        </>
       ) : (
         <View
           testID="side-panel"
           style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: PANEL_WIDTH, borderRightWidth: 1, borderColor: c.line, backgroundColor: c.bg }}>
-          <View style={{ padding: 16, borderBottomWidth: 1, borderColor: c.line }}>{header}</View>
+          <View style={{ padding: 16, gap: 12, borderBottomWidth: 1, borderColor: c.line }}>
+            <SearchBox near={center} onChoose={choose} onClear={() => setSearched(null)} listHeight={height - 200} />
+            {header}
+          </View>
           <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>{body}</ScrollView>
         </View>
       )}

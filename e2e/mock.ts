@@ -6,6 +6,7 @@ export const APP_PORT = 8090;
 const APP_ORIGIN = `http://127.0.0.1:${APP_PORT}`;
 export const MOCK_SUPABASE = 'http://supabase.e2e.test';
 export const MOCK_TILES = 'http://tiles.e2e.test';
+export const MOCK_GEOCODER = 'http://geocoder.e2e.test';
 const STORAGE_KEY = 'sb-supabase-auth-token';
 
 export const USER_ID = '00000000-0000-4000-8000-000000000001';
@@ -62,8 +63,11 @@ function isError(v: unknown): v is RpcError {
   return typeof v === 'object' && v !== null && 'status' in v && 'body' in v;
 }
 
-/** Answers every Supabase and map tile request in the page; any other outside request fails the test. */
-export async function mockBackend(page: Page, rpcs: Mocks = {}) {
+/** A Photon search answer: features or an HTTP status, given the query. */
+export type Geocode = (query: string) => object[] | number;
+
+/** Answers every Supabase, map tile and geocoder request in the page; any other outside request fails the test. */
+export async function mockBackend(page: Page, rpcs: Mocks = {}, geocode: Geocode = () => []) {
   const unmocked: string[] = [];
   // Registered first so the routes below take priority; this one only sees what they do not handle.
   await page.route('**', (route) => {
@@ -74,6 +78,10 @@ export async function mockBackend(page: Page, rpcs: Mocks = {}) {
   await page.route(`${MOCK_TILES}/**`, (route) =>
     route.request().url().endsWith('/style.json') ? route.fulfill({ json: NIGHT_STYLE }) : route.fulfill({ status: 200, body: '' }),
   );
+  await page.route(`${MOCK_GEOCODER}/**`, (route) => {
+    const answer = geocode(new URL(route.request().url()).searchParams.get('q') ?? '');
+    return typeof answer === 'number' ? route.fulfill({ status: answer, body: '' }) : route.fulfill({ json: { features: answer } });
+  });
   await page.route(`${MOCK_SUPABASE}/**`, async (route: Route) => {
     const url = new URL(route.request().url());
     const rpc = /^\/rest\/v1\/rpc\/(\w+)$/.exec(url.pathname)?.[1];
