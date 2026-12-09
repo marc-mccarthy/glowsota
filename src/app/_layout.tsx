@@ -20,6 +20,7 @@ export default function RootLayout() {
         }}>
         <Stack.Screen name="index" options={{ headerShown: false, title: 'Glowsota' }} />
         <Stack.Screen name="d/[slug]" options={{ title: 'Display' }} />
+        <Stack.Screen name="tour/[id]" options={{ title: 'Lights tour' }} />
         <Stack.Screen name="add" options={{ title: 'Add a display' }} />
         <Stack.Screen name="login" options={{ title: 'Sign in' }} />
         <Stack.Screen name="admin" options={{ title: 'Moderation' }} />

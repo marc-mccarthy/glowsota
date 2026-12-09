@@ -86,3 +86,12 @@ export function osrmRouter(base: string, fetcher: Fetcher = (url, init) => fetch
 
 export const ROUTER_URL = process.env.EXPO_PUBLIC_ROUTER_URL ?? 'https://router.project-osrm.org';
 export const router = osrmRouter(ROUTER_URL);
+
+/** The routing service with a time limit, so a slow server falls back to the estimate instead of hanging. */
+export function withTimeout(r: Router, signal: AbortSignal, ms = 8000): Router {
+  const limit = () => AbortSignal.any([signal, AbortSignal.timeout(ms)]);
+  return {
+    table: (points, travel) => r.table(points, travel, limit()),
+    path: (points, travel) => r.path(points, travel, limit()),
+  };
+}

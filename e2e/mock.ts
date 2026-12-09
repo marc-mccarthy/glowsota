@@ -76,11 +76,13 @@ function isError(v: unknown): v is RpcError {
 export type Geocode = (query: string) => object[] | number;
 
 /** Every map page asks for the near-me lists; tests that do not care get empty ones. */
-const QUIET: Mocks = { nearby_displays: [], my_home: [], hot_streets_in_bbox: [], light_neighborhoods_in_bbox: [], hot_streets_near: [] };
+const QUIET: Mocks = { popular_tours: [], nearby_displays: [], my_home: [], hot_streets_in_bbox: [], light_neighborhoods_in_bbox: [], hot_streets_near: [] };
 
 /** Answers every Supabase, map tile and geocoder request in the page; any other outside request fails the test. */
 export async function mockBackend(page: Page, given: Mocks = {}, geocode: Geocode = () => [], paths: Record<string, PathMock> = {}) {
   const rpcs = { ...QUIET, ...given };
+  // A signed-in planner lists the person's own tours.
+  const allPaths: Record<string, PathMock> = { '/rest/v1/tours': () => ({ status: 200, json: [] }), ...paths };
   const unmocked: string[] = [];
   // Registered first so the routes below take priority; this one only sees what they do not handle.
   await page.route('**', (route) => {
@@ -104,7 +106,7 @@ export async function mockBackend(page: Page, given: Mocks = {}, geocode: Geocod
       return isError(value) ? route.fulfill({ status: value.status, json: value.body }) : route.fulfill({ json: value });
     }
     if (url.pathname === '/auth/v1/otp') return route.fulfill({ json: {} });
-    const path = paths[url.pathname];
+    const path = allPaths[url.pathname];
     if (path) {
       const answer = path(route.request().method(), route.request().postDataJSON() ?? null);
       return answer.json === undefined ? route.fulfill({ status: answer.status, body: '' }) : route.fulfill({ status: answer.status, json: answer.json });
@@ -113,6 +115,24 @@ export async function mockBackend(page: Page, given: Mocks = {}, geocode: Geocod
     return route.fulfill({ status: 500, json: { message: `not mocked: ${url.pathname}` } });
   });
   return unmocked;
+}
+
+const OSRM = 'https://router.project-osrm.org';
+
+/** The public OSRM server: every pair 2 minutes apart, and a straight road path between the points. */
+export async function mockRouting(page: Page, { fail = false } = {}) {
+  const calls: string[] = [];
+  await page.route(`${OSRM}/**`, (route) => {
+    const url = new URL(route.request().url());
+    calls.push(url.pathname.split('/')[1]);
+    if (fail) return route.fulfill({ status: 503, body: '' });
+    const points = url.pathname.split('/').pop()!.split(';').map((p) => p.split(',').map(Number));
+    if (url.pathname.startsWith('/table/')) {
+      return route.fulfill({ json: { code: 'Ok', durations: points.map((_, i) => points.map((__, j) => (i === j ? 0 : 120))) } });
+    }
+    return route.fulfill({ json: { code: 'Ok', routes: [{ duration: 1500, distance: 9800, geometry: { type: 'LineString', coordinates: points } }] } });
+  });
+  return calls;
 }
 
 function fakeJwt(exp: number, sub: string, anonymous: boolean) {

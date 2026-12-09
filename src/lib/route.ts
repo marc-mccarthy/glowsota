@@ -243,7 +243,7 @@ export function routeRequest(set: Settings, at: Places): RouteRequest | { proble
       if (!b) return { problem: 'Move the map to the area you want to see.' };
       if (boxTooBig(b)) return { problem: 'Zoom in to plan a route for this area.' };
       // From where the family is when they are in the area, otherwise from its middle.
-      const start = at.me && inBox(at.me, b) ? at.me : { lng: (b.minLng + b.maxLng) / 2, lat: (b.minLat + b.maxLat) / 2 };
+      const start = at.me && inBox(at.me, b) ? at.me : boxCenter(b);
       return { ...base, start, area: boxPolygon(b), meters: 0 };
     }
     case 'me':
@@ -278,6 +278,12 @@ export function boxPolygon(b: Box): Geometry {
 
 export function boxTooBig(b: Box): boolean {
   return meters({ lng: b.minLng, lat: b.minLat }, { lng: b.maxLng, lat: b.maxLat }) > MAX_AREA_METERS;
+}
+
+export function boxCenter(b: Box): LngLat;
+export function boxCenter(b: Box | null): LngLat | null;
+export function boxCenter(b: Box | null): LngLat | null {
+  return b ? { lng: (b.minLng + b.maxLng) / 2, lat: (b.minLat + b.maxLat) / 2 } : null;
 }
 
 export function inBox(p: LngLat, b: Box): boolean {

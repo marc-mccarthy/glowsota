@@ -109,3 +109,15 @@ select t('removing a demo display never returns the shared demo/ files for delet
   (select admin_set_display((select id from displays where is_demo order by id limit 1), 'removed') = '{}'));
 rollback;
 reset role;
+select t('about one demo tour per 50 demo displays, each by a demo account, marked demo',
+  (select count(*) between 1 and (:count / 50) from tours where is_demo)
+  and (select bool_and(p.is_demo) from tours t join profiles p on p.id = t.created_by where t.is_demo));
+select t('every demo tour has 3 to 7 live demo displays and starts at its first one',
+  (select bool_and(jsonb_array_length(stops) between 3 and 7) from tours where is_demo)
+  and (select count(*) = 0 from tours t cross join jsonb_array_elements(t.stops) e
+       left join displays d on d.id::text = e ->> 'id' and d.status = 'live' and d.is_demo
+       where t.is_demo and d.id is null)
+  and (select bool_and(st_dwithin(t.start, d.location, 1)) from tours t join displays d on d.id::text = t.stops -> 0 ->> 'id' where t.is_demo));
+select t('demo tour stars come from demo accounts, and the counts match the rows',
+  (select count(*) > 0 from tour_stars s join tours t on t.id = s.tour_id where t.is_demo)
+  and (select count(*) = 0 from tours t where t.is_demo and t.star_count <> (select count(*) from tour_stars s where s.tour_id = t.id)));

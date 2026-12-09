@@ -214,7 +214,7 @@ export function generate({ count, now, addresses = [], blocked = [], real = [] }
   const slotSpacing = Math.max(6 * HOUR, Math.floor((45 * DAY) / perPoster));
   const posterSlots = new Map();
   const slugs = new Set();
-  const out = { accounts, displays: [], photos: [], comments: [], likes: [], checkins: [] };
+  const out = { accounts, displays: [], photos: [], comments: [], likes: [], checkins: [], tours: [], tourStars: [] };
 
   // A small address table fills up; after 20 empty neighborhoods in a row, made-up grids around the city list take over.
   let emptyInARow = 0;
@@ -287,7 +287,37 @@ export function generate({ count, now, addresses = [], blocked = [], real = [] }
     }
     addActivity({ ...d, created_by: null }, { others: accounts, createdAgo, yearsAgo: 0, season: 'christmas', hot: d.show, kind: d.show ? 'show' : 'house' });
   }
+  addTours();
   return out;
+
+  // About one saved tour for every 50 demo displays: 3 to 7 Christmas displays within 2.5 km, in nearest-next order.
+  function addTours() {
+    const xmas = out.displays.filter((d) => d.season === 'christmas' && d.confirmed_year >= year - 1);
+    for (let i = 0; i < Math.floor(xmas.length / 50); i++) {
+      const first = t.pick(xmas);
+      const near = xmas.filter((d) => d !== first && distanceM(first, d) < 2500)
+        .sort((a, b) => distanceM(first, a) - distanceM(first, b)).slice(0, 12);
+      if (near.length < 2) continue;
+      const left = t.sample(near, t.int(2, 6));
+      const stops = [first];
+      while (left.length) {
+        const at = stops[stops.length - 1];
+        left.sort((a, b) => distanceM(at, a) - distanceM(at, b));
+        stops.push(left.shift());
+      }
+      const tour = {
+        id: t.uuid(), created_by: t.pick(accounts).id,
+        name: fill(t.pick(C.TOUR_NAMES), { city: first.city, street: first.address.replace(/^\S+\s+/, '') }).slice(0, 60),
+        travel: t.chance(0.8) ? 'drive' : 'walk', season: 'christmas',
+        stops: JSON.stringify(stops.map((d) => ({ kind: 'display', id: d.id }))),
+        start: `SRID=4326;POINT(${first.lng} ${first.lat})`, is_demo: true, created_at: ts(t.int(1, 20 * 24) * HOUR),
+      };
+      out.tours.push(tour);
+      for (const a of t.sample(accounts, t.weighted([0, 1, 3, 8, 20], (n) => ({ 0: 30, 1: 30, 3: 20, 8: 15, 20: 5 })[n]))) {
+        out.tourStars.push({ tour_id: tour.id, user_id: a.id, created_at: tour.created_at });
+      }
+    }
+  }
 
   function addDisplay({ spot, kind, hot }) {
     const poster = t.pick(accounts);
@@ -433,13 +463,15 @@ export function toSql(data) {
         where x.is_demo order by p.display_id, p.created_at, p.id) c
  where d.id = c.display_id;`,
     copy('comments', ['id', 'display_id', 'user_id', 'body', 'status', 'created_at'], data.comments.map((c) => ({ ...c, status: 'approved' }))),
+    copy('tours', ['id', 'created_by', 'name', 'travel', 'season', 'stops', 'start', 'is_demo', 'created_at'], data.tours),
+    copy('tour_stars', ['tour_id', 'user_id', 'created_at'], data.tourStars),
     copy('likes', ['display_id', 'user_id', 'created_at'], data.likes),
     copy('checkins', ['display_id', 'user_id', 'state', 'created_at'], data.checkins),
     `insert into touched ${DEMO_TOUCHED};`,
     RECOUNT_REAL,
     TRIGGERS_ON,
     'commit;',
-    'analyze displays; analyze photos; analyze comments; analyze likes; analyze checkins; analyze profiles;',
+    'analyze displays; analyze photos; analyze comments; analyze likes; analyze checkins; analyze profiles; analyze tours;',
     '',
   ].join('\n');
 }

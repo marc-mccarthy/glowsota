@@ -1,6 +1,6 @@
 import { test } from '@playwright/test';
 
-import { DETAIL, mockBackend, PIN } from './mock';
+import { DETAIL, mockBackend, mockRouting, PIN, signIn } from './mock';
 
 // Screenshots for design review, not checks; the config leaves them out of normal runs.
 // `npx playwright test e2e/screens.spec.ts` writes them to test-results/screens/.
@@ -138,3 +138,18 @@ for (const step of ['map button', 'route']) {
     await page.screenshot({ path: `test-results/screens/${info.project.name}-route-${step.replace(' ', '-')}.png` });
   });
 }
+
+test('tour page @screens', async ({ page }, info) => {
+  await signIn(page);
+  await mockBackend(page, {
+    tour_detail: {
+      id: '20000000-0000-4000-8000-000000000001', name: 'Lake loop', travel: 'drive', season: 'christmas', created_at: '2026-12-08T02:00:00Z',
+      handle: 'snowfamily', mine: true, is_demo: false, star_count: 7, starred: false, stops: ROUTE_STOPS,
+    },
+  });
+  await mockRouting(page, { fail: true });
+  await page.goto('/tour/20000000-0000-4000-8000-000000000001');
+  await page.getByTestId('tour-page').waitFor();
+  await page.waitForTimeout(2_000);
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-tour.png`, fullPage: true });
+});

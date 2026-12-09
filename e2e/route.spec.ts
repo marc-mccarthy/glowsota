@@ -1,11 +1,10 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { CENTER, DETAIL, type Geocode, mockBackend, type Mocks, PIN, rpcError, signIn } from './mock';
+import { CENTER, DETAIL, type Geocode, mockBackend, type Mocks, mockRouting, PIN, rpcError, signIn } from './mock';
 
 let unmocked: string[] = [];
 test.afterEach(() => expect(unmocked, 'requests without a mock').toEqual([]));
 
-const OSRM = 'https://router.project-osrm.org';
 const METERS_PER_MILE = 1609.344;
 
 // Shaped like the DEV demo data: a hot street folded into one stop and lone displays around it.
@@ -24,22 +23,6 @@ const candidates = (asked: Asked, rows: unknown = STOPS) => (args: Record<string
   asked.push(args);
   return rows;
 };
-
-/** The public OSRM server: every pair 2 minutes apart, and a straight road path between the points. */
-async function mockRouting(page: Page, { fail = false } = {}) {
-  const calls: string[] = [];
-  await page.route(`${OSRM}/**`, (route) => {
-    const url = new URL(route.request().url());
-    calls.push(url.pathname.split('/')[1]);
-    if (fail) return route.fulfill({ status: 503, body: '' });
-    const points = url.pathname.split('/').pop()!.split(';').map((p) => p.split(',').map(Number));
-    if (url.pathname.startsWith('/table/')) {
-      return route.fulfill({ json: { code: 'Ok', durations: points.map((_, i) => points.map((__, j) => (i === j ? 0 : 120))) } });
-    }
-    return route.fulfill({ json: { code: 'Ok', routes: [{ duration: 1500, distance: 9800, geometry: { type: 'LineString', coordinates: points } }] } });
-  });
-  return calls;
-}
 
 /** Records the links the page opens instead of leaving it. */
 async function catchLinks(page: Page) {
@@ -139,7 +122,7 @@ test.describe('with location on', () => {
     await expect.poll(() => calls.length).toBe(4);
     const before = calls.length;
     await page.getByRole('button', { name: 'Walk', exact: true }).click();
-    await expect(page.getByText('Times are estimates; your maps app has the exact drive.')).toBeVisible();
+    await expect(page.getByText('Times are estimates; your maps app has the exact walk.')).toBeVisible();
     expect(calls.length).toBe(before);
     await page.getByRole('button', { name: 'Open in Google Maps' }).click();
     const opened = await page.evaluate(() => (window as unknown as { opened: string[] }).opened);

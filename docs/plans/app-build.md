@@ -706,3 +706,53 @@ PART 1 COMPLETE
   generated photos, because Antigravity runs stopped with "interrupted" before doing anything
   (0 turns) and DEV needs working photos to test the photo features now. Replace the pool with
   better images whenever Antigravity works: rerun the upload script on a folder of new files.
+- Done: Part 2 chunk 11, tours (`0019_tours.sql`, `src/lib/tours.ts`, `/tour/[id]`). An email account
+  saves a planned route under a name ("Save tour" under the route); the tour page shows the route on
+  a map, the stops as they are now (a display no longer live drops out), Google and Apple Maps
+  buttons above the stops, a star (anonymous visitors may star), Share, and "See all lights on the
+  map". The planner lists "Your tours" and popular tours near you (most stars first) before a route
+  is planned. "Add to tour" on a display adds it to one of your tours and says its stop number, or
+  that it was already there. Owners take stops off and delete with a second tap (it disarms after 4
+  seconds); moderators can delete any tour. DEV demo data gets about one tour per 50 displays.
+  Tests: 40 new database checks (`test17.sql`, demo tours in `test7.sql` and `test8.sql`; 298 in
+  all), 19 unit tests (`src/lib/tours.test.ts`; 215 in `src/lib`), 11 end-to-end tests at both
+  sizes (`e2e/tours.spec.ts`; full suite 171 passed, 7 screenshot tests skipped), and tour page
+  screenshots. Fail-first: test17 failed before the migration (`function tour_detail(uuid) does
+  not exist`); the demo tour checks failed with the seed's `addTours()` call commented out; the
+  first unit run caught a wrong error pattern in `tourError`; `tourRoute` tests failed 2 of 15 with
+  the stop time removed; with Remove shown to everyone and the name check skipped, 2 end-to-end
+  tests failed; all pass with the code.
+- Fix: the map wrote its view with `router.setParams`, which writes to whichever page is on top, so
+  a map move that ended just after another page opened put `?at=` into that page's address (the
+  popular-tours test caught it on phones; this is the cause of the `layout.spec.ts` flake logged
+  with the first-paint fix). The map now writes to its own route (`navigation.setParams`); the
+  tours and layout specs then passed 3 of 3 runs at both sizes.
+- DECISION: a saved tour keeps only its stops (kind and id) in order, never the start or finish,
+  which can be a home or where someone stood; the page plans the road path between the stops
+  again when opened, and the tour starts at stop 1 wherever the family is.
+- DECISION: tours are public by link and listed near their first stop, as a shared route is meant
+  to be; the save form says so. Saving needs an email account (a tour has a public name);
+  starring does not. Limits: 25 stops, 20 new tours per account a day, a name of 3 to 60 letters.
+- DECISION: "Add to tour" puts the display where it adds the least straight-line distance, which
+  keeps the tour's order without planning it again; the stop number is shown.
+- DECISION: a new account's made-up handle (`user_` and 12 letters) is not shown on tours; a way
+  to choose a handle comes with the profile page (chunk 12).
+- DECISION: deferred from the expert review (senior mobile maps UX designer): keeping a planned
+  route through email sign-in (the planner's choices would need to travel in the sign-in link; the
+  map view already does), reporting tours (Part 3 chunk 5, moderation; moderators can already
+  delete), sharing on iPhone and Android (`globalThis.location` and `navigator.share` are web only,
+  on the display panel too; Part 4), "New tour with this display", undo for Remove. Dropped:
+  moving popular tours above the planner's choices (planning is the sheet's one main action).
+- Chunk 11 verifier round 1: FAIL, all five findings confirmed and fixed: `save_tour` looked up
+  every stop before the 25-stop cap with text comparisons that skip the primary key (2,000 stops
+  took 4.3 s and never counted against the daily limit; now refused at once, and lookups use the
+  key, with an `EXPLAIN` check), no way for a moderator to remove a tour (now they can), a broken
+  `/tour/abc` link said "check your connection" (now "not available", without asking the
+  database), the popular list hid its errors (now says so), and this log entry.
+- NEEDS-HUMAN: on DEV, then PROD when this ships, push migration `0019_tours.sql`; reseed DEV demo
+  data (`seed-demo.mjs`) to get demo tours.
+- Chunk 11 verifier round 2: FAIL on the README's check count (fixed); its second note was confirmed
+  and fixed too: `save_tour` kept ids as typed, so an upper-case id or `0900201` would miss Add to
+  tour's duplicate check and Remove; ids are now stored in one standard form, with a database test (written with its fix, not run
+  against the old code).
+- Chunk 11 verifier round 3: PASS (typecheck, lint, 19 tours unit tests, 298 database checks, 22 tours end-to-end tests).

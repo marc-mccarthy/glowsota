@@ -7,6 +7,7 @@ import { type Href, router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { AddToTour } from '@/components/AddToTour';
 import { Button } from '@/components/Button';
 import { PhotoViewer } from '@/components/PhotoViewer';
 import { checkInError, checkInMessage, type CheckInResult } from '@/lib/checkin';
@@ -194,6 +195,7 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
           <Button title="Share" icon="share" ghost style={{ flex: 1 }} onPress={share} />
         </View>
       )}
+      {d.status === 'live' && <AddToTour displayId={d.id} returnTo={returnTo} />}
       {note && <Text role="status" style={[s.card, s.text]}>{note}</Text>}
       {d.photos.length > 0 && (
         <ScrollView horizontal contentContainerStyle={{ gap: 8 }}>

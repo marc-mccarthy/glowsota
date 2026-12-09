@@ -125,3 +125,8 @@ export const HOURS = [
   'Dusk to midnight', '5-11 pm every night', 'Dusk to 10 pm',
 ];
 export const FM = ['88.1 FM', '88.5 FM', '89.3 FM', '90.7 FM', '99.9 FM', '101.5 FM', '104.1 FM'];
+
+export const TOUR_NAMES = [
+  '{city} lights loop', 'Best of {city}', 'Our {city} family drive', 'Lights around {street}',
+  '{street} and nearby', 'Cocoa and lights in {city}', 'Quick {city} glow tour', 'Grandma\'s favorite {city} lights',
+];

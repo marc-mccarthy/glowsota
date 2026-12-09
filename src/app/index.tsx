@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { type Href, Link, router, useIsFocused, useLocalSearchParams } from 'expo-router';
+import { type Href, Link, router, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
@@ -63,6 +63,8 @@ export default function MapScreen() {
   const lastView = useRef<string | null>(null);
   // The map stays mounted under other pages; only the page on top may write its URL.
   const focused = useIsFocused();
+  // The map's own route: `router.setParams` writes to whichever page is on top, and the map can finish moving after another page opened.
+  const navigation = useNavigation<{ setParams: (p: Record<string, string | undefined>) => void }>();
   const display = useDisplay(slug);
   const lng = flyToDisplay ? display.data?.lng : undefined;
   const lat = flyToDisplay ? display.data?.lat : undefined;
@@ -80,9 +82,9 @@ export default function MapScreen() {
   useEffect(() => {
     if (slug || !focused) return;
     pushedEntry.current = false;
-    if (lastView.current && params.at !== lastView.current) router.setParams({ at: lastView.current });
-    if ((params.f || undefined) !== f) router.setParams({ f });
-  }, [slug, params.at, params.f, f, focused]);
+    if (lastView.current && params.at !== lastView.current) navigation.setParams({ at: lastView.current });
+    if ((params.f || undefined) !== f) navigation.setParams({ f });
+  }, [slug, params.at, params.f, f, focused, navigation]);
 
   const pins = useQuery({
     queryKey: ['pins', box, filters],
@@ -119,7 +121,7 @@ export default function MapScreen() {
   };
   const changeFilters = (next: Filters) => {
     setFilters(next);
-    if (focused) router.setParams({ f: formatFilters(next) || undefined });
+    navigation.setParams({ f: formatFilters(next) || undefined });
   };
   const choose = (row: Suggestion) => {
     if (row.kind === 'display') showDisplay(row.slug);
@@ -200,6 +202,7 @@ export default function MapScreen() {
         onRoute={setRoute}
         onOpenStop={openStop}
         onClose={closePlanner}
+        returnTo={returnTo}
       />
     </View>
   ) : null;
@@ -272,7 +275,7 @@ export default function MapScreen() {
           onPinHover={setHovered}
           onMoveEnd={(view, bounds) => {
             lastView.current = formatAt(view);
-            if (focused) router.setParams({ at: lastView.current });
+            navigation.setParams({ at: lastView.current });
             setBox(paddedBox(bounds, view.zoom));
             setBounds(bounds);
             setZoom(view.zoom);

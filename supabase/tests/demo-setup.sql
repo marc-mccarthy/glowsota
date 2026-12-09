@@ -32,7 +32,9 @@ create function demo_fingerprint() returns text language sql stable set search_p
     (select string_agg((l.display_id, l.user_id)::text, ',' order by l.display_id, l.user_id)
        from likes l join displays d on d.id = l.display_id where d.is_demo),
     (select string_agg((c.display_id, c.user_id, c.state)::text, ',' order by c.display_id, c.user_id, c.state)
-       from checkins c join displays d on d.id = c.display_id where d.is_demo)));
+       from checkins c join displays d on d.id = c.display_id where d.is_demo),
+    (select string_agg((t.id, t.created_by, t.name, t.travel, t.stops, st_astext(t.start), t.star_count)::text, ',' order by t.id)
+       from tours t where t.is_demo)));
 $$;
 
 create table real_before as select real_fingerprint() as f;

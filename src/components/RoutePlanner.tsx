@@ -1,9 +1,12 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
+import { PopularTours, YourTours } from '@/components/PopularTours';
+import { RouteActions, StopRow } from '@/components/RouteParts';
+import { SaveTour } from '@/components/SaveTour';
 import { SearchBox } from '@/components/SearchBox';
 import type { Season } from '@/lib/filters';
 import type { LngLat } from '@/lib/geocoder';
@@ -11,10 +14,11 @@ import type { Located } from '@/lib/location';
 import type { Box } from '@/lib/mapView';
 import { DISTANCES, type Miles } from '@/lib/near';
 import {
-  appleUrl, type Detour, DETOURS, type Goal, googleLegs, MAX_CANDIDATES, type Minutes, type PlannedRoute, planRoute,
-  type RouteRequest, routeRequest, type RouteStop, routeSummary, type Settings, stopLabel, stopName, TIMES, type Where,
+  boxCenter, type Detour, DETOURS, type Goal, MAX_CANDIDATES, type Minutes, type PlannedRoute, planRoute,
+  type RouteRequest, routeRequest, type RouteStop, routeSummary, type Settings, TIMES, type Where,
 } from '@/lib/route';
-import { router, type Router, type Travel } from '@/lib/router';
+import { router, type Travel, withTimeout } from '@/lib/router';
+import { estimateNote } from '@/lib/tours';
 import { configured, supabase } from '@/lib/supabase';
 import { c, s } from '@/lib/theme';
 
@@ -29,7 +33,6 @@ const GOALS: { key: Goal; label: string; hint: string }[] = [
   { key: 'popular', label: 'Most popular', hint: 'The best-loved displays: stars and lit check-ins.' },
   { key: 'lights', label: 'Most lights', hint: 'The most lit houses per minute, so bright streets win.' },
 ];
-const ROUTING_TIMEOUT = 8000;
 
 export type Place = LngLat & { label: string };
 
@@ -47,16 +50,9 @@ type Props = {
   onRoute: (route: PlannedRoute | null) => void;
   onOpenStop: (stop: RouteStop) => void;
   onClose: () => void;
+  /** The page sign-in returns to. */
+  returnTo: string;
 };
-
-/** The routing service with a time limit, so a slow server falls back to the estimate instead of hanging. */
-function timed(signal: AbortSignal): Router {
-  const limit = () => AbortSignal.any([signal, AbortSignal.timeout(ROUTING_TIMEOUT)]);
-  return {
-    table: (points, travel) => router.table(points, travel, limit()),
-    path: (points, travel) => router.path(points, travel, limit()),
-  };
-}
 
 function usePlan(req: RouteRequest | null, season: Season) {
   return useQuery({
@@ -68,7 +64,7 @@ function usePlan(req: RouteRequest | null, season: Season) {
     placeholderData: keepPreviousData,
     queryFn: ({ signal }) =>
       planRoute(req!, {
-        router: timed(signal),
+        router: withTimeout(router, signal),
         candidates: async (area, meters, goal) => {
           const { data, error } = await supabase
             .rpc('route_candidates', { p_area: area, p_meters: meters, p_goal: goal, p_season: season, p_limit: MAX_CANDIDATES })
@@ -89,67 +85,26 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-function StopRow({ stop, n, onOpen }: { stop: RouteStop; n: number; onOpen: (s: RouteStop) => void }) {
-  const detail = stopLabel(stop);
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Stop ${n}: ${stopName(stop)}${detail ? `, ${detail}` : ''}. ${stop.kind === 'street' ? 'Show on the map' : 'Open'}`}
-      testID={`route-stop-${n}`}
-      onPress={() => onOpen(stop)}
-      style={{ flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 52, paddingVertical: 4 }}>
-      <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: c.glow, alignItems: 'center', justifyContent: 'center' }}>
-        <Text style={{ color: '#1a1300', fontWeight: '700' }}>{n}</Text>
-      </View>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={[s.text, { fontWeight: '600' }]} numberOfLines={1}>{stopName(stop)}</Text>
-        {detail ? <Text style={[s.dim, stop.lit > 0 && { color: c.glow }]}>{detail}</Text> : null}
-      </View>
-    </Pressable>
-  );
-}
-
-function Result({ route, req, onOpen }: { route: PlannedRoute; req: RouteRequest; onOpen: (s: RouteStop) => void }) {
-  const [apple, setApple] = useState(0);
+function Result({ route, req, season, returnTo, onOpen }: { route: PlannedRoute; req: RouteRequest; season: Season; returnTo: string; onOpen: (s: RouteStop) => void }) {
   const points: LngLat[] = [...route.stops, ...(req.finish ? [req.finish] : [])];
-  const legs = googleLegs(points, req.travel);
-  const next = points[apple % points.length];
   return (
     <View style={{ gap: 12 }} testID="route-result">
       <View style={{ gap: 4 }}>
         <Text role="heading" style={s.h2}>Your lights route</Text>
         <Text style={s.text} testID="route-summary">{routeSummary(route)}</Text>
-        {route.estimated ? <Text style={s.dim}>Times are estimates; your maps app has the exact drive.</Text> : null}
+        {route.estimated ? <Text style={s.dim}>{estimateNote(req.travel)}</Text> : null}
       </View>
       <View>
         {route.stops.map((stop, i) => <StopRow key={`${stop.kind}-${stop.id}`} stop={stop} n={i + 1} onOpen={onOpen} />)}
         {req.finish ? <Text style={[s.dim, { paddingLeft: 42 }]}>{req.where === 'home' ? 'Then back home' : 'Then on to your finish'}</Text> : null}
       </View>
-      <View style={{ gap: 8 }}>
-        {legs.map((url, i) => (
-          <Button
-            key={url}
-            ghost={i > 0}
-            icon="directions"
-            title={legs.length === 1 ? 'Open in Google Maps' : `Google Maps, part ${i + 1} of ${legs.length}`}
-            onPress={() => Linking.openURL(url)}
-          />
-        ))}
-        <Button
-          ghost
-          title={`Apple Maps, stop ${(apple % points.length) + 1} of ${points.length}`}
-          label={`Open stop ${(apple % points.length) + 1} of ${points.length} in Apple Maps`}
-          onPress={() => {
-            Linking.openURL(appleUrl(next, req.travel));
-            setApple((n) => n + 1);
-          }}
-        />
-      </View>
+      <RouteActions points={points} travel={req.travel} />
+      <SaveTour route={route} req={req} season={season} returnTo={returnTo} />
     </View>
   );
 }
 
-export function RoutePlanner({ box, located, onAskLocation, home, searched, season, quick, onRoute, onOpenStop, onClose }: Props) {
+export function RoutePlanner({ box, located, onAskLocation, home, searched, season, quick, onRoute, onOpenStop, onClose, returnTo }: Props) {
   const [set, setSet] = useState<Settings>({ where: 'area', goal: 'popular', minutes: 60, travel: 'drive', miles: 5, detour: 1 });
   const [place, setPlace] = useState<Place | null>(searched);
   const [from, setFrom] = useState<Place | null>(null);
@@ -266,7 +221,7 @@ export function RoutePlanner({ box, located, onAskLocation, home, searched, seas
           </Text>
         </View>
       ) : null}
-      {req && route && route.stops.length ? <Result key={JSON.stringify(req)} route={route} req={req} onOpen={onOpenStop} /> : null}
+      {req && route && route.stops.length ? <Result key={JSON.stringify(req)} route={route} req={req} season={season} returnTo={returnTo} onOpen={onOpenStop} /> : null}
     </>
   );
 
@@ -276,7 +231,7 @@ export function RoutePlanner({ box, located, onAskLocation, home, searched, seas
       <Pressable accessibilityRole="button" onPress={onClose} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
         <Text style={[s.text, { color: c.glow }]}>‹ Back to the map</Text>
       </Pressable>
-      {route?.stops.length ? <>{outcome}{form}</> : <>{form}{outcome}</>}
+      {route?.stops.length ? <>{outcome}{form}</> : <>{form}{outcome}<YourTours /><PopularTours near={located.point ?? boxCenter(box)} season={season} /></>}
     </View>
   );
 }
