@@ -23,6 +23,15 @@ test('claudeArgs runs headless with only the allowed tools and project settings'
   assert.equal(JSON.parse(args[args.indexOf('--agents') + 1]).verifier.model, 'sonnet');
 });
 
+test('claudeArgs loads each plugin dir and allows the team tools', () => {
+  const args = claudeArgs('BRIEF', ['/p/mj-baton']);
+  assert.deepEqual(args.slice(args.indexOf('--plugin-dir'), args.indexOf('--plugin-dir') + 2), ['--plugin-dir', '/p/mj-baton']);
+  assert.ok(!claudeArgs('BRIEF', []).includes('--plugin-dir'));
+  for (const tool of ['Skill', 'Bash(baton:*)', 'Bash(playwright-cli:*)', 'Bash(node scripts/seed-demo.mjs:*)']) {
+    assert.ok(ALLOWED_TOOLS.includes(tool), tool);
+  }
+});
+
 test('sessionEnv drops the API key and keeps the rest', () => {
   assert.deepEqual(sessionEnv({ ANTHROPIC_API_KEY: 'x', PATH: '/bin' }), { PATH: '/bin' });
 });

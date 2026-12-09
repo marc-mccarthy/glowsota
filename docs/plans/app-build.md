@@ -108,3 +108,25 @@ The progress log for `npm run build-loop`. The brief, with the parts and rules, 
   steps one by one with `psql`).
 - NEEDS-HUMAN: push the branch so the CI workflow runs on GitHub once; it has only run locally.
 PART 1 COMPLETE
+- Owner additions (2026-12-09), now in `docs/build-prompt.md`: demo data (Part 2 chunk 2), stars
+  (chunk 5), distance and "From" chips with a private home point (chunk 4), the route planner's
+  "Where" modes (this map area, around me, home or a place, start to finish) and goals (most
+  popular or most lights) (chunk 10), the TOOLS AND TEAM section, fail-first tests, and CD built
+  right after chunk 4. Part 2 chunk 1 (map layout) was left uncommitted in the working tree by the
+  last session; finish and commit it first.
+- DECISION: the owner asked for a `spec.md`; the spec stays in `docs/build-prompt.md`, because it
+  already is the spec the loop follows and the repo keeps one home per fact.
+- DECISION: the owner's decision log is the `DECISION:` lines in this file, as before.
+- DECISION: "stars or upvotes" is one star per person per display (the existing likes table), not
+  a 1-to-5 rating, because one tap is easier in a car and an upvote is what the owner described.
+- DECISION: demo photos are a shared pool of about 48 generated images, not 1 or 2 unique files per
+  display, because 20,000 unique photos would not fit the free storage tier (1 GB).
+- DECISION: the live project gets 5,000 demo displays, marked as demo, so they can be removed in
+  one command before the public launch; the local test database gets 20,000 for speed checks.
+- DECISION: loop sessions load mj-baton with `--plugin-dir`, and the `impeccable`, `antigravity`
+  and `playwright-cli` skills through links in the untracked `.claude/skills/`, because the loop
+  skips user settings so its tool allowlist holds.
+- DECISION: each chunk keeps its `verifier` reviews and adds one fresh expert subagent, because the
+  owner asked for independent experts, although mj-baton's own policy spawns no reviewers.
+- DECISION: the project's `expo` plugin is enabled in `.claude/settings.json` but not installed;
+  it stays uninstalled, because installs need the owner's yes and the versioned Expo docs cover it.

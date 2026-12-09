@@ -1,5 +1,6 @@
 import { spawn } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -48,9 +49,19 @@ export const ALLOWED_TOOLS = [
   'Bash(git log:*)',
   'Bash(git show:*)',
   'Bash(git add:*)',
+  'Bash(git rm:*)',
   'Bash(git commit:*)',
   'Bash(git revert:*)',
+  'Skill',
+  'Bash(baton:*)',
+  'Bash(playwright-cli:*)',
+  'Bash(node scripts/seed-demo.mjs:*)',
+  'Bash(cwebp:*)',
+  'Bash(magick:*)',
 ];
+
+// Plugins load from user settings, which the session skips; load mj-baton directly.
+export const PLUGIN_DIRS = [join(homedir(), 'repos/dotfiles/marketplace/mj-baton')].filter((dir) => existsSync(dir));
 
 export const AGENTS = {
   verifier: {
@@ -90,10 +101,11 @@ export function nextStalls(stalls, before, after) {
   return before === after ? stalls + 1 : 0;
 }
 
-export function claudeArgs(prompt) {
+export function claudeArgs(prompt, pluginDirs = PLUGIN_DIRS) {
   return [
     '-p',
     `${prompt}\n\n${SESSION_NOTE}`,
+    ...pluginDirs.flatMap((dir) => ['--plugin-dir', dir]),
     '--output-format',
     'stream-json',
     '--verbose',
