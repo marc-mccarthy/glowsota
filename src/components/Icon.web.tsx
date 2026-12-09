@@ -11,6 +11,7 @@ const PATHS: Record<IconProps['name'], string> = {
   share: 'M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7',
   save: 'M6.5 3.5h11v17l-5.5-4.2-5.5 4.2Z',
   directions: 'M12 2.8 21.2 12 12 21.2 2.8 12ZM9 14.5V12a1 1 0 0 1 1-1h5M13 9l2 2-2 2',
+  person: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM4.5 20.5a7.5 7.5 0 0 1 15 0',
 };
 
 /** Line icons drawn on a 24 grid with one stroke weight. */

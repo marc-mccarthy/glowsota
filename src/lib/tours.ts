@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Season } from '@/lib/filters';
 import { type PlannedRoute, type RouteStop, STOP_SECONDS } from '@/lib/route';
 import { estimatePath, type Router, type Travel } from '@/lib/router';
+import { isMadeUpHandle } from '@/lib/social';
 import { supabase } from '@/lib/supabase';
 
 /** A saved tour as `tour_detail` returns it: its stops as they are now, never a start or finish. */
@@ -76,7 +77,7 @@ export const isTourId = (id: unknown): id is string =>
   typeof id === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
 
 /** "by snowfamily", or nothing while the account still has its made-up handle. */
-export const byLine = (handle: string) => (/^user_[0-9a-f]{12}$/.test(handle) ? null : `by ${handle}`);
+export const byLine = (handle: string) => (isMadeUpHandle(handle) ? null : `by ${handle}`);
 
 /** The note under an estimated route, in the way the family travels. */
 export const estimateNote = (travel: Travel) =>

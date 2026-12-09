@@ -142,7 +142,7 @@ function HomeSetup({ signedIn, located, center, returnTo }: Pick<Props, 'signedI
   );
 }
 
-function RemoveHome() {
+export function RemoveHome() {
   const qc = useQueryClient();
   const clear = useMutation({
     mutationFn: async () => {

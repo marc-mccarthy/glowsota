@@ -1,0 +1,138 @@
+import { type Href, Link } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Pressable, Text, TextInput, View } from 'react-native';
+
+import { Button } from '@/components/Button';
+import { addComment, commentAuthor, deleteComment, profileHref, setBlocked, threadComments } from '@/lib/social';
+import { useSession } from '@/lib/supabase';
+import { c, s } from '@/lib/theme';
+import type { DisplayComment, DisplayDetail } from '@/lib/types';
+
+type Props = {
+  display: Pick<DisplayDetail, 'id' | 'status' | 'owner' | 'comments'>;
+  /** Sends a visitor to sign in and returns true when posting needs an email account. */
+  needEmail: () => boolean;
+  /** Runs a write with the panel's busy state and note, then refreshes the display. */
+  run: (name: string, fn: () => Promise<string | void>) => Promise<void>;
+  busy: string | null;
+};
+
+function TextLink({ text, label, onPress, disabled }: { text: string; label: string; onPress: () => void; disabled?: boolean }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      disabled={disabled}
+      onPress={onPress}
+      style={{ minHeight: 44, minWidth: 44, justifyContent: 'center' }}>
+      <Text style={[s.dim, { textDecorationLine: 'underline' }]}>{text}</Text>
+    </Pressable>
+  );
+}
+
+/** The display's comments: the owner's replies sit under the comment they answer. */
+export function Comments({ display: d, needEmail, run, busy }: Props) {
+  const session = useSession();
+  const me = session?.user.id;
+  const [comment, setComment] = useState('');
+  const [replyTo, setReplyTo] = useState<string | null>(null);
+  const [reply, setReply] = useState('');
+  const [deleting, setDeleting] = useState<string | null>(null);
+  // An armed delete disarms after a few seconds, so a later tap never deletes by surprise.
+  useEffect(() => {
+    if (!deleting) return;
+    const timer = setTimeout(() => setDeleting(null), 4000);
+    return () => clearTimeout(timer);
+  }, [deleting]);
+
+  const post = () =>
+    run('comment', async () => {
+      await addComment(d.id, me!, comment);
+      setComment('');
+    });
+  const postReply = (to: string) =>
+    run(`reply-${to}`, async () => {
+      await addComment(d.id, me!, reply, to);
+      setReply('');
+      setReplyTo(null);
+    });
+  const remove = (cm: DisplayComment) => {
+    if (deleting !== cm.id) return setDeleting(cm.id);
+    setDeleting(null);
+    return run(`delete-${cm.id}`, async () => {
+      await deleteComment(cm.id);
+      return 'Comment deleted.';
+    });
+  };
+  const block = (cm: DisplayComment, userId: string) =>
+    run(`block-${userId}`, async () => {
+      await setBlocked(userId, me!, true);
+      return `Blocked ${commentAuthor(cm)}. You will no longer see their displays, photos, comments or tours. You can unblock them from your profile.`;
+    });
+
+  const actions = (cm: DisplayComment, top: boolean) => {
+    const name = commentAuthor(cm);
+    const canReply = top && d.owner && !cm.by_owner && d.status === 'live';
+    const canDelete = cm.user_id === me || d.owner;
+    return (
+      <View style={[s.row, { gap: 16 }]}>
+        {canReply && <TextLink text="Reply" label={`Reply to ${name}`} disabled={busy !== null} onPress={() => (replyTo === cm.id ? setReplyTo(null) : setReplyTo(cm.id))} />}
+        {canDelete && (
+          <TextLink
+            text={deleting === cm.id ? 'Tap again to delete' : 'Delete'}
+            label={deleting === cm.id ? 'Tap again to delete' : `Delete the comment from ${name}`}
+            disabled={busy !== null}
+            onPress={() => !needEmail() && remove(cm)}
+          />
+        )}
+        {cm.user_id && cm.user_id !== me && (
+          <TextLink text="Block" label={`Block ${name}`} disabled={busy !== null} onPress={() => !needEmail() && block(cm, cm.user_id!)} />
+        )}
+      </View>
+    );
+  };
+
+  const byline = (cm: DisplayComment) => (
+    <View style={[s.row, { gap: 8 }]}>
+      {/* The owner stays unnamed, so a name never leads to their home. */}
+      {cm.by_owner || !cm.handle ? (
+        <Text style={[s.dim, { color: c.glow, fontWeight: '600', paddingVertical: 14, lineHeight: 16 }]}>The owner</Text>
+      ) : (
+        <Link href={profileHref(cm.handle) as Href} style={[s.dim, { textDecorationLine: 'underline', paddingVertical: 14, lineHeight: 16 }]}>{commentAuthor(cm)}</Link>
+      )}
+      <Text style={s.dim}>· {new Date(cm.created_at).toLocaleDateString()}</Text>
+    </View>
+  );
+
+  return (
+    <View style={{ gap: 12 }}>
+      <Text style={s.h2}>Comments ({d.comments.length})</Text>
+      {d.status === 'live' && (
+        <View style={s.row}>
+          <TextInput style={[s.input, { flex: 1, minWidth: 200 }]} placeholder="Say something nice" placeholderTextColor={c.dim} maxLength={500} value={comment} onChangeText={setComment} accessibilityLabel="Your comment" />
+          <Button title="Post" busy={busy === 'comment'} disabled={!comment.trim()} onPress={() => !needEmail() && post()} />
+        </View>
+      )}
+      {threadComments(d.comments).map((cm) => (
+        <View key={cm.id} style={s.card}>
+          {byline(cm)}
+          <Text style={s.text}>{cm.body}</Text>
+          {actions(cm, true)}
+          {replyTo === cm.id && (
+            <View style={s.row}>
+              <TextInput style={[s.input, { flex: 1, minWidth: 200 }]} placeholder="Your reply as the owner" placeholderTextColor={c.dim} maxLength={500} value={reply} onChangeText={setReply} accessibilityLabel="Your reply" autoFocus />
+              <Button title="Reply" busy={busy === `reply-${cm.id}`} disabled={!reply.trim()} onPress={() => !needEmail() && postReply(cm.id)} />
+            </View>
+          )}
+          {cm.replies.map((r) => (
+            <View key={r.id} style={{ marginLeft: 12, paddingLeft: 12, borderLeftWidth: 2, borderLeftColor: c.glow, gap: 4 }}>
+              {byline(r)}
+              <Text style={s.text}>{r.body}</Text>
+              {actions(r, false)}
+            </View>
+          ))}
+        </View>
+      ))}
+    </View>
+  );
+}

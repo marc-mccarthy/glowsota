@@ -1,0 +1,131 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+import type { DisplayComment } from './types';
+import {
+  addComment, commentAuthor, deleteComment, handleError, handleProblem, isMadeUpHandle, normalizeHandle, profileHref, setBlocked,
+  shownName, threadComments, toggleFollowDisplay, toggleFollowPerson,
+} from './social';
+
+const comment = (id: string, created_at: string, reply_to: string | null = null): DisplayComment => ({
+  id, body: id, created_at, handle: 'h', user_id: 'u', reply_to, by_owner: reply_to !== null,
+});
+
+describe('handles', () => {
+  it('knows a made-up handle', () => {
+    expect(isMadeUpHandle('user_0123456789ab')).toBe(true);
+    expect(isMadeUpHandle('user_fan')).toBe(false);
+    expect(isMadeUpHandle('snowfamily')).toBe(false);
+  });
+
+  it('names a person by handle, or "A neighbor" while it is made up', () => {
+    expect(shownName('snowfamily')).toBe('snowfamily');
+    expect(shownName('user_0123456789ab')).toBe('A neighbor');
+  });
+
+  it('never names the listing\'s owner on a comment', () => {
+    expect(commentAuthor({ handle: 'maple_family', by_owner: true })).toBe('the owner');
+    expect(commentAuthor({ handle: 'snowfan', by_owner: false })).toBe('snowfan');
+    expect(commentAuthor({ handle: 'user_0123456789ab', by_owner: false })).toBe('A neighbor');
+  });
+
+  it('links to the profile page', () => {
+    expect(profileHref('snow_fam')).toBe('/u/snow_fam');
+  });
+
+  it('accepts what the database accepts, after trimming and lower case', () => {
+    expect(normalizeHandle('  Snow_Fam ')).toBe('snow_fam');
+    expect(handleProblem(' Snow_Fam ')).toBeNull();
+    expect(handleProblem('ab')).toMatch(/3 to 24/);
+    expect(handleProblem('a'.repeat(25))).toMatch(/3 to 24/);
+    expect(handleProblem('snow fam')).toMatch(/no spaces/);
+    expect(handleProblem('snow-fam')).toMatch(/letters, numbers or _/);
+    expect(handleProblem('user_fan')).toMatch(/user_/);
+  });
+
+  it('explains database errors in plain words', () => {
+    expect(handleError({ code: '23505', message: 'duplicate key' })).toBe('That name is taken. Try another.');
+    expect(handleError({ code: '23514', message: 'check' })).toMatch(/3 to 24/);
+    expect(handleError({ code: '23514', message: 'That name is reserved' })).toBe('That name is reserved. Choose another.');
+    expect(handleError({ message: 'fetch failed' })).toMatch(/connection/);
+  });
+});
+
+describe('threadComments', () => {
+  it('puts the owner\'s replies under their comment, oldest first, keeping comments newest first', () => {
+    const list = [
+      comment('r2', '2026-12-09T05:00:00Z', 'a'),
+      comment('b', '2026-12-09T04:00:00Z'),
+      comment('r1', '2026-12-09T03:00:00Z', 'a'),
+      comment('a', '2026-12-09T02:00:00Z'),
+    ];
+    const t = threadComments(list);
+    expect(t.map((c) => c.id)).toEqual(['b', 'a']);
+    expect(t[1].replies.map((c) => c.id)).toEqual(['r1', 'r2']);
+    expect(t[0].replies).toEqual([]);
+  });
+
+  it('keeps a reply whose comment is hidden', () => {
+    const t = threadComments([comment('r', '2026-12-09T05:00:00Z', 'gone'), comment('a', '2026-12-09T02:00:00Z')]);
+    expect(t.map((c) => c.id)).toEqual(['r', 'a']);
+  });
+});
+
+function fakeTable() {
+  const match = jest.fn().mockResolvedValue({ error: null });
+  const eq = jest.fn().mockResolvedValue({ error: null });
+  const table = {
+    insert: jest.fn().mockResolvedValue({ error: null }),
+    upsert: jest.fn().mockResolvedValue({ error: null }),
+    delete: jest.fn(() => ({ match, eq })),
+  };
+  const from = jest.fn(() => table);
+  return { client: { from } as unknown as SupabaseClient, from, table, match, eq };
+}
+
+describe('writes', () => {
+  it('follows and unfollows a display', async () => {
+    const f = fakeTable();
+    await toggleFollowDisplay('d1', 'u1', false, f.client);
+    expect(f.from).toHaveBeenCalledWith('display_follows');
+    expect(f.table.insert).toHaveBeenCalledWith({ display_id: 'd1', user_id: 'u1' });
+    await toggleFollowDisplay('d1', 'u1', true, f.client);
+    expect(f.match).toHaveBeenCalledWith({ display_id: 'd1', user_id: 'u1' });
+  });
+
+  it('follows and unfollows a person', async () => {
+    const f = fakeTable();
+    await toggleFollowPerson('p1', 'u1', false, f.client);
+    expect(f.from).toHaveBeenCalledWith('user_follows');
+    expect(f.table.insert).toHaveBeenCalledWith({ follower_id: 'u1', followed_id: 'p1' });
+    await toggleFollowPerson('p1', 'u1', true, f.client);
+    expect(f.match).toHaveBeenCalledWith({ follower_id: 'u1', followed_id: 'p1' });
+  });
+
+  it('a follow already there counts as done, other errors are raised', async () => {
+    const f = fakeTable();
+    f.table.insert.mockResolvedValueOnce({ error: { code: '23505', message: 'duplicate' } });
+    await expect(toggleFollowDisplay('d1', 'u1', false, f.client)).resolves.toBeUndefined();
+    f.table.insert.mockResolvedValueOnce({ error: { code: '42501', message: 'new row violates row-level security policy' } });
+    await expect(toggleFollowPerson('p1', 'u1', false, f.client)).rejects.toThrow('You cannot follow this person.');
+    f.table.insert.mockResolvedValueOnce({ error: { code: '08006', message: 'connection failure' } });
+    await expect(toggleFollowDisplay('d1', 'u1', false, f.client)).rejects.toEqual({ code: '08006', message: 'connection failure' });
+  });
+
+  it('blocks and unblocks', async () => {
+    const f = fakeTable();
+    await setBlocked('p1', 'u1', true, f.client);
+    expect(f.table.upsert).toHaveBeenCalledWith({ blocker_id: 'u1', blocked_id: 'p1' }, { ignoreDuplicates: true });
+    await setBlocked('p1', 'u1', false, f.client);
+    expect(f.match).toHaveBeenCalledWith({ blocker_id: 'u1', blocked_id: 'p1' });
+  });
+
+  it('posts a trimmed comment or reply, and deletes one', async () => {
+    const f = fakeTable();
+    await addComment('d1', 'u1', '  Thanks! ', 'c1', f.client);
+    expect(f.table.insert).toHaveBeenCalledWith({ display_id: 'd1', user_id: 'u1', body: 'Thanks!', reply_to: 'c1' });
+    f.table.insert.mockResolvedValueOnce({ error: { code: '42501', message: 'new row violates row-level security policy' } });
+    await expect(addComment('d1', 'u1', 'Hi', null, f.client)).rejects.toThrow('You cannot comment on this listing.');
+    await deleteComment('c1', f.client);
+    expect(f.eq).toHaveBeenCalledWith('id', 'c1');
+  });
+});

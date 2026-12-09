@@ -47,6 +47,9 @@ export const DETAIL: DisplayDetail = {
   last_lit_at: null,
   liked: false,
   saved: false,
+  following: false,
+  owner: false,
+  poster: null,
   photos: [],
   comments: [],
 };

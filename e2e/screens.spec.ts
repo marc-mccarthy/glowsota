@@ -8,7 +8,11 @@ import { DETAIL, mockBackend, mockRouting, PIN, signIn } from './mock';
 const PINS = [PIN, { ...PIN, id: '10000000-0000-4000-8000-000000000002', slug: 'elm-glow', lng: PIN.lng + 0.01, lat: PIN.lat + 0.005, lit_state: null }];
 const DETAIL_WITH_COMMENT = {
   ...DETAIL,
-  comments: [{ id: 'c1', user_id: '00000000-0000-4000-8000-000000000002', handle: 'snowfan', body: 'Kids loved the music show!', created_at: '2026-12-01T00:00:00Z' }],
+  poster: 'maple_family',
+  comments: [
+    { id: 'c2', user_id: null, handle: null, body: 'Thank you! New songs every Friday.', created_at: '2026-12-02T00:00:00Z', reply_to: 'c1', by_owner: true },
+    { id: 'c1', user_id: '00000000-0000-4000-8000-000000000002', handle: 'snowfan', body: 'Kids loved the music show!', created_at: '2026-12-01T00:00:00Z', reply_to: null, by_owner: false },
+  ],
 };
 const SCREENS = {
   map: '/',
@@ -152,4 +156,35 @@ test('tour page @screens', async ({ page }, info) => {
   await page.getByTestId('tour-page').waitFor();
   await page.waitForTimeout(2_000);
   await page.screenshot({ path: `test-results/screens/${info.project.name}-tour.png`, fullPage: true });
+});
+
+test('profile pages @screens', async ({ page }, info) => {
+  await signIn(page);
+  const displays = [
+    { slug: PIN.slug, title: PIN.title, city: 'Minneapolis', like_count: 12, status: 'live', thumb: null },
+    { slug: 'elm-glow', title: 'Elm Street Glow', city: 'Edina', like_count: 0, status: 'pending', thumb: null },
+  ];
+  const tours = [{ id: '20000000-0000-4000-8000-000000000001', name: 'Lake loop', stops: 6, star_count: 3 }];
+  await mockBackend(page, {
+    display_detail: { ...DETAIL_WITH_COMMENT, owner: true, mine: true },
+    profile_detail: (args) => ({
+      id: '00000000-0000-4000-8000-000000000002', handle: args.p_handle, joined: '2025-11-20T00:00:00Z',
+      mine: args.p_handle === 'user_0123456789ab', blocked: false, following: true, displays, tours,
+    }),
+    my_social: {
+      saved: [{ slug: 'oak-avenue-glow', title: 'Oak Avenue Glow', city: 'Edina', thumb: null, lit_state: 'lit' }],
+      following: [{ slug: PIN.slug, title: PIN.title, city: 'Minneapolis', thumb: null, lit_state: 'unknown' }],
+      people: [{ id: '00000000-0000-4000-8000-000000000004', handle: 'jingle_jo' }],
+      blocked: [],
+    },
+  });
+  await page.goto('/d/maple-street-lights');
+  await page.getByText('Thank you! New songs every Friday.').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-display-owner.png` });
+  for (const handle of ['maple_family', 'user_0123456789ab']) {
+    await page.goto(`/u/${handle}`);
+    await page.getByTestId('profile-page').waitFor();
+    await page.waitForTimeout(1_000);
+    await page.screenshot({ path: `test-results/screens/${info.project.name}-profile-${handle.startsWith('user') ? 'mine' : 'other'}.png`, fullPage: true });
+  }
 });

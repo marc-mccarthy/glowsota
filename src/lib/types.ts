@@ -42,9 +42,42 @@ export type DisplayDetail = {
   last_lit_at: string | null;
   liked: boolean;
   saved: boolean;
+  following: boolean;
+  /** The caller posted or claimed it, so they may reply to and delete its comments. */
+  owner: boolean;
+  /** The poster's handle; null for places imported from a guide. */
+  poster: string | null;
   photos: { id: string; full: string; thumb: string; pending: boolean }[];
-  comments: { id: string; body: string; created_at: string; handle: string; user_id: string }[];
+  comments: DisplayComment[];
 };
+
+export type DisplayComment = {
+  id: string;
+  body: string;
+  created_at: string;
+  /** Null on the owner's own comments, which never name them. */
+  handle: string | null;
+  user_id: string | null;
+  reply_to: string | null;
+  by_owner: boolean;
+};
+
+export type ProfileDisplay = { slug: string; title: string; city: string; like_count: number; status: DisplayDetail['status']; thumb: string | null };
+
+export type Profile = {
+  id: string;
+  handle: string;
+  joined: string;
+  mine: boolean;
+  blocked: boolean;
+  following: boolean;
+  displays: ProfileDisplay[];
+  tours: { id: string; name: string; stops: number; star_count: number }[];
+};
+
+export type ListedDisplay = { slug: string; title: string; city: string; thumb: string | null; lit_state: LitState };
+export type Person = { id: string; handle: string };
+export type MySocial = { saved: ListedDisplay[]; following: ListedDisplay[]; people: Person[]; blocked: Person[] };
 
 export type QueueItem = {
   kind: 'display' | 'photo' | 'report';

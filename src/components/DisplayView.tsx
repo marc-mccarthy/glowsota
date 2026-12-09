@@ -3,16 +3,18 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import * as Linking from 'expo-linking';
 import * as Location from 'expo-location';
-import { type Href, router } from 'expo-router';
+import { type Href, Link, router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { AddToTour } from '@/components/AddToTour';
 import { Button } from '@/components/Button';
+import { Comments } from '@/components/Comments';
 import { PhotoViewer } from '@/components/PhotoViewer';
 import { checkInError, checkInMessage, type CheckInResult } from '@/lib/checkin';
 import { directionsUrl, displayLink, fmText, litLine, shareLink, toggleSave } from '@/lib/display';
 import { loginHref } from '@/lib/next';
+import { profileHref, shownName, toggleFollowDisplay } from '@/lib/social';
 import { lightsText, originLine, seasonDates } from '@/lib/source';
 import { starLabel, starText, toggleStar, visitorSession } from '@/lib/stars';
 import { hasEmail, photoUrl, supabase, useSession } from '@/lib/supabase';
@@ -57,7 +59,6 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
   const qc = useQueryClient();
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [comment, setComment] = useState('');
   const [reporting, setReporting] = useState(false);
   const [viewing, setViewing] = useState<number | null>(null);
 
@@ -120,19 +121,10 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
     }
   }
 
-  const addComment = () =>
-    run('comment', async () => {
-      const { error } = await supabase.from('comments').insert({ display_id: d!.id, user_id: session!.user.id, body: comment.trim() });
-      if (error) throw error;
-      setComment('');
-    });
-
-  const block = (userId: string, handle: string) =>
-    run(`block-${userId}`, async () => {
-      const { error } = await supabase.from('user_blocks')
-        .upsert({ blocker_id: session!.user.id, blocked_id: userId }, { ignoreDuplicates: true });
-      if (error) throw error;
-      return `Blocked: you will no longer see comments from ${handle}.`;
+  const follow = () =>
+    run('follow', async () => {
+      if (needEmail()) return;
+      await toggleFollowDisplay(d!.id, session!.user.id, d!.following);
     });
 
   const addPhotos = () =>
@@ -182,6 +174,11 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
       <View style={{ gap: 4 }}>
         <Text role="heading" style={s.h1}>{d.title}</Text>
         <Text style={s.text}>{d.address}, {d.city}</Text>
+        {d.poster && (
+          <Link href={profileHref(d.poster) as Href} style={[s.dim, { paddingVertical: 14, lineHeight: 16, alignSelf: 'flex-start' }]}>
+            Posted by <Text style={{ color: c.glow, textDecorationLine: 'underline' }}>{d.mine ? 'you' : shownName(d.poster)}</Text>
+          </Link>
+        )}
       </View>
       <View style={s.row}>
         <Text style={[s.chip, s.dim, lit && { backgroundColor: c.glow, color: '#1a1300', borderColor: c.glow }, d.lit_state === 'dark' && { color: c.text, borderColor: c.danger }]}>{litLine(d.lit_state, d.last_lit_at, undefined, d.confirmed)}</Text>
@@ -196,6 +193,16 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
         </View>
       )}
       {d.status === 'live' && <AddToTour displayId={d.id} returnTo={returnTo} />}
+      {d.status === 'live' && (
+        <Button
+          title={d.following ? 'Following' : 'Follow'}
+          label={d.following ? 'Following this display. Tap to stop.' : 'Follow this display'}
+          pressed={d.following}
+          ghost
+          busy={busy === 'follow'}
+          onPress={follow}
+        />
+      )}
       {note && <Text role="status" style={[s.card, s.text]}>{note}</Text>}
       {d.photos.length > 0 && (
         <ScrollView horizontal contentContainerStyle={{ gap: 8 }}>
@@ -241,29 +248,7 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
         </View>
       )}
 
-      <Text style={s.h2}>Comments ({d.comments.length})</Text>
-      {d.status === 'live' && (
-        <View style={s.row}>
-          <TextInput style={[s.input, { flex: 1, minWidth: 200 }]} placeholder="Say something nice" placeholderTextColor={c.dim} maxLength={500} value={comment} onChangeText={setComment} />
-          <Button title="Post" busy={busy === 'comment'} disabled={!comment.trim()} onPress={() => !needEmail() && addComment()} />
-        </View>
-      )}
-      {d.comments.map((cm) => (
-        <View key={cm.id} style={s.card}>
-          <Text style={s.dim}>{cm.handle} · {new Date(cm.created_at).toLocaleDateString()}</Text>
-          <Text style={s.text}>{cm.body}</Text>
-          {cm.user_id !== session?.user.id && (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Block ${cm.handle}`}
-              disabled={busy !== null}
-              onPress={() => !needEmail() && block(cm.user_id, cm.handle)}
-              style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
-              <Text style={[s.dim, { textDecorationLine: 'underline' }]}>Block</Text>
-            </Pressable>
-          )}
-        </View>
-      ))}
+      <Comments display={d} needEmail={needEmail} run={run} busy={busy} />
 
       <Pressable
         accessibilityRole="button"

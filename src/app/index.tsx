@@ -6,6 +6,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions,
 import { useMapStreets } from '@/components/BestStreets';
 import { DisplayView, useDisplay } from '@/components/DisplayView';
 import { FilterBar } from '@/components/FilterBar';
+import { Icon } from '@/components/Icon';
 import Map from '@/components/Map';
 import { NearList, useHome } from '@/components/NearList';
 import { RoutePlanner } from '@/components/RoutePlanner';
@@ -149,13 +150,19 @@ export default function MapScreen() {
     : summary(pins.data, activeCount(filters) > 0) + (glow.failed ? '. Could not load the glowing streets' : '');
 
   const header = (
-    <View style={[s.row, { justifyContent: 'space-between' }]}>
-      <View>
+    <View style={[s.row, { justifyContent: 'space-between', flexWrap: 'nowrap' }]}>
+      {/* A long status wraps inside its column, so the links stay on the title's line. */}
+      <View style={{ flexShrink: 1 }}>
         <Text role="heading" style={[s.h2, { color: c.glow }]}>Glowsota</Text>
         <Text style={s.dim}>{status}</Text>
       </View>
-      <View style={s.row}>
-        <Link href="/about" style={[s.dim, { paddingHorizontal: 12, paddingVertical: 14, lineHeight: 16 }]}>Rules</Link>
+      <View style={[s.row, { flexWrap: 'nowrap', gap: 4 }]}>
+        <Link href="/about" style={[s.dim, { paddingHorizontal: 8, paddingVertical: 14, lineHeight: 16 }]}>Rules</Link>
+        <Link href={'/me' as Href} asChild>
+          <Pressable accessibilityRole="link" accessibilityLabel="Profile" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+            {Platform.OS === 'web' ? <Icon name="person" size={22} color={c.dim} /> : <Text style={s.dim}>Profile</Text>}
+          </Pressable>
+        </Link>
         {/* With a display open, Directions is the one primary action. */}
         <Link
           href={hasEmail(session) ? '/add' : (loginHref('/add') as Href)}

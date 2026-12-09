@@ -813,8 +813,20 @@ PART 1 COMPLETE
   that comment to delete it (fixed with the expert's finding). The full end-to-end run had 2 phone
   route tests fail while both reviewers ran servers and databases at the same time; they passed 11
   of 11 alone (`e2e/route.spec.ts --project phone`).
+- Chunk 12 verifier round 2: FAIL. Fixed: `display_detail` still sent the owner's handle and id
+  with their comments; owner comments now carry neither (test18 checks it), and they get no Block
+  link. Rejected for this chunk, scheduled for Part 3 chunk 6 (scale), which rewrites these queries:
+  the `displays` table has been readable with `owner_id` and `created_by` since `0001_init.sql:249`
+  and `0005_table_grants.sql`, so a direct API query can still join an owner-listed home to a
+  handle. Closing it needs a column grant without those columns, which breaks every invoker
+  function that selects `d.*` (`0015_checkin_rules.sql:139`, `:184`) and the owner-listed filter;
+  they would have to move to security definer functions that repeat the read rules.
+- OPEN (Part 3 chunk 6): withhold `displays.owner_id` and `displays.created_by` from the API roles,
+  so the app's rule that a name never leads to a home also holds for direct API queries.
 - NEEDS-HUMAN: on DEV, then PROD when this ships, push migration `0020_social.sql` (the deploy job
   does it on push); until then Follow, profiles and owner replies fail there.
 - DECISION: settings now come from the 1Password vault `Lit & Found` (items `Lit & Found Dev` and
   `Lit & Found Prod`, same values as the old `Glowsota` items), referenced by vault and item ID,
   because `op://` references cannot contain `&`. The app's name is now Lit & Found (owner).
+- Chunk 12 verifier round 3: PASS (typecheck, lint, 13 social unit tests, 352 database checks, 22
+  social end-to-end tests). Full end-to-end suite afterwards: 193 passed, 7 screenshot tests skipped.
