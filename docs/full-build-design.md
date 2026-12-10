@@ -689,6 +689,52 @@ The app draws them as a MapLibre line layer under the pins: line width and glow 
 
 Phase 2 replaces the straight-line estimate with real drive times from an open-source routing engine (OSRM or Valhalla) run on OpenStreetMap data for Minnesota, and draws the road path in the app.
 
+## Night out: Tonight, drive mode, light hunt and date night
+
+Added Dec 10, 2026: the owner picked these four from `docs/feature-ideas.md` to build next. They turn the map and the route planner into a guided night out. Build them in this order, because each uses the one before. Keep each to what a family needs; leave out anything that is not described here.
+
+### Tonight in one tap
+
+A family opens the app after dinner and wants one answer: where to go, and home by bedtime.
+
+1. **The card.** After 4 p.m. local time, the map shows a "Tonight" card at the top of the list (the sheet's peek on phones): "60-minute drive · 28 displays · home by 8:15", with **Go** (starts drive mode) and **Change** (opens the existing route planner with these settings).
+2. **Defaults.** Start at your location (the map center when location is refused). 60 minutes, drive, goal "Most lights". The route ends back where it started: today only "start to finish" sets an end point (`src/lib/route.ts:187`), so "around me" and "around home" gain a return leg.
+3. **Only lights that are on.** Stops are displays confirmed this season and not reported dark tonight. A stop is dropped when the planned arrival falls outside its nightly hours. Today `hours` is free text (`src/lib/types.ts:28`), so add `lights_on` and `lights_off` (local times) to `displays`, set in the add form and the owner panel; unknown hours count as on from dusk to 10 p.m. New columns need their own `grant select` (`0030_hide_posters.sql`).
+4. **Best stops first.** After the solver orders the stops, use the route or its reverse, whichever has the higher total score in its first five stops, because young kids fall asleep early.
+5. **Cold nights.** When the wind chill at the start is below −10 °F, the card says so and offers only driving. The weather comes from Open-Meteo (free, no key) behind a small interface like the geocoder; if it fails, the card shows no weather line.
+6. **Nothing nearby.** When no stop qualifies, the card says "Nothing confirmed lit near you yet tonight" and offers to look 10 miles out.
+7. **Privacy.** The routing and weather services get only a rounded location, as the router does today.
+
+### Drive mode
+
+The screen the family uses in the car, run by a passenger.
+
+1. **Opens** from Tonight's Go, or from a "Start" button on any planned route or tour.
+2. **Shows** one big card for the next stop: its name, minutes away, and "Tune to 106.7 FM" in large type when the display has a station. Buttons: **Navigate** (Google Maps, Apple Maps or Waze, `https://waze.com/ul?ll=<lat>,<lng>&navigate=yes`, for this stop), **Next stop**, **Lit**, **Dark**, and **Light hunt**. When location is allowed, the card moves to the next stop by itself within 150 m of the current one.
+3. **Passengers only.** The first Lit or Dark tap asks "Are you a passenger?". "No" hides those buttons for the trip. Every target is at least 56 points, nothing needs typing, and check-ins keep the 150 m rule.
+4. **Dark and awake.** The screen uses the darkest theme colors so it does not glare at the driver or wake a sleeping child, and stays awake (the Wake Lock API on the web, `expo-keep-awake` on native; check the SDK 58 docs) until drive mode closes.
+5. **Offline.** A route that has loaded keeps working without signal.
+
+### Kids' light hunt
+
+Keeps the back seat busy until the last stop.
+
+1. **Opens** from drive mode or the map menu. Add 1 to 4 players by first name; names stay on the phone.
+2. **Cards.** Each player gets a 3×3 card of things to spot, drawn from a fixed list of about 40 (an inflatable, a nativity scene, a show synced to music, all blue lights, a Grinch, a light tunnel, a star on a roof, and so on), each with a simple picture for kids who can't read yet. A 4×4 card is the harder option. Siblings get different cards.
+3. **Modes.** *Together*: one shared card. *Race*: first to a line wins. *Race another car*: share a 4-letter code and both cars play the same cards. *That's my house*: players take turns claiming the next house; the app shows whose turn it is.
+4. **Playing.** Tap a square to mark it. A line gets a short celebration (under 250 ms of motion, none with reduced motion).
+5. **The end.** Each player picks a favorite stop from the route. The signed-in adult can star those in one tap; players never star on their own.
+6. **On the phone only.** Cards, names and marks are kept on the device and work offline. The driver is never a player.
+
+### Date-night route
+
+A walk through the lights that ends somewhere warm.
+
+1. **A new goal** in the route planner, "Date night", which sets walking and 30 to 60 minutes and favors displays tagged walk-through or photo spot.
+2. **The finish.** Near the last stop, the app looks up the nearest cafe, ice cream or dessert place (within 800 m) through the Photon geocoder's OpenStreetMap places, and makes it the route's end. If none is found, the walk loops back to the start. Photon may not include opening hours, so the finish says "Check hours" with a link.
+3. **A new tag**, "Photo spot", in the filter chips and the add form.
+4. **Getting there.** The maps buttons take you to the walk's start, as for any route.
+
 ## Notifications, realtime, analytics and ops
 
 Every operational piece uses a free tier at launch: Expo's push service, Supabase Realtime, PostHog for product analytics and Sentry for crashes. Paid upgrades only when usage proves the app.
