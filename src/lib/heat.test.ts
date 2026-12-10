@@ -1,4 +1,13 @@
-import { heatCell, heatGeoJSON } from './heat';
+import { heatCell, heatGeoJSON, heatTooWide } from './heat';
+
+describe('heatTooWide', () => {
+  it('allows a view up to 1,000 square degrees, as the database does', () => {
+    expect(heatTooWide({ minLng: -106, minLat: 36, maxLng: -86, maxLat: 56 })).toBe(false);
+    expect(heatTooWide({ minLng: -110, minLat: 30, maxLng: -60, maxLat: 50 })).toBe(false);
+    expect(heatTooWide({ minLng: -110, minLat: 30, maxLng: -60, maxLat: 50.1 })).toBe(true);
+    expect(heatTooWide({ minLng: -110, minLat: 30, maxLng: -60, maxLat: 51 })).toBe(true);
+  });
+});
 
 describe('heatCell', () => {
   it('halves the grid cell with each zoom level, about 16 screen pixels wide', () => {

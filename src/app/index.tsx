@@ -14,7 +14,7 @@ import { SearchBox } from '@/components/SearchBox';
 import { Sheet } from '@/components/Sheet';
 import { activeCount, filterArgs, type Filters, formatFilters, NO_FILTERS, parseFilters } from '@/lib/filters';
 import type { LngLat } from '@/lib/geocoder';
-import { type HeatCell, heatCell } from '@/lib/heat';
+import { HEAT_MAX_ZOOM, type HeatCell, heatCell, heatTooWide } from '@/lib/heat';
 import { useLocation } from '@/lib/location';
 import { type Box, formatAt, paddedBox, parseAt, type Snap, snapHeights } from '@/lib/mapView';
 import { type From, type Miles, type NearRow, origin } from '@/lib/near';
@@ -107,9 +107,10 @@ export default function MapScreen() {
 
   const cell = heatCell(zoom);
   const { p_top: _, ...heatArgs } = filterArgs(filters);
+  const heatWide = !!box && heatTooWide(box);
   const heat = useQuery({
     queryKey: ['heat', box, cell, filters],
-    enabled: configured && !!box && heatOn,
+    enabled: configured && !!box && heatOn && zoom < HEAT_MAX_ZOOM && !heatWide,
     placeholderData: keepPreviousData,
     queryFn: async () => {
       const { data, error } = await supabase.rpc('display_heat', {
@@ -165,7 +166,7 @@ export default function MapScreen() {
     : pins.isError ? 'Could not load displays'
     : !pins.data ? 'Loading displays'
     : summary(pins.data, activeCount(filters) > 0) + (glow.failed ? '. Could not load the glowing streets' : '')
-      + (!heatOn ? '' : heat.isError ? '. Could not load the heat map' : '. The heat map glows where displays crowd together');
+      + (!heatOn ? '' : heatWide ? '. Zoom in to see the heat map' : heat.isError ? '. Could not load the heat map' : '. The heat map glows where displays crowd together');
 
   const header = (
     <View style={[s.row, { justifyContent: 'space-between', flexWrap: 'nowrap' }]}>
@@ -287,7 +288,7 @@ export default function MapScreen() {
           pins={pins.data}
           streets={filters.flags.includes('lit') ? glow.streets?.filter((h) => h.lit_tonight > 0) : glow.streets}
           neighborhoods={glow.neighborhoods}
-          heat={heatOn ? (heat.data ?? []) : null}
+          heat={heatOn && !heatWide ? (heat.data ?? []) : null}
           onToggleHeat={() => setHeatOn((on) => !on)}
           onPinPress={open}
           center={start ? [start.lng, start.lat] : undefined}

@@ -6,7 +6,7 @@ import * as maplibregl from 'maplibre-gl';
 import { useEffect, useRef } from 'react';
 
 import type { MapProps } from './Map.types';
-import { heatGeoJSON } from '@/lib/heat';
+import { HEAT_MAX_ZOOM, heatGeoJSON } from '@/lib/heat';
 import { HALO_ZOOM, halosGeoJSON, STREET_MIN_ZOOM, streetsGeoJSON } from '@/lib/streets';
 import { c } from '@/lib/theme';
 import { METRO } from '@/lib/types';
@@ -130,13 +130,13 @@ const CLUSTER_LAYERS = ['clusters', 'cluster-count'];
 function addHeatLayer(map: maplibregl.Map, heat: MapProps['heat']) {
   map.addSource('heat', { type: 'geojson', data: heatGeoJSON(heat ?? null) });
   map.addLayer({
-    id: 'heat', type: 'heatmap', source: 'heat', maxzoom: 17,
+    id: 'heat', type: 'heatmap', source: 'heat', maxzoom: HEAT_MAX_ZOOM,
     paint: {
       // On a log scale, so a town of thousands still reads brighter than one of thirty when zoomed out.
       'heatmap-weight': ['interpolate', ['linear'], ['ln', ['+', 1, ['get', 'n']]], 0, 0, 7, 1],
       'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 6, 1, 14, 2],
       'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 6, 16, 14, 32],
-      'heatmap-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0.85, 17, 0],
+      'heatmap-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0.85, HEAT_MAX_ZOOM, 0],
       'heatmap-color': [
         'interpolate', ['linear'], ['heatmap-density'],
         0, 'rgba(255,209,102,0)', 0.2, 'rgba(255,140,60,0.35)', 0.5, 'rgba(255,175,80,0.6)', 0.8, c.glow, 1, '#fff4d1',

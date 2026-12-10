@@ -90,7 +90,7 @@ function useTrending(origin: Props['origin'], miles: Miles, filters: Filters) {
   });
 }
 
-/** Displays that at least 2 people starred, checked in lit or commented on today; hidden when there are none. */
+/** Displays that at least 2 people starred, checked in lit or commented on since noon; hidden when there are none. */
 function Trending({ origin, miles, filters, near, props }: { origin: Props['origin']; miles: Miles; filters: Filters; near: string; props: Props }) {
   const trend = useTrending(origin, miles, filters);
   if (trend.isError) {

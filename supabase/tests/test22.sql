@@ -25,7 +25,12 @@ insert into displays (slug, season, confirmed_year, title, location, address, ci
   ('tr-pair2', 'christmas', season_year(), 'Pair Two', st_point(-97.0001, 46.0000, 4326)::geography, '2 B St', 'Trendton', '55301', 'pin', '{}', 'c2200005-0000-4000-a000-000000000005', 'live'),
   ('tr-toofar', 'christmas', season_year(), 'Toofar', st_point(-97.2000, 46.0000, 4326)::geography, '1 C St', 'Trendton', '55301', 'pin', '{}', 'c2200005-0000-4000-a000-000000000005', 'live'),
   ('tr-pending', 'christmas', season_year(), 'Pending', st_point(-96.5070, 46.0000, 4326)::geography, '9 A St', 'Trendton', '55301', 'pin', '{}', 'c2200005-0000-4000-a000-000000000005', 'pending'),
-  ('tr-dark', 'christmas', season_year(), 'Dark', st_point(-96.5000, 46.0200, 4326)::geography, '10 A St', 'Trendton', '55301', 'pin', '{}', 'c2200005-0000-4000-a000-000000000005', 'live');
+  ('tr-dark', 'christmas', season_year(), 'Dark', st_point(-96.5000, 46.0200, 4326)::geography, '10 A St', 'Trendton', '55301', 'pin', '{}', 'c2200005-0000-4000-a000-000000000005', 'live'),
+  ('tr-owned', 'christmas', season_year(), 'Owned', st_point(-98.0000, 46.0000, 4326)::geography, '1 D St', 'Trendton', '55301', 'pin', '{}', 'c2200005-0000-4000-a000-000000000005', 'live'),
+  ('tr-morning', 'christmas', season_year(), 'Morning', st_point(-98.0010, 46.0000, 4326)::geography, '2 D St', 'Trendton', '55301', 'pin', '{}', 'c2200005-0000-4000-a000-000000000005', 'live'),
+  ('tr-late', 'christmas', season_year(), 'Late', st_point(-98.0020, 46.0000, 4326)::geography, '3 D St', 'Trendton', '55301', 'pin', '{}', 'c2200005-0000-4000-a000-000000000005', 'live');
+-- Owned: V2 owns it, so V2's star leaves one person. Morning: 2 people, a minute before noon.
+update displays set owner_id = 'c2200004-0000-4000-a000-000000000004' where slug = 'tr-owned';
 update displays set last_dark_at = now() - interval '1 hour' where slug = 'tr-dark';
 
 -- Busy: a star and two lit check-ins from two people, plus the poster's own comment and check-in.
@@ -49,8 +54,35 @@ insert into likes (display_id, user_id)
   cross join (values ('c2200003-0000-4000-a000-000000000003'::uuid), ('c2200004-0000-4000-a000-000000000004'::uuid)) u(id)
   where d.slug in ('tr-far', 'tr-spooky', 'tr-gone', 'tr-mine', 'tr-free', 'tr-toofar', 'tr-pending', 'tr-dark');
 insert into likes (display_id, user_id) select id, 'c2200005-0000-4000-a000-000000000005' from displays where slug in ('tr-far', 'tr-spooky', 'tr-gone', 'tr-mine');
+insert into likes (display_id, user_id)
+  select d.id, u.id from displays d
+  cross join (values ('c2200003-0000-4000-a000-000000000003'::uuid), ('c2200004-0000-4000-a000-000000000004'::uuid)) u(id)
+  where d.slug = 'tr-owned';
+insert into likes (display_id, user_id, created_at)
+  select d.id, u.id, trend_since() - interval '1 minute' from displays d
+  cross join (values ('c2200003-0000-4000-a000-000000000003'::uuid), ('c2200004-0000-4000-a000-000000000004'::uuid)) u(id)
+  where d.slug = 'tr-morning';
 -- Scores: Mine 3 (three stars), Busy 2.5 (a star and three lit check-ins), Free 2 (two stars).
 select refresh_display_scores();
+select refresh_recent_people();
+
+select t('tonight runs from the most recent noon in Minnesota',
+  trend_since('2026-12-10 18:00 America/Chicago') = '2026-12-10 12:00 America/Chicago'
+  and trend_since('2026-12-10 11:59 America/Chicago') = '2026-12-09 12:00 America/Chicago'
+  and trend_since('2026-12-10 12:00 America/Chicago') = '2026-12-10 12:00 America/Chicago'
+  and trend_since('2026-07-04 13:00 America/Chicago') = '2026-07-04 12:00 America/Chicago');
+select t('an owner''s own star does not count, and neither do stars from before noon',
+  not exists (select 1 from recent_people() r join displays d on d.id = r.display_id where d.slug in ('tr-owned', 'tr-morning')));
+-- Late: 2 people star it after the counts were taken.
+insert into likes (display_id, user_id)
+  select d.id, u.id from displays d
+  cross join (values ('c2200003-0000-4000-a000-000000000003'::uuid), ('c2200004-0000-4000-a000-000000000004'::uuid)) u(id)
+  where d.slug = 'tr-late';
+select t('the counts are kept, and change when the 5-minute refresh runs',
+  not exists (select 1 from recent_people() r join displays d on d.id = r.display_id where d.slug = 'tr-late'));
+select refresh_recent_people();
+select t('after the refresh the new stars count',
+  exists (select 1 from recent_people() r join displays d on d.id = r.display_id where d.slug = 'tr-late' and r.people = 2));
 
 set role anon;
 select t('trending lists displays with at least 2 people today by the one ranking score, then the most people, with how many',
@@ -90,6 +122,25 @@ select t('the heat layer takes the map''s filters',
 select t('a coarser grid puts nearby displays in one cell',
   (select count(*) from display_heat(-96.51, 45.99, -96.49, 46.01, 0.1)) = 1
   and (select count(*) from display_heat(-96.51, 45.99, -96.49, 46.01, 0.001)) = 5);
+select t('the heat layer refuses an area wider than a few states',
+  fails($$ select * from display_heat(-130, 20, -60, 50, 0.5) $$)
+  and exists (select 1 from display_heat(-106, 36, -86, 56, 0.5)));
+select t('over a large area the smallest cell grows, so nearby displays share one',
+  (select bool_and(abs(lng / 0.2 - round(lng / 0.2)) < 1e-6 and abs(lat / 0.2 - round(lat / 0.2)) < 1e-6)
+     from display_heat(-106, 36, -86, 56, 0.0000001)));
+reset role;
+-- Busy gets an approved cover photo, Quiet a pending one.
+with p as (
+  insert into photos (display_id, user_id, path_full, path_thumb, moderation)
+  select id, 'c2200005-0000-4000-a000-000000000005', 'tr/' || slug || '.jpg', 'tr/' || slug || '-t.jpg',
+         case slug when 'tr-busy' then 'approved' else 'pending' end::moderation_state
+  from displays where slug in ('tr-busy', 'tr-quiet')
+  returning id, display_id)
+update displays d set cover_photo_id = p.id from p where d.id = p.display_id;
+set role anon;
+select t('the photo filter keeps only displays with an approved photo',
+  (select array_agg(n) from display_heat(-96.51, 45.99, -96.49, 46.01, 0.001, p_photos => true)) = array[1]
+  and (select sum(n) from display_heat(-96.501, 45.999, -96.499, 46.001, 0.001, p_photos => true)) = 1);
 select t('a tiny cell size is raised so the layer never lists every house',
   (select count(*) = 1 and sum(n) = 2 from display_heat(-97.01, 45.99, -96.99, 46.01, 0.0000001)));
 
@@ -100,9 +151,15 @@ select t('the heat layer leaves out a blocked poster''s displays',
 reset test.uid;
 
 reset role;
+select t('no API role may read the kept counts or run their refresh',
+  not has_table_privilege('anon', 'recent_people_counts', 'select')
+  and not has_table_privilege('authenticated', 'recent_people_counts', 'select')
+  and not has_function_privilege('anon', 'refresh_recent_people()', 'execute')
+  and not has_function_privilege('authenticated', 'refresh_recent_people()', 'execute'));
 select t('visitors may read trending and the heat layer',
   has_function_privilege('anon', 'trending_near(float8, float8, float8, season, text[], boolean, boolean, boolean, boolean, int)', 'execute')
   and has_function_privilege('anon', 'display_heat(float8, float8, float8, float8, float8, season, text[], boolean, boolean, boolean, boolean)', 'execute'));
 
 delete from displays where slug like 'tr-%';
 delete from auth.users where id::text like 'c22000%';
+select refresh_recent_people();

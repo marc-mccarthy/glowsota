@@ -1128,3 +1128,25 @@ PART 1 COMPLETE
 - DECISION: a full state name comes off a typed city only after a comma, because towns such as Port Washington and
   Virginia end in a state name; a two-letter code comes off with or without a comma.
 - NEEDS-HUMAN: push `0028_city_page_fixes.sql` to DEV, then PROD (the deploy job does it on push).
+- DECISION: trending counts people from the most recent noon in America/Chicago, labeled "N people tonight", instead
+  of the last 24 hours: families look in the evening, when that is tonight's crowd; before noon it is last night's.
+- DECISION: `display_heat` refuses a view over 1,000 square degrees (wider than a few states; the app's `heatTooWide`
+  says "Zoom in to see the heat map" and keeps the clusters), and its smallest cell is the square root of the area
+  over 100, so an answer stays near 10,000 cells.
+- Done: orchestrator request 5: chunk 16 review fixes (`0029_trending_fixes.sql`). `recent_people()` reads
+  `recent_people_counts`, which `refresh_recent_people()` fills and `pg_cron` refreshes every 5 minutes (no API role
+  reads the table or runs the refresh); counts start at `trend_since()`, the latest noon in Minnesota; `display_heat`
+  has the area limit above, a cell that grows with the area, and reads photos only for the photo filter; the map asks
+  for heat only below zoom 17 (`HEAT_MAX_ZOOM`, also the layer's max zoom). `test22.sql` adds an owned display whose
+  owner's star does not count, stars a minute before noon, counts that change only on refresh, the area limit, the
+  growing cell and an approved-versus-pending photo. Fail-first: test22 failed at the owner and noon test with 0026's
+  `recent_people` and with the owner rule removed, at the kept-counts test with live counting from noon, at the area
+  test with 0026's `display_heat`, at the grid test with a fixed smallest cell, and at the photo test with the photo
+  check always false; the new end-to-end test failed (phone and desktop) with the heat query ungated. Verifier round
+  1: FAIL on the missing log lines (written here) and a photo test that only checked an empty result (now one
+  approved photo against one pending). Round 2: PASS (474 database checks, 21 unit tests, typecheck, lint); its notes
+  are done: the refresh locks its table so two at once cannot insert a display twice, and `heatTooWide` is tested at
+  the 1,000 limit. Checks: typecheck, lint, 474 database checks, `build:web`, 247 end-to-end tests (one earlier run had
+  the phone route Back test time out; it passed 3 runs alone and the full rerun, and no route code changed).
+- NEEDS-HUMAN: push `0029_trending_fixes.sql` to DEV, then PROD (the deploy job does it on push); on Supabase it
+  schedules `refresh-recent-people` with `pg_cron`.

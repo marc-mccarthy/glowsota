@@ -3,7 +3,7 @@ import type { Pin } from '@/lib/types';
 
 export type NearRow = Pin & { meters: number };
 
-/** A trending display: how many people starred, checked in lit or commented in the last 24 hours. */
+/** A trending display: how many people starred, checked in lit or commented since noon. */
 export type TrendRow = NearRow & { people: number };
 
 export type From = 'me' | 'home' | 'center' | 'place';
@@ -37,7 +37,7 @@ export function nearWhat(from: From, placeLabel?: string): string {
 
 export function rowLabel(row: Pin & { meters?: number; people?: number }): string {
   const lit = row.lit_state === 'lit' ? 'Lit tonight' : row.lit_state === 'dark' ? 'Dark tonight' : row.confirmed ? null : 'Not seen this season';
-  const people = row.people === undefined ? null : `${row.people} ${row.people === 1 ? 'person' : 'people'} today`;
+  const people = row.people === undefined ? null : `${row.people} ${row.people === 1 ? 'person' : 'people'} tonight`;
   return [row.meters === undefined ? null : formatMiles(row.meters), lit, `★ ${row.like_count}`, people].filter(Boolean).join(' · ');
 }
 
