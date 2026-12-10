@@ -48,7 +48,7 @@ export function AddToTour({ displayId, returnTo }: { displayId: string; returnTo
       {done && !open ? (
         <View style={[s.card, s.row]} role="status">
           <Text style={s.text}>{addedText(done.tour.name, done.stop)}</Text>
-          <Link href={`/tour/${done.tour.id}` as Href} style={{ color: c.glow, textDecorationLine: 'underline', paddingVertical: 12 }}>Open the tour</Link>
+          <Link href={`/tour/${done.tour.id}` as Href} style={[s.link, { paddingVertical: 12 }]}>Open the tour</Link>
         </View>
       ) : null}
       {open ? (

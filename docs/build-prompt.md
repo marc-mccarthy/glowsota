@@ -49,23 +49,26 @@ does not yet mark done. The owner's session writes this list, because loop sessi
 its messages. Mark each one done in the log as `Done: orchestrator request <N>: <what>`; the owner's
 session then removes it from here.
 
+Uncommitted changes you find in the working tree are an earlier loop session's unfinished work (a
+session can be stopped mid-chunk). They are yours: review them, finish them, test and commit. The
+owner's session never leaves uncommitted files there.
+
 ORCHESTRATOR REQUESTS
 
-9. Append this line to `docs/plans/app-build.md` as written, then make the two
-   small fixes below as one commit `fix(part2): account deletion follow-ups`, each with a test
-   that fails first:
-   - `Orchestrator: requests 7 and chunk 18 reviewed (both safe to ship). On DEV the 235-display
-     account deleted within the 8 s API limit (it ran past 100 s before 0033). PROD migrated to
-     0033 and deployed from 90b09f6; checked live: sw.js is served no-cache from public/_headers,
-     the service worker installs and keeps no Supabase response, deep links load, an anonymous
-     delete_my_account is refused, displays.created_by is still refused. Antigravity image runs
-     still fail at Google's image backend (HTTP 500 for a plain test image too); the agy image
-     tool cannot choose between Nano Banana 2 and Pro.`
-   1. Low, `0022_owner_claims.sql:13`: `owner_claims.display_id` has only a partial index
-      (pending claims), so every deleted display scans the claims table. Add a plain index on
-      `owner_claims (display_id)`, and put claim rows into the deletion timing test.
-   2. Low, `0033_delete_account_fixes.sql:20, 51`: `delete_my_account(null)` deletes for real,
-      because only `true` rolls back. Treat null as a check (`coalesce(p_check, true)`).
+12. Action message follow-ups (from an independent review of a7316f5 and ac3ddd1), one commit
+    `fix(part3): action messages review fixes`, each with a test that fails first:
+    1. Medium, `src/components/DisplayView.tsx:272` and `src/lib/display.ts:77`: every comment
+       action (Post, Reply, Delete, Block) shows its message after the whole comment list, so on a
+       390 px phone it is off screen. Show Post's message under the Post row and Reply, Delete and
+       Block messages in that comment's card (key `block-` by comment id, `Comments.tsx:68`). Same
+       for the owner panel's On/Off tonight message (`DisplayView.tsx:212`).
+    2. Low, `src/components/DisplayView.tsx:175`: success and error messages are a `role="status"`
+       card added with its text already in it, which many screen readers do not announce. Show
+       errors as `s.error` with `role="alert"` (as `docs/design.md` says), and keep one status
+       region always on the page, changing only its text, for success.
+    3. Low: end-to-end cases for a comment action and an owner action message placement; and
+       `docs/design.md`: soften "never off screen" until item 1 lands, and add one line on the list
+       link style (bold `text`, no underline) to the Links section.
 
 ### PART 1: WEB BETA FOUNDATION (must work by December 20)
 

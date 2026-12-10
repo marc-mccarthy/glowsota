@@ -1,4 +1,4 @@
-import { type Href, Redirect, router, useLocalSearchParams } from 'expo-router';
+import { type Href, Link, Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Platform, Text, TextInput, View } from 'react-native';
 
@@ -49,9 +49,9 @@ export default function Login() {
       ) : (
         <>
           <TextInput style={s.input} placeholder="you@example.com" placeholderTextColor={c.dim} autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} onSubmitEditing={send} />
-          {error && <Text style={s.error}>{error}</Text>}
+          {error && <Text style={s.error} role="alert">{error}</Text>}
           <Button title="Email me a link" busy={busy} disabled={!/^\S+@\S+\.\S+$/.test(email.trim())} onPress={send} />
-          <Text style={s.dim}>By signing in you agree to the rules on the About page. You must be 13 or older.</Text>
+          <Text style={s.dim}>By signing in you agree to the <Link href="/about" style={s.link}>rules</Link>. You must be 13 or older.</Text>
         </>
       )}
     </View>

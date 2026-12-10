@@ -6,7 +6,7 @@ import { Icon } from './Icon';
 import type { LngLat } from '@/lib/geocoder';
 import { MIN_QUERY, searchAll, type Suggestion } from '@/lib/search';
 import { configured } from '@/lib/supabase';
-import { c, s } from '@/lib/theme';
+import { c, s, shadow } from '@/lib/theme';
 
 type Props = {
   /** Results are ranked near here: the map's center. */
@@ -135,7 +135,7 @@ export function SearchBox({ near, onChoose, onClear, listHeight, floating, label
       ref={card}
       style={[
         { backgroundColor: c.card, borderWidth: 1, borderColor: c.line, borderRadius: floating ? 24 : 12, overflow: 'hidden' },
-        floating && { boxShadow: '0 4px 16px rgba(0, 0, 0, 0.45)' },
+        floating && { boxShadow: shadow.high },
       ]}>
       <View style={[s.row, { flexWrap: 'nowrap', gap: 4, paddingLeft: 14 }]}>
         <Icon name="search" color={c.dim} />

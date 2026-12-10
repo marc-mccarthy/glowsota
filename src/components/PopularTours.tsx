@@ -7,7 +7,7 @@ import type { LngLat } from '@/lib/geocoder';
 import { formatMiles, roundPoint } from '@/lib/near';
 import { starText } from '@/lib/stars';
 import { configured, hasEmail, supabase, useSession } from '@/lib/supabase';
-import { c, s } from '@/lib/theme';
+import { s } from '@/lib/theme';
 import { byLine, type MyTour, stopCount, type TourRow } from '@/lib/tours';
 
 /** The signed-in person's own tours, newest first. */
@@ -36,7 +36,7 @@ export function YourTours() {
       <Text role="heading" style={[s.text, { fontWeight: '700' }]}>Your tours</Text>
       {q.data.map((t) => (
         <Link key={t.id} href={`/tour/${t.id}` as Href} style={{ minHeight: 44, paddingVertical: 6 }}>
-          <Text style={[s.text, { fontWeight: '600', color: c.glow }]} numberOfLines={1}>{t.name}</Text>
+          <Text style={[s.text, { fontWeight: '600' }]} numberOfLines={1}>{t.name}</Text>
           <Text style={s.dim}>{` · ${stopCount(t.stops.length)}`}</Text>
         </Link>
       ))}
@@ -66,7 +66,7 @@ export function PopularTours({ near, season }: { near: LngLat | null; season: Se
       {q.data.map((t) => (
         <Link key={t.id} href={`/tour/${t.id}` as Href} style={{ minHeight: 52, paddingVertical: 6 }}>
           <View style={{ gap: 2 }}>
-            <Text style={[s.text, { fontWeight: '600', color: c.glow }]} numberOfLines={1}>{t.name}</Text>
+            <Text style={[s.text, { fontWeight: '600' }]} numberOfLines={1}>{t.name}</Text>
             <Text style={s.dim}>
               {[stopCount(t.stops), starText(t.star_count), byLine(t.handle), `${formatMiles(t.meters)} away`, t.is_demo ? 'sample' : null].filter(Boolean).join(' · ')}
             </Text>

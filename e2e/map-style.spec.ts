@@ -38,3 +38,21 @@ test('a map style whose sprite already has a "star" image keeps our own star, wi
   await expect(page).toHaveURL(/[?&]d=maple-street-lights(&|$)/);
   expect(errors).toEqual([]);
 });
+
+test('each map button shows a focus ring inside its rounded group when reached by keyboard', async ({ page }) => {
+  unmocked = await mockBackend(page, { displays_in_bbox: [PIN] });
+  await page.goto('/?at=44.97000,-93.20000,13.00');
+  const buttons = page.locator('.maplibregl-ctrl-group button');
+  await expect(buttons.first()).toBeVisible();
+  for (const label of ['Zoom in', 'Find my location', 'Heat map']) {
+    const button = page.getByRole('button', { name: label, exact: true });
+    await button.focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(button).toBeFocused();
+    // The group clips anything drawn outside a button, so the ring must be drawn inside it.
+    const ring = await button.evaluate((b) => getComputedStyle(b).boxShadow);
+    expect(ring, label).toMatch(/inset/);
+    expect(ring, label).toContain('rgb(238, 242, 255)');
+  }
+});

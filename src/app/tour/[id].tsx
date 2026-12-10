@@ -103,7 +103,7 @@ export default function TourScreen() {
     else setFocus({ lng: stop.lng, lat: stop.lat, zoom: 16 });
   };
 
-  if (!configured) return <Text style={[s.pad, s.error]}>Not connected: set the Supabase keys in .env</Text>;
+  if (!configured) return <Text style={[s.pad, s.error]} role="alert">Not connected: set the Supabase keys in .env</Text>;
   if (!isTourId(id)) return <Missing />;
   if (tour.isLoading) {
     return (

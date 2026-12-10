@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import { directionsUrl, displayLink, fmText, litLine, shareLink, stepPhoto, toggleSave } from './display';
+import { directionsUrl, displayLink, fmText, litLine, noteSpot, shareLink, stepPhoto, toggleSave } from './display';
 
 const NOW = new Date('2026-12-09T21:00:00-06:00').getTime();
 const minutesAgo = (m: number) => new Date(NOW - m * 60_000).toISOString();
@@ -104,5 +104,15 @@ describe('toggleSave', () => {
   it('counts a save already there as done, and raises other errors', async () => {
     await expect(toggleSave('d1', 'u1', false, client({ code: '23505' }).c)).resolves.toBeUndefined();
     await expect(toggleSave('d1', 'u1', false, client({ code: '42501', message: 'denied' }).c)).rejects.toEqual({ code: '42501', message: 'denied' });
+  });
+});
+
+describe('noteSpot', () => {
+  it('puts each message next to the button that was tapped', () => {
+    expect(['star', 'save', 'share'].map(noteSpot)).toEqual(Array(3).fill('actions'));
+    expect(['on', 'off', 'hours', 'remove'].map(noteSpot)).toEqual(Array(4).fill('owner'));
+    expect(['lit', 'dark'].map(noteSpot)).toEqual(['checkin', 'checkin']);
+    expect(['comment', 'reply-c1', 'delete-c1', 'block-u1'].map(noteSpot)).toEqual(Array(4).fill('comments'));
+    expect(['photo', 'follow', 'claim', 'report'].map(noteSpot)).toEqual(['photo', 'follow', 'claim', 'report']);
   });
 });

@@ -96,7 +96,7 @@ export function Comments({ display: d, needEmail, run, busy }: Props) {
     <View style={[s.row, { gap: 8 }]}>
       {/* The owner stays unnamed, so a name never leads to their home. */}
       {cm.by_owner || !cm.handle ? (
-        <Text style={[s.dim, { color: c.glow, fontWeight: '600', paddingVertical: 14, lineHeight: 16 }]}>The owner</Text>
+        <Text style={[s.dim, { color: c.text, fontWeight: '600', paddingVertical: 14, lineHeight: 16 }]}>The owner</Text>
       ) : (
         <Link href={profileHref(cm.handle) as Href} style={[s.dim, { textDecorationLine: 'underline', paddingVertical: 14, lineHeight: 16 }]}>{commentAuthor(cm)}</Link>
       )}
@@ -125,7 +125,7 @@ export function Comments({ display: d, needEmail, run, busy }: Props) {
             </View>
           )}
           {cm.replies.map((r) => (
-            <View key={r.id} style={{ marginLeft: 12, paddingLeft: 12, borderLeftWidth: 2, borderLeftColor: c.glow, gap: 4 }}>
+            <View key={r.id} style={{ marginLeft: 12, paddingLeft: 12, borderLeftWidth: 2, borderLeftColor: c.line, gap: 4 }}>
               {byline(r)}
               <Text style={s.text}>{r.body}</Text>
               {actions(r, false)}

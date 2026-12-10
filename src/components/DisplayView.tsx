@@ -15,7 +15,7 @@ import { OwnerPanel } from '@/components/OwnerPanel';
 import { PhotoViewer } from '@/components/PhotoViewer';
 import { cityHref, cityName } from '@/lib/city';
 import { checkInError, checkInMessage, type CheckInResult } from '@/lib/checkin';
-import { directionsUrl, displayLink, fmText, litLine, shareLink, toggleSave } from '@/lib/display';
+import { directionsUrl, displayLink, fmText, litLine, type NoteSpot, noteSpot, shareLink, toggleSave } from '@/lib/display';
 import { loginHref } from '@/lib/next';
 import { profileHref, shownName, toggleFollowDisplay } from '@/lib/social';
 import { lightsText, originLine, seasonDates } from '@/lib/source';
@@ -60,7 +60,7 @@ type Props = {
 export function DisplayView({ slug, returnTo, onClose }: Props) {
   const session = useSession();
   const qc = useQueryClient();
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useState<{ text: string; spot: NoteSpot } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [reporting, setReporting] = useState(false);
   const [viewing, setViewing] = useState<number | null>(null);
@@ -81,10 +81,10 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
     setNote(null);
     try {
       const msg = await fn();
-      if (msg) setNote(msg);
+      if (msg) setNote({ text: msg, spot: noteSpot(name) });
       await refresh();
     } catch (e) {
-      setNote(e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e));
+      setNote({ text: e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e), spot: noteSpot(name) });
     } finally {
       setBusy(null);
     }
@@ -118,9 +118,9 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
     setNote(null);
     try {
       const url = displayLink(d!.slug, globalThis.location?.origin ?? '');
-      if ((await shareLink({ title: d!.title, url }, navigator)) === 'copied') setNote('Link copied. Paste it anywhere to share these lights.');
+      if ((await shareLink({ title: d!.title, url }, navigator)) === 'copied') setNote({ text: 'Link copied. Paste it anywhere to share these lights.', spot: 'actions' });
     } catch (e) {
-      setNote((e as Error).message);
+      setNote({ text: (e as Error).message, spot: 'actions' });
     }
   }
 
@@ -151,7 +151,7 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
   if (q.isError) {
     return (
       <View style={{ gap: 12 }}>
-        <Text style={s.error}>Could not load this display.</Text>
+        <Text style={s.error} role="alert">Could not load this display.</Text>
         <Button title="Try again" onPress={() => q.refetch()} />
       </View>
     );
@@ -159,7 +159,7 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
   if (!d) {
     return (
       <View style={{ gap: 12 }}>
-        {note && <Text role="status" style={[s.card, s.text]}>{note}</Text>}
+        {note && <Text role="status" style={[s.card, s.text]}>{note.text}</Text>}
         <Text style={s.text}>This display is not available.</Text>
         <Button title="Back to the map" onPress={close} />
       </View>
@@ -172,6 +172,7 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
   const origin = originLine(d);
   const lit = d.lit_state === 'lit';
   const cityPage = d.on_city_page ? cityHref(d.state, d.city_slug) : null;
+  const noteAt = (spot: NoteSpot) => note?.spot === spot && <Text role="status" style={[s.card, s.text]}>{note.text}</Text>;
   return (
     <View style={{ gap: 12 }}>
       {d.status !== 'live' && <Text style={[s.card, s.text]}>Waiting for review. Only you can see this until it is approved.</Text>}
@@ -179,20 +180,24 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
       <View style={{ gap: 4 }}>
         <Text role="heading" style={s.h1}>{d.title}</Text>
         <Text style={s.text}>{d.address}, {d.city}</Text>
-        {cityPage && (
-          <Link href={cityPage as Href} style={[s.dim, { paddingVertical: 14, lineHeight: 16, alignSelf: 'flex-start' }]} testID="city-link">
-            More lights in <Text style={{ color: c.glow, textDecorationLine: 'underline' }}>{cityName(d.city)}</Text>
-          </Link>
-        )}
-        {d.poster && (
-          <Link href={profileHref(d.poster) as Href} style={[s.dim, { paddingVertical: 14, lineHeight: 16, alignSelf: 'flex-start' }]}>
-            Posted by <Text style={{ color: c.glow, textDecorationLine: 'underline' }}>{d.mine ? 'you' : shownName(d.poster)}</Text>
-          </Link>
+        {(cityPage || d.poster) && (
+          <View style={[s.row, { columnGap: 16, rowGap: 0 }]}>
+            {cityPage && (
+              <Link href={cityPage as Href} style={[s.dim, { paddingVertical: 14, lineHeight: 16 }]} testID="city-link">
+                More lights in <Text style={s.link}>{cityName(d.city)}</Text>
+              </Link>
+            )}
+            {d.poster && (
+              <Link href={profileHref(d.poster) as Href} style={[s.dim, { paddingVertical: 14, lineHeight: 16 }]}>
+                Posted by <Text style={s.link}>{d.mine ? 'you' : shownName(d.poster)}</Text>
+              </Link>
+            )}
+          </View>
         )}
       </View>
       <View style={s.row}>
-        <Text style={[s.chip, s.dim, lit && { backgroundColor: c.glow, color: '#1a1300', borderColor: c.glow }, d.lit_state === 'dark' && { color: c.text, borderColor: c.danger }]}>{litLine(d.lit_state, d.last_lit_at, undefined, d.confirmed)}</Text>
-        {d.owner_listed && <Text style={[s.chip, { color: c.glow, borderColor: c.glow, fontSize: 13, fontWeight: '600' }]}>Listed by the owner</Text>}
+        <Text style={[s.chip, s.dim, lit && { backgroundColor: c.glow, color: c.onGlow, borderColor: c.glow }, d.lit_state === 'dark' && { color: c.text, borderColor: c.danger }]}>{litLine(d.lit_state, d.last_lit_at, undefined, d.confirmed)}</Text>
+        {d.owner_listed && <Text style={[s.chip, { color: c.text, fontSize: 13, fontWeight: '600' }]}>Listed by the owner</Text>}
       </View>
       <Button title="Directions" icon="directions" onPress={() => Linking.openURL(directionsUrl(d.lat, d.lng))} />
       {d.status === 'live' && (
@@ -202,6 +207,31 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
           <Button title="Share" icon="share" ghost style={{ flex: 1 }} onPress={share} />
         </View>
       )}
+      {noteAt('actions')}
+      {d.owner && <OwnerPanel display={d} run={run} busy={busy} />}
+      {noteAt('owner')}
+      {d.photos.length > 0 && (
+        <ScrollView horizontal contentContainerStyle={{ gap: 8 }}>
+          {d.photos.map((p, i) => (
+            <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`Open photo ${i + 1} of ${d.photos.length} full screen`} onPress={() => setViewing(i)}>
+              <Image source={{ uri: photoUrl(p.full) }} placeholder={{ uri: photoUrl(p.thumb) }} contentFit="cover" style={{ width: 240, height: 160, borderRadius: 8, opacity: p.pending ? 0.6 : 1 }} accessibilityLabel={`Photo of ${d.title}`} />
+            </Pressable>
+          ))}
+        </ScrollView>
+      )}
+      <PhotoViewer photos={d.photos} title={d.title} index={viewing} onIndex={setViewing} />
+      <Button title="Add photos" ghost style={{ alignSelf: 'flex-start' }} busy={busy === 'photo'} onPress={() => !needEmail() && addPhotos()} />
+      {noteAt('photo')}
+      {d.status === 'live' && !d.owner && (
+        <View style={s.card}>
+          <Text style={s.h2}>Are you there now?</Text>
+          <View style={s.row}>
+            <Button title="Lit tonight" ghost busy={busy === 'lit'} onPress={() => checkIn('lit')} />
+            <Button title="It's dark" ghost busy={busy === 'dark'} onPress={() => checkIn('dark')} />
+          </View>
+        </View>
+      )}
+      {noteAt('checkin')}
       {d.status === 'live' && <AddToTour displayId={d.id} returnTo={returnTo} />}
       {d.status === 'live' && (
         <Button
@@ -213,18 +243,7 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
           onPress={follow}
         />
       )}
-      {note && <Text role="status" style={[s.card, s.text]}>{note}</Text>}
-      {d.owner && <OwnerPanel display={d} run={run} busy={busy} />}
-      {d.photos.length > 0 && (
-        <ScrollView horizontal contentContainerStyle={{ gap: 8 }}>
-          {d.photos.map((p, i) => (
-            <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`Open photo ${i + 1} of ${d.photos.length} full screen`} onPress={() => setViewing(i)}>
-              <Image source={{ uri: photoUrl(p.full) }} placeholder={{ uri: photoUrl(p.thumb) }} contentFit="cover" style={{ width: 240, height: 160, borderRadius: 12, opacity: p.pending ? 0.6 : 1 }} accessibilityLabel={`Photo of ${d.title}`} />
-            </Pressable>
-          ))}
-        </ScrollView>
-      )}
-      <PhotoViewer photos={d.photos} title={d.title} index={viewing} onIndex={setViewing} />
+      {noteAt('follow')}
       {(d.hours || fm || dates || lights || d.cost || d.website) && (
         <View style={{ gap: 4 }}>
           {dates && <Text style={s.text}><Text style={s.dim}>Season  </Text>{dates}</Text>}
@@ -232,13 +251,13 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
           {d.cost && <Text style={s.text}><Text style={s.dim}>Cost  </Text>{d.cost}</Text>}
           {lights && <Text style={s.text}>{lights}</Text>}
           {fm && <Text style={s.text}>{fm}</Text>}
-          {d.website && <Text role="link" style={[s.text, { color: c.glow }]} onPress={() => Linking.openURL(d.website!)}>Website</Text>}
+          {d.website && <Text role="link" style={[s.text, s.link]} onPress={() => Linking.openURL(d.website!)}>Website</Text>}
         </View>
       )}
       {origin && (
         <Text style={s.dim}>
           {origin.text}
-          {origin.url && <Text role="link" style={{ color: c.glow }} onPress={() => Linking.openURL(origin.url!)}>  Visit the guide</Text>}
+          {origin.url && <Text role="link" style={s.link} onPress={() => Linking.openURL(origin.url!)}>  Visit the guide</Text>}
         </Text>
       )}
       {d.tags.length > 0 && (
@@ -248,19 +267,11 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
       )}
       <Text style={s.dim}>Visiting? Stay on the street, keep driveways clear, and treat lights-off as closed.</Text>
       {d.description && <Text style={s.text}>{d.description}</Text>}
-      <Button title="Add photos" ghost style={{ alignSelf: 'flex-start' }} busy={busy === 'photo'} onPress={() => !needEmail() && addPhotos()} />
-      {d.status === 'live' && !d.owner && (
-        <View style={s.card}>
-          <Text style={s.h2}>Are you there now?</Text>
-          <View style={s.row}>
-            <Button title="Lit tonight" ghost busy={busy === 'lit'} onPress={() => checkIn('lit')} />
-            <Button title="It's dark" ghost busy={busy === 'dark'} onPress={() => checkIn('dark')} />
-          </View>
-        </View>
-      )}
 
       <Comments display={d} needEmail={needEmail} run={run} busy={busy} />
+      {noteAt('comments')}
       <ClaimListing display={d} needEmail={needEmail} run={run} busy={busy} />
+      {noteAt('claim')}
 
       <Pressable
         accessibilityRole="button"
@@ -273,6 +284,7 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
           {REASONS.map((r) => <Button key={r.key} title={r.label} ghost busy={busy === 'report'} onPress={() => report(r.key)} />)}
         </View>
       )}
+      {noteAt('report')}
     </View>
   );
 }

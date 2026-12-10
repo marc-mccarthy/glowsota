@@ -9,7 +9,7 @@ import type { MapProps } from './Map.types';
 import { HEAT_MAX_ZOOM, heatGeoJSON } from '@/lib/heat';
 import { MAP_STYLE_URL } from '@/lib/mapView';
 import { HALO_ZOOM, halosGeoJSON, STREET_MIN_ZOOM, streetsGeoJSON } from '@/lib/streets';
-import { c } from '@/lib/theme';
+import { c, shadow } from '@/lib/theme';
 import { METRO } from '@/lib/types';
 
 const NIGHT = process.env.EXPO_PUBLIC_MAP_NIGHT !== '0';
@@ -27,11 +27,11 @@ function applyNight(map: maplibregl.Map) {
       const id = layer.id.toLowerCase();
       if (layer.type === 'background') map.setPaintProperty(layer.id, 'background-color', c.bg);
       else if (layer.type === 'fill') {
-        map.setPaintProperty(layer.id, 'fill-color', id.includes('water') ? '#081428' : id.includes('park') || id.includes('wood') || id.includes('grass') ? '#0d1a22' : '#10172b');
+        map.setPaintProperty(layer.id, 'fill-color', id.includes('water') ? c.mapWater : id.includes('park') || id.includes('wood') || id.includes('grass') ? c.mapPark : c.mapLand);
         if (map.getPaintProperty(layer.id, 'fill-pattern')) map.setLayoutProperty(layer.id, 'visibility', 'none');
       } else if (layer.type === 'fill-extrusion') map.setPaintProperty(layer.id, 'fill-extrusion-color', '#18203a');
       else if (layer.type === 'line')
-        map.setPaintProperty(layer.id, 'line-color', id.includes('water') ? '#081428' : id.includes('casing') ? '#0b1020' : id.includes('rail') || id.includes('boundary') ? '#2a3350' : '#2f3a5e');
+        map.setPaintProperty(layer.id, 'line-color', id.includes('water') ? c.mapWater : id.includes('casing') ? c.bg : id.includes('rail') || id.includes('boundary') ? '#2a3350' : '#2f3a5e');
       else if (layer.type === 'symbol') {
         map.setPaintProperty(layer.id, 'text-color', '#8a9bc0');
         map.setPaintProperty(layer.id, 'text-halo-color', c.bg);
@@ -78,8 +78,15 @@ function motion() {
 }
 
 // Below 768 px the search bar and filter chips float over the top of the map, so the controls start under them.
+// MapLibre draws white buttons with dark icons; on the night card the stock icons are inverted, its blue and red location states kept.
 const CONTROL_CSS =
   '.maplibregl-ctrl-group button{width:44px;height:44px}' +
+  `.maplibregl-ctrl-group:not(:empty){background:${c.card};border:1px solid ${c.line};border-radius:10px;overflow:hidden;box-shadow:${shadow.low}}` +
+  `.maplibregl-ctrl-group button+button{border-top:1px solid ${c.line}}` +
+  '.maplibregl-ctrl-group button:not(:disabled):hover{background-color:rgba(255,255,255,0.08)}' +
+  `.maplibregl-ctrl-group button:focus:focus-visible{box-shadow:inset 0 0 0 2px ${c.text}}` +
+  '@media (forced-colors:none){.maplibregl-ctrl-zoom-in .maplibregl-ctrl-icon,.maplibregl-ctrl-zoom-out .maplibregl-ctrl-icon,' +
+  '.maplibregl-ctrl-geolocate:not(:disabled):not([class*="-active"]):not([class*="-background"]) .maplibregl-ctrl-icon{filter:invert(1)}}' +
   '@media (max-width:767px){.maplibregl-ctrl-top-left,.maplibregl-ctrl-top-right{top:116px}}';
 
 function addControlCss() {
@@ -169,7 +176,7 @@ class HeatControl implements IControl {
   show(on: boolean) {
     this.button.setAttribute('aria-pressed', String(on));
     // On: dark icon on the warm glow, as the pressed filter chips are.
-    this.button.style.color = on ? '#1a1300' : '#333';
+    this.button.style.color = on ? c.onGlow : c.text;
     this.button.style.backgroundColor = on ? c.glow : '';
   }
 }
@@ -196,13 +203,13 @@ function addRouteLine(map: maplibregl.Map, route: MapProps['route']) {
   map.addSource('route', { type: 'geojson', data: data.line });
   map.addSource('route-stops', { type: 'geojson', data: data.stops });
   map.addLayer({ id: 'route-casing', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': c.bg, 'line-width': 8 } });
-  map.addLayer({ id: 'route-line', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#8fb8ff', 'line-width': 4 } });
+  map.addLayer({ id: 'route-line', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': c.route, 'line-width': 4 } });
 }
 
 function addRouteStops(map: maplibregl.Map) {
   map.addLayer({
     id: 'route-stop', type: 'circle', source: 'route-stops',
-    paint: { 'circle-radius': 12, 'circle-color': '#8fb8ff', 'circle-stroke-color': c.bg, 'circle-stroke-width': 2 },
+    paint: { 'circle-radius': 12, 'circle-color': c.route, 'circle-stroke-color': c.bg, 'circle-stroke-width': 2 },
   });
   map.addLayer({
     id: 'route-stop-n', type: 'symbol', source: 'route-stops',
@@ -283,7 +290,7 @@ export default function Map({ pins, route, streets, neighborhoods, heat, onToggl
       map.addLayer({
         id: 'cluster-count', type: 'symbol', source: 'pins', filter: ['has', 'point_count'],
         layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-size': 13, 'text-font': ['Noto Sans Bold'] },
-        paint: { 'text-color': '#1a1300' },
+        paint: { 'text-color': c.onGlow },
       });
       map.addLayer({
         id: 'pin-glow', type: 'circle', source: 'pins', filter: ['all', ['!', ['has', 'point_count']], ['==', ['get', 'lit'], 'lit']],
@@ -293,7 +300,7 @@ export default function Map({ pins, route, streets, neighborhoods, heat, onToggl
         id: 'pin', type: 'circle', source: 'pins', filter: ['!', ['has', 'point_count']],
         paint: {
           'circle-radius': 8,
-          'circle-color': ['match', ['get', 'lit'], 'lit', c.lit, 'dark', c.dark, '#f4a261'],
+          'circle-color': ['match', ['get', 'lit'], 'lit', c.lit, 'dark', c.dark, c.unsure],
           'circle-opacity': ['case', ['get', 'confirmed'], 1, 0.55],
           'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5,
         },

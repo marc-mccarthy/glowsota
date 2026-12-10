@@ -11,6 +11,17 @@ export const c = {
   dark: '#5b6788',
   danger: '#ff6b6b',
   ok: '#4ade80',
+  onGlow: '#1a1300',
+  route: '#8fb8ff',
+  unsure: '#f4a261',
+  mapLand: '#10172b',
+  mapPark: '#0d1a22',
+  mapWater: '#081428',
+};
+
+export const shadow = {
+  low: '0 2px 8px rgba(0, 0, 0, 0.45)',
+  high: '0 4px 16px rgba(0, 0, 0, 0.45)',
 };
 
 export const s = StyleSheet.create({
@@ -25,11 +36,12 @@ export const s = StyleSheet.create({
   row: { flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' },
   btn: { backgroundColor: c.glow, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   btnDanger: { backgroundColor: c.danger },
-  btnText: { color: '#1a1300', fontWeight: '700', fontSize: 15 },
+  btnText: { color: c.onGlow, fontWeight: '700', fontSize: 15 },
   btnGhost: { backgroundColor: 'transparent', borderWidth: 1, borderColor: c.line },
   btnGhostOn: { borderColor: c.glow, backgroundColor: 'rgba(255,209,102,0.14)' },
   btnGhostText: { color: c.text, fontWeight: '600', fontSize: 14 },
   chip: { borderRadius: 999, borderWidth: 1, borderColor: c.line, paddingHorizontal: 10, paddingVertical: 6 },
   chipOn: { backgroundColor: c.glow, borderColor: c.glow },
   error: { color: c.danger, fontSize: 14 },
+  link: { color: c.text, textDecorationLine: 'underline' },
 });

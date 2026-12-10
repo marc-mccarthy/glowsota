@@ -1373,3 +1373,100 @@ PART 2 COMPLETE
   (`test25.sql:67` FAIL); with the null fix but no claims index the 300-display deletion took 1.0 to 1.1 s and
   `test25.sql:80` failed its 0.5 s bound; with the index it takes 0.04 s. Checks: 573 database checks.
 - Request 9 verifier round 1: PASS (573 database checks); fixed its note that the fail-first null check is at `test25.sql:67`.
+- DECISION: Part 3 chunk 1 (design pass) is too big for one session, so it runs in slices: (a) `docs/design.md`
+  and the theme tokens, (b) critique and polish of the map screen and display panel, (c) the other pages, (d) art
+  when Antigravity image runs work again. The outside expert review runs once, on the polished screens in (b) and (c).
+  `docs/design.md` follows the repo's doc style (H1, dates, the impeccable skill's section order) with no YAML header
+  and no `.impeccable/design.json` sidecar: `src/lib/theme.ts` stays the one home for token values, and a unit test
+  keeps the doc's tables equal to it.
+- Done: part 3 chunk 1 slice (a): `docs/design.md` (colors, type scale, layout and spacing, depth, shapes,
+  components, the four states, motion). Repeated literals became tokens: `c.onGlow` (the dark text on gold, was
+  `#1a1300` in 8 places), `c.route`, `c.unsure` (pin with no check-in) and `shadow.low`/`shadow.high`; "Best route
+  here" now uses `shadow.low` (was `0 2px 10px` at 0.5, a near-identical shadow). `theme.test.ts` adds contrast
+  checks for the route line, the unsure pin, text on gold and the danger button's label, and a test that the doc
+  lists every color and shadow token with the theme's value. Fail-first: the new tests failed before the tokens and
+  the doc existed (4 failed); changing one doc value to `#8fb8fe` failed the sync test, and putting it back passed.
+  Checks: 15 theme unit tests, typecheck, lint, `build:web`, full `test:e2e` 267 passed, 7 skipped.
+- Slice (a) verifier round 1: FAIL: three doc claims were wrong (road lines are lighter than `card`, display rows
+  are clear until hovered with 8 px padding, "Best route here" stops at the half line). Fixed. Check verifier round
+  1: PASS. Its two notes, both fixed: the search box's corners (12 px, 24 px floating) and no contrast test for the
+  danger button's label. Open for slice (b), from the first verifier: the display panel shows a solid gold lit
+  chip, a gold "Listed by the owner" chip and the gold Directions button together (`DisplayView.tsx:194-197`),
+  against the doc's one solid gold button rule only for the button, but worth a look in the critique.
+- Part 3 chunk 1 slice (b) critique (impeccable, two separate reviewers: a design review of the 390x844 and 1440x900
+  screenshots, and the detector on the source and on the served build, both with no findings). Design review: 25/40.
+  Confirmed and fixed here: white MapLibre buttons outshone the pins; two solid gold buttons on the map ("Best route
+  here" and "+ Add lights"); gold on the brand title, back links, city, poster, website and guide links, the owner
+  badge, the owner comment label and reply border; photos and the check-in sat under six buttons; the city and poster
+  links stacked with 32 px of dead space; route list numbers were gold while the map draws them blue; 12 px photo
+  corners. Dropped, with reasons: "Loading displays" beside an open display and "No displays within 5 miles" beside a
+  pin are the mocks in `e2e/screens.spec.ts` (no `nearby_displays`, screenshot timing), not the app; the doubled near
+  rows and the doubled-back route line are mock data; "Best route here" mid-screen in the near shot is the half stop
+  the test opens; a confirm step on report reasons would break HARD RULE 1 (home removal stays one tap). Left for
+  later: lit and unsure pins differ by hue only (gold and orange), and the heat button has no visible label (Part 3
+  chunk 8, accessibility audit); 13 filter chips in one row and the near list's mixed "from" and distance strip
+  (slice (c) or a later polish); renaming the "Lit tonight" check-in button (e2e tests and copy across the app).
+- DECISION: "+ Add lights" is always an outline button, so the map screen's one gold action is "Best route here" and
+  an open display's is Directions: families come to find lights, and few of them post one.
+- DECISION: the display panel follows Google Maps' place sheet: Directions and the star, save and share row first,
+  then the photos, "Add photos" and the "Are you there now?" check-in, then Add to tour and Follow, so at the half stop
+  a photo starts to show under the actions.
+- Done: part 3 chunk 1 slice (b): map screen and display panel polish (`src/app/index.tsx`, `DisplayView.tsx`,
+  `Map.web.tsx`, `Comments.tsx`, `RouteParts.tsx`, `RoutePlanner.tsx`, `AddToTour.tsx`, `theme.ts` gains `s.link`,
+  `docs/design.md` gains Links, Map buttons and Display panel). Map buttons sit on `card` with a `line` border, 10 px
+  corners, the `low` shadow and a hover color; MapLibre's dark icons are inverted, except in forced colors, while
+  location is blocked and in its blue and red states. New `e2e/design.spec.ts` (4 tests at both sizes): one solid
+  gold button on the map and on an open display, map buttons on `card`, no gold on the panel's links and badges, and
+  the panel order. `theme.test.ts` adds the stop number on `route`. Fail-first: all 8 new end-to-end tests failed
+  before the change (white `rgb(255, 255, 255)` group, "+ Add lights" gold, owner badge gold, the check-in at y 1119
+  under the photos' 599); the stop-number contrast test guards a pair that already passes (9.4:1). Checks: typecheck,
+  lint, 16 theme unit tests, `build:web`, full `test:e2e` 275 passed, 7 skipped (before the verifier fixes), then
+  design, display, owner, check-in and map-style specs 50 passed after them.
+- Slice (b) verifier round 1: FAIL: the inverted icons vanish in forced colors; a disabled location icon went nearly
+  invisible; the doc called three button groups one and left owner, note, credit and "Add photos" out of the panel
+  order; no contrast test for the stop number; no hover on the dark buttons; "Add photos" stayed under the
+  description; no DECISION line for the outline "+ Add lights". All fixed.
+- Slice (b) check verifier round 1: PASS (typecheck, lint, 16 theme unit tests, `build:web`, 48 end-to-end tests,
+  screenshots). Its notes, open for slice (c): the action message sits under the share row, so Follow's message
+  shows far above the Follow button on a phone; on desktop the route's map fit can put a stop under the map buttons
+  (it was so before this slice).
+- Done: orchestrator request 10 (by the owner's session, with the loop stopped): every `s.error` text has
+  `role="alert"` (nine were silent), and `theme.test.ts` now fails on any error text without a role; the
+  success and gold text pairs are measured; the map fills are tokens (`mapLand`, `mapPark`, `mapWater`) used
+  by `Map.web.tsx`, and the white pin ring is tested at 3:1 on each, since an unconfirmed pin's fill is dimmed;
+  `docs/design.md` says so and calls the route "the only bright blue". Fail-first: the role test listed the nine
+  lines and the ring tests failed on the missing tokens. Checks: typecheck, lint, 22 theme tests, 164
+  end-to-end tests (beta, display, owner, city, tours, screens, account, trending, map-style, design).
+- Part 3 chunk 1 slice (c) critique (impeccable, from Playwright screenshots at 390x844 and 1440x900 of sign-in,
+  about, profile, city, tour, add, claim and admin; sign-in and about are new review shots in `e2e/screens.spec.ts`).
+  Confirmed and fixed: a page opened from a shared link (tour, display, city, profile) had no way back to the map; the
+  page header's divider was React Navigation's light-theme near-white line (`rgb(216, 216, 216)`); gold on links and
+  headings against the one warm light rule (profile's "+ Add lights", tour names, saved and followed titles, followed
+  neighbors, popular and your tours, the city's "Best block" heading, the claim code); the About page said Twin
+  Cities only, that account deletion is by email (it is in the app since Part 2 chunk 17) and used button names that
+  do not exist; the claim error used the same wrong names; "the About page" on sign-in was not a link.
+- DECISION: a page with no back history shows "‹ Map" in its header (`src/app/_layout.tsx`), because most of these
+  pages arrive as shared links, and a family on one needs the map next.
+- Done: part 3 chunk 1 slice (c): other pages polish (`_layout.tsx` wraps the Stack in a night `ThemeProvider` and
+  adds the "‹ Map" link; `about.tsx`, `login.tsx`, `u/[handle].tsx`, `[state]/[city].tsx`, `MyLists.tsx`,
+  `PopularTours.tsx`, `ClaimListing.tsx`, `claims.ts`; `docs/design.md` gains Page header). Two new end-to-end tests in
+  `e2e/design.spec.ts`. Fail-first: with the old layout the shared-link test failed on the header line
+  (`rgb(216, 216, 216)`, expected `rgb(39, 48, 79)`), and with the old pages the gold test failed on "+ Add lights";
+  both pass with the change. Checks: typecheck, lint, 15 claims unit tests, full `test:e2e` 279 passed, 7 skipped,
+  2 failed: both are another session's unfinished focus-ring test in `e2e/map-style.spec.ts` (its files, not this
+  slice's).
+- Slice (c) verifier round 1: PASS. Fixed its note that `claims.ts:9` used the old Report wording. Open: on native the
+  "‹ Map" link's 16 px padding adds to the header's own margin (check in Part 4 chunk 4). Still open from slice (b):
+  13 filter chips in one row, the near list's "from" and distance strip, the action message under the share row,
+  and the route fit under the desktop map buttons. The outside expert review of (b) and (c) is next.
+- Done: orchestrator request 11: map screen review follow-ups. (1) The display panel shows an action's message
+  right under the button or section that was tapped (`noteSpot` in `src/lib/display.ts`; spots under the share row,
+  the owner card, Add photos, the check-in, Follow, comments, claiming and reporting; the "not available" view still
+  shows any message), so Follow's message is no longer far above Follow on a phone. (2) The gold links were fixed and
+  tested in a7316f5 (slice (c)). (3) `docs/design.md` records the map buttons' inset `text` focus ring from 684de54.
+  Fail-first: the new `noteSpot` unit test failed before the helper existed, and the owner-spot case failed before
+  `'owner'` was added; the new end-to-end test failed on the old panel (message at y 347, above Follow at about 672).
+  Checks: typecheck, lint, 18 display unit tests, design, display, social, owner, check-in and beta end-to-end specs
+  112 passed. Verifier round 1: FAIL: owner actions still showed above the owner card; fixed with the `owner` spot.
+  Round 2: PASS. Its note: a comment's reply, delete or block message shows after the comments section, not under
+  that comment; left as is, as it is under the section that was tapped.

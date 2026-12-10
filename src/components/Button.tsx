@@ -33,12 +33,12 @@ export function Button({ title, onPress, ghost, busy, disabled, style, label, pr
       style={[s.btn, danger && s.btnDanger, ghost && s.btnGhost, ghost && pressed && s.btnGhostOn, (icon || (busy && busyTitle)) && { flexDirection: 'row', gap: 8 }, (disabled || busy) && { opacity: 0.5 }, style]}>
       {busy && busyTitle ? (
         <>
-          <ActivityIndicator color="#1a1300" />
+          <ActivityIndicator color={c.onGlow} />
           <Text style={s.btnText}>{busyTitle}</Text>
         </>
       ) : busy ? <ActivityIndicator /> : (
         <>
-          {icon && <Icon name={icon} size={18} color={ghost ? (pressed ? c.glow : c.text) : '#1a1300'} />}
+          {icon && <Icon name={icon} size={18} color={ghost ? (pressed ? c.glow : c.text) : c.onGlow} />}
           <Text style={ghost ? [s.btnGhostText, pressed && { color: c.glow }] : s.btnText}>{title}</Text>
         </>
       )}

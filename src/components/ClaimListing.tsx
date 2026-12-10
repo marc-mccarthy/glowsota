@@ -45,9 +45,9 @@ function ClaimForm({ displayId, run, busy, close }: { displayId: string; run: Pr
       <Text role="heading" style={s.h2}>Claim this listing</Text>
       <Text style={s.text}>Write this code on a sheet of paper and put it in a front window or on the door:</Text>
       {code.data ? (
-        <Text accessibilityLabel={`Your code: ${code.data.split('').join(' ')}`} style={{ color: c.glow, fontSize: 28, fontWeight: '700', letterSpacing: 4 }}>{code.data}</Text>
+        <Text accessibilityLabel={`Your code: ${code.data.split('').join(' ')}`} style={{ color: c.text, fontSize: 28, fontWeight: '700', letterSpacing: 4 }}>{code.data}</Text>
       ) : (
-        <Text style={code.isError ? s.error : s.dim}>{code.isError ? 'Could not get your code. Try again.' : 'Getting your code'}</Text>
+        <Text style={code.isError ? s.error : s.dim} role={code.isError ? 'alert' : undefined}>{code.isError ? 'Could not get your code. Try again.' : 'Getting your code'}</Text>
       )}
       <Text style={s.text}>
         Then take a photo from the street that shows the lights and the code. Only moderators see it, and it is deleted once

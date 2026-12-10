@@ -185,7 +185,7 @@ export default function ProfileScreen() {
           {p.displays.length ? p.displays.map((d) => (
             <DisplayRow key={d.slug} d={d} line={d.status === 'live' ? `${d.city} · ${starText(d.like_count)}` : `${d.city} · Waiting for review`} />
           )) : <Text style={s.dim}>{p.mine ? 'Nothing yet.' : 'No lights posted yet.'}</Text>}
-          {p.mine && <Link href="/add" style={[s.text, { color: c.glow, minHeight: 44, paddingVertical: 10 }]}>+ Add lights</Link>}
+          {p.mine && <Link href="/add" style={[s.text, { fontWeight: '600', minHeight: 44, paddingVertical: 10 }]}>+ Add lights</Link>}
         </View>
       )}
       {!p.blocked && (
@@ -193,7 +193,7 @@ export default function ProfileScreen() {
           <Text role="heading" style={s.h2}>Tours</Text>
           {p.tours.length ? p.tours.map((t) => (
             <Link key={t.id} href={`/tour/${t.id}` as Href} style={{ minHeight: 44, paddingVertical: 6 }}>
-              <Text style={[s.text, { fontWeight: '600', color: c.glow }]}>{t.name}</Text>
+              <Text style={[s.text, { fontWeight: '600' }]}>{t.name}</Text>
               <Text style={s.dim}>{` · ${stopCount(t.stops)} · ${starText(t.star_count)}`}</Text>
             </Link>
           )) : <Text style={s.dim}>{p.mine ? 'Plan a lights route on the map and save it as a tour.' : 'No tours yet.'}</Text>}

@@ -270,3 +270,12 @@ test('city page @screens', async ({ page }, info) => {
   await page.getByTestId('city-streets').scrollIntoViewIfNeeded();
   await page.screenshot({ path: `test-results/screens/${info.project.name}-city-bottom.png` });
 });
+
+for (const [name, url] of Object.entries({ login: '/login?next=/add', about: '/about' })) {
+  test(`${name} page @screens`, async ({ page }, info) => {
+    await mockBackend(page, {});
+    await page.goto(url);
+    await page.waitForTimeout(1_500);
+    await page.screenshot({ path: `test-results/screens/${info.project.name}-${name}.png`, fullPage: true });
+  });
+}
