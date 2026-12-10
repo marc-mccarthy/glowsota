@@ -51,16 +51,7 @@ session then removes it from here.
 
 ORCHESTRATOR REQUESTS
 
-8. Installable web app review fixes (from an independent review of 28ca209), one commit
-   `fix(part2): offline app review fixes`, each with a test that fails first:
-   1. Low, `public/sw.js:88`: `addMissing` uses `cache.addAll`, which skips the check in
-      `remember()` (`sw.js:64`). When a deploy lands mid-download, an old hashed file is gone, the
-      site's single-page fallback answers with `index.html` and status 200, and that page is kept
-      under the `.js` address, so the kept shell opens blank offline. Fetch each missing file,
-      keep it only when `response.ok && !isHtml(response)`, and fail the step otherwise.
-   2. Low, `public/sw.js:53`: in `freshOrKept`, a fast 5xx or error page wins the race against a
-      good kept page. Return the kept copy when the network answer is not `ok`.
-9. After request 8, append this line to `docs/plans/app-build.md` as written, then make the two
+9. Append this line to `docs/plans/app-build.md` as written, then make the two
    small fixes below as one commit `fix(part2): account deletion follow-ups`, each with a test
    that fails first:
    - `Orchestrator: requests 7 and chunk 18 reviewed (both safe to ship). On DEV the 235-display
