@@ -1358,3 +1358,4 @@ PART 1 COMPLETE
 - Request 8 verifier round 1: PASS. Check verifier round 1: PASS (it ran the unit tests, typecheck, lint and the 10
   PWA end-to-end tests itself). Its note, left as it is: an unreadable cross-origin answer reports `ok` false, so a
   kept copy would win over it; `remember` never keeps such an answer, so no kept copy exists for one.
+PART 2 COMPLETE
