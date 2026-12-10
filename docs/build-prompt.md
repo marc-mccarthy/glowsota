@@ -86,6 +86,35 @@ ORCHESTRATOR REQUESTS
       sixth-display and long-hours tests use `fails()` instead of the exact message; `place()` and
       `chooseSearched` have no unit tests (move that logic into `src/lib/addDisplay.ts`).
    7. The design's "Take or pick photos": the form only picks from the library; add the camera.
+3. Home safety, before chunk 14 reaches PROD: do the OPEN item for Part 3 chunk 6 now (log lines
+   824 and 893). Checked on DEV: an anonymous REST call
+   `GET /rest/v1/displays?select=created_by` returns the poster's id, and profile ids map to public
+   handles, so anyone can tie a handle to the house its owner posted as "My house". The grant is
+   `0005_table_grants.sql:3` and the read policy `0020_social.sql:15-17`. Withhold
+   `displays.owner_id` and `displays.created_by`, `photos.user_id` and `comments.user_id` from the
+   API roles (column grants), move every app read that needs them into functions (for example
+   `display_detail`, which then runs with owner rights and keeps its own checks), and stop public
+   photo paths from starting with the uploader's id for new uploads. Database tests prove an
+   anonymous and a signed-in caller cannot read those columns. Commit as
+   `fix(part2): hide who posted each display, photo and comment from the API`.
+4. Chunk 15 review fixes (from an independent review of 1664fde), one commit, after request 3:
+   1. Medium, `supabase/tests/test21.sql:37-39`: the pending, dropped and Halloween displays sit on
+      Glow St, which already qualifies, so removing the `status`, `confirmed_year` or `season`
+      filters in `0025_city_pages.sql:114-115, 139-146` still passes. Put them on a segment with no
+      other display and assert `city_streets` leaves it out; add stars to a dropped display and
+      assert `best_block` ignores them.
+   2. Medium, `0025_city_pages.sql:39, 48`: only ", XX" with a comma is read as a state, so
+      "Minneapolis MN", "Minneapolis, Minnesota" and "Minneapolis 55401" each get their own page,
+      and "Minneapolis, NE" (Northeast) becomes Nebraska over its 554xx ZIP. Clean the city in
+      `create_display` (strip a trailing ZIP and a state name or code, with or without a comma),
+      and trust a state suffix over the ZIP only for guide rows or when there is no ZIP.
+   3. Low, `src/components/DisplayView.tsx:174`: "More lights in X" shows on any live display, but
+      the city page lists only current Christmas displays, so a Halloween or dropped display links
+      to a page without it. Return an `on_city_page` flag from `display_detail` and show the link
+      only then.
+   4. Low, `0025_city_pages.sql:110-116, 136-146`: `city_streets` and `best_block` scan every
+      `hot_streets` row of the season on each page view. Start from the `displays_city` index
+      (distinct `street_segment_id` for the city) and join `hot_streets` on `(id, season)`.
 
 ### PART 1: WEB BETA FOUNDATION (must work by December 20)
 
