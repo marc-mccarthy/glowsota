@@ -1,0 +1,112 @@
+import type { Session } from '@supabase/supabase-js';
+
+import { NO_FILTERS } from './filters';
+import { fetchMapFile, filePins, filesServe, livePins, MAX_PINS, mapFileUrl, type PinsFile, STALE_MS, type StatusFile } from './mapFiles';
+import type { Pin } from './types';
+
+const NOW = Date.UTC(2026, 11, 10, 3);
+const DAY = 24 * 3600;
+const BOX = { minLng: -94, minLat: 44, maxLng: -93, maxLat: 45 };
+type Row = NonNullable<PinsFile['rows']>[number];
+
+function row(id: string, over: Partial<{ lng: number; lat: number; lit: Pin['lit_state']; thumb: string | null; tags: string[]; ageDays: number; owner: boolean; stars: number }> = {}): Row {
+  const o = { lng: -93.5, lat: 44.5, lit: 'unknown' as const, thumb: null, tags: [], ageDays: 30, owner: false, stars: 0, ...over };
+  return [id, `${id}-slug`, `Title ${id}`, o.lng, o.lat, o.lit, true, o.stars, o.thumb, o.tags, NOW / 1000 - o.ageDays * DAY, o.owner];
+}
+
+function pin(id: string, lit: Pin['lit_state'] = 'unknown', stars = 0): Pin {
+  return { id, slug: `${id}-slug`, title: `Title ${id}`, lng: -93.5, lat: 44.5, lit_state: lit, confirmed: true, like_count: stars, thumb: null };
+}
+
+const session = (anonymous: boolean) => ({ user: { is_anonymous: anonymous } }) as Session;
+
+describe('which visitors read the map files', () => {
+  test('signed-out and anonymous visitors do; email accounts and the loading session do not', () => {
+    expect(filesServe(null, NO_FILTERS)).toBe(true);
+    expect(filesServe(session(true), NO_FILTERS)).toBe(true);
+    expect(filesServe(session(false), NO_FILTERS)).toBe(false);
+    expect(filesServe(undefined, NO_FILTERS)).toBe(false);
+  });
+
+  test('top rated asks the database, which knows the score', () => {
+    expect(filesServe(null, { ...NO_FILTERS, flags: ['top'] })).toBe(false);
+    expect(filesServe(null, { ...NO_FILTERS, flags: ['lit', 'photos'] })).toBe(true);
+  });
+});
+
+describe('reading a file', () => {
+  test('files live in the public map bucket', () => {
+    expect(mapFileUrl('status.json', 'https://ref.supabase.co')).toBe('https://ref.supabase.co/storage/v1/object/public/map/status.json');
+  });
+
+  test('a missing file is an error, so the map asks the database', async () => {
+    const get = jest.fn(async () => ({ ok: false, status: 404, json: async () => null }));
+    await expect(fetchMapFile('pins-christmas.json', get)).rejects.toThrow('answered 404');
+  });
+
+  test('a file is read as JSON', async () => {
+    const get = jest.fn(async () => ({ ok: true, status: 200, json: async () => ({ at: NOW - 60_000, lit: [], dark: [] }) }));
+    await expect(fetchMapFile<StatusFile>('status.json', get, () => NOW)).resolves.toEqual({ at: NOW - 60_000, lit: [], dark: [] });
+    expect(get).toHaveBeenCalledWith(expect.stringMatching(/\/map\/status\.json$/), { cache: 'no-cache' });
+  });
+
+  test('a file 10 minutes old is an error, so stopped uploads never leave families with old news', async () => {
+    const get = jest.fn(async () => ({ ok: true, status: 200, json: async () => ({ at: NOW - STALE_MS, rows: [] }) }));
+    await expect(fetchMapFile<PinsFile>('pins-christmas.json', get, () => NOW)).rejects.toThrow('out of date');
+  });
+});
+
+describe('pins from the file', () => {
+  test('a row becomes a pin, and only pins in view are kept', () => {
+    const pins = filePins([row('a', { thumb: 't.jpg', stars: 3 }), row('out', { lng: -92.5 }), row('north', { lat: 45.2 })], BOX, NO_FILTERS, NOW);
+    expect(pins).toEqual([{ ...pin('a', 'unknown', 3), thumb: 't.jpg' }]);
+  });
+
+  test('tags, photos, new and owner-listed filters match the database call', () => {
+    const rows = [
+      row('tagged', { tags: ['drive_by', 'music_sync'] }),
+      row('one-tag', { tags: ['drive_by'] }),
+      row('photo', { thumb: 'p.jpg' }),
+      row('new', { ageDays: 2 }),
+      row('owner', { owner: true }),
+    ];
+    const ids = (f: Partial<typeof NO_FILTERS>) => filePins(rows, BOX, { ...NO_FILTERS, ...f }, NOW).map((p) => p.id);
+    expect(ids({ tags: ['drive_by', 'music_sync'] })).toEqual(['tagged']);
+    expect(ids({ flags: ['photos'] })).toEqual(['photo']);
+    expect(ids({ flags: ['new'] })).toEqual(['new']);
+    expect(ids({ flags: ['owner'] })).toEqual(['owner']);
+    expect(ids({ flags: ['lit'] })).toHaveLength(5);
+  });
+});
+
+describe('the newest lit state', () => {
+  const status: StatusFile = { at: 2000, lit: ['b'], dark: ['a'] };
+
+  test('a newer status file sets every pin, and a pin it does not name is not checked tonight', () => {
+    const pins = livePins([pin('a', 'lit'), pin('b'), pin('c', 'dark')], 1000, status, {}, false);
+    expect(pins.map((p) => [p.id, p.lit_state])).toEqual([['a', 'dark'], ['b', 'lit'], ['c', 'unknown']]);
+  });
+
+  test('an older status file never undoes newer pins', () => {
+    const pins = livePins([pin('a', 'lit'), pin('b')], 3000, status, {}, false);
+    expect(pins.map((p) => p.lit_state)).toEqual(['lit', 'unknown']);
+  });
+
+  test("a display's own fresh state wins until a newer file has it, so a visitor's check-in and star show at once", () => {
+    const fresh = { id: 'a', lit_state: 'lit' as const, like_count: 5, at: 2500 };
+    const pins = livePins([pin('a'), pin('b')], 1000, status, { a: fresh }, false);
+    expect(pins[0]).toMatchObject({ id: 'a', lit_state: 'lit', like_count: 5 });
+    expect(pins[1]).toMatchObject({ id: 'b', lit_state: 'lit', like_count: 0 });
+    expect(livePins([pin('a')], 1000, status, { a: { ...fresh, at: 1500 } }, false)[0].lit_state).toBe('dark');
+  });
+
+  test('lit tonight keeps only pins lit as of the newest news', () => {
+    const pins = livePins([pin('a', 'lit'), pin('b'), pin('c', 'lit')], 1000, status, {}, true);
+    expect(pins.map((p) => p.id)).toEqual(['b']);
+  });
+
+  test('the map draws at most 2,000 pins, as the database call does', () => {
+    const many = Array.from({ length: MAX_PINS + 5 }, (_, i) => pin(String(i)));
+    expect(livePins(many, 1000, undefined, {}, false)).toHaveLength(MAX_PINS);
+  });
+});

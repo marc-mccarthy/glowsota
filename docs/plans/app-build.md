@@ -1563,6 +1563,34 @@ PART 2 COMPLETE
 - NEEDS-HUMAN: after the next DEV deploy, check that `curl -s <DEV site>/d/<a live slug>` (through Cloudflare Access)
   has the display's `og:title`, that `/sitemap.xml` lists displays, and that the Worker log shows no `page head for`
   errors. The Worker sends only the `apikey` header, which suits both publishable and legacy anon keys.
+- DECISION: Part 3 chunk 3 writes the map files from the database, not from an Edge Function: a `pg_cron` job runs
+  `publish_map_files()` every minute, which queues the uploads to the Storage API through `pg_net` with a secret API
+  key read from Vault. An Edge Function would add a Deno runtime, its own deploy step in `ci.yml` and a key to call it
+  with, all to move the same JSON from the database to the bucket. Without the two Vault secrets the job does nothing
+  and the map asks the database, so the migration is safe to ship before the owner sets them.
+- DECISION: only signed-out and anonymous visitors read the map files. An email account may have blocked someone, and
+  the displays read policy hides the blocked person's places from it, which one public file cannot do; anonymous
+  accounts cannot block. Top rated (it needs the score), a season over 20,000 displays (`rows` is null), a missing,
+  failed or 10-minute-old file all use `displays_in_bbox`, as before. A display the visitor opens keeps its own newer
+  lit state and stars on its pin until a newer file has them, so a check-in or star is not undone by the files.
+- Done: part 3 chunk 3 (pins and lit status as CDN files): `0036_map_files.sql` (`map_pins(season)`: every live,
+  current display of the season as compact rows, most starred first; `map_status()`: the lit and dark ids;
+  `publish_map_files()`; the public `map` bucket; the `publish-map-files` job; none callable by anon or
+  authenticated), `test27.sql` (12 checks, with stand-ins for `pg_net` and Vault), `src/lib/mapFiles.ts`,
+  `src/lib/useMapPins.ts` (the map screen's pins now come from here), `e2e/map-files.spec.ts`, and default 404s for
+  the files in `e2e/mock.ts`, so the other end-to-end tests keep the database path. Fail-first: `test27.sql` failed
+  with no function, then against a copy sorted by id (`FAIL pins are ordered by stars`) and one with no 20,000 cap;
+  the unit tests failed against copies that let email accounts use the files, applied an older status, ignored the
+  visitor's fresh state, dropped the 2,000 cap, the owner-listed filter, and the staleness check; the end-to-end
+  tests failed (5 of 7) on a build that never used the files, and on one that never kept the fresh state. Checks:
+  588 database checks, typecheck, lint, 13 unit tests, 322 end-to-end tests passed (10 skipped). Verifier round 1:
+  PASS. Outside expert (Supabase and CDN engineer): its one blocking item, no age check on the files, was fixed (a
+  file 10 minutes old is an error, so the map asks the database), as were the verifier's old-file-after-a-failed-reload
+  case and the browser cache (files revalidate with `no-cache`); the rest is under `## Later`.
+- NEEDS-HUMAN: on DEV and then PROD, store the Vault secrets `project_url` and `map_files_key` (a secret API key) as in
+  README step 7, then check `select status_code, content from net._http_response order by created desc limit 6` shows
+  200s and `curl -sI <project URL>/storage/v1/object/public/map/status.json` has `cache-control: max-age=60`. Until
+  then signed-out visitors use the database call, as before.
 
 ## Later
 
@@ -1598,3 +1626,11 @@ PART 2 COMPLETE
 - A missing display or tour answers 200 with `noindex` rather than 404; the sitemap has no `<lastmod>`.
 - The sitemap lists user-posted homes as well as public places, as the design says ("every public display"); the
   owner may prefer public places only (`home_of is null`).
+- Map files: the browser clock (a display's fresh state) is compared with the server's file time
+  (`mapFiles.ts` `livePins`), so a phone clock off by minutes shifts when a pin takes the file's news.
+- Map files: at the 20,000-row cap a pins file is about 4 to 6 MB; lower the cap or split by region before a season
+  grows that big. Nothing reports failed uploads (`net._http_response`), and `cron.job_run_details` grows 1,440 rows a
+  day with no clean-up job.
+- Map files: on the free plan an overwritten file is not purged from the CDN, so lit status can be 2 to 4 minutes old;
+  the glowing streets, near lists and heat map still call the database for signed-out visitors; `map_files_key` is a
+  full secret key where only one bucket needs writing.
