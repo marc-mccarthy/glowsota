@@ -55,29 +55,7 @@ owner's session never leaves uncommitted files there.
 
 ORCHESTRATOR REQUESTS
 
-13. Map screen review fixes (from an independent review of eff52a8 and 48a30fb), one commit
-    `fix(part3): map screen review fixes`, each with a test that fails first. Item 1 holds both
-    commits back from PROD, so do this before the next chunk:
-    1. Medium, regression from 48a30fb, `src/app/index.tsx:328`: the sheet now drops its header
-       while a display or the route planner is open (`header={slug || planning ? null : header}`),
-       and the status line inside it (lines 164-176) goes too. On a phone that hides "Loading
-       displays", "Could not load displays", "Could not load the heat map" and "Zoom in to see the
-       heat map", so tapping Heat map while zoomed out does nothing visible. Keep the status line
-       visible in those views (in the sheet, or near the map buttons), with an end-to-end test
-       that a failed display load and the zoom-in hint show while a display is open on a phone.
-    2. Low, `src/components/Map.web.tsx:434, 452`: "Best route here" raises the sheet and fits the
-       route at once; `fitBounds` stops the running padding animation, so part of the route can
-       sit under the sheet. Call `map.setPadding({ bottom: bottomInset, ... })` before `fitBounds`.
-    3. Low, `src/components/DisplayView.tsx:163`: the "not available" view mounts a new status
-       region that already holds its text (after a report hides the listing, or the owner's
-       Remove), so screen readers may skip it. Keep one status region in the same place in both
-       views.
-    4. Low, `docs/design.md:157` says a message shows right under the tapped button, but Save
-       hours (`src/components/OwnerPanel.tsx:53`) shows below the whole owner card and a reply's
-       message shows above the reply box. Give each its own spot under its button.
-    5. Low, `e2e/route.spec.ts:105`: the route test only checks that the map moved. Check that
-       the route's on-screen bounds sit between the search area's bottom and the sheet's top,
-       without the fixed 1 s wait.
+None right now.
 
 ### PART 1: WEB BETA FOUNDATION (must work by December 20)
 
