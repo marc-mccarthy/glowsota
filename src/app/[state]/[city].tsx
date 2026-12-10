@@ -125,7 +125,7 @@ export default function CityScreen() {
         )}
         {best && (
           <View style={[s.card, { gap: 6 }]} testID="best-block">
-            <Text role="heading" aria-level={2} style={[s.h2, { color: c.glow }]}>★ Best block in {p.name}</Text>
+            <Text role="heading" aria-level={2} style={s.h2}>★ Best block in {p.name}</Text>
             <Text style={s.text}>{awardLine(best, p.name)}</Text>
             <Text style={s.dim}>Chosen from the stars, lit-tonight check-ins and photos of its displays.</Text>
             <Button ghost title="Show the block on the map" onPress={() => router.push(mapAt(best.lng, best.lat, 16))} />

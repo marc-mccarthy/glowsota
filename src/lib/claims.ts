@@ -6,7 +6,7 @@ import type { DisplayDetail } from './types';
 export const HOURS_MAX = 100;
 
 const ERRORS: Record<string, string> = {
-  'This listing cannot be claimed': 'This listing already has an owner, or is not on the map yet. If it is your home, choose Report, then This is my home.',
+  'This listing cannot be claimed': 'This listing already has an owner, or is not on the map yet. If it is your home, choose Report this listing, then This is my home, remove it.',
   'claim limit reached: 3 per day': 'You can send 3 claims a day. Try again tomorrow.',
 };
 

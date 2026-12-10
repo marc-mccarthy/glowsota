@@ -1437,3 +1437,25 @@ PART 2 COMPLETE
   `docs/design.md` says so and calls the route "the only bright blue". Fail-first: the role test listed the nine
   lines and the ring tests failed on the missing tokens. Checks: typecheck, lint, 22 theme tests, 164
   end-to-end tests (beta, display, owner, city, tours, screens, account, trending, map-style, design).
+- Part 3 chunk 1 slice (c) critique (impeccable, from Playwright screenshots at 390x844 and 1440x900 of sign-in,
+  about, profile, city, tour, add, claim and admin; sign-in and about are new review shots in `e2e/screens.spec.ts`).
+  Confirmed and fixed: a page opened from a shared link (tour, display, city, profile) had no way back to the map; the
+  page header's divider was React Navigation's light-theme near-white line (`rgb(216, 216, 216)`); gold on links and
+  headings against the one warm light rule (profile's "+ Add lights", tour names, saved and followed titles, followed
+  neighbors, popular and your tours, the city's "Best block" heading, the claim code); the About page said Twin
+  Cities only, that account deletion is by email (it is in the app since Part 2 chunk 17) and used button names that
+  do not exist; the claim error used the same wrong names; "the About page" on sign-in was not a link.
+- DECISION: a page with no back history shows "‹ Map" in its header (`src/app/_layout.tsx`), because most of these
+  pages arrive as shared links, and a family on one needs the map next.
+- Done: part 3 chunk 1 slice (c): other pages polish (`_layout.tsx` wraps the Stack in a night `ThemeProvider` and
+  adds the "‹ Map" link; `about.tsx`, `login.tsx`, `u/[handle].tsx`, `[state]/[city].tsx`, `MyLists.tsx`,
+  `PopularTours.tsx`, `ClaimListing.tsx`, `claims.ts`; `docs/design.md` gains Page header). Two new end-to-end tests in
+  `e2e/design.spec.ts`. Fail-first: with the old layout the shared-link test failed on the header line
+  (`rgb(216, 216, 216)`, expected `rgb(39, 48, 79)`), and with the old pages the gold test failed on "+ Add lights";
+  both pass with the change. Checks: typecheck, lint, 15 claims unit tests, full `test:e2e` 279 passed, 7 skipped,
+  2 failed: both are another session's unfinished focus-ring test in `e2e/map-style.spec.ts` (its files, not this
+  slice's).
+- Slice (c) verifier round 1: PASS. Fixed its note that `claims.ts:9` used the old Report wording. Open: on native the
+  "‹ Map" link's 16 px padding adds to the header's own margin (check in Part 4 chunk 4). Still open from slice (b):
+  13 filter chips in one row, the near list's "from" and distance strip, the action message under the share row,
+  and the route fit under the desktop map buttons. The outside expert review of (b) and (c) is next.

@@ -23,7 +23,7 @@ export function DisplayRow({ d, line }: { d: Pick<ListedDisplay, 'slug' | 'title
           <View style={{ width: 48, height: 48, borderRadius: 8, backgroundColor: c.line }} />
         )}
         <View style={{ flex: 1 }}>
-          <Text style={[s.text, { fontWeight: '600', color: c.glow }]} numberOfLines={1}>{d.title}</Text>
+          <Text style={[s.text, { fontWeight: '600' }]} numberOfLines={1}>{d.title}</Text>
           <Text style={s.dim} numberOfLines={1}>{line}</Text>
         </View>
       </View>
@@ -91,7 +91,7 @@ export function MyLists({ userId }: { userId: string }) {
       </Section>
       <Section title="Neighbors you follow" count={m.people.length} empty="Follow a neighbor from their profile to see their lights here.">
         {m.people.map((p) => (
-          <Link key={p.id} href={profileHref(p.handle) as Href} style={[s.text, { color: c.glow, minHeight: 44, paddingVertical: 10 }]}>{shownName(p.handle)}</Link>
+          <Link key={p.id} href={profileHref(p.handle) as Href} style={[s.text, { fontWeight: '600', minHeight: 44, paddingVertical: 10 }]}>{shownName(p.handle)}</Link>
         ))}
       </Section>
       <Section title="Home" count={1} empty="">

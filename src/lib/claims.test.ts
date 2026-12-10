@@ -52,7 +52,7 @@ describe('claiming', () => {
   it('explains a refusal in plain words', async () => {
     const { db } = client({ error: { message: 'claim limit reached: 3 per day' } });
     await expect(claimListing(db, 'd1', 'u1/d1/1.jpg', '')).rejects.toThrow('You can send 3 claims a day. Try again tomorrow.');
-    expect(claimError('This listing cannot be claimed')).toMatch(/If it is your home, choose Report, then This is my home\./);
+    expect(claimError('This listing cannot be claimed')).toMatch(/If it is your home, choose Report this listing, then This is my home, remove it\./);
     expect(claimError('something else')).toBe('something else');
   });
 });

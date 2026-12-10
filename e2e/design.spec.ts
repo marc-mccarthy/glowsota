@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { DETAIL, mockBackend, type PathMock, PIN } from './mock';
+import { DETAIL, mockBackend, type PathMock, PIN, signIn } from './mock';
 
 let unmocked: string[] = [];
 test.afterEach(() => expect(unmocked, 'requests without a mock').toEqual([]));
@@ -71,4 +71,61 @@ test('the display panel shows photos and the check-in right after its actions', 
   expect(checkIn).toBeLessThan(await top('Add to tour'));
   // The city and poster links share one line, so they leave no gap under the address.
   expect(Math.abs((await top('More lights in', false)) - (await top('Posted by', false)))).toBeLessThan(4);
+});
+
+const LINE = 'rgb(39, 48, 79)';
+
+/** Colors of every visible line under the page header: bottom borders and hairline shadows. */
+function headerLines(page: Page) {
+  return page.evaluate(() => {
+    const found: string[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>('*')) {
+      const box = el.getBoundingClientRect();
+      if (box.top > 120 || box.width < 300) continue;
+      const st = getComputedStyle(el);
+      if (parseFloat(st.borderBottomWidth) > 0 && st.borderBottomStyle !== 'none') found.push(st.borderBottomColor);
+      if (st.boxShadow !== 'none') found.push(st.boxShadow);
+    }
+    return found;
+  });
+}
+
+test('a page opened from a shared link leads back to the map, under a night header line', async ({ page }) => {
+  unmocked = await mockBackend(page, { displays_in_bbox: [PIN] });
+  await page.goto('/about');
+  await expect(page.getByText('Lit & Found beta')).toBeVisible();
+  const lines = await headerLines(page);
+  expect(lines.length).toBeGreaterThan(0);
+  for (const line of lines) expect(line).toContain(LINE);
+  await page.getByRole('link', { name: 'Back to the map' }).click();
+  await expect(page.getByRole('button', { name: 'Best route here' })).toBeVisible();
+  await expect(page).toHaveURL(/\/(\?.*)?$/);
+});
+
+test('profile and city pages keep gold off links and headings', async ({ page }) => {
+  await signIn(page);
+  unmocked = await mockBackend(page, {
+    profile_detail: (args) => ({
+      id: '00000000-0000-4000-8000-000000000002', handle: args.p_handle, joined: '2025-11-20T00:00:00Z', mine: true, blocked: false, following: false,
+      displays: [{ slug: PIN.slug, title: PIN.title, city: 'Minneapolis', like_count: 12, status: 'live', thumb: null }],
+      tours: [{ id: '20000000-0000-4000-8000-000000000001', name: 'Lake loop', stops: 6, star_count: 3 }],
+    }),
+    my_social: {
+      saved: [{ slug: 'oak-avenue-glow', title: 'Oak Avenue Glow', city: 'Edina', thumb: null, lit_state: 'lit' }],
+      following: [], people: [{ id: '00000000-0000-4000-8000-000000000004', handle: 'jingle_jo' }], blocked: [],
+    },
+    my_tours: [],
+    city_page: { name: 'Minneapolis', state: 'MN', slug: 'minneapolis', display_count: 1, lit_tonight: 1, contest_count: 0, bounds: [PIN.lng - 0.03, PIN.lat - 0.02, PIN.lng + 0.03, PIN.lat + 0.02], top: [PIN] },
+    city_streets: [],
+    best_block: [{ id: 52, name: 'Star Ave', display_count: 7, lit_tonight: 3, score: 21.5, lng: PIN.lng, lat: PIN.lat }],
+  });
+  await page.goto('/u/user_0123456789ab');
+  await expect(page.getByTestId('profile-page')).toBeVisible();
+  for (const text of ['+ Add lights', 'Lake loop', 'Maple Street Lights', 'Oak Avenue Glow', 'jingle_jo']) {
+    expect(await page.getByText(text, { exact: true }).first().evaluate((el) => getComputedStyle(el).color), text).not.toBe(GOLD);
+  }
+  await page.goto('/mn/minneapolis');
+  const award = page.getByRole('heading', { name: /Best block in Minneapolis/ });
+  await expect(award).toBeVisible();
+  expect(await award.evaluate((el) => getComputedStyle(el).color)).not.toBe(GOLD);
 });

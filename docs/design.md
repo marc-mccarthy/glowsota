@@ -131,6 +131,11 @@ float on `card` with the `low` shadow.
 `text` color with an underline, inside `dim` lines such as "More lights in Minneapolis". The back
 link ("‹ Back to the map") is plain `text`.
 
+### Page header (`src/app/_layout.tsx`)
+
+Every page but the map has a `bg` header with the page title and a `line` divider under it. A page
+opened from a shared link has no back history, so its header shows "‹ Map" instead of a back arrow.
+
 ### Map buttons (`Map.web.tsx`)
 
 Zoom (one group of two), location and heat map stack top right as three 44 px groups on `card`
