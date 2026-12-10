@@ -22,6 +22,8 @@ export type DisplayDetail = {
   zip: string | null;
   state: string | null;
   city_slug: string | null;
+  /** Its city page lists it: live, current and Christmas. */
+  on_city_page: boolean;
   tags: string[];
   hours: string | null;
   fm_station: string | null;

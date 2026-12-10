@@ -32,6 +32,7 @@ export const DETAIL: DisplayDetail = {
   zip: '55401',
   state: 'MN',
   city_slug: 'minneapolis',
+  on_city_page: true,
   tags: ['drive_by', 'music_sync'],
   hours: null,
   fm_station: '99.1',

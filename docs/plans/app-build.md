@@ -1114,3 +1114,17 @@ PART 1 COMPLETE
   The design needs the owner or the architect: these leaks come from tying anonymity to the current owner. Until then
   HEAD still lets anyone read `displays.created_by` and `owner_id` (the leak the request describes), so PROD must not
   move past 0023 before this lands.
+- Done: orchestrator request 4: chunk 15 review fixes (`0028_city_page_fixes.sql`). `test21.sql` now puts the pending,
+  dropped and Halloween displays each alone on a Citythree hot street, and stars a dropped Glow St display; `create_display`
+  cleans the city with `clean_city` (a trailing ZIP moves to the ZIP; a state code with or without a comma, or a full
+  name after one, comes off and stays as ", XX" only when there is no ZIP), and earlier non-guide, non-demo posts get the
+  same cleaning; `display_detail` returns `on_city_page` and the "More lights in" link shows only then; `city_streets`
+  and `best_block` start from the city's displays (`city_segments`) and join `hot_streets` on `(id, season)`.
+  Fail-first: test21 failed at the city streets test with the status, season or confirmed filter removed from
+  `city_segments`, at the Best block test with dropped stars counted, at the cleaned-city test with 0027's
+  `create_display`, and at the `on_city_page` test with 0025's `display_detail`; the new end-to-end test failed (phone
+  and desktop) with the old link rule. Verifier: PASS (466 database checks, typecheck, lint; its own filter removals
+  failed the tests too). Checks: typecheck, lint, 466 database checks, `build:web`, 245 end-to-end tests.
+- DECISION: a full state name comes off a typed city only after a comma, because towns such as Port Washington and
+  Virginia end in a state name; a two-letter code comes off with or without a comma.
+- NEEDS-HUMAN: push `0028_city_page_fixes.sql` to DEV, then PROD (the deploy job does it on push).

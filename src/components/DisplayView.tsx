@@ -171,7 +171,7 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
   const lights = lightsText(d.light_count);
   const origin = originLine(d);
   const lit = d.lit_state === 'lit';
-  const cityPage = d.status === 'live' ? cityHref(d.state, d.city_slug) : null;
+  const cityPage = d.on_city_page ? cityHref(d.state, d.city_slug) : null;
   return (
     <View style={{ gap: 12 }}>
       {d.status !== 'live' && <Text style={[s.card, s.text]}>Waiting for review. Only you can see this until it is approved.</Text>}

@@ -53,6 +53,13 @@ test('a display page links to its city page', async ({ page }) => {
   await expect(page.getByTestId('city-page').getByRole('heading', { name: 'Christmas lights in Minneapolis, MN' })).toBeVisible();
 });
 
+test('a display its city page does not list, such as a Halloween one, has no city link', async ({ page }) => {
+  unmocked = await mockBackend(page, { display_detail: { ...DETAIL, on_city_page: false } });
+  await page.goto(`/d/${DETAIL.slug}`);
+  await expect(page.getByRole('heading', { name: DETAIL.title, level: 1 }).last()).toBeVisible();
+  await expect(page.getByTestId('city-link')).toHaveCount(0);
+});
+
 test('a city with no lights, a stray path and a failed load each say what to do', async ({ page }) => {
   let fail = true;
   unmocked = await mockBackend(page, {
