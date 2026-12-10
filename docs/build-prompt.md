@@ -79,6 +79,15 @@ ORCHESTRATOR REQUESTS
    6. Low, `src/components/DeleteAccount.tsx`: "Delete everything" uses the gold primary style;
       give it a danger style; show "Deleting…" while it works; and say in the card that other
       people's comments on your displays go too.
+8. Installable web app review fixes (from an independent review of 28ca209), one commit
+   `fix(part2): offline app review fixes`, after request 7, each with a test that fails first:
+   1. Low, `public/sw.js:88`: `addMissing` uses `cache.addAll`, which skips the check in
+      `remember()` (`sw.js:64`). When a deploy lands mid-download, an old hashed file is gone, the
+      site's single-page fallback answers with `index.html` and status 200, and that page is kept
+      under the `.js` address, so the kept shell opens blank offline. Fetch each missing file,
+      keep it only when `response.ok && !isHtml(response)`, and fail the step otherwise.
+   2. Low, `public/sw.js:53`: in `freshOrKept`, a fast 5xx or error page wins the race against a
+      good kept page. Return the kept copy when the network answer is not `ok`.
 
 ### PART 1: WEB BETA FOUNDATION (must work by December 20)
 

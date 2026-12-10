@@ -17,7 +17,10 @@ decisions: `docs/plans/app-build.md`.
 - Flow: a feature branch push runs CI checks, then migrates and deploys DEV; a push to `main`
   does the same for PROD. Migrations reach DEV first and are frozen there: fix forward with a new
   file. Each migration file runs in its own session on Supabase, so one that names a PostGIS type
-  starts with `set search_path = public, extensions;`.
+  starts with `set search_path = public, extensions;`. The database migrates before the web
+  deploy, and the offline service worker can keep a phone on the previous release for a session,
+  so a migration never drops, renames or changes the arguments of a function the previous release
+  calls: add the new one first and remove the old one a release later.
 - `displays`, `photos` and `comments` grant select column by column (`0030_hide_posters.sql`), so
   the poster's id never reaches the API: a new column there needs its own `grant select`, and a
   function that reads `owner_id`, `created_by` or `user_id` runs as `security definer`.
