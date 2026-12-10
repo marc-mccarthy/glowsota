@@ -1459,3 +1459,14 @@ PART 2 COMPLETE
   "‹ Map" link's 16 px padding adds to the header's own margin (check in Part 4 chunk 4). Still open from slice (b):
   13 filter chips in one row, the near list's "from" and distance strip, the action message under the share row,
   and the route fit under the desktop map buttons. The outside expert review of (b) and (c) is next.
+- Done: orchestrator request 11: map screen review follow-ups. (1) The display panel shows an action's message
+  right under the button or section that was tapped (`noteSpot` in `src/lib/display.ts`; spots under the share row,
+  the owner card, Add photos, the check-in, Follow, comments, claiming and reporting; the "not available" view still
+  shows any message), so Follow's message is no longer far above Follow on a phone. (2) The gold links were fixed and
+  tested in a7316f5 (slice (c)). (3) `docs/design.md` records the map buttons' inset `text` focus ring from 684de54.
+  Fail-first: the new `noteSpot` unit test failed before the helper existed, and the owner-spot case failed before
+  `'owner'` was added; the new end-to-end test failed on the old panel (message at y 347, above Follow at about 672).
+  Checks: typecheck, lint, 18 display unit tests, design, display, social, owner, check-in and beta end-to-end specs
+  112 passed. Verifier round 1: FAIL: owner actions still showed above the owner card; fixed with the `owner` spot.
+  Round 2: PASS. Its note: a comment's reply, delete or block message shows after the comments section, not under
+  that comment; left as is, as it is under the section that was tapped.

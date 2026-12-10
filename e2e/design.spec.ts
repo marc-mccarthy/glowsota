@@ -129,3 +129,19 @@ test('profile and city pages keep gold off links and headings', async ({ page })
   await expect(award).toBeVisible();
   expect(await award.evaluate((el) => getComputedStyle(el).color)).not.toBe(GOLD);
 });
+
+test("an action's message shows next to the button that was tapped", async ({ page }) => {
+  await signIn(page);
+  unmocked = await mockBackend(page, { display_detail: DETAIL }, () => [], {
+    '/rest/v1/display_follows': () => ({ status: 500, json: { message: 'Could not follow right now' } }),
+  });
+  await page.goto('/d/maple-street-lights');
+  const follow = page.getByRole('button', { name: 'Follow this display' });
+  await follow.click();
+  const message = page.getByRole('status').filter({ hasText: 'Could not follow right now' });
+  await expect(message).toBeVisible();
+  const button = (await follow.boundingBox())!;
+  const box = (await message.boundingBox())!;
+  expect(box.y).toBeGreaterThan(button.y + button.height);
+  expect(box.y - (button.y + button.height)).toBeLessThan(24);
+});

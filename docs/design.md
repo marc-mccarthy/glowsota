@@ -142,16 +142,19 @@ Zoom (one group of two), location and heat map stack top right as three 44 px gr
 with a `line` border, 10 px corners and the `low` shadow, lightening a little on hover. MapLibre's
 dark icons are inverted to light, except in the system's high-contrast mode, while location is
 blocked, and in its own blue and red location states. The heat map button turns gold while it is
-on, as a chosen chip does.
+on, as a chosen chip does. A button reached by keyboard shows a 2 px `text` focus ring drawn inside it, since
+the rounded group clips anything outside.
 
 ### Display panel (`DisplayView.tsx`)
 
 In order: a "waiting for review" or "sample listing" note when one applies, the title and address,
 the city and poster links on one line, the lit and owner chips, Directions, then star, save and
-share in one row and the message from the last action. Then the owner's controls (owners only),
-the photos, "Add photos", the "Are you there now?" check-in (visitors only), Add to tour and
-Follow. Season, hours and the other details, the guide credit, tags, visiting manners, the
-description, comments, claiming and reporting follow below.
+share in one row. Then the owner's controls (owners only), the photos, "Add photos", the "Are you
+there now?" check-in (visitors only), Add to tour and Follow. Season, hours and the other details,
+the guide credit, tags, visiting manners, the description, comments, claiming and reporting follow
+below. An action's message (a card with `role="status"`) shows right under the button or section
+that was tapped, as `noteSpot` in `src/lib/display.ts` places it, so on a phone it is never off
+screen from the thumb that tapped.
 
 ### Cards (`s.card`)
 
