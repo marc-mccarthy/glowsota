@@ -73,9 +73,9 @@ Each step ends with checks run and an independent expert review before the next 
   places plus 5,000 demo displays, PROD the 116 public guide places and nothing fake (counted with
   psql). CI: checks pass on GitHub; the deploy job, live-site check, nightly backup and rollback are
   written.
-- Blocked on the owner: the GitHub secret `OP_SERVICE_ACCOUNT_TOKEN` belongs to a service account
-  that cannot read the `Glowsota` vault, so CI deploys and backups fail until a new read-only
-  service account replaces it (command in the NEEDS-HUMAN line of `docs/plans/app-build.md`).
+- CI reads 1Password through the service account `Lit and Found 1Pass SA Token`, read-only on the
+  `Lit and Found` vault; its token is the GitHub secret `OP_SERVICE_ACCOUNT_TOKEN`, with a copy in
+  the owner's Private vault. CI deploys have not yet run with it.
 - The Cloudflare token is the Sleeper project's Workers token, copied into `Lit and Found Prod`; replace
   it with a token made for Glowsota (Workers Scripts edit, this account only) when convenient.
 - Step 7 (restart the build loop) follows the current loop session's commit.

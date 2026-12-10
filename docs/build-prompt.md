@@ -51,7 +51,7 @@ session then removes it from here.
 
 ORCHESTRATOR REQUESTS
 
-6. Append these two lines to `docs/plans/app-build.md` as written, then fix the test below:
+6. Append these three lines to `docs/plans/app-build.md` as written, then fix the test below:
    - `Orchestrator: requests 2 to 5 and 3 reviewed and on DEV. An independent security review of
      493b8e2 found no leak in the hidden columns, policies or callable functions. Its high finding
      (photos uploaded before 0031 keep a path that starts with the uploader's id) has no data on
@@ -61,6 +61,12 @@ ORCHESTRATOR REQUESTS
      the St. Paul city page load with the guide places, no console errors.`
    - `NEEDS-HUMAN: DEV "My house" posts made between 0024 and 0029 are stored as ordinary places
      (no self_listed backfill), so they still name their poster; DEV only, demo data.`
+   - `Done (owner's session): CI's 1Password service account is replaced by "Lit and Found 1Pass SA
+     Token", read-only on the Lit and Found vault, saved in the GitHub secret
+     OP_SERVICE_ACCOUNT_TOKEN and in the owner's Private vault; checked that it resolves deploy.env
+     and app.prod.env and cannot write. The DEV database password is reset and saved in DB_PASSWORD
+     and SUPABASE_DB_URL of Lit and Found Dev; db.dev.env connects again. Both NEEDS-HUMAN lines
+     for these are closed.`
    - Low, `supabase/tests/test23.sql:286-299`: the "no callable function pairs a person with a
       home" test only looks at functions whose source names `home_of`, `home_photo`,
       `home_comment` or `owner_since`, so a future function reading `owner_id` or `created_by`
