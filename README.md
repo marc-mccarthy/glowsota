@@ -94,7 +94,7 @@ supabase/migrations 0001_init.sql (schema, policies, functions), 0002_storage.sq
 supabase/tests      stubs + tests for plain Postgres
 scripts/            copy-map-worker.js (runs before pnpm web and build:web), build-loop.mjs, load-addresses.sh, load-streets.sh, pull-places.mjs and load-places.mjs (guide places), seed-demo.mjs (+ demo-content.mjs word lists), db.mjs and projects.mjs (shared by the data scripts)
 data/               givemethemike-2026.json (the guide's places, each marked public or not)
-docs/               build-prompt.md (the build loop's brief), design.md (colors, type, layout, components, states), plans/app-build.md (its progress log)
+docs/               build-prompt.md (the build loop's brief), design.md (colors, type, layout, components, states), plans/app-build.md (its progress log), feature-ideas.md (ranked feature ideas not yet in the design)
 ```
 
 ## Address data (optional for the beta)

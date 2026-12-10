@@ -1609,6 +1609,7 @@ PART 2 COMPLETE
   beta, first-paint, layout; 6 skipped), and screenshots at 390x844 and 1440x900 of a build on the real style.
   Verifier rounds 1 and 2: PASS. Outside expert (senior web mapping engineer): nothing blocking; its fetch time limit and the
   verifier's skip-on-failure point were fixed, the rest is under `## Later`.
+- Done: orchestrator request 14: `README.md`'s Layout block lists `docs/feature-ideas.md`.
 
 ## Later
 
