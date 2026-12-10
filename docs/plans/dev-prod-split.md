@@ -67,7 +67,7 @@ Each step ends with checks run and an independent expert review before the next 
 - Owner decisions: stay on the free plan (a nightly backup from CI instead), no email sender yet
   (anonymous sign-in for stars and check-ins, in the brief's chunk 5), and workers.dev until the
   app is renamed.
-- Done: both projects at `0017` (pushed from a clean copy of the committed migrations, because
+- Done: both projects at `0031` (pushed from a clean copy of the committed migrations, because
   `supabase db push` sends every file on disk); both Workers live and deployed from a clean copy
   of HEAD; captcha (Turnstile) and anonymous sign-in on for DEV and PROD; DEV holds the 235 guide
   places plus 5,000 demo displays, PROD the 116 public guide places and nothing fake (counted with

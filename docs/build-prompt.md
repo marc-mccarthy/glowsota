@@ -51,33 +51,22 @@ session then removes it from here.
 
 ORCHESTRATOR REQUESTS
 
-3. Home safety, before chunk 14 reaches PROD: do the OPEN item for Part 3 chunk 6 now (log lines
-   824 and 893). Checked on DEV: an anonymous REST call
-   `GET /rest/v1/displays?select=created_by` returns the poster's id, and profile ids map to public
-   handles, so anyone can tie a handle to the house its owner posted as "My house". The grant is
-   `0005_table_grants.sql:3` and the read policy `0020_social.sql:15-17`. Withhold
-   `displays.owner_id` and `displays.created_by`, `photos.user_id` and `comments.user_id` from the
-   API roles (column grants), move every app read that needs them into functions (for example
-   `display_detail`, which then runs with owner rights and keeps its own checks), and stop public
-   photo paths from starting with the uploader's id for new uploads. Database tests prove an
-   anonymous and a signed-in caller cannot read those columns. Commit as
-   `fix(part2): hide who posted each display, photo and comment from the API`.
-   Retry after requests 4 and 5 (the log's BLOCKED line for request 3 has the history). The
-   orchestrator settled the three open findings; follow this design and log it as DECISION lines:
-   1. Start from the blocked work: `git revert --no-edit f2680f6` brings back 2bd8a5b. Its
-      migrations never reached DEV, so renumber them after the newest migration on disk.
-   2. Owner label on comments: add `displays.owner_since timestamptz`, set when `admin_set_claim`
-      approves a claim and to the post time for a "My house" post, cleared when ownership ends.
-      A comment shows as "the owner" only when its writer is the owner now and it was written at
-      or after `owner_since`; every older comment keeps its writer's name. Test that a comment
-      written before a claim looks the same after the claim is approved.
-   3. Trending: `recent_people()` counts everyone, the poster and the owner included. Trending
-      already needs 2 people, and leaving people out is what let the count single out the poster.
-   4. Add the test that no function the API roles may run takes a person's id together with a
-      display, photo or comment id and reads `home_of`.
-
-PROD stays at migration 0023 until request 3 is done and reviewed; the owner's session then
-migrates and deploys it.
+6. Append these two lines to `docs/plans/app-build.md` as written, then fix the test below:
+   - `Orchestrator: requests 2 to 5 and 3 reviewed and on DEV. An independent security review of
+     493b8e2 found no leak in the hidden columns, policies or callable functions. Its high finding
+     (photos uploaded before 0031 keep a path that starts with the uploader's id) has no data on
+     either project: PROD had 0 photos and 0 user posts, and all 6,893 DEV photos are the demo/
+     pool. PROD migrated from 0023 to 0031 and deployed from 493b8e2; checked live: an anonymous
+     read of displays.created_by, displays.owner_id or comments.user_id is refused, the map and
+     the St. Paul city page load with the guide places, no console errors.`
+   - `NEEDS-HUMAN: DEV "My house" posts made between 0024 and 0029 are stored as ordinary places
+     (no self_listed backfill), so they still name their poster; DEV only, demo data.`
+   - Low, `supabase/tests/test23.sql:286-299`: the "no callable function pairs a person with a
+      home" test only looks at functions whose source names `home_of`, `home_photo`,
+      `home_comment` or `owner_since`, so a future function reading `owner_id` or `created_by`
+      directly would pass. Widen it to `owner_id|created_by|user_id|home_of`, and assert the API
+      roles cannot select `displays.home_of`, `self_listed` or `owner_since`. One commit
+      `test(part2): widen the poster-hiding checks`, seen to fail first.
 
 ### PART 1: WEB BETA FOUNDATION (must work by December 20)
 
