@@ -75,25 +75,7 @@ ORCHESTRATOR REQUESTS
       already needs 2 people, and leaving people out is what let the count single out the poster.
    4. Add the test that no function the API roles may run takes a person's id together with a
       display, photo or comment id and reads `home_of`.
-4. Chunk 15 review fixes (from an independent review of 1664fde), one commit:
-   1. Medium, `supabase/tests/test21.sql:37-39`: the pending, dropped and Halloween displays sit on
-      Glow St, which already qualifies, so removing the `status`, `confirmed_year` or `season`
-      filters in `0025_city_pages.sql:114-115, 139-146` still passes. Put them on a segment with no
-      other display and assert `city_streets` leaves it out; add stars to a dropped display and
-      assert `best_block` ignores them.
-   2. Medium, `0025_city_pages.sql:39, 48`: only ", XX" with a comma is read as a state, so
-      "Minneapolis MN", "Minneapolis, Minnesota" and "Minneapolis 55401" each get their own page,
-      and "Minneapolis, NE" (Northeast) becomes Nebraska over its 554xx ZIP. Clean the city in
-      `create_display` (strip a trailing ZIP and a state name or code, with or without a comma),
-      and trust a state suffix over the ZIP only for guide rows or when there is no ZIP.
-   3. Low, `src/components/DisplayView.tsx:174`: "More lights in X" shows on any live display, but
-      the city page lists only current Christmas displays, so a Halloween or dropped display links
-      to a page without it. Return an `on_city_page` flag from `display_detail` and show the link
-      only then.
-   4. Low, `0025_city_pages.sql:110-116, 136-146`: `city_streets` and `best_block` scan every
-      `hot_streets` row of the season on each page view. Start from the `displays_city` index
-      (distinct `street_segment_id` for the city) and join `hot_streets` on `(id, season)`.
-5. Chunk 16 review fixes (from an independent review of 627d3ee), one commit, after request 4:
+5. Chunk 16 review fixes (from an independent review of 627d3ee), one commit:
    1. Medium, `0026_trending_heat.sql:12-28, 46`: `recent_people()` recounts every star, lit
       check-in and comment of the last 24 hours on every `trending_near` call, and the map asks
       again every 5 minutes and on every move of about 100 m. Keep the counts in a small table
