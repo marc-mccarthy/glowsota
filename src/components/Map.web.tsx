@@ -371,8 +371,15 @@ export default function Map({ pins, route, streets, neighborhoods, onPinPress, o
       markerRef.current = null;
       return;
     }
-    if (!markerRef.current) markerRef.current = new maplibregl.Marker({ color: c.glow }).setLngLat([picked.lng, picked.lat]).addTo(map);
-    else markerRef.current.setLngLat([picked.lng, picked.lat]);
+    if (!markerRef.current) {
+      const marker = new maplibregl.Marker({ color: c.glow, draggable: true }).setLngLat([picked.lng, picked.lat]).addTo(map);
+      marker.getElement().setAttribute('aria-label', 'The pin. Drag it onto the house');
+      marker.on('dragend', () => {
+        const at = marker.getLngLat();
+        latest.current.onPick?.(at.lng, at.lat);
+      });
+      markerRef.current = marker;
+    } else markerRef.current.setLngLat([picked.lng, picked.lat]);
     if (!map.getBounds().contains([picked.lng, picked.lat]) || map.getZoom() < 15) map.easeTo({ center: [picked.lng, picked.lat], zoom: Math.max(map.getZoom(), 16), ...motion() });
   }, [picked]);
 

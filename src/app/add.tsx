@@ -2,78 +2,104 @@ import { useQueryClient } from '@tanstack/react-query';
 import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { type Href, Link, router } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { Chip } from '@/components/Chip';
 import Map from '@/components/Map';
+import { SearchBox } from '@/components/SearchBox';
+import { type AddForm, type Kind, missing, type NearestAddress, placeFields, postDisplay, snapToAddress } from '@/lib/addDisplay';
+import { HOURS_MAX } from '@/lib/claims';
 import { loginHref } from '@/lib/next';
+import type { Suggestion } from '@/lib/search';
 import { hasEmail, supabase, useSession } from '@/lib/supabase';
 import { c, s } from '@/lib/theme';
 import { TAGS } from '@/lib/types';
 import { uploadPhoto } from '@/lib/upload';
 
+const MAX_PHOTOS = 6;
+const EMPTY: AddForm = { spot: null, title: '', description: '', address: '', city: '', zip: '', source: 'pin', tags: ['drive_by', 'free'], hours: '' };
+
+async function nearestAddress(lng: number, lat: number) {
+  const { data, error } = await supabase.rpc('nearest_address', { p_lng: lng, p_lat: lat });
+  if (error) throw error;
+  return (data as NearestAddress[] | null)?.[0];
+}
+
+function KindQuestion({ choose }: { choose: (k: Kind) => void }) {
+  return (
+    <View style={[s.screen, s.pad]}>
+      <Text style={s.h2}>What are you adding?</Text>
+      <Button title="My house" onPress={() => choose('mine')} />
+      <Button title="A place I saw" ghost onPress={() => choose('seen')} />
+      <Text style={s.dim}>Share only what anyone can see from the street.</Text>
+    </View>
+  );
+}
+
 export default function AddScreen() {
   const session = useSession();
   const qc = useQueryClient();
-  const [spot, setSpot] = useState<{ lng: number; lat: number } | null>(null);
-  const [title, setTitle] = useState('');
-  const [address, setAddress] = useState('');
-  const [city, setCity] = useState('');
-  const [zip, setZip] = useState('');
-  const [source, setSource] = useState<'pin' | 'metrogis'>('pin');
-  const [description, setDescription] = useState('');
-  const [tags, setTags] = useState<string[]>(['drive_by', 'free']);
-  const [isOwner, setIsOwner] = useState(false);
+  const [kind, setKind] = useState<Kind | null>(null);
+  const [form, setForm] = useState<AddForm>(EMPTY);
   const [photos, setPhotos] = useState<ImagePicker.ImagePickerAsset[]>([]);
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [duplicate, setDuplicate] = useState<string | null>(null);
+  const [focus, setFocus] = useState<{ lng: number; lat: number; zoom: number } | null>(null);
+  const lookup = useRef(0);
+  const set = (part: Partial<AddForm>) => setForm((f) => ({ ...f, ...part }));
 
-  async function pick(lng: number, lat: number) {
-    setSpot({ lng, lat });
-    // Fill in the address when the address data is loaded and a point is close by.
-    const { data } = await supabase.rpc('nearest_address', { p_lng: lng, p_lat: lat });
-    const hit = (data as { full_address: string; city: string | null; zip: string | null; meters: number }[] | null)?.[0];
-    if (hit && hit.meters <= 40) {
-      setAddress(hit.full_address);
-      if (hit.city) setCity(hit.city);
-      if (hit.zip) setZip(hit.zip);
-      setSource('metrogis');
-    } else setSource('pin');
+  /** A tap or a drag keeps the pin where it was put; search (and GPS at your own house) moves it onto a known address close by. */
+  async function place(lng: number, lat: number, snap: boolean) {
+    set({ spot: { lng, lat }, source: 'pin' });
+    const mine = ++lookup.current;
+    try {
+      const hit = snapToAddress(await nearestAddress(lng, lat));
+      if (mine !== lookup.current) return;
+      setError(null);
+      if (hit) set(snap ? hit : { ...hit, spot: { lng, lat } });
+    } catch {
+      if (mine === lookup.current) setError('The address could not be looked up. Type it in below.');
+    }
   }
 
   async function useMyLocation() {
     setError(null);
     const perm = await Location.requestForegroundPermissionsAsync();
-    if (!perm.granted) return setError('Location permission was not given. Tap the map to place the pin instead.');
-    const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-    await pick(pos.coords.longitude, pos.coords.latitude);
+    if (!perm.granted) return setError('Location permission was not given. Search the address or tap the map instead.');
+    try {
+      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
+      // Standing at your own house, snap to its address; from the sidewalk, the nearest address is often the wrong house.
+      await place(pos.coords.longitude, pos.coords.latitude, kind === 'mine');
+    } catch {
+      setError('Your location could not be found. Search the address or tap the map instead.');
+    }
+  }
+
+  async function chooseSearched(p: Suggestion) {
+    // A city, a named place or a display only moves the map; the person then taps the house.
+    if (p.kind !== 'address') return setFocus({ lng: p.lng, lat: p.lat, zoom: p.zoom });
+    set(placeFields(p));
+    await place(p.lng, p.lat, true);
   }
 
   async function choosePhotos() {
-    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: 6, quality: 1 });
-    if (!res.canceled) setPhotos(res.assets.slice(0, 6));
+    const room = MAX_PHOTOS - photos.length;
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: room, quality: 1 });
+    if (!res.canceled) setPhotos([...photos, ...res.assets].slice(0, MAX_PHOTOS));
   }
 
   async function submit() {
-    if (!spot || !hasEmail(session)) return;
+    if (!hasEmail(session) || missing(form)) return;
     setBusy(true);
     setError(null);
     setDuplicate(null);
     try {
       setProgress('Saving the display');
-      const { data, error } = await supabase.rpc('create_display', {
-        p_title: title, p_description: description, p_lng: spot.lng, p_lat: spot.lat,
-        p_address: address, p_city: city, p_zip: zip || null, p_tags: tags, p_is_owner: isOwner, p_address_source: source,
-      });
-      if (error) {
-        const m = /^duplicate:(.+)$/.exec(error.message);
-        if (m) return setDuplicate(m[1]);
-        throw error;
-      }
-      const row = (data as { id: string; slug: string }[])[0];
+      const row = await postDisplay(supabase, form);
       let failed = 0;
       for (const [i, a] of photos.entries()) {
         setProgress(`Uploading photo ${i + 1} of ${photos.length}`);
@@ -87,7 +113,9 @@ export default function AddScreen() {
       if (failed) alert(`${failed} photo(s) did not upload. You can add them from the display page.`);
       router.replace(`/d/${row.slug}`);
     } catch (e) {
-      setError(String((e as { message?: string })?.message ?? e));
+      const err = e as { message?: string; duplicate?: string };
+      if (err.duplicate) setDuplicate(err.duplicate);
+      else setError(String(err.message ?? e));
     } finally {
       setBusy(false);
       setProgress(null);
@@ -102,43 +130,62 @@ export default function AddScreen() {
         <Button title="Sign in" onPress={() => router.push(loginHref('/add') as Href)} />
       </View>
     );
+  if (!kind) return <KindQuestion choose={setKind} />;
 
-  const ready = spot && title.trim().length >= 3 && address.trim().length >= 3 && city.trim().length >= 2;
+  const mine = kind === 'mine';
+  const need = missing(form);
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.pad} keyboardShouldPersistTaps="handled">
-      <Text style={s.h2}>1. Where is it?</Text>
-      <Text style={s.dim}>Tap the map on the house, or use your location if you are standing there.</Text>
-      <View style={{ height: 320, borderRadius: 12, overflow: 'hidden' }}>
-        <Map onPick={pick} picked={spot} zoom={10} />
+      <View style={s.row}>
+        <Text style={s.dim}>Adding: {mine ? 'My house' : 'A place I saw'}</Text>
+        <Chip label="Change" a11y="Change what you are adding" onPress={() => setKind(null)} />
       </View>
-      <Button title="Use my location" ghost onPress={useMyLocation} />
+      <Text style={s.h2}>1. Where is it?</Text>
+      <SearchBox near={form.spot} onChoose={chooseSearched} listHeight={240} label="Search the address" placeholder="Find the address" />
+      {mine && <Button title="Use my location" onPress={useMyLocation} />}
+      <Text style={s.dim}>Then tap the map or drag the pin onto the house.</Text>
+      <View style={{ height: 320, borderRadius: 12, overflow: 'hidden' }}>
+        <Map onPick={(lng, lat) => place(lng, lat, false)} picked={form.spot} focus={focus} zoom={10} />
+      </View>
+      {!mine && <Button title="Use my location" ghost onPress={useMyLocation} />}
 
       <Text style={s.h2}>2. What is it?</Text>
-      <TextInput style={s.input} placeholder="Name, for example: The Johnson Family Light Show" placeholderTextColor={c.dim} maxLength={80} value={title} onChangeText={setTitle} />
-      <TextInput style={s.input} placeholder="Street address" placeholderTextColor={c.dim} maxLength={200} value={address} onChangeText={(t) => { setAddress(t); setSource('pin'); }} />
+      <TextInput style={s.input} placeholder="Name, for example: The Johnson Family Light Show" placeholderTextColor={c.dim} maxLength={80} value={form.title} onChangeText={(title) => set({ title })} />
+      <TextInput style={s.input} placeholder="Street address" placeholderTextColor={c.dim} maxLength={200} value={form.address} onChangeText={(address) => set({ address, source: 'pin' })} />
       <View style={s.row}>
-        <TextInput style={[s.input, { flex: 2, minWidth: 160 }]} placeholder="City" placeholderTextColor={c.dim} value={city} onChangeText={setCity} />
-        <TextInput style={[s.input, { flex: 1, minWidth: 100 }]} placeholder="ZIP" placeholderTextColor={c.dim} keyboardType="number-pad" maxLength={5} value={zip} onChangeText={setZip} />
+        <TextInput style={[s.input, { flex: 2, minWidth: 160 }]} placeholder="City" placeholderTextColor={c.dim} value={form.city} onChangeText={(city) => set({ city })} />
+        <TextInput style={[s.input, { flex: 1, minWidth: 100 }]} placeholder="ZIP" placeholderTextColor={c.dim} keyboardType="number-pad" maxLength={5} value={form.zip} onChangeText={(zip) => set({ zip })} />
       </View>
-      <TextInput style={[s.input, { minHeight: 90 }]} multiline placeholder="What should people know? Hours, radio station, best side of the street" placeholderTextColor={c.dim} maxLength={2000} value={description} onChangeText={setDescription} />
+      <TextInput
+        style={[s.input, { minHeight: 90 }]}
+        multiline
+        placeholder={mine ? 'Tell visitors about your lights: radio station, best side of the street' : 'What should people know? Radio station, best side of the street'}
+        placeholderTextColor={c.dim}
+        maxLength={2000}
+        value={form.description}
+        onChangeText={(description) => set({ description })}
+      />
+      <TextInput style={s.input} placeholder="Hours, for example: 5 to 10 pm nightly" placeholderTextColor={c.dim} maxLength={HOURS_MAX} value={form.hours} onChangeText={(hours) => set({ hours })} />
       <View style={s.row}>
         {/* Contest entries come from the cities' contest maps, not from posters. */}
         {TAGS.filter((t) => t.key !== 'contest').map((t) => {
-          const on = tags.includes(t.key);
-          return (
-            <Pressable key={t.key} onPress={() => setTags(on ? tags.filter((k) => k !== t.key) : [...tags, t.key])} style={[s.chip, on && s.chipOn]}>
-              <Text style={on ? s.btnText : s.dim}>{t.label}</Text>
-            </Pressable>
-          );
+          const on = form.tags.includes(t.key);
+          return <Chip key={t.key} label={t.label} on={on} onPress={() => set({ tags: on ? form.tags.filter((k) => k !== t.key) : [...form.tags, t.key] })} />;
         })}
-      </View>
-      <View style={s.row}>
-        <Switch value={isOwner} onValueChange={setIsOwner} />
-        <Text style={s.text}>This is my house</Text>
       </View>
 
       <Text style={s.h2}>3. Photos</Text>
-      <Button title={photos.length ? `${photos.length} photo(s) chosen: change` : 'Choose up to 6 photos'} ghost onPress={choosePhotos} />
+      {photos.length > 0 && (
+        <View style={s.row}>
+          {photos.map((p, i) => (
+            <Pressable key={p.uri} accessibilityRole="button" accessibilityLabel={`Remove photo ${i + 1}`} onPress={() => setPhotos(photos.filter((x) => x !== p))} style={{ minWidth: 44, minHeight: 44 }}>
+              <Image source={{ uri: p.uri }} style={{ width: 72, height: 72, borderRadius: 8 }} />
+            </Pressable>
+          ))}
+        </View>
+      )}
+      {photos.length > 0 && <Text style={s.dim}>Tap a photo to remove it.</Text>}
+      {photos.length < MAX_PHOTOS && <Button title={photos.length ? 'Add more photos' : `Choose up to ${MAX_PHOTOS} photos`} ghost onPress={choosePhotos} />}
       <Text style={s.dim}>Lights only, please: no people, license plates or house interiors.</Text>
 
       {duplicate && (
@@ -149,8 +196,10 @@ export default function AddScreen() {
       )}
       {error && <Text style={s.error}>{error}</Text>}
       {progress && <Text style={s.dim}>{progress}</Text>}
-      <Button title="Post display" busy={busy} disabled={!ready} onPress={submit} />
+      {need && (form.spot || form.title) ? <Text style={s.dim}>{need}</Text> : null}
+      <Button title="Post display" busy={busy} disabled={!!need} onPress={submit} />
       <Text style={s.dim}>Your first posts are reviewed before they show on the map.</Text>
+      {mine && <Text style={s.dim}>Once it is on the map, claim it from its page with a code photo to get the nightly on and off switch.</Text>}
     </ScrollView>
   );
 }

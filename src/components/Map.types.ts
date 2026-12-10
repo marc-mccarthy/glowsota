@@ -11,7 +11,7 @@ export type MapProps = {
   /** Labeled halos at city zoom levels. */
   neighborhoods?: Neighborhood[];
   onPinPress?: (pin: Pin) => void;
-  /** Pick mode: a tap drops one marker and reports its position. */
+  /** Pick mode: a tap drops one marker, which can be dragged, and reports its position. */
   onPick?: (lng: number, lat: number) => void;
   picked?: { lng: number; lat: number } | null;
   /** A searched place, marked without moving the map. */

@@ -213,3 +213,19 @@ test('owner controls and claim @screens', async ({ page }, info) => {
   await page.getByText('Queue (1)').waitFor();
   await page.screenshot({ path: `test-results/screens/${info.project.name}-admin-claim.png` });
 });
+
+for (const kind of ['My house', 'A place I saw']) {
+  test(`add ${kind} @screens`, async ({ page }, info) => {
+    await signIn(page);
+    await mockBackend(page, { nearest_address: [{ full_address: '123 Maple St', city: 'Minneapolis', zip: '55401', lng: -93.2, lat: 44.97, meters: 6 }] });
+    await page.goto('/add');
+    await page.screenshot({ path: `test-results/screens/${info.project.name}-add-question.png` });
+    await page.getByRole('button', { name: kind }).click();
+    await page.waitForTimeout(2_500);
+    const shot = `test-results/screens/${info.project.name}-add-${kind === 'My house' ? 'mine' : 'seen'}`;
+    await page.screenshot({ path: `${shot}.png` });
+    // The form scrolls inside its own view, so the bottom is a second picture.
+    await page.getByRole('button', { name: 'Post display' }).scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `${shot}-bottom.png` });
+  });
+}

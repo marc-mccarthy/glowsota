@@ -1,0 +1,79 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+import { hoursProblem } from './claims';
+import type { LngLat, Place } from './geocoder';
+
+/** "My house" or "A place I saw": the first question of the add flow. */
+export type Kind = 'mine' | 'seen';
+
+export type AddForm = {
+  spot: LngLat | null;
+  title: string;
+  description: string;
+  address: string;
+  city: string;
+  zip: string;
+  source: 'pin' | 'metrogis';
+  tags: string[];
+  hours: string;
+};
+
+/** The first thing the form still needs, in the order it asks, or null when it can be posted. */
+export function missing(f: AddForm): string | null {
+  if (!f.spot) return 'Place the pin on the house.';
+  if (f.title.trim().length < 3) return 'Give it a name of at least 3 letters.';
+  if (f.address.trim().length < 3) return 'Add the street address.';
+  if (f.city.trim().length < 2) return 'Add the city.';
+  if (f.zip.trim() && !/^\d{5}$/.test(f.zip.trim())) return 'The ZIP is 5 digits.';
+  return hoursProblem(f.hours);
+}
+
+export type NearestAddress = { full_address: string; city: string | null; zip: string | null; lng: number; lat: number; meters: number };
+
+/** Within this many meters, a tapped or searched spot moves onto the known address point. */
+const SNAP_METERS = 40;
+
+/** The pin and address from the nearest MetroGIS address, when one is close enough. */
+export function snapToAddress(hit: NearestAddress | undefined) {
+  if (!hit || hit.meters > SNAP_METERS) return null;
+  return { spot: { lng: hit.lng, lat: hit.lat }, address: hit.full_address, city: hit.city ?? '', zip: hit.zip ?? '', source: 'metrogis' as const };
+}
+
+/** The street and town a searched address fills in. */
+export function placeFields(p: Place) {
+  return { address: p.label, city: p.detail.split(',')[0].trim() };
+}
+
+const MESSAGES: Record<string, string> = {
+  'daily limit reached: 5 displays per day': 'You can post 5 displays a day. Try again tomorrow.',
+  'this address has asked not to be listed': 'The people who live here have asked not to be listed.',
+  'this address cannot be listed right now': 'This address cannot be added right now.',
+  'duplicate pending': 'Someone already posted this display. It shows on the map once it is reviewed.',
+};
+
+/** A database refusal in plain words; a duplicate names the display already on the map. */
+export function postError(message: string): { message: string; duplicate?: string } {
+  const dup = /^duplicate:(.+)$/.exec(message);
+  if (dup) return { message: 'This display is already on the map.', duplicate: dup[1] };
+  return { message: MESSAGES[message] ?? message };
+}
+
+export type Posted = { id: string; slug: string; status: 'pending' | 'live' };
+
+/** Posts the display; throws `postError`'s shape when the database refuses it. */
+export async function postDisplay(db: SupabaseClient, f: AddForm): Promise<Posted> {
+  const { data, error } = await db.rpc('create_display', {
+    p_title: f.title.trim(),
+    p_description: f.description.trim(),
+    p_lng: f.spot?.lng,
+    p_lat: f.spot?.lat,
+    p_address: f.address.trim(),
+    p_city: f.city.trim(),
+    p_zip: f.zip.trim() || null,
+    p_tags: f.tags,
+    p_hours: f.hours.trim() || null,
+    p_address_source: f.source,
+  });
+  if (error) throw postError(error.message);
+  return (data as Posted[])[0];
+}

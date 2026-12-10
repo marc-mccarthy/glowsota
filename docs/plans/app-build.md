@@ -910,3 +910,60 @@ PART 1 COMPLETE
   database checks, 86 end-to-end tests).
 - Chunk 13 check verifier: PASS (typecheck, lint, 25 unit tests, 398 database checks, `build:web`,
   110 end-to-end tests across owner, beta, display, social, checkin and layout).
+- Part 2 chunk 14 (add a display): the + flow asks "My house" or "A place I saw" first (with Change to go
+  back), then finds the address (the pin moves onto the MetroGIS point within 40 m), uses your location,
+  or takes a tap on the map, and the pin can be dragged (web). Then a name, address, description in the
+  poster's words, tags, hours and up to 6 photos (thumbnails, tap to remove). `0024_add_display.sql`
+  rebuilds `create_display`: it takes the hours, never makes the poster the owner (closes the chunk 13
+  OPEN item: owners claim with the code photo), and takes turns per person so parallel posts cannot pass
+  5 a day. It checks the city, ZIP, tags and address source itself, refuses a spot whose listing was
+  hidden by its owner ("This is my home" or Remove my listing) while it waits for a moderator, sends a new
+  account's post at a dropped display to review as its own listing instead of bringing the old one back
+  live, and does not give out the slug of someone else's post waiting for review. `test20.sql` covers
+  all four anti-spam limits from the design (5 displays a day, 6 photos per display a day, 30 comments an
+  hour, 20 reports a day), the hours, the owner rule and the refusals above. App logic in
+  `src/lib/addDisplay.ts` with unit tests; `e2e/beta.spec.ts` covers the first question, the form's
+  hints, the hours and the failed-lookup message. Fail-first: test20 failed at its first post before
+  `0024` existed, and each of the 7 new refusals failed against its own broken copy of `0024`; the unit
+  tests for the ZIP and the two new messages failed before the code; the two new end-to-end tests failed
+  on the old screen (no "A place I saw" button), and the failed-lookup message did not exist before.
+- DECISION: GPS snaps to the nearest address only for "My house". For "A place I saw" the person is on
+  the sidewalk or in a car, so the nearest address is often the house beside them (expert review).
+- DECISION: searching a city, a named place or a display in the add form only moves the map; the
+  person then taps the house. Only an address fills the form and places the pin.
+- DECISION: a trusted poster who posts at a display that dropped off still brings the old listing back
+  with its own title (chunk 8); their words are not merged into someone else's listing.
+- Chunk 14 expert review (senior Supabase security engineer and maps UX designer): confirmed and
+  fixed: a home its owner just hid could be posted again at once (H1); a new account brought a dropped
+  listing back live with no review (H2); the duplicate refusal gave out the slug of another person's
+  post waiting for review, which then led to a not-found page (H3, part); the database did not check
+  the city, ZIP, tags or address source (M6); GPS snapping for "A place I saw" (M5); an older address
+  lookup could move the pin back (M7, part); a failed location or lookup was silent (L8); a city search
+  cleared the typed address (L9); no way back to the first question (L10); the screenshots missed the
+  bottom of the form. Not changed, with reasons: refused posts (opt-out, duplicate) do not count toward
+  the 5 a day, since a refusal shows nothing the public map and the opt-out reply do not already show
+  (H3, rest); the pin and the typed address are not cross-checked, since a typed address is how people
+  fix a wrong MetroGIS match (M6, rest); when the pin moves where no address is known the typed
+  address stays, which the end-to-end test relies on (M7, rest); dragging is web-only until the native
+  map (L11, Part 4 chunk 1); the lock test reads the function source, as two parallel sessions cannot
+  run inside one psql test file (L12).
+- OPEN (Part 3 chunk 5): `add_photo` (`0001_init.sql:418`) counts photos with no lock, so parallel
+  uploads can pass 6 a day, and the public `photos` bucket takes uploads under the person's own folder
+  without an `add_photo` row (expert M4); a refused `add_photo` leaves its two files behind.
+- NEEDS-HUMAN: push `0024_add_display.sql` to DEV, then PROD (the deploy job does it on push); until
+  then the new add form fails there, since the old function takes no hours.
+- Chunk 14 verifier round 1: PASS, with minor findings all fixed (out-of-order lookups, silent lookup
+  error, city search clearing the address, a misnamed unit test). The photo-lock finding is the OPEN
+  item above.
+- Chunk 14 check verifier round 1: FAIL. Fixed: the hidden-spot refusal blocked a spot for good after a
+  moderator's final Hide; it now applies only while the hidden listing has an open report (both owner
+  hide paths file one), with a test that the spot opens again once the report is decided (it failed
+  against the old check). Also fixed: the ZIP is stored trimmed, a live listing wins over a pending one
+  of the same year as the duplicate, a later good lookup clears the lookup error, and the unused city
+  branch of `placeFields` is gone.
+- Chunk 14 check verifier round 2: FAIL on missing tests and wording, no bugs. Fixed: the migration
+  comment and the chunk entry now say only an owner's removal request blocks the spot; new tests for
+  the live-before-pending duplicate (failed without the tie-break) and for a later lookup clearing the
+  lookup message (failed without the fix). Not changed: any open report on a hidden listing keeps its
+  spot blocked, not only the owner's request; a moderator sees and closes such reports in the queue.
+- Chunk 14 check verifier round 3: PASS (typecheck, lint, 15 unit tests, 424 database checks, `build:web`, 28 end-to-end tests in beta).

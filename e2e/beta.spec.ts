@@ -89,6 +89,8 @@ test.describe('add a display', () => {
       },
     });
     await page.goto('/add');
+    await expect(page.getByRole('button', { name: 'Post display' }), 'the form waits for "My house" or "A place I saw"').toHaveCount(0);
+    await page.getByRole('button', { name: 'A place I saw' }).click();
     const post = page.getByRole('button', { name: 'Post display' });
     const name = page.getByPlaceholder(/^Name, for example/);
     const address = page.getByPlaceholder('Street address');
@@ -104,6 +106,7 @@ test.describe('add a display', () => {
     await address.fill('123 maple');
     await city.fill('Minneapolis');
     await expect(post, 'the pin is required').toBeDisabled();
+    await expect(page.getByText('Place the pin on the house.'), 'the form says what it still needs').toBeVisible();
 
     await placePin();
     await expect(page.getByPlaceholder('ZIP'), 'the nearest address fills the form').toHaveValue('55401');
@@ -119,12 +122,42 @@ test.describe('add a display', () => {
     await expect(post, 'the address is required').toBeDisabled();
     await placePin();
     await expect(post).toBeEnabled();
+    await page.getByPlaceholder(/^Hours, for example/).fill(' 5 to 10 pm ');
 
     await post.click();
     await expect(page.getByText('This display is already on the map.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Open it to add your photos' })).toHaveAttribute('href', '/d/maple-street-lights');
     expect(created).toHaveLength(1);
-    expect(created[0]).toMatchObject({ p_title: 'Maple Street Lights', p_address: '123 Maple St', p_city: 'Minneapolis', p_address_source: 'metrogis' });
+    expect(created[0]).toMatchObject({ p_title: 'Maple Street Lights', p_address: '123 Maple St', p_city: 'Minneapolis', p_address_source: 'metrogis', p_hours: '5 to 10 pm' });
+    expect(created[0], 'a post never claims to be the owner').not.toHaveProperty('p_is_owner');
+  });
+
+  test('a failed address lookup says so instead of staying silent', async ({ page }) => {
+    await signIn(page);
+    let lookups = 0;
+    unmocked = await mockBackend(page, {
+      nearest_address: () => (++lookups === 1 ? rpcError(500, 'lookup down') : [{ full_address: '123 Maple St', city: 'Minneapolis', zip: '55401', meters: 6 }]),
+    });
+    await page.goto('/add');
+    await page.getByRole('button', { name: 'A place I saw' }).click();
+    const message = page.getByText('The address could not be looked up. Type it in below.');
+    await expect(async () => {
+      await clickMapCenter(page);
+      await expect(message).toBeVisible({ timeout: 1_000 });
+    }).toPass({ timeout: 20_000 });
+    await clickMapCenter(page);
+    await expect(page.getByPlaceholder('Street address'), 'the next lookup works').toHaveValue('123 Maple St');
+    await expect(message, 'and clears the message').toHaveCount(0);
+  });
+
+  test('"My house" puts using your location first and explains the claim', async ({ page }) => {
+    await signIn(page);
+    unmocked = await mockBackend(page);
+    await page.goto('/add');
+    await page.getByRole('button', { name: 'My house' }).click();
+    await expect(page.getByText(/claim it from its page with a code photo/)).toBeVisible();
+    const buttons = page.getByRole('button', { name: /Use my location|Post display/ });
+    await expect(buttons.first()).toHaveText('Use my location');
   });
 
   test('signed-out visitors see a sign-in prompt instead of the form', async ({ page }) => {

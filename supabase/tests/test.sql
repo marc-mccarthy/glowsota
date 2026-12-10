@@ -19,7 +19,7 @@ set role authenticated;
 set test.uid = '11111111-1111-1111-1111-111111111111';
 select t('anonymous cannot post', fails($$ set test.uid = ''; select * from create_display('X house','',-93.23,45.16,'1 Test St','Blaine') $$));
 set test.uid = '11111111-1111-1111-1111-111111111111';
-create temp table r as select * from create_display('The Big Glow!', 'Lots of lights', -93.2300, 45.1602, '123 Test St NE', 'Blaine', '55434', '{drive_by}', true);
+create temp table r as select * from create_display('The Big Glow!', 'Lots of lights', -93.2300, 45.1602, '123 Test St NE', 'Blaine', '55434', '{drive_by}');
 select t('new user post is pending', (select status = 'pending' from r));
 select t('slug built', (select slug like 'the-big-glow-%' from r));
 select t('street snapped', (select street_segment_id = 1 from displays));
