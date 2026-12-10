@@ -70,8 +70,7 @@ review round on fixes; check each fix directly. Part 3 chunk 8 (accessibility au
 
 ORCHESTRATOR REQUESTS
 
-14. In `README.md`'s Layout block, add ", feature-ideas.md (ranked feature ideas not yet in the design)" to
-    the `docs/` entry, after `plans/app-build.md (its progress log)`. The file was added in 883f023.
+None right now.
 
 ### PART 1: WEB BETA FOUNDATION (must work by December 20)
 
