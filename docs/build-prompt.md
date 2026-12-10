@@ -51,28 +51,34 @@ session then removes it from here.
 
 ORCHESTRATOR REQUESTS
 
-6. Append these three lines to `docs/plans/app-build.md` as written, then fix the test below:
-   - `Orchestrator: requests 2 to 5 and 3 reviewed and on DEV. An independent security review of
-     493b8e2 found no leak in the hidden columns, policies or callable functions. Its high finding
-     (photos uploaded before 0031 keep a path that starts with the uploader's id) has no data on
-     either project: PROD had 0 photos and 0 user posts, and all 6,893 DEV photos are the demo/
-     pool. PROD migrated from 0023 to 0031 and deployed from 493b8e2; checked live: an anonymous
-     read of displays.created_by, displays.owner_id or comments.user_id is refused, the map and
-     the St. Paul city page load with the guide places, no console errors.`
-   - `NEEDS-HUMAN: DEV "My house" posts made between 0024 and 0029 are stored as ordinary places
-     (no self_listed backfill), so they still name their poster; DEV only, demo data.`
-   - `Done (owner's session): CI's 1Password service account is replaced by "Lit and Found 1Pass SA
-     Token", read-only on the Lit and Found vault, saved in the GitHub secret
-     OP_SERVICE_ACCOUNT_TOKEN and in the owner's Private vault; checked that it resolves deploy.env
-     and app.prod.env and cannot write. The DEV database password is reset and saved in DB_PASSWORD
-     and SUPABASE_DB_URL of Lit and Found Dev; db.dev.env connects again. Both NEEDS-HUMAN lines
-     for these are closed.`
-   - Low, `supabase/tests/test23.sql:286-299`: the "no callable function pairs a person with a
-      home" test only looks at functions whose source names `home_of`, `home_photo`,
-      `home_comment` or `owner_since`, so a future function reading `owner_id` or `created_by`
-      directly would pass. Widen it to `owner_id|created_by|user_id|home_of`, and assert the API
-      roles cannot select `displays.home_of`, `self_listed` or `owner_since`. One commit
-      `test(part2): widen the poster-hiding checks`, seen to fail first.
+7. Account deletion fixes (from the orchestrator's check on DEV and an independent review of
+   3fa4411), one commit `fix(part2): account deletion review fixes`, each with a test that fails
+   first. Chunk 17 is held from PROD until this lands.
+   1. High, speed: on DEV, `delete_my_account` took 1.2 s for an account with 13 displays (about
+      90 ms each) and ran past 100 s for one with many more, while the API cuts signed-in calls
+      off at 8 s (`authenticated` has `statement_timeout=8s`). An account with more than about 85
+      displays can never be deleted. Find what costs the time per display (likely per-row
+      triggers) and do the work in set-based statements, so an account with 300 displays, their
+      photos and comments deletes in under 3 s on the local test database. Test it with a timing
+      assertion on seeded data.
+   2. Medium, order: the app removes files before it calls `delete_my_account`, so any lasting
+      failure there (a timeout, a permission) leaves live listings with broken photos and an
+      account that cannot be deleted. Add a check mode (`delete_my_account(p_check boolean)`) that
+      does all the work and then raises a known error so it rolls back; the app runs the check,
+      then removes the files, then deletes for real.
+   3. Medium, `src/lib/account.ts:53`: Storage `remove` reports only an error, and a path its
+      rules hide is skipped without one. Compare the returned names with the paths sent, and treat
+      a missing one as a failure unless a fresh list shows it is already gone.
+   4. Medium, `src/lib/upload.ts:19`: photos upload with `cacheControl: '31536000'` (a year) into a
+      public bucket. On the free plan the CDN and browsers keep serving a deleted file until its
+      cache runs out, so a deleted home photo stays reachable by its link. Upload with
+      `cacheControl: '3600'`. PROD has no photos yet, so this covers every real one.
+   5. Low, `0032_delete_account.sql:78-80`: deleting a person's comment also deletes the owner's
+      replies to it (`0020_social.sql:48`, `on delete cascade`), but reports on those replies stay
+      and point at nothing. Delete them too.
+   6. Low, `src/components/DeleteAccount.tsx`: "Delete everything" uses the gold primary style;
+      give it a danger style; show "Deleting…" while it works; and say in the card that other
+      people's comments on your displays go too.
 
 ### PART 1: WEB BETA FOUNDATION (must work by December 20)
 
