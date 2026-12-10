@@ -1188,3 +1188,53 @@ PART 1 COMPLETE
   saved 20 tours today is left for later: it says nothing about homes, and tours name their maker in public anyway.
 - NEEDS-HUMAN: push `0030_hide_posters.sql` and `0031_photo_folder_storage.sql` to DEV, then PROD (the deploy job does
   it on push); PROD may then move past 0023.
+- DECISION: account deletion removes files from the app, not the database: Supabase refuses direct deletes from
+  `storage.objects`, and a server job would need an Edge Function the loop cannot deploy. The app lists the person's
+  own files (`my_account_files`, plus a sweep of their `<user id>/` folders in `claims` and `photos` for files no row
+  points to), removes them through the Storage API, and only then calls `delete_my_account`; a failed step stops before
+  the account goes, so trying again finishes it. New-style photos whose save failed sit in keyed folders that cannot
+  be listed and stay; they are linked from nothing.
+- DECISION: a person's displays go with their account, with every photo, comment and claim on them, except one
+  someone else owns (an approved claim), which passes to its owner (`created_by = owner_id`; `home_of` and
+  `owner_since` do not change, and profiles never list a home). Other people's files on the displays that go wait in
+  `file_trash`, shown in `/admin` as one "Files left by deleted accounts" item per bucket; Delete files takes 100 at
+  a time (`admin_take_trash`). This replaces a first, never committed try (a storage policy) that let a poster delete other
+  people's photo files at any time.
+- DECISION: "remove my home" requests survive account deletion. A display that goes while one waits on it leaves its
+  address in `location_optouts`, so posting a stranger's home and deleting the account cannot undo the homeowner's
+  request (a person who posts a place and asks to remove it from a second account can block that address; a moderator
+  can lift it). The person's own waiting requests stay with no sender (`reports.reporter_id` is now
+  `on delete set null`; the queue shows "a deleted account"); their other reports go with them. Reports about the
+  person or their posts are deleted, so the queue never points at nothing.
+- DECISION: "Delete my account" sits at the bottom of your own profile under Sign out, as a quiet underlined button
+  that opens one card naming what goes and that it cannot be undone, with "Delete everything" and Cancel. Anonymous
+  visitors have no profile; their stars and check-ins are not tied to anything they can see, and signing out drops them.
+- DECISION (rejected expert findings, with reasons): a home's owner badge clearing the moment its owner's profile
+  disappears can, to someone watching both, tie the two; a "My house" post vanishing with its poster's profile does
+  the same, so only a delay would hide it, and the brief asks for deletion. Another device's session can still upload
+  for up to an hour after deletion; with no account, no row can point at the file. A fresh sign-in before deletion is
+  left out: sign-in is by email link, and the confirm card is the guard.
+- Done (part 2, chunk 17): account deletion in the app and on the web (`0032_delete_account.sql`,
+  `src/lib/account.ts`, `src/components/DeleteAccount.tsx`, the `/admin` trash item, `e2e/account.spec.ts`). Closes the
+  chunk 17 OPEN item: the person's claim photos, and anything else in their `claims/<user id>/` folder, are removed.
+  `test24.sql` checks: each person's file list holds only their own photos and claim photos, never the demo pool; the
+  signed-out caller can do nothing and no API role reads `file_trash`; after deletion the account, its displays with
+  everyone's photos, comments and claims, and its photos, comments, stars (the count drops), saves, check-ins,
+  follows, claims, home and tours are gone; other people's files wait in the trash; a display someone else owns passes
+  to them with its photos, comments and home start, and stays off their profile; a display with a waiting "remove my
+  home" request leaves an opt-out; the person's waiting request stays with no sender and shows in the queue; one trash
+  item per bucket, taken once by a moderator only. Fail-first: test24 failed with the functions missing, and at the
+  matching check with `delete_my_account` copies that skipped the handover, the opt-out, the kept request, or the
+  report clean-up; unit tests failed with the remove error unchecked and with no folder sweep; end-to-end tests failed
+  (phone) with the account deleted before the files, with no folder sweep, and with no Delete files button.
+  Verifier round 1: FAIL (other people's claim photos left behind, poster-wide delete policy, claimed displays deleted,
+  a stale README line, stray files, other people's pending photo paths listed); all fixed by the design above. The
+  outside expert (Supabase security and privacy) agreed on those and added the lost "remove my home" requests, now
+  fixed. Checks: typecheck, lint, 7 unit tests, 563 database checks, `build:web`, 50 end-to-end tests (account,
+  owner, social).
+- NEEDS-HUMAN: push `0032_delete_account.sql` to DEV, then PROD (the deploy job does it on push), then delete a test
+  account on DEV once: `delete_my_account` deletes from `auth.users` as the migration owner, which Supabase allows
+  today but is the one step the local tests cannot prove.
+- Chunk 17 verifier round 2: PASS (typecheck, lint, 7 unit tests, 563 database checks, `build:web`, 50 end-to-end
+  tests). Its notes, left as they are: `admin_take_trash` forgets paths before the app removes the files, the same as
+  `admin_clear_claim_photo`; folder listings read up to 1,000 entries, far above the daily posting limits.

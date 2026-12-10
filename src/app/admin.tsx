@@ -97,6 +97,9 @@ export default function Admin() {
             {it.kind === 'claim_photo' && (
               <Button title="Delete photo" onPress={() => act('admin_clear_claim_photo', { p_claim: Number(it.id) }, 'claims')} />
             )}
+            {it.kind === 'trash' && (
+              <Button title="Delete files" onPress={() => act('admin_take_trash', { p_bucket: it.id }, it.id)} />
+            )}
           </View>
         </View>
       ))}

@@ -88,7 +88,7 @@ export type Person = { id: string; handle: string };
 export type MySocial = { saved: ListedDisplay[]; following: ListedDisplay[]; people: Person[]; blocked: Person[] };
 
 export type QueueItem = {
-  kind: 'display' | 'photo' | 'report' | 'claim' | 'claim_photo';
+  kind: 'display' | 'photo' | 'report' | 'claim' | 'claim_photo' | 'trash';
   id: string;
   display_id: string | null;
   created_at: string;

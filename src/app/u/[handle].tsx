@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { DeleteAccount } from '@/components/DeleteAccount';
 import { DisplayRow, MyLists } from '@/components/MyLists';
 import { loginHref } from '@/lib/next';
 import {
@@ -201,6 +202,7 @@ export default function ProfileScreen() {
 
       {p.mine && userId && <MyLists userId={userId} />}
       {p.mine && <Button title="Sign out" ghost onPress={() => supabase.auth.signOut().then(() => router.replace('/'))} />}
+      {p.mine && userId && <DeleteAccount userId={userId} />}
     </ScrollView>
   );
 }

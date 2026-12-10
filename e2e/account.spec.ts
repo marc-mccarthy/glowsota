@@ -1,0 +1,106 @@
+import { expect, type Page, test } from '@playwright/test';
+
+import { mockBackend, type PathMock, rpcError, signIn, USER_ID } from './mock';
+
+let unmocked: string[] = [];
+test.afterEach(() => expect(unmocked, 'requests without a mock').toEqual([]));
+
+const HANDLE = 'snow_family';
+const ME = { id: USER_ID, handle: HANDLE, joined: '2025-11-20T00:00:00Z', mine: true, blocked: false, following: false, displays: [], tours: [] };
+const SOCIAL = { saved: [], following: [], people: [], blocked: [] };
+const FILES = [
+  { bucket: 'photos', path: 'd1/k/a.jpg' }, { bucket: 'photos', path: 'd1/k/a_t.jpg' },
+  { bucket: 'claims', path: `${USER_ID}/d2/c.jpg` },
+];
+/** What the Storage API lists in the person's own folders: the claim photo above and one stray file. */
+const FOLDERS: Record<string, object[]> = {
+  [`claims ${USER_ID}`]: [{ name: 'd2', id: null }],
+  [`claims ${USER_ID}/d2`]: [{ name: 'c.jpg', id: 'f1' }, { name: 'stray.jpg', id: 'f2' }],
+  [`photos ${USER_ID}`]: [],
+};
+
+/** The Storage API's list and remove calls for one bucket, written down in `steps`. */
+function storage(steps: string[], bucket: string): Record<string, PathMock> {
+  return {
+    [`/storage/v1/object/list/${bucket}`]: (_method, body) => ({ status: 200, json: FOLDERS[`${bucket} ${(body as { prefix: string }).prefix}`] ?? [] }),
+    [`/storage/v1/object/${bucket}`]: (method, body) => {
+      steps.push(`${method} ${bucket} ${(body as { prefixes: string[] }).prefixes.join(',')}`);
+      return { status: 200, json: [] };
+    },
+  };
+}
+
+async function openProfile(page: Page, steps: string[], { deleteFails = false } = {}) {
+  await signIn(page);
+  unmocked = await mockBackend(page, {
+    displays_in_bbox: [],
+    profile_detail: ME,
+    my_social: SOCIAL,
+    my_account_files: () => {
+      steps.push('list');
+      return FILES;
+    },
+    delete_my_account: () => {
+      steps.push('delete');
+      return deleteFails ? rpcError(500, 'connection lost') : null;
+    },
+  }, () => [], {
+    ...storage(steps, 'photos'),
+    ...storage(steps, 'claims'),
+    '/auth/v1/logout': () => {
+      steps.push('logout');
+      return { status: 204 };
+    },
+  });
+  await page.goto(`/u/${HANDLE}`);
+}
+
+test('deleting your account removes your files, then the account, and signs you out', async ({ page }) => {
+  const steps: string[] = [];
+  await openProfile(page, steps);
+  await page.getByRole('button', { name: 'Delete my account' }).click();
+  await expect(page.getByRole('heading', { name: 'Delete your account?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('heading', { name: 'Delete your account?' })).toHaveCount(0);
+  expect(steps).toEqual([]);
+
+  await page.getByRole('button', { name: 'Delete my account' }).click();
+  await page.getByRole('button', { name: 'Delete everything' }).click();
+  await expect(page).toHaveURL(/\/(\?.*)?$/);
+  expect(steps).toEqual([
+    'list', 'DELETE photos d1/k/a.jpg,d1/k/a_t.jpg', `DELETE claims ${USER_ID}/d2/c.jpg,${USER_ID}/d2/stray.jpg`, 'delete', 'logout',
+  ]);
+  expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes('auth-token')))).toEqual([]);
+});
+
+test('a failed deletion says so and keeps you signed in', async ({ page }) => {
+  const steps: string[] = [];
+  await openProfile(page, steps, { deleteFails: true });
+  await page.getByRole('button', { name: 'Delete my account' }).click();
+  await page.getByRole('button', { name: 'Delete everything' }).click();
+  await expect(page.getByRole('alert')).toHaveText('Could not delete your account. Check your connection and try again.');
+  await expect(page).toHaveURL(new RegExp(`/u/${HANDLE}$`));
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+});
+
+test('moderators delete the files a deleted account left on its displays', async ({ page }) => {
+  await signIn(page);
+  const steps: string[] = [];
+  let left = 2;
+  unmocked = await mockBackend(page, {
+    admin_queue: () => (left ? [{
+      kind: 'trash', id: 'photos', display_id: null, created_at: '2026-12-08T02:00:00Z', title: 'Files left by deleted accounts',
+      detail: `${left} files in photos. Delete them (100 at a time).`, slug: null, thumb: null, reporter: 'a deleted account',
+    }] : []),
+    admin_take_trash: (args) => {
+      steps.push(`take ${args.p_bucket}`);
+      left = 0;
+      return ['d9/j/b.jpg', 'd9/j/b_t.jpg'];
+    },
+  }, () => [], storage(steps, 'photos'));
+  await page.goto('/admin');
+  await expect(page.getByText('2 files in photos. Delete them (100 at a time).')).toBeVisible();
+  await page.getByRole('button', { name: 'Delete files' }).click();
+  await expect(page.getByText('Nothing waiting.')).toBeVisible();
+  expect(steps).toEqual(['take photos', 'DELETE photos d9/j/b.jpg,d9/j/b_t.jpg']);
+});
