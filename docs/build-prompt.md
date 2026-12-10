@@ -51,21 +51,23 @@ session then removes it from here.
 
 ORCHESTRATOR REQUESTS
 
-9. Append this line to `docs/plans/app-build.md` as written, then make the two
-   small fixes below as one commit `fix(part2): account deletion follow-ups`, each with a test
-   that fails first:
-   - `Orchestrator: requests 7 and chunk 18 reviewed (both safe to ship). On DEV the 235-display
-     account deleted within the 8 s API limit (it ran past 100 s before 0033). PROD migrated to
-     0033 and deployed from 90b09f6; checked live: sw.js is served no-cache from public/_headers,
-     the service worker installs and keeps no Supabase response, deep links load, an anonymous
-     delete_my_account is refused, displays.created_by is still refused. Antigravity image runs
-     still fail at Google's image backend (HTTP 500 for a plain test image too); the agy image
-     tool cannot choose between Nano Banana 2 and Pro.`
-   1. Low, `0022_owner_claims.sql:13`: `owner_claims.display_id` has only a partial index
-      (pending claims), so every deleted display scans the claims table. Add a plain index on
-      `owner_claims (display_id)`, and put claim rows into the deletion timing test.
-   2. Low, `0033_delete_account_fixes.sql:20, 51`: `delete_my_account(null)` deletes for real,
-      because only `true` rolls back. Treat null as a check (`coalesce(p_check, true)`).
+10. Design pass review fixes (from an independent review of 45bf419), one commit
+    `fix(part3): design review fixes`, each with a test that fails first:
+    1. Medium: `docs/design.md:154` says every error is `s.error` text with `role="alert"`, but
+       these have no `role`, so screen readers do not announce them: `src/app/login.tsx:52`,
+       `src/app/add.tsx:223`, `src/app/admin.tsx:23, 55, 60`,
+       `src/components/DisplayView.tsx:154`, `src/components/ClaimListing.tsx:50`, the city page
+       and `src/app/tour/[id].tsx:106`. Add `role="alert"`, ideally through one shared error
+       component so a new screen cannot miss it.
+    2. Low, `src/lib/theme.test.ts:21-30`: add "ok on card" and "glow on card" (both used as
+       text) to the 4.5:1 checks, as `docs/design.md:24-25` says every text pair is measured.
+    3. Low, `src/lib/theme.test.ts:34-46`: pins are tested against `c.bg`, but they sit on the
+       map's land fill `#10172b`, and unconfirmed pins draw at 55% opacity
+       (`src/components/Map.web.tsx:297`): a dark pin on land measures about 1.81:1. Test pins
+       against the land fill, and either state in `docs/design.md` that the full-opacity white
+       ring is the 3:1 boundary or raise unconfirmed pins' opacity.
+    4. Low, `docs/design.md:46`: "the only cool-blue colour" is not true (`dim`, map labels and
+       roads are cool blues); say "the only bright blue".
 
 ### PART 1: WEB BETA FOUNDATION (must work by December 20)
 
