@@ -1,6 +1,6 @@
 # App build
 
-Created: 2026-12-09 · Last updated: 2026-12-09
+Created: 2026-12-09 · Last updated: 2026-12-10
 
 The progress log for `npm run build-loop`. The brief, with the parts and rules, is
 `docs/build-prompt.md`. Sessions append below; the loop stops at the line `ALL PARTS COMPLETE`.
@@ -947,7 +947,7 @@ PART 1 COMPLETE
   address stays, which the end-to-end test relies on (M7, rest); dragging is web-only until the native
   map (L11, Part 4 chunk 1); the lock test reads the function source, as two parallel sessions cannot
   run inside one psql test file (L12).
-- OPEN (Part 3 chunk 5): `add_photo` (`0001_init.sql:418`) counts photos with no lock, so parallel
+- CLOSED by Part 3 chunk 5 (the lock; the leftover files stay under `## Later`): `add_photo` (`0001_init.sql:418`) counts photos with no lock, so parallel
   uploads can pass 6 a day, and the public `photos` bucket takes uploads under the person's own folder
   without an `add_photo` row (expert M4); a refused `add_photo` leaves its two files behind.
 - NEEDS-HUMAN: push `0024_add_display.sql` to DEV, then PROD (the deploy job does it on push); until
@@ -1610,6 +1610,37 @@ PART 2 COMPLETE
   Verifier rounds 1 and 2: PASS. Outside expert (senior web mapping engineer): nothing blocking; its fetch time limit and the
   verifier's skip-on-failure point were fixed, the rest is under `## Later`.
 - Done: orchestrator request 14: `README.md`'s Layout block lists `docs/feature-ideas.md`.
+- DECISION: Part 3 chunk 5 screens posts in the database, as the map files do: an insert trigger queues each user's
+  display, photo and comment, and a `pg_cron` job sends them to OpenAI's `omni-moderation-latest` through `pg_net`
+  (key `moderation_key` in Vault) and holds what it flags. The provider sits in `screen_request` and `screen_flagged`
+  only. A trusted poster's post is public for the minute or two until the answer comes back, rather than waiting on
+  an Edge Function in the posting call; an error or a lost answer lets the post stand, as with the screen off.
+- DECISION: the seeded blocked-words list holds spam words only; moderators add slurs on `/admin`, so the repository
+  carries none. Text with a link (`http://`, `https://`, `www.`) is held too. A held post waits for review; it is
+  never refused, so a false match costs a moderator's tap, not a lost post.
+- DECISION: a ban is the Supabase Auth ban (`auth.users.banned_until`), so the person cannot sign in or renew a
+  session, and their posts leave the map; the moderator's two taps name the person first. A home its owner claimed
+  stays up, an owner's "This is my home" request stays open, and the account the guide's places are imported under
+  can never be banned. Undo is in the Supabase dashboard (clear the ban); their posts then need restoring by hand.
+- Done: part 3 chunk 5 (moderation): `0037_moderation.sql` (blocked words and `held_text`, held comments, the AI
+  screen queue and job, `screen_flags`, `admin_set_comment`, `admin_ban`, `admin_queue` with each report's target,
+  the screen's flag and who a ban hits, `admin_set_display` keeping flagged photos back, `admin_set_photo` resolving
+  its reports, `add_photo` with a lock), `test28.sql` (+ `stubs.sql` `banned_until`), Report on comments and in the
+  photo viewer (`Comments.tsx`, `PhotoViewer.tsx`, `DisplayView.tsx`, `social.ts` `reportItem`), `/admin` held
+  comments, photo and comment reports, bans and the word list, `e2e/moderation.spec.ts`. Fail-first: test28 failed
+  with no `held_text`, then on the non-JSON answer stopping the job; the lock test failed on 0030's `add_photo`; the
+  unit tests failed with no `reportItem` and no note spot for comment and photo reports; the end-to-end tests failed
+  (6) against a copy with Report on the wrong comments and a one-tap ban. The ban, claimed-home, removal-request and
+  flagged-photo tests were written before their fixes but first ran after them. Checks: typecheck, lint, 37 unit
+  tests, 629 database checks, 72 end-to-end tests (moderation, beta, account, owner) plus display and social (112
+  before the review fixes), screenshots of `/admin` and the photo viewer at 390x844 and 1440x900. Verifier round 1:
+  PASS. Outside expert (Supabase security and trust-and-safety reviewer): four blocking findings confirmed and fixed
+  (a ban hid homes their owners had claimed, closed owners' removal requests, approving a display approved its
+  flagged photos, and the ban button did not name who it hits), plus a non-JSON answer stopping the job, demo files
+  returned by a ban, and Remove photo closing its report when the reject failed; the rest is under `## Later`.
+- NEEDS-HUMAN: store an OpenAI API key as the Vault secret `moderation_key` on DEV, then PROD (README setup step 7),
+  and cover sending photos of homes to OpenAI for screening in the privacy policy.
+- NEEDS-HUMAN: add slurs to the blocked-words list on `/admin` (the seed has spam words only).
 
 ## Later
 
@@ -1660,3 +1691,18 @@ PART 2 COMPLETE
   the relative default; a DEV native build would also meet Cloudflare Access.
 - Map style: the file pins OpenFreeMap's versioned sprite (`sprites/ofm_f384`); rerun `scripts/build-map-style.mjs`
   each season; on DEV an expired Access login redirects the style and leaves the base map blank.
+- Moderation: a banned person's current session works until it expires (about an hour), and their profile, tours
+  and pending claims stay; there is no unban in the app; a new email account starts clean.
+- Moderation: address, hours, the owner's hours edit and profile names are not checked against the word list;
+  `spam.com` without `www.` is not held, and words match whole only (`crypto`, not `cryptocurrency`).
+- Moderation: a held comment shows to its writer with no "waiting for review" note, and `comment_count` counts held
+  and rejected comments; photo and comment reports always send "offensive" (no "safety" or "my home" choice).
+- Moderation: the screen holds a cover photo without moving the cover to another approved photo; a trusted poster's
+  post is in the map files until the screen answers; more than 50 new posts a minute wait for later runs.
+- Moderation: a refused `add_photo` leaves its two files behind, and the photo bucket takes files under the person's
+  folder without an `add_photo` row (expert M4, chunk 14).
+- Moderation: clients can send their own `created_at` on comments (`0005_table_grants.sql`), which skips the
+  30-an-hour limit (pre-existing).
+- Moderation: reporting tours, and weighting or clearing idle anonymous accounts, wait for a later pass.
+- Moderation: a ban closes open reports on a display its owner claimed, which stays up (`0037_moderation.sql:328`;
+  limit it to the displays the ban hid); a home the banned person claimed from another's post stays theirs.

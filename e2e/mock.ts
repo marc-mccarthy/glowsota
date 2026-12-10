@@ -83,7 +83,7 @@ function isError(v: unknown): v is RpcError {
 export type Geocode = (query: string) => object[] | number;
 
 /** Every map page asks for the near-me lists; tests that do not care get empty ones. */
-const QUIET: Mocks = { popular_tours: [], nearby_displays: [], my_home: [], hot_streets_in_bbox: [], light_neighborhoods_in_bbox: [], hot_streets_near: [], trending_near: [] };
+const QUIET: Mocks = { admin_words: [], popular_tours: [], nearby_displays: [], my_home: [], hot_streets_in_bbox: [], light_neighborhoods_in_bbox: [], hot_streets_near: [], trending_near: [] };
 
 export const MAP_FILES = '/storage/v1/object/public/map';
 /** Until a test serves them, the map files are missing, as before the first upload, so the map asks the database. */

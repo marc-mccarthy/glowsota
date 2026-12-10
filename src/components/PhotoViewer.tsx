@@ -16,6 +16,8 @@ type Props = {
   /** The open photo, or null when the viewer is closed. */
   index: number | null;
   onIndex: (index: number | null) => void;
+  /** Reports the open photo to the moderators. */
+  onReport?: (photo: Photo) => void;
 };
 
 function RoundButton({ icon, label, onPress }: { icon: IconProps['name']; label: string; onPress: () => void }) {
@@ -31,7 +33,7 @@ function RoundButton({ icon, label, onPress }: { icon: IconProps['name']; label:
 }
 
 /** A display's photos one at a time on a black screen. Escape closes it; the arrow keys move on the web. */
-export function PhotoViewer({ photos, title, index, onIndex }: Props) {
+export function PhotoViewer({ photos, title, index, onIndex, onReport }: Props) {
   const count = photos.length;
   // The list can shrink while open, when a refetch drops a removed photo.
   const open = index !== null && index < count;
@@ -63,7 +65,18 @@ export function PhotoViewer({ photos, title, index, onIndex }: Props) {
           <Text style={{ color: c.text, fontSize: 15, fontWeight: '600', backgroundColor: 'rgba(11,16,32,0.75)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
             {index + 1} of {count}
           </Text>
-          <RoundButton icon="close" label="Close photos" onPress={() => onIndex(null)} />
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            {onReport && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Report photo ${index + 1}`}
+                onPress={() => onReport(p)}
+                style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 24, backgroundColor: 'rgba(11,16,32,0.75)' }}>
+                <Text style={{ color: c.text, fontSize: 15, fontWeight: '600' }}>Report</Text>
+              </Pressable>
+            )}
+            <RoundButton icon="close" label="Close photos" onPress={() => onIndex(null)} />
+          </View>
         </View>
         {count > 1 && (
           <View style={{ position: 'absolute', bottom: 24, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 24 }}>

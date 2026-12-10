@@ -18,7 +18,7 @@ import { cityHref, cityName } from '@/lib/city';
 import { checkInError, checkInMessage, type CheckInResult } from '@/lib/checkin';
 import { directionsUrl, displayLink, fmText, litLine, noteSpot, shareLink, toggleSave } from '@/lib/display';
 import { loginHref } from '@/lib/next';
-import { profileHref, shownName, toggleFollowDisplay } from '@/lib/social';
+import { profileHref, reportItem, shownName, toggleFollowDisplay } from '@/lib/social';
 import { lightsText, originLine, seasonDates } from '@/lib/source';
 import { starLabel, starText, toggleStar, visitorSession } from '@/lib/stars';
 import { hasEmail, photoUrl, supabase, useSession } from '@/lib/supabase';
@@ -90,6 +90,15 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
       setBusy(null);
     }
   }
+
+  const reportPhoto = (photo: { id: string }) => {
+    setViewing(null);
+    if (needEmail()) return;
+    void run('photo-report', async () => {
+      await reportItem('photo', photo.id, 'offensive');
+      return 'Thanks: we review reports within 24 hours.';
+    });
+  };
 
   const checkIn = (state: 'lit' | 'dark') =>
     run(state, async () => {
@@ -231,7 +240,7 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
             ))}
           </ScrollView>
         )}
-        <PhotoViewer photos={d.photos} title={d.title} index={viewing} onIndex={setViewing} />
+        <PhotoViewer photos={d.photos} title={d.title} index={viewing} onIndex={setViewing} onReport={reportPhoto} />
         <View>
           <Button title="Add photos" ghost style={{ alignSelf: 'flex-start' }} busy={busy === 'photo'} onPress={() => !needEmail() && addPhotos()} />
           <ActionNote note={note} spot="photo" />

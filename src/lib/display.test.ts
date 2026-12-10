@@ -115,7 +115,8 @@ describe('noteSpot', () => {
     expect(['lit', 'dark'].map(noteSpot)).toEqual(['checkin', 'checkin']);
     expect(noteSpot('comment')).toBe('comment');
     expect(noteSpot('reply-c1')).toBe('reply-c1');
-    expect(['delete-c1', 'block-c1'].map(noteSpot)).toEqual(Array(2).fill('comment-c1'));
+    expect(['delete-c1', 'block-c1', 'report-c1'].map(noteSpot)).toEqual(Array(3).fill('comment-c1'));
+    expect(noteSpot('photo-report')).toBe('photo');
     expect(['photo', 'follow', 'claim', 'report'].map(noteSpot)).toEqual(['photo', 'follow', 'claim', 'report']);
   });
 });

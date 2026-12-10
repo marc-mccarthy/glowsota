@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import type { DisplayComment } from './types';
 import {
-  addComment, commentAuthor, deleteComment, handleError, handleProblem, isMadeUpHandle, normalizeHandle, profileHref, setBlocked,
+  addComment, commentAuthor, deleteComment, handleError, handleProblem, isMadeUpHandle, normalizeHandle, profileHref, reportItem, setBlocked,
   shownName, threadComments, toggleFollowDisplay, toggleFollowPerson,
 } from './social';
 
@@ -83,6 +83,21 @@ function fakeTable() {
 }
 
 describe('writes', () => {
+  it('reports a photo, a comment or a person to the moderators, and raises a refusal', async () => {
+    const rpc = jest.fn().mockResolvedValue({ error: null });
+    const client = { rpc } as unknown as SupabaseClient;
+    await reportItem('photo', 'p1', 'offensive', client);
+    await reportItem('comment', 'c1', 'spam', client);
+    await reportItem('user', 'u1', 'safety', client);
+    expect(rpc.mock.calls).toEqual([
+      ['report', { p_target_type: 'photo', p_target_id: 'p1', p_reason: 'offensive' }],
+      ['report', { p_target_type: 'comment', p_target_id: 'c1', p_reason: 'spam' }],
+      ['report', { p_target_type: 'user', p_target_id: 'u1', p_reason: 'safety' }],
+    ]);
+    rpc.mockResolvedValueOnce({ error: { message: 'report limit reached' } });
+    await expect(reportItem('photo', 'p1', 'offensive', client)).rejects.toEqual({ message: 'report limit reached' });
+  });
+
   it('follows and unfollows a display', async () => {
     const f = fakeTable();
     await toggleFollowDisplay('d1', 'u1', false, f.client);

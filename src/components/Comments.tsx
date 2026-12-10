@@ -5,7 +5,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { ActionNote, type Note } from '@/components/ActionNote';
 import { Button } from '@/components/Button';
 import { commentNoteSpot } from '@/lib/display';
-import { addComment, commentAuthor, deleteComment, profileHref, setBlocked, threadComments } from '@/lib/social';
+import { addComment, commentAuthor, deleteComment, profileHref, reportItem, setBlocked, threadComments } from '@/lib/social';
 import { useSession } from '@/lib/supabase';
 import { c, s } from '@/lib/theme';
 import type { DisplayComment, DisplayDetail } from '@/lib/types';
@@ -75,6 +75,12 @@ export function Comments({ display: d, needEmail, run, busy, note: panelNote }: 
       return `Blocked ${commentAuthor(cm)}. You will no longer see their displays, photos, comments or tours. You can unblock them from your profile.`;
     });
 
+  const report = (cm: DisplayComment) =>
+    run(`report-${cm.id}`, async () => {
+      await reportItem('comment', cm.id, 'offensive');
+      return 'Thanks: we review reports within 24 hours.';
+    });
+
   const actions = (cm: DisplayComment, top: boolean) => {
     const name = commentAuthor(cm);
     const canReply = top && d.owner && !cm.by_owner && d.status === 'live';
@@ -90,6 +96,9 @@ export function Comments({ display: d, needEmail, run, busy, note: panelNote }: 
               disabled={busy !== null}
               onPress={() => !needEmail() && remove(cm)}
             />
+          )}
+          {!cm.mine && (
+            <TextLink text="Report" label={`Report the comment from ${name}`} disabled={busy !== null} onPress={() => !needEmail() && report(cm)} />
           )}
           {cm.user_id && cm.user_id !== me && (
             <TextLink text="Block" label={`Block ${name}`} disabled={busy !== null} onPress={() => !needEmail() && block(cm, cm.user_id!)} />

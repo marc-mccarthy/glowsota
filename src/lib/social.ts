@@ -59,9 +59,9 @@ export const PERSON_REPORTS = [
   { key: 'safety', label: 'Safety concern' },
 ];
 
-/** Reports a person to the moderators. */
-export async function reportPerson(personId: string, reason: string, client: SupabaseClient = supabase) {
-  const { error } = await client.rpc('report', { p_target_type: 'user', p_target_id: personId, p_reason: reason });
+/** Reports a photo, a comment or a person to the moderators. */
+export async function reportItem(type: 'photo' | 'comment' | 'user', id: string, reason: string, client: SupabaseClient = supabase) {
+  const { error } = await client.rpc('report', { p_target_type: type, p_target_id: id, p_reason: reason });
   if (error) throw error;
 }
 

@@ -76,7 +76,8 @@ export function noteSpot(action: string): NoteSpot {
   if (action === 'on' || action === 'off') return 'tonight';
   if (action === 'remove') return 'owner';
   if (action.startsWith('reply-')) return action as NoteSpot;
-  const onComment = /^(?:delete|block)-(.+)$/.exec(action);
+  if (action === 'photo-report') return 'photo';
+  const onComment = /^(?:delete|block|report)-(.+)$/.exec(action);
   if (onComment) return `comment-${onComment[1]}`;
   if (action === 'hours' || action === 'comment' || action === 'photo' || action === 'follow' || action === 'claim' || action === 'report') return action;
   return 'actions';

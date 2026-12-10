@@ -88,7 +88,7 @@ export type Person = { id: string; handle: string };
 export type MySocial = { saved: ListedDisplay[]; following: ListedDisplay[]; people: Person[]; blocked: Person[] };
 
 export type QueueItem = {
-  kind: 'display' | 'photo' | 'report' | 'claim' | 'claim_photo' | 'trash';
+  kind: 'display' | 'photo' | 'comment' | 'report' | 'claim' | 'claim_photo' | 'trash';
   id: string;
   display_id: string | null;
   created_at: string;
@@ -97,6 +97,11 @@ export type QueueItem = {
   slug: string | null;
   thumb: string | null;
   reporter: string;
+  /** What a report is about, and its id; null for other items. */
+  target_type: 'display' | 'photo' | 'comment' | 'user' | null;
+  target_id: string | null;
+  /** Who a ban on this item would hit. */
+  ban_name: string | null;
 };
 
 export const TAGS: { key: string; label: string }[] = [
