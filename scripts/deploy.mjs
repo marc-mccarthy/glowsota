@@ -6,13 +6,21 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-export function deploySteps(target) {
+// The Worker reads display, city and tour rows for page heads with the app's own public settings.
+function workerVars(env) {
+  const vars = { SUPABASE_URL: env.EXPO_PUBLIC_SUPABASE_URL, SUPABASE_KEY: env.EXPO_PUBLIC_SUPABASE_KEY };
+  const missing = Object.entries(vars).filter(([, value]) => !value).map(([key]) => key);
+  if (missing.length) throw new Error(`deploy needs EXPO_PUBLIC_${missing.join(' and EXPO_PUBLIC_')}`);
+  return Object.entries(vars).flatMap(([key, value]) => ['--var', `${key}:${value}`]);
+}
+
+export function deploySteps(target, env = process.env) {
   if (target !== 'dev' && target !== 'prod') throw new Error(`target must be dev or prod, not ${target}`);
   return [
     ['pnpm', ['install', '--frozen-lockfile', '--prefer-offline']],
     ['pnpm', ['build:web', '--clear']],
     ['node', ['scripts/check-bundle.mjs', 'dist']],
-    ['pnpm', ['exec', 'wrangler', 'deploy', ...(target === 'dev' ? ['--env', 'dev'] : [])]],
+    ['pnpm', ['exec', 'wrangler', 'deploy', ...(target === 'dev' ? ['--env', 'dev'] : []), ...workerVars(env)]],
   ];
 }
 

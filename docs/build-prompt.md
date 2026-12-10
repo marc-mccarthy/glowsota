@@ -72,7 +72,7 @@ ORCHESTRATOR REQUESTS
 
 None right now.
 
-### PART 1: WEB BETA FOUNDATION (must work by December 20)
+### PART 1: WEB BETA FOUNDATION (must work by December 20) (DONE)
 
 1. Sign-in returns people to the page they started on, not only to `/`.
 2. Likes count only on live displays (a like on a pending or hidden display is refused).
@@ -90,7 +90,7 @@ None right now.
    `test:app`, `test:loop`, `test:db` (a `postgis/postgis` service container), `build:web`,
    `test:e2e`. Cache the package store. It must pass the same commands locally first.
 
-### PART 2: GOOGLE MAPS FOR LIGHTS (the web feature set)
+### PART 2: GOOGLE MAPS FOR LIGHTS (the web feature set) (DONE)
 
 Build these in this order. Each gets unit tests, end-to-end tests and works at 390x844 and
 1440x900. The design doc's section for each is the detailed spec.
@@ -179,32 +179,57 @@ Build these in this order. Each gets unit tests, end-to-end tests and works at 3
 18. Installable web app (PWA): manifest, icons (made with Antigravity), offline shell, recent
     map area cached.
 
+### NIGHT OUT (build next, before the rest of Part 3)
+
+The owner chose these four on 2026-12-10. The design doc's "Night out: Tonight, drive mode, light
+hunt and date night" section is the spec; build only what it describes. Build them in this order,
+because each uses the one before. Each gets unit tests, end-to-end tests and works at 390x844 and
+1440x900. The unfinished `supabase/tests/scale.sql` in the working tree is Part 3 chunk 6 work:
+leave it uncommitted and untouched until you return to chunk 6.
+
+1. Tonight in one tap: the "Tonight" card with Go and Change; routes that end back at the start for
+   "around me" and "around home"; only displays confirmed this season and not dark tonight; new
+   `lights_on` and `lights_off` columns (with their `grant select`) set in the add form and owner
+   panel, and stops dropped outside them; best stops first; the cold-night line behind a weather
+   interface (Open-Meteo by default, a fake in tests); the empty state.
+2. Drive mode: the next-stop card with the FM station, Navigate (Google Maps, Apple Maps, Waze),
+   Next stop, Lit, Dark and Light hunt; the "Are you a passenger?" check; moving on within 150 m;
+   the darkest theme; the screen kept awake; working offline once loaded.
+3. Kids' light hunt: players, 3x3 and 4x4 cards from a fixed list of about 40 items with pictures,
+   the four modes (together, race, race another car with a shared code, that's my house), the
+   end-of-route favorite pick that the signed-in adult can star; everything on the device.
+4. Date-night route: the "Date night" goal, the finish at the nearest cafe, ice cream or dessert
+   place through the geocoder interface (fake in tests), the "Photo spot" tag.
+
+Pictures for the light hunt use the app's icon set until Antigravity art is possible; record the
+art under `## Later`.
+
 ### PART 3: WEB LAUNCH, DESIGN AND SCALE
 
-1. Design pass with the `impeccable` skill: write `docs/design.md` (tokens, type scale, spacing,
+1. (Done except the art, which is BLOCKED: the Antigravity image backend fails with HTTP 500.) Design pass with the `impeccable` skill: write `docs/design.md` (tokens, type scale, spacing,
    components, states) from `src/lib/theme.ts`, then critique and polish every screen up to
    DESIGN STANDARDS against the demo data, checked with Playwright screenshots at 390x844 and
    1440x900. The screen polish is done after the current pass (design doc, map screen, display
    panel, other pages, add form); remaining critique items go to `## Later` per THE LINE. Replace placeholder art with Antigravity assets: app icon, map pin and cluster
    sprites, empty-state and onboarding illustrations, and share images.
-2. Server-rendered public pages per the design's web section (`web.output: "server"`): display,
-   city and tour pages with titles, descriptions, Open Graph cover images and `/sitemap.xml`.
-3. Pins and lit status served as CDN files per the design review: a scheduled Edge Function
+2. ~~Server-rendered public pages per the design's web section (`web.output: "server"`): display,
+   city and tour pages with titles, descriptions, Open Graph cover images and `/sitemap.xml`.~~ (done)
+3. ~~Pins and lit status served as CDN files per the design review: a scheduled Edge Function
    writes them to a public bucket; the map reloads the status file every 60 seconds and falls
-   back to the database call.
-4. Night map style file served from the app's own domain, so the tile host can be swapped
-   without a release.
-5. Moderation per the design: blocked-words list, the AI screen behind an interface (OpenAI key
+   back to the database call.~~ (done)
+4. ~~Night map style file served from the app's own domain, so the tile host can be swapped
+   without a release.~~ (done)
+5. ~~Moderation per the design: blocked-words list, the AI screen behind an interface (OpenAI key
    NEEDS-HUMAN), trust ladder, reports on displays, photos, comments and profiles, and the admin
-   queue covering claims and bans.
+   queue covering claims and bans.~~ (done)
 6. Scale: seed 100,000 synthetic displays in the local test database, run `EXPLAIN ANALYZE` on
    every map, list, search, hot-street and route query, add the indexes they need, and keep each
    under 50 ms. Keep the map smooth with 100,000 pins.
 7. Analytics and errors: PostHog and Sentry behind interfaces, off until their keys are set.
 8. Accessibility audit of every screen against WCAG 2.2 AA; fix what fails.
-9. CD: the orchestrator builds it (`docs/plans/dev-prod-split.md`): a `deploy` job in `ci.yml`
+9. ~~CD: the orchestrator builds it (`docs/plans/dev-prod-split.md`): a `deploy` job in `ci.yml`
    that migrates and deploys DEV from feature-branch pushes and PROD from `main`. The loop does
-   not build or run deploys.
+   not build or run deploys.~~ (done)
 
 ### PART 4: IPHONE AND ANDROID (start after Part 2 chunk 10)
 

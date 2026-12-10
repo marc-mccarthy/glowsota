@@ -1,6 +1,9 @@
-import { createReadStream, statSync } from 'node:fs';
+import { Buffer } from 'node:buffer';
+import { readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize, resolve } from 'node:path';
+
+import worker from '../worker/index.mjs';
 
 const [dir, port] = process.argv.slice(2);
 if (!dir || !port) {
@@ -29,17 +32,34 @@ function isFile(path) {
   }
 }
 
-// The export is a single-page app, so unknown paths get index.html and the router takes over.
-createServer((req, res) => {
-  let path;
+function fileFor(pathname) {
+  const file = join(root, normalize(decodeURIComponent(pathname)), pathname.endsWith('/') ? 'index.html' : '');
+  return file.startsWith(root) && isFile(file) ? file : null;
+}
+
+const fileResponse = (file) => new Response(readFileSync(file), { headers: { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' } });
+
+// As on Cloudflare: a file is served as it is, and every other path goes to the site's Worker. The Worker gets no
+// database settings, so it sends the plain app page (worker/index.test.mjs covers page heads).
+const env = {
+  ASSETS: {
+    fetch: async (request) => {
+      const file = fileFor(new URL(request.url).pathname);
+      return file ? fileResponse(file) : new Response('Not found', { status: 404 });
+    },
+  },
+};
+
+createServer(async (req, res) => {
+  let response;
   try {
-    path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname));
+    const url = new URL(req.url, `http://127.0.0.1:${port}`);
+    const file = fileFor(url.pathname);
+    response = file ? fileResponse(file) : await worker.fetch(new Request(url, { method: req.method }), env);
   } catch {
     res.writeHead(400).end('bad request path');
     return;
   }
-  const file = join(root, path);
-  const target = file.startsWith(root) && isFile(file) ? file : join(root, 'index.html');
-  res.writeHead(200, { 'content-type': TYPES[extname(target)] ?? 'application/octet-stream' });
-  createReadStream(target).pipe(res);
+  res.writeHead(response.status, Object.fromEntries(response.headers));
+  res.end(Buffer.from(await response.arrayBuffer()));
 }).listen(Number(port), '127.0.0.1', () => console.log(`Serving ${root} on http://127.0.0.1:${port}`));

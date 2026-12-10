@@ -17,6 +17,7 @@ import { activeCount, filterArgs, type Filters, formatFilters, NO_FILTERS, parse
 import type { LngLat } from '@/lib/geocoder';
 import { HEAT_MAX_ZOOM, type HeatCell, heatCell, heatTooWide } from '@/lib/heat';
 import { useLocation } from '@/lib/location';
+import { useMapPins } from '@/lib/useMapPins';
 import { type Box, formatAt, paddedBox, parseAt, type Snap, snapHeights } from '@/lib/mapView';
 import { type From, type Miles, type NearRow, origin } from '@/lib/near';
 import { loginHref } from '@/lib/next';
@@ -90,19 +91,7 @@ export default function MapScreen() {
     if ((params.f || undefined) !== f) navigation.setParams({ f });
   }, [slug, params.at, params.f, f, focused, navigation]);
 
-  const pins = useQuery({
-    queryKey: ['pins', box, filters],
-    enabled: configured && !!box,
-    placeholderData: keepPreviousData,
-    refetchInterval: 60_000,
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc('displays_in_bbox', {
-        min_lng: box!.minLng, min_lat: box!.minLat, max_lng: box!.maxLng, max_lat: box!.maxLat, ...filterArgs(filters),
-      });
-      if (error) throw error;
-      return data as Pin[];
-    },
-  });
+  const pins = useMapPins(box, filters, display);
 
   const glow = useMapStreets(box, zoom, filters.season);
 

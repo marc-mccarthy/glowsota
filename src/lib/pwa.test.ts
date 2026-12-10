@@ -1,4 +1,4 @@
-import { registerServiceWorker, serviceWorkerUrl } from './pwa';
+import { registerServiceWorker, serviceWorkerUrl, tileOrigin } from './pwa';
 
 type Req = { method: string; url: string; mode: string };
 type Sw = {
@@ -215,28 +215,58 @@ describe('service worker routes', () => {
   });
 });
 
+const PAGE = 'https://lit.example/d/x';
+const OFM = 'https://tiles.openfreemap.org';
+const noStyle = () => Promise.resolve({ sources: {} });
+
 describe('registering the service worker', () => {
-  test('the worker URL names only the style host', () => {
-    expect(serviceWorkerUrl('https://tiles.openfreemap.org/styles/liberty')).toBe('/sw.js?tiles=https%3A%2F%2Ftiles.openfreemap.org');
+  test('the worker URL names only the tile host', () => {
+    expect(serviceWorkerUrl(OFM)).toBe('/sw.js?tiles=https%3A%2F%2Ftiles.openfreemap.org');
   });
 
-  test('a style served from the site itself by a relative path works', () => {
-    expect(serviceWorkerUrl('/map-style.json', 'https://lit.example/d/x')).toBe('/sw.js?tiles=https%3A%2F%2Flit.example');
+  test('the tile host is read from a style served by the site itself', () => {
+    const style = { glyphs: `${OFM}/fonts/{fontstack}/{range}.pbf`, sources: { base: { type: 'vector', url: 'https://tiles.example/planet' } } };
+    expect(tileOrigin(style, '/map-style.json', PAGE)).toBe('https://tiles.example');
+    expect(tileOrigin({ sources: { base: { tiles: ['https://t2.example/{z}/{x}/{y}.pbf'] } } }, '/map-style.json', PAGE)).toBe('https://t2.example');
+    expect(tileOrigin({ sources: {}, glyphs: `${OFM}/fonts/{fontstack}/{range}.pbf` }, '/map-style.json', PAGE)).toBe(OFM);
+    expect(tileOrigin({ sources: { m: { url: 'mapbox://x' } }, sprite: `${OFM}/sprites/ofm` }, '/map-style.json', PAGE)).toBe(OFM);
   });
 
-  test('registers at the site root in production builds only', async () => {
+  test('with no readable style the tile host falls back to the style URL host', () => {
+    expect(tileOrigin(null, 'https://style.example/s.json', PAGE)).toBe('https://style.example');
+    expect(tileOrigin({ sources: {} }, '/map-style.json', PAGE)).toBe('https://lit.example');
+  });
+
+  test("the site's own style file names the OpenFreeMap tile host", () => {
+    expect(tileOrigin(require('../../public/map-style.json'), '/map-style.json', PAGE)).toBe(OFM);
+  });
+
+  test('registers at the site root in production builds only, naming the tile host from the style', async () => {
     const register = jest.fn().mockResolvedValue({});
-    expect(await registerServiceWorker({ register }, false)).toBe(false);
+    const load = jest.fn().mockResolvedValue({ sources: { base: { url: 'https://tiles.example/planet' } } });
+    expect(await registerServiceWorker({ register }, false, load, '/map-style.json', PAGE)).toBe(false);
     expect(register).not.toHaveBeenCalled();
-    expect(await registerServiceWorker(undefined, true)).toBe(false);
-    expect(await registerServiceWorker({ register }, true)).toBe(true);
-    expect(register).toHaveBeenCalledWith(expect.stringMatching(/^\/sw\.js\?tiles=/), { scope: '/' });
+    expect(load).not.toHaveBeenCalled();
+    expect(await registerServiceWorker(undefined, true, load, '/map-style.json', PAGE)).toBe(false);
+    expect(await registerServiceWorker({ register }, true, load, '/map-style.json', PAGE)).toBe(true);
+    expect(load).toHaveBeenCalledWith('/map-style.json');
+    expect(register).toHaveBeenCalledWith('/sw.js?tiles=https%3A%2F%2Ftiles.example', { scope: '/' });
+  });
+
+  test('a style that will not load skips registering this visit, so a working worker keeps its tile host', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const register = jest.fn().mockResolvedValue({});
+    const load = jest.fn().mockRejectedValue(new Error('The map style answered 503'));
+    expect(await registerServiceWorker({ register }, true, load, '/map-style.json', PAGE)).toBe(false);
+    expect(register).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Offline use is off'), expect.any(Error));
+    warn.mockRestore();
   });
 
   test('a refused registration is reported and the app carries on online', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
     const register = jest.fn().mockRejectedValue(new Error('blocked'));
-    expect(await registerServiceWorker({ register }, true)).toBe(false);
+    expect(await registerServiceWorker({ register }, true, noStyle, '/map-style.json', PAGE)).toBe(false);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('Offline use is off'), expect.any(Error));
     warn.mockRestore();
   });

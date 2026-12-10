@@ -26,6 +26,9 @@ Cool navy neutrals with one warm gold accent. Every text pair below is measured 
 not confirmed this season, so its full-opacity white ring is what meets 3:1 against the map's land,
 park and water fills.
 
+The palette lives in `src/lib/colors.ts`. The map's colors are baked into `public/map-style.json`
+(`scripts/build-map-style.mjs`); rerun it after changing `bg` or a `map*` token.
+
 | Token | Value | Use |
 | --- | --- | --- |
 | `bg` | `#0b1020` | Screen, side panel and sheet background; the map's road casing. |

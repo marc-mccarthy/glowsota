@@ -61,7 +61,7 @@
     "deploy:dev": "op run --env-file=app.dev.env --env-file=deploy.env -- node scripts/deploy.mjs dev",
     "deploy:prod": "op run --env-file=app.prod.env --env-file=deploy.env -- node scripts/deploy.mjs prod",
     "test:db": "bash supabase/tests/run.sh",
-    "test:loop": "node --test scripts/",
+    "test:loop": "node --test scripts/ worker/",
     "test:app": "TZ=America/Chicago jest",
     "test:e2e": "playwright test",
     "build-loop": "node scripts/build-loop.mjs"

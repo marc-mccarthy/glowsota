@@ -56,3 +56,14 @@ test('each map button shows a focus ring inside its rounded group when reached b
     expect(ring, label).toContain('rgb(238, 242, 255)');
   }
 });
+
+test("the site serves its own night map style, naming the tile host", async ({ request }) => {
+  unmocked = [];
+  const res = await request.get('/map-style.json');
+  expect(res.status()).toBe(200);
+  expect(res.headers()['content-type']).toContain('application/json');
+  const style = await res.json();
+  expect(style.version).toBe(8);
+  expect(style.layers.find((l: { type: string }) => l.type === 'background').paint['background-color']).toBe('#0b1020');
+  expect(style.sources.openmaptiles.url).toMatch(/^https:\/\//);
+});

@@ -8,7 +8,7 @@ import { DeleteAccount } from '@/components/DeleteAccount';
 import { DisplayRow, MyLists } from '@/components/MyLists';
 import { loginHref } from '@/lib/next';
 import {
-  handleError, handleProblem, isMadeUpHandle, normalizeHandle, PERSON_REPORTS, profileHref, Refused, reportPerson, setBlocked,
+  handleError, handleProblem, isMadeUpHandle, normalizeHandle, PERSON_REPORTS, profileHref, Refused, reportItem, setBlocked,
   shownName, toggleFollowPerson,
 } from '@/lib/social';
 import { starText } from '@/lib/stars';
@@ -170,7 +170,7 @@ export default function ProfileScreen() {
         <View style={s.card}>
           {PERSON_REPORTS.map((r) => (
             <Button key={r.key} title={r.label} ghost busy={busy === 'report'} onPress={() => run('report', async () => {
-              await reportPerson(p.id, r.key);
+              await reportItem('user', p.id, r.key);
               setReporting(false);
               return 'Thanks: we review reports within 24 hours.';
             })} />

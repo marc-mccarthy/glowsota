@@ -83,13 +83,25 @@ function isError(v: unknown): v is RpcError {
 export type Geocode = (query: string) => object[] | number;
 
 /** Every map page asks for the near-me lists; tests that do not care get empty ones. */
-const QUIET: Mocks = { popular_tours: [], nearby_displays: [], my_home: [], hot_streets_in_bbox: [], light_neighborhoods_in_bbox: [], hot_streets_near: [], trending_near: [] };
+const QUIET: Mocks = { admin_words: [], popular_tours: [], nearby_displays: [], my_home: [], hot_streets_in_bbox: [], light_neighborhoods_in_bbox: [], hot_streets_near: [], trending_near: [] };
+
+export const MAP_FILES = '/storage/v1/object/public/map';
+/** Until a test serves them, the map files are missing, as before the first upload, so the map asks the database. */
+const NO_MAP_FILES: Record<string, PathMock> = Object.fromEntries(
+  ['status', 'pins-christmas', 'pins-halloween', 'pins-easter', 'pins-july4'].map((f) => [`${MAP_FILES}/${f}.json`, () => ({ status: 404 })]),
+);
+
+/** A season's pins file as the database writes it (`map_pins` in 0036_map_files.sql). */
+export function pinsFile(pins: Pin[], at: number, more: { tags?: string[]; created?: number; owner?: boolean } = {}) {
+  const created = more.created ?? Math.floor(at / 1000) - 30 * 24 * 3600;
+  return { at, rows: pins.map((p) => [p.id, p.slug, p.title, p.lng, p.lat, p.lit_state, p.confirmed, p.like_count, p.thumb, more.tags ?? [], created, more.owner ?? false]) };
+}
 
 /** Answers every Supabase, map tile and geocoder request in the page; any other outside request fails the test. */
 export async function mockBackend(page: Page, given: Mocks = {}, geocode: Geocode = () => [], paths: Record<string, PathMock> = {}) {
   const rpcs = { ...QUIET, ...given };
   // A signed-in planner lists the person's own tours.
-  const allPaths: Record<string, PathMock> = { '/rest/v1/tours': () => ({ status: 200, json: [] }), ...paths };
+  const allPaths: Record<string, PathMock> = { '/rest/v1/tours': () => ({ status: 200, json: [] }), ...NO_MAP_FILES, ...paths };
   const unmocked: string[] = [];
   // Registered first so the routes below take priority; this one only sees what they do not handle.
   await page.route('**', (route) => {

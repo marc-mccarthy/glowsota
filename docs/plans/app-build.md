@@ -1,6 +1,6 @@
 # App build
 
-Created: 2026-12-09 · Last updated: 2026-12-09
+Created: 2026-12-09 · Last updated: 2026-12-10
 
 The progress log for `npm run build-loop`. The brief, with the parts and rules, is
 `docs/build-prompt.md`. Sessions append below; the loop stops at the line `ALL PARTS COMPLETE`.
@@ -947,7 +947,7 @@ PART 1 COMPLETE
   address stays, which the end-to-end test relies on (M7, rest); dragging is web-only until the native
   map (L11, Part 4 chunk 1); the lock test reads the function source, as two parallel sessions cannot
   run inside one psql test file (L12).
-- OPEN (Part 3 chunk 5): `add_photo` (`0001_init.sql:418`) counts photos with no lock, so parallel
+- CLOSED by Part 3 chunk 5 (the lock; the leftover files stay under `## Later`): `add_photo` (`0001_init.sql:418`) counts photos with no lock, so parallel
   uploads can pass 6 a day, and the public `photos` bucket takes uploads under the person's own folder
   without an `add_photo` row (expert M4); a refused `add_photo` leaves its two files behind.
 - NEEDS-HUMAN: push `0024_add_display.sql` to DEV, then PROD (the deploy job does it on push); until
@@ -1540,6 +1540,107 @@ PART 2 COMPLETE
   tool (Nano Banana) "failed on all 3 attempts with `transport error (Internal, HTTP 500): Internal error
   encountered.`". The hand-drawn icon, drawn demo photos and template native icons stay. Baton also refuses a task's
   `accept` command without a ledger and accepts only its listed personas. Retry the art in a later session.
+- DECISION: Part 3 chunk 2 keeps the static app and puts a small Worker in front of it (`worker/`), not Expo's
+  `web.output: "server"`. In SDK 58 server output cannot be mixed with the single-page app, so every screen would
+  render on the server, including the MapLibre map and the phone and desktop layouts, which depend on a screen width a
+  server does not know, and the offline shell, test server and deploy would all change. The chunk's aims (titles,
+  descriptions, Open Graph images, a sitemap) need only the page head: share-preview bots do not run JavaScript, and
+  Google does. The Worker answers every path that is not a file in `dist` (so `not_found_handling` goes), fills in the
+  head for display, city and tour links from the same database calls as a signed-out visitor, and falls back to the
+  plain page after 2.5 s or on any error. Switch to server output only if search results show it is needed. This
+  replaces the plan at line 694 ("Revisit when Part 3 chunk 2 switches to server output").
+- Done: part 3 chunk 2 (link previews and the sitemap): `worker/index.mjs`, `worker/meta.mjs`, `0035_sitemap.sql`
+  (`sitemap_entries()`: live, current, non-demo displays, most starred first, up to 45,000, and the city pages they
+  make), `test26.sql`, `wrangler.jsonc` (`main`, the `ASSETS` binding), `scripts/deploy.mjs` (passes the public
+  Supabase URL and key to the Worker as `--var`, and stops if either is missing), and `e2e/serve.mjs` (the test server
+  now runs the same Worker, with no database settings). Fail-first: `test26.sql` failed with no function (`function
+  sitemap_entries() does not exist`) and against one that listed every live row (`FAIL an anonymous visitor gets the
+  live, current, real displays, most starred first`); the 12 Worker tests each failed on a broken copy (a pending photo
+  as the image, no quote escaping, a pending display indexed, a database call with no settings; the last one passed at
+  first because the fake database threw before recording the call, so the fake was fixed). Checks: 576 database
+  checks, 54 script and Worker tests, lint, typecheck, 308 end-to-end tests passed (10 skipped). Verifier round 1:
+  PASS. Outside expert (SEO and Cloudflare Workers engineer): nothing over THE LINE; its items are under `## Later`.
+- NEEDS-HUMAN: after the next DEV deploy, check that `curl -s <DEV site>/d/<a live slug>` (through Cloudflare Access)
+  has the display's `og:title`, that `/sitemap.xml` lists displays, and that the Worker log shows no `page head for`
+  errors. The Worker sends only the `apikey` header, which suits both publishable and legacy anon keys.
+- DECISION: Part 3 chunk 3 writes the map files from the database, not from an Edge Function: a `pg_cron` job runs
+  `publish_map_files()` every minute, which queues the uploads to the Storage API through `pg_net` with a secret API
+  key read from Vault. An Edge Function would add a Deno runtime, its own deploy step in `ci.yml` and a key to call it
+  with, all to move the same JSON from the database to the bucket. Without the two Vault secrets the job does nothing
+  and the map asks the database, so the migration is safe to ship before the owner sets them.
+- DECISION: only signed-out and anonymous visitors read the map files. An email account may have blocked someone, and
+  the displays read policy hides the blocked person's places from it, which one public file cannot do; anonymous
+  accounts cannot block. Top rated (it needs the score), a season over 20,000 displays (`rows` is null), a missing,
+  failed or 10-minute-old file all use `displays_in_bbox`, as before. A display the visitor opens keeps its own newer
+  lit state and stars on its pin until a newer file has them, so a check-in or star is not undone by the files.
+- Done: part 3 chunk 3 (pins and lit status as CDN files): `0036_map_files.sql` (`map_pins(season)`: every live,
+  current display of the season as compact rows, most starred first; `map_status()`: the lit and dark ids;
+  `publish_map_files()`; the public `map` bucket; the `publish-map-files` job; none callable by anon or
+  authenticated), `test27.sql` (12 checks, with stand-ins for `pg_net` and Vault), `src/lib/mapFiles.ts`,
+  `src/lib/useMapPins.ts` (the map screen's pins now come from here), `e2e/map-files.spec.ts`, and default 404s for
+  the files in `e2e/mock.ts`, so the other end-to-end tests keep the database path. Fail-first: `test27.sql` failed
+  with no function, then against a copy sorted by id (`FAIL pins are ordered by stars`) and one with no 20,000 cap;
+  the unit tests failed against copies that let email accounts use the files, applied an older status, ignored the
+  visitor's fresh state, dropped the 2,000 cap, the owner-listed filter, and the staleness check; the end-to-end
+  tests failed (5 of 7) on a build that never used the files, and on one that never kept the fresh state. Checks:
+  588 database checks, typecheck, lint, 13 unit tests, 322 end-to-end tests passed (10 skipped). Verifier round 1:
+  PASS. Outside expert (Supabase and CDN engineer): its one blocking item, no age check on the files, was fixed (a
+  file 10 minutes old is an error, so the map asks the database), as were the verifier's old-file-after-a-failed-reload
+  case and the browser cache (files revalidate with `no-cache`); the rest is under `## Later`.
+- NEEDS-HUMAN: on DEV and then PROD, store the Vault secrets `project_url` and `map_files_key` (a secret API key) as in
+  README step 7, then check `select status_code, content from net._http_response order by created desc limit 6` shows
+  200s and `curl -sI <project URL>/storage/v1/object/public/map/status.json` has `cache-control: max-age=60`. Until
+  then signed-out visitors use the database call, as before.
+
+- DECISION: Part 3 chunk 4 bakes the night recolor into a committed `public/map-style.json` (OpenFreeMap liberty,
+  made by `node scripts/build-map-style.mjs [style URL]` from `src/lib/nightStyle.ts` and the palette, now in
+  `src/lib/colors.ts` so Node can read it) instead of recoloring at load time, so the web and the coming native map
+  share one night style and a tile host swap is a new file and a web deploy, never a store release. The service
+  worker still caches one tile host, now read from the style's first source when the app registers it; with no
+  readable style it skips registering that visit, as a guessed host would replace a working worker.
+  `EXPO_PUBLIC_MAP_NIGHT` is gone; `EXPO_PUBLIC_MAP_STYLE` must name a night style.
+- Done: part 3 chunk 4 (night map style from the app's own domain): `public/map-style.json`,
+  `scripts/build-map-style.mjs`, `src/lib/nightStyle.ts` (+ test), `src/lib/colors.ts`, `src/lib/pwa.ts`
+  (`tileOrigin`), `src/lib/mapView.ts` (default `/map-style.json`), `Map.web.tsx` (runtime recolor removed),
+  `public/_headers` (5-minute cache), `e2e/map-style.spec.ts`. Fail-first: the unit tests failed (5) against a
+  palette that no longer matched the file, a recolor that kept points of interest, and a tile host that ignored the
+  style; the skip-on-failure test failed against registering anyway; the end-to-end test failed (404) with the file
+  missing. Checks: typecheck, lint, 52 unit tests (nightStyle, pwa, theme), 76 end-to-end tests (map-style, pwa,
+  beta, first-paint, layout; 6 skipped), and screenshots at 390x844 and 1440x900 of a build on the real style.
+  Verifier rounds 1 and 2: PASS. Outside expert (senior web mapping engineer): nothing blocking; its fetch time limit and the
+  verifier's skip-on-failure point were fixed, the rest is under `## Later`.
+- Done: orchestrator request 14: `README.md`'s Layout block lists `docs/feature-ideas.md`.
+- DECISION: Part 3 chunk 5 screens posts in the database, as the map files do: an insert trigger queues each user's
+  display, photo and comment, and a `pg_cron` job sends them to OpenAI's `omni-moderation-latest` through `pg_net`
+  (key `moderation_key` in Vault) and holds what it flags. The provider sits in `screen_request` and `screen_flagged`
+  only. A trusted poster's post is public for the minute or two until the answer comes back, rather than waiting on
+  an Edge Function in the posting call; an error or a lost answer lets the post stand, as with the screen off.
+- DECISION: the seeded blocked-words list holds spam words only; moderators add slurs on `/admin`, so the repository
+  carries none. Text with a link (`http://`, `https://`, `www.`) is held too. A held post waits for review; it is
+  never refused, so a false match costs a moderator's tap, not a lost post.
+- DECISION: a ban is the Supabase Auth ban (`auth.users.banned_until`), so the person cannot sign in or renew a
+  session, and their posts leave the map; the moderator's two taps name the person first. A home its owner claimed
+  stays up, an owner's "This is my home" request stays open, and the account the guide's places are imported under
+  can never be banned. Undo is in the Supabase dashboard (clear the ban); their posts then need restoring by hand.
+- Done: part 3 chunk 5 (moderation): `0037_moderation.sql` (blocked words and `held_text`, held comments, the AI
+  screen queue and job, `screen_flags`, `admin_set_comment`, `admin_ban`, `admin_queue` with each report's target,
+  the screen's flag and who a ban hits, `admin_set_display` keeping flagged photos back, `admin_set_photo` resolving
+  its reports, `add_photo` with a lock), `test28.sql` (+ `stubs.sql` `banned_until`), Report on comments and in the
+  photo viewer (`Comments.tsx`, `PhotoViewer.tsx`, `DisplayView.tsx`, `social.ts` `reportItem`), `/admin` held
+  comments, photo and comment reports, bans and the word list, `e2e/moderation.spec.ts`. Fail-first: test28 failed
+  with no `held_text`, then on the non-JSON answer stopping the job; the lock test failed on 0030's `add_photo`; the
+  unit tests failed with no `reportItem` and no note spot for comment and photo reports; the end-to-end tests failed
+  (6) against a copy with Report on the wrong comments and a one-tap ban. The ban, claimed-home, removal-request and
+  flagged-photo tests were written before their fixes but first ran after them. Checks: typecheck, lint, 37 unit
+  tests, 629 database checks, 72 end-to-end tests (moderation, beta, account, owner) plus display and social (112
+  before the review fixes), screenshots of `/admin` and the photo viewer at 390x844 and 1440x900. Verifier round 1:
+  PASS. Outside expert (Supabase security and trust-and-safety reviewer): four blocking findings confirmed and fixed
+  (a ban hid homes their owners had claimed, closed owners' removal requests, approving a display approved its
+  flagged photos, and the ban button did not name who it hits), plus a non-JSON answer stopping the job, demo files
+  returned by a ban, and Remove photo closing its report when the reject failed; the rest is under `## Later`.
+- NEEDS-HUMAN: store an OpenAI API key as the Vault secret `moderation_key` on DEV, then PROD (README setup step 7),
+  and cover sending photos of homes to OpenAI for screening in the privacy policy.
+- NEEDS-HUMAN: add slurs to the blocked-words list on `/admin` (the seed has spam words only).
 
 ## Later
 
@@ -1560,3 +1661,48 @@ PART 2 COMPLETE
 - After a comment delete or block, the success text can be read twice by a screen reader (card, then the Post row).
 - The add form's City, ZIP and Street address placeholders repeat their labels.
 - The "‹ Map" header link's 16 px padding adds to the header's margin on native (check in Part 4 chunk 4).
+- The home page `/` is served as a file, so a shared home link has no description or preview image (add static tags
+  to `public/index.html`, or run the Worker first for `/`).
+- The app sets its own tab titles after it loads (`_layout.tsx`, `d/[slug].tsx`), which may differ from the Worker's
+  title; check what Google indexes in Search Console and use one title builder if they differ.
+- Each display, city or tour page load waits on one database call (up to 2.5 s) and nothing is cached at the edge;
+  run the shell fetch and the call together and keep heads in `caches.default` for a few minutes.
+- City and tour previews use the app icon; a display preview takes its oldest approved photo, not the chosen cover
+  (`display_detail` does not return `cover_photo_id`), and has no `og:image:width`, `height` or `alt`.
+- The canonical link and `og:url` follow the address as typed (`/MN/Saint-Paul`, a trailing slash, the
+  `workers.dev` host); build them from the row and a `SITE_ORIGIN` setting before the custom domain.
+- The service worker keeps the last page it opened as its offline copy of `/`, with that page's head tags
+  (`public/sw.js` `keepShell`).
+- A missing display or tour answers 200 with `noindex` rather than 404; the sitemap has no `<lastmod>`.
+- The sitemap lists user-posted homes as well as public places, as the design says ("every public display"); the
+  owner may prefer public places only (`home_of is null`).
+- Map files: the browser clock (a display's fresh state) is compared with the server's file time
+  (`mapFiles.ts` `livePins`), so a phone clock off by minutes shifts when a pin takes the file's news.
+- Map files: at the 20,000-row cap a pins file is about 4 to 6 MB; lower the cap or split by region before a season
+  grows that big. Nothing reports failed uploads (`net._http_response`), and `cron.job_run_details` grows 1,440 rows a
+  day with no clean-up job.
+- Map files: on the free plan an overwritten file is not purged from the CDN, so lit status can be 2 to 4 minutes old;
+  the glowing streets, near lists and heat map still call the database for signed-out visitors; `map_files_key` is a
+  full secret key where only one bucket needs writing.
+- Map style: the service worker never precaches `/map-style.json`, so a first visit taken offline has no base map
+  (add it to `later` in `public/sw.js` `keepShell`); it caches one tile host only, so a style with fonts or icons on
+  a second host loses them offline; no end-to-end test runs the real `/map-style.json` path offline.
+- Map style: Part 4 chunk 1 needs a full URL (`https://<site>/map-style.json`), as MapLibre React Native cannot read
+  the relative default; a DEV native build would also meet Cloudflare Access.
+- Map style: the file pins OpenFreeMap's versioned sprite (`sprites/ofm_f384`); rerun `scripts/build-map-style.mjs`
+  each season; on DEV an expired Access login redirects the style and leaves the base map blank.
+- Moderation: a banned person's current session works until it expires (about an hour), and their profile, tours
+  and pending claims stay; there is no unban in the app; a new email account starts clean.
+- Moderation: address, hours, the owner's hours edit and profile names are not checked against the word list;
+  `spam.com` without `www.` is not held, and words match whole only (`crypto`, not `cryptocurrency`).
+- Moderation: a held comment shows to its writer with no "waiting for review" note, and `comment_count` counts held
+  and rejected comments; photo and comment reports always send "offensive" (no "safety" or "my home" choice).
+- Moderation: the screen holds a cover photo without moving the cover to another approved photo; a trusted poster's
+  post is in the map files until the screen answers; more than 50 new posts a minute wait for later runs.
+- Moderation: a refused `add_photo` leaves its two files behind, and the photo bucket takes files under the person's
+  folder without an `add_photo` row (expert M4, chunk 14).
+- Moderation: clients can send their own `created_at` on comments (`0005_table_grants.sql`), which skips the
+  30-an-hour limit (pre-existing).
+- Moderation: reporting tours, and weighting or clearing idle anonymous accounts, wait for a later pass.
+- Moderation: a ban closes open reports on a display its owner claimed, which stays up (`0037_moderation.sql:328`;
+  limit it to the displays the ban hid); a home the banned person claimed from another's post stays theirs.

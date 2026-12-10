@@ -1,0 +1,155 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { afterEach, test } from 'node:test';
+
+import worker, { PAGE_HEADERS } from './index.mjs';
+import { headFor, headTags, pageFor, sitemapXml, withHead } from './meta.mjs';
+
+const SHELL = '<!doctype html><html><head><meta charset="utf-8" /><title>Lit &amp; Found</title></head><body></body></html>';
+const ORIGIN = 'https://lights.example';
+const DB = 'https://db.example';
+const realFetch = globalThis.fetch;
+afterEach(() => {
+  globalThis.fetch = realFetch;
+});
+
+const env = (extra = {}) => ({
+  SUPABASE_URL: DB,
+  SUPABASE_KEY: 'public-key',
+  ASSETS: { fetch: async (req) => (new URL(req.url).pathname === '/' ? new Response(SHELL) : new Response('', { status: 404 })) },
+  ...extra,
+});
+
+/** Answers database calls by function name and records them. */
+function fakeDb(answers) {
+  const calls = [];
+  globalThis.fetch = async (url, init) => {
+    const name = String(url).split('/').pop();
+    calls.push({ url: String(url), name, headers: init.headers, args: JSON.parse(init.body) });
+    const answer = answers[name];
+    if (answer instanceof Error) throw answer;
+    return answer === undefined ? new Response('no', { status: 500 }) : Response.json(answer);
+  };
+  return calls;
+}
+
+const get = (path, e = env()) => worker.fetch(new Request(`${ORIGIN}${path}`), e);
+
+const LIVE = {
+  status: 'live', title: 'Candy Cane Lane', city: 'Hudson, WI', state: 'WI', description: 'Forty houses & a "tunnel".',
+  photos: [{ full: 'x/pending.jpg', pending: true }, { full: 'abc/1 big.jpg', pending: false }],
+};
+
+test('pageFor knows display, city and tour links and nothing else', () => {
+  assert.deepEqual(pageFor('/d/candy-cane'), { kind: 'display', rpc: 'display_detail', args: { p_slug: 'candy-cane' } });
+  assert.deepEqual(pageFor('/mn/st-paul'), { kind: 'city', rpc: 'city_page', args: { p_state: 'mn', p_city: 'st-paul' } });
+  const id = '0f8fad5b-d9cb-469f-a165-70867728950e';
+  assert.deepEqual(pageFor(`/tour/${id}`), { kind: 'tour', rpc: 'tour_detail', args: { p_id: id } });
+  for (const path of ['/', '/about', '/tour/not-an-id', '/u/someone/x', '/d/a/b', '/tours/x', '/d/%E0%A4%A', '/add']) assert.equal(pageFor(path), null, path);
+});
+
+test('a live display link gets its title, words, first approved photo and link, escaped', async () => {
+  const calls = fakeDb({ display_detail: LIVE });
+  const response = await get('/d/candy-cane');
+  const html = await response.text();
+  assert.equal(calls[0].name, 'display_detail');
+  assert.deepEqual(calls[0].args, { p_slug: 'candy-cane' });
+  assert.equal(calls[0].headers.apikey, 'public-key');
+  assert.match(html, /<title>Candy Cane Lane · Holiday lights in Hudson, WI \| Lit &amp; Found<\/title>/);
+  assert.match(html, /<meta name="description" content="Forty houses &amp; a &quot;tunnel&quot;." \/>/);
+  assert.match(html, /<meta property="og:image" content="https:\/\/db.example\/storage\/v1\/object\/public\/photos\/abc\/1%20big.jpg" \/>/);
+  assert.match(html, /<meta property="og:url" content="https:\/\/lights.example\/d\/candy-cane" \/>/);
+  assert.match(html, /<meta name="twitter:card" content="summary_large_image" \/>/);
+  assert.equal(html.match(/<title>/g).length, 1);
+  assert.equal(response.headers.get('content-type'), 'text/html; charset=utf-8');
+  for (const [key, value] of Object.entries(PAGE_HEADERS)) assert.equal(response.headers.get(key), value);
+});
+
+test('a display that is not live, or not found, is kept out of search results', async () => {
+  fakeDb({ display_detail: { ...LIVE, status: 'pending' } });
+  assert.match(await (await get('/d/candy-cane')).text(), /<title>Lit &amp; Found<\/title><meta name="robots" content="noindex" \/>/);
+  fakeDb({ display_detail: null });
+  const html = await (await get('/d/gone')).text();
+  assert.match(html, /noindex/);
+  assert.doesNotMatch(html, /og:/);
+});
+
+test('a display with no approved photo or words gets the icon and a plain line', () => {
+  const head = headFor(pageFor('/d/x'), { ...LIVE, description: null, photos: [] }, { origin: ORIGIN, supabaseUrl: DB, pathname: '/d/x' });
+  assert.equal(head.image, `${ORIGIN}/icon-512.png`);
+  assert.equal(head.large, false);
+  assert.equal(head.description, 'Holiday lights in Hudson, WI: photos, hours and whether they are lit tonight.');
+});
+
+test('a long description is cut at a word under 160 characters', () => {
+  const head = headFor(pageFor('/d/x'), { ...LIVE, description: 'word '.repeat(60) }, { origin: ORIGIN, supabaseUrl: DB, pathname: '/d/x' });
+  assert.ok(head.description.length <= 160, String(head.description.length));
+  assert.match(head.description, /word…$/);
+});
+
+test('city and tour links get their own titles', async () => {
+  fakeDb({ city_page: { name: 'Saint Paul', state: 'MN', display_count: 1 } });
+  const city = await (await get('/mn/st-paul')).text();
+  assert.match(city, /<title>Christmas lights in Saint Paul, MN \| Lit &amp; Found<\/title>/);
+  assert.match(city, /content="1 holiday light display in Saint Paul, MN, with the best streets and what is lit tonight."/);
+  fakeDb({ tour_detail: { name: 'Our loop', travel: 'walk', stops: [{}, {}, {}] } });
+  const tour = await (await get('/tour/0f8fad5b-d9cb-469f-a165-70867728950e')).text();
+  assert.match(tour, /<title>Our loop · a holiday lights tour \| Lit &amp; Found<\/title>/);
+  assert.match(tour, /A walking tour of holiday lights with 3 stops\./);
+});
+
+test('a failed or slow database call still sends the plain app page', async () => {
+  fakeDb({ display_detail: new Error('timed out') });
+  const errors = [];
+  const log = console.error;
+  console.error = (m) => errors.push(m);
+  try {
+    const response = await get('/d/candy-cane');
+    assert.equal(response.status, 200);
+    assert.equal(await response.text(), SHELL);
+  } finally {
+    console.error = log;
+  }
+  assert.deepEqual(errors, ['page head for /d/candy-cane: timed out']);
+});
+
+test('other app paths get the plain page with no database call; missing files are a 404', async () => {
+  const calls = fakeDb({});
+  assert.equal(await (await get('/about')).text(), SHELL);
+  assert.equal(await (await get('/d/x', env({ SUPABASE_URL: '' }))).text(), SHELL);
+  assert.equal(calls.length, 0);
+  assert.equal((await get('/_expo/static/js/web/old-123.js')).status, 404);
+});
+
+test('the sitemap lists the home page, city pages and displays; robots.txt points to it', async () => {
+  fakeDb({ sitemap_entries: { displays: ['candy-cane', 'a&b'], cities: ['mn/st-paul'] } });
+  const response = await get('/sitemap.xml');
+  assert.equal(response.headers.get('content-type'), 'application/xml; charset=utf-8');
+  const xml = await response.text();
+  assert.deepEqual([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]), [
+    `${ORIGIN}/`, `${ORIGIN}/mn/st-paul`, `${ORIGIN}/d/candy-cane`, `${ORIGIN}/d/a%26b`,
+  ]);
+  assert.match(await (await get('/robots.txt')).text(), /Sitemap: https:\/\/lights.example\/sitemap.xml/);
+});
+
+test('a failed sitemap call is a 503 to try later, not an empty sitemap', async () => {
+  fakeDb({});
+  const log = console.error;
+  console.error = () => {};
+  try {
+    assert.equal((await get('/sitemap.xml')).status, 503);
+  } finally {
+    console.error = log;
+  }
+});
+
+test('withHead adds the tags when the page has no title', () => {
+  assert.equal(withHead('<head></head>', headTags({ title: 'Lit & Found', noindex: true })), '<head><title>Lit &amp; Found</title><meta name="robots" content="noindex" /></head>');
+  assert.equal(sitemapXml(ORIGIN, { displays: [], cities: [] }).match(/<url>/g).length, 1);
+});
+
+test('the page headers equal the `/*` block of public/_headers', () => {
+  const block = readFileSync(new URL('../public/_headers', import.meta.url), 'utf8').split(/\n\s*\n/)[0];
+  const lines = block.split('\n').slice(1).map((l) => l.trim()).filter(Boolean);
+  assert.deepEqual(lines, Object.entries(PAGE_HEADERS).map(([k, v]) => `${k}: ${v}`));
+});
