@@ -282,7 +282,8 @@ select t('someone who blocked the new owner still does not see what they wrote b
 reset role;
 
 -- No function the API roles may run takes a person together with a display, photo or comment and answers
--- from home_of: that pair is exactly the question "is this their home?".
+-- from who posted or owns it: that pair is exactly the question "is this their home?". A poster column compared
+-- only with the caller's own auth.uid() names nobody else, so it does not count.
 create temp view home_readers as
   select p.oid::regprocedure::text as fn,
          coalesce(array_to_string(p.proargnames, ' '), '') as names,
@@ -290,13 +291,17 @@ create temp view home_readers as
   from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname = 'public'
     and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
-    and p.prosrc ~ '\m(home_of|home_photo|home_comment|owner_since)\M';
-select t('no function the API may run pairs a person''s id with a display, photo or comment and reads home_of',
+    and regexp_replace(p.prosrc, '\m(owner_id|created_by|user_id)\s*=\s*auth\.uid\(\)|auth\.uid\(\)\s*=\s*\w*\.?(owner_id|created_by|user_id)\M', '', 'g')
+        ~ '\m(owner_id|created_by|user_id|home_of|home_photo|home_comment|owner_since)\M';
+select t('no function the API may run pairs a person''s id with a display, photo or comment and reads who posted or owns it',
   exists (select 1 from home_readers where fn = 'display_detail(text)')
   and not exists (select 1 from home_readers
                   where uuids > 1
                      or (names ~ '(user|person|profile|handle|uid|owner|poster|who)'
                          and names ~ '(display|photo|comment|slug|place)')));
+select t('the API roles cannot read displays.home_of, self_listed or owner_since',
+  not exists (select 1 from unnest(array['anon', 'authenticated']) r, unnest(array['home_of', 'self_listed', 'owner_since']) c
+              where has_column_privilege(r, 'public.displays', c, 'select')));
 
 -- V's own "My house" post: V's claim on it keeps owner_since, so V's comment there stays unnamed.
 set role anon;

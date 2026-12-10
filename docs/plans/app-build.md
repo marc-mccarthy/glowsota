@@ -1238,3 +1238,26 @@ PART 1 COMPLETE
 - Chunk 17 verifier round 2: PASS (typecheck, lint, 7 unit tests, 563 database checks, `build:web`, 50 end-to-end
   tests). Its notes, left as they are: `admin_take_trash` forgets paths before the app removes the files, the same as
   `admin_clear_claim_photo`; folder listings read up to 1,000 entries, far above the daily posting limits.
+- Orchestrator: requests 2 to 5 and 3 reviewed and on DEV. An independent security review of 493b8e2 found no leak in
+  the hidden columns, policies or callable functions. Its high finding (photos uploaded before 0031 keep a path that
+  starts with the uploader's id) has no data on either project: PROD had 0 photos and 0 user posts, and all 6,893 DEV
+  photos are the demo/ pool. PROD migrated from 0023 to 0031 and deployed from 493b8e2; checked live: an anonymous
+  read of displays.created_by, displays.owner_id or comments.user_id is refused, the map and the St. Paul city page
+  load with the guide places, no console errors.
+- NEEDS-HUMAN: DEV "My house" posts made between 0024 and 0029 are stored as ordinary places (no self_listed
+  backfill), so they still name their poster; DEV only, demo data.
+- Done (owner's session): CI's 1Password service account is replaced by "Lit and Found 1Pass SA Token", read-only on
+  the Lit and Found vault, saved in the GitHub secret OP_SERVICE_ACCOUNT_TOKEN and in the owner's Private vault;
+  checked that it resolves deploy.env and app.prod.env and cannot write. The DEV database password is reset and saved
+  in DB_PASSWORD and SUPABASE_DB_URL of Lit and Found Dev; db.dev.env connects again. Both NEEDS-HUMAN lines for these
+  are closed.
+- Done: orchestrator request 6: appended the three lines above and widened the poster-hiding checks in `test23.sql`.
+  The "no callable function pairs a person with a home" check now looks at any function whose source names
+  `owner_id`, `created_by`, `user_id`, `home_of`, `home_photo`, `home_comment` or `owner_since`, and a new check
+  asserts anon and authenticated cannot select `displays.home_of`, `self_listed` or `owner_since`.
+- DECISION: the widened check ignores a poster column compared only with `auth.uid()` (the caller's own rows), because
+  `add_to_tour(p_tour, p_display)` reads `tours.created_by = auth.uid()` and names nobody else; without that the
+  check flagged it. Any other read of those columns still counts. Fail-first: with a planted
+  `is_their_post(p_user, p_display)` reading `displays.created_by`, the old check passed and the new one failed; with
+  a planted `grant select (owner_since)` to authenticated, the column check failed. Both pass on the real code. Checks:
+  564 database checks.
