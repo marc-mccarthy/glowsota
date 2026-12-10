@@ -26,7 +26,7 @@ decisions: `docs/plans/app-build.md`.
   function that reads `owner_id`, `created_by` or `user_id` runs as `security definer`.
 - Specifics live in: README.md (features, setup, commands, deploys), docs/build-prompt.md (product
   brief and build order), docs/plans/app-build.md (progress and the DECISION log),
-  docs/plans/dev-prod-split.md (environments).
+  docs/plans/dev-prod-split.md (environments), docs/design.md (the visual system).
 
 ## Stack and services
 

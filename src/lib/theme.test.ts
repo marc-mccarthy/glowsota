@@ -1,4 +1,4 @@
-import { c, s } from './theme';
+import { c, s, shadow } from './theme';
 
 function luminance(hex: string) {
   const [r, g, b] = [1, 3, 5].map((i) => {
@@ -26,6 +26,7 @@ test.each([
   ['error on screen', c.danger, c.bg],
   ['error on card', c.danger, c.card],
   ['button label on glow', s.btnText.color, c.glow],
+  ['button label on danger', s.btnText.color, c.danger],
 ])('%s meets 4.5:1', (_name, fg, bg) => {
   expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
 });
@@ -35,4 +36,23 @@ test.each([
   ['unlit pin', c.dark],
 ])('%s on the night background meets 3:1 for icons', (_name, fg) => {
   expect(contrast(fg, c.bg)).toBeGreaterThanOrEqual(3);
+});
+
+test.each([
+  ['route line', c.route],
+  ['pin with no check-in yet', c.unsure],
+])('%s on the night background meets 3:1 for icons', (_name, fg) => {
+  expect(contrast(fg, c.bg)).toBeGreaterThanOrEqual(3);
+});
+
+test('labels on the glow color meet 4.5:1', () => {
+  expect(contrast(c.onGlow, c.glow)).toBeGreaterThanOrEqual(4.5);
+});
+
+test('docs/design.md lists every color and shadow token with its value', () => {
+  const { readFileSync } = jest.requireActual('node:fs');
+  const { dirname, join } = jest.requireActual('node:path');
+  const doc: string = readFileSync(join(dirname(expect.getState().testPath), '../../docs/design.md'), 'utf8');
+  const listed = Object.fromEntries([...doc.matchAll(/^\| `(\w+)` \| `([^`]+)` \|/gm)].map((m) => [m[1], m[2]]));
+  expect(listed).toEqual({ ...c, ...shadow });
 });

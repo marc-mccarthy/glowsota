@@ -169,7 +169,7 @@ class HeatControl implements IControl {
   show(on: boolean) {
     this.button.setAttribute('aria-pressed', String(on));
     // On: dark icon on the warm glow, as the pressed filter chips are.
-    this.button.style.color = on ? '#1a1300' : '#333';
+    this.button.style.color = on ? c.onGlow : '#333';
     this.button.style.backgroundColor = on ? c.glow : '';
   }
 }
@@ -196,13 +196,13 @@ function addRouteLine(map: maplibregl.Map, route: MapProps['route']) {
   map.addSource('route', { type: 'geojson', data: data.line });
   map.addSource('route-stops', { type: 'geojson', data: data.stops });
   map.addLayer({ id: 'route-casing', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': c.bg, 'line-width': 8 } });
-  map.addLayer({ id: 'route-line', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#8fb8ff', 'line-width': 4 } });
+  map.addLayer({ id: 'route-line', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': c.route, 'line-width': 4 } });
 }
 
 function addRouteStops(map: maplibregl.Map) {
   map.addLayer({
     id: 'route-stop', type: 'circle', source: 'route-stops',
-    paint: { 'circle-radius': 12, 'circle-color': '#8fb8ff', 'circle-stroke-color': c.bg, 'circle-stroke-width': 2 },
+    paint: { 'circle-radius': 12, 'circle-color': c.route, 'circle-stroke-color': c.bg, 'circle-stroke-width': 2 },
   });
   map.addLayer({
     id: 'route-stop-n', type: 'symbol', source: 'route-stops',
@@ -283,7 +283,7 @@ export default function Map({ pins, route, streets, neighborhoods, heat, onToggl
       map.addLayer({
         id: 'cluster-count', type: 'symbol', source: 'pins', filter: ['has', 'point_count'],
         layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-size': 13, 'text-font': ['Noto Sans Bold'] },
-        paint: { 'text-color': '#1a1300' },
+        paint: { 'text-color': c.onGlow },
       });
       map.addLayer({
         id: 'pin-glow', type: 'circle', source: 'pins', filter: ['all', ['!', ['has', 'point_count']], ['==', ['get', 'lit'], 'lit']],
@@ -293,7 +293,7 @@ export default function Map({ pins, route, streets, neighborhoods, heat, onToggl
         id: 'pin', type: 'circle', source: 'pins', filter: ['!', ['has', 'point_count']],
         paint: {
           'circle-radius': 8,
-          'circle-color': ['match', ['get', 'lit'], 'lit', c.lit, 'dark', c.dark, '#f4a261'],
+          'circle-color': ['match', ['get', 'lit'], 'lit', c.lit, 'dark', c.dark, c.unsure],
           'circle-opacity': ['case', ['get', 'confirmed'], 1, 0.55],
           'circle-stroke-color': '#ffffff', 'circle-stroke-width': 1.5,
         },

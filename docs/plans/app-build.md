@@ -1373,3 +1373,23 @@ PART 2 COMPLETE
   (`test25.sql:67` FAIL); with the null fix but no claims index the 300-display deletion took 1.0 to 1.1 s and
   `test25.sql:80` failed its 0.5 s bound; with the index it takes 0.04 s. Checks: 573 database checks.
 - Request 9 verifier round 1: PASS (573 database checks); fixed its note that the fail-first null check is at `test25.sql:67`.
+- DECISION: Part 3 chunk 1 (design pass) is too big for one session, so it runs in slices: (a) `docs/design.md`
+  and the theme tokens, (b) critique and polish of the map screen and display panel, (c) the other pages, (d) art
+  when Antigravity image runs work again. The outside expert review runs once, on the polished screens in (b) and (c).
+  `docs/design.md` follows the repo's doc style (H1, dates, the impeccable skill's section order) with no YAML header
+  and no `.impeccable/design.json` sidecar: `src/lib/theme.ts` stays the one home for token values, and a unit test
+  keeps the doc's tables equal to it.
+- Done: part 3 chunk 1 slice (a): `docs/design.md` (colors, type scale, layout and spacing, depth, shapes,
+  components, the four states, motion). Repeated literals became tokens: `c.onGlow` (the dark text on gold, was
+  `#1a1300` in 8 places), `c.route`, `c.unsure` (pin with no check-in) and `shadow.low`/`shadow.high`; "Best route
+  here" now uses `shadow.low` (was `0 2px 10px` at 0.5, a near-identical shadow). `theme.test.ts` adds contrast
+  checks for the route line, the unsure pin, text on gold and the danger button's label, and a test that the doc
+  lists every color and shadow token with the theme's value. Fail-first: the new tests failed before the tokens and
+  the doc existed (4 failed); changing one doc value to `#8fb8fe` failed the sync test, and putting it back passed.
+  Checks: 15 theme unit tests, typecheck, lint, `build:web`, full `test:e2e` 267 passed, 7 skipped.
+- Slice (a) verifier round 1: FAIL: three doc claims were wrong (road lines are lighter than `card`, display rows
+  are clear until hovered with 8 px padding, "Best route here" stops at the half line). Fixed. Check verifier round
+  1: PASS. Its two notes, both fixed: the search box's corners (12 px, 24 px floating) and no contrast test for the
+  danger button's label. Open for slice (b), from the first verifier: the display panel shows a solid gold lit
+  chip, a gold "Listed by the owner" chip and the gold Directions button together (`DisplayView.tsx:194-197`),
+  against the doc's one solid gold button rule only for the button, but worth a look in the critique.

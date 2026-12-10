@@ -1,6 +1,6 @@
 import { Pressable, Text } from 'react-native';
 
-import { c, s } from '@/lib/theme';
+import { c, s, shadow } from '@/lib/theme';
 
 type Props = { label: string; on?: boolean; onPress: () => void; a11y?: string; floating?: boolean; expanded?: boolean };
 
@@ -15,11 +15,11 @@ export function Chip({ label, on, onPress, a11y, floating, expanded }: Props) {
       onPress={onPress}
       style={[
         s.chip,
-        floating && { backgroundColor: c.card, boxShadow: '0 2px 8px rgba(0, 0, 0, 0.45)' },
+        floating && { backgroundColor: c.card, boxShadow: shadow.low },
         on && s.chipOn,
         { minHeight: 44, justifyContent: 'center' },
       ]}>
-      <Text style={{ color: on ? '#1a1300' : c.text, fontWeight: on ? '700' : '500', fontSize: 14 }} numberOfLines={1}>{label}</Text>
+      <Text style={{ color: on ? c.onGlow : c.text, fontWeight: on ? '700' : '500', fontSize: 14 }} numberOfLines={1}>{label}</Text>
     </Pressable>
   );
 }

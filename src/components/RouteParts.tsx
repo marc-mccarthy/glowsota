@@ -28,7 +28,7 @@ export function StopRow({ stop, n, onOpen, onRemove, removing }: StopProps) {
         onPress={() => onOpen(stop)}
         style={{ flex: 1, flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 52, paddingVertical: 4 }}>
         <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: c.glow, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ color: '#1a1300', fontWeight: '700' }}>{n}</Text>
+          <Text style={{ color: c.onGlow, fontWeight: '700' }}>{n}</Text>
         </View>
         <View style={{ flex: 1, gap: 2 }}>
           <Text style={[s.text, { fontWeight: '600' }]} numberOfLines={1}>{name}</Text>

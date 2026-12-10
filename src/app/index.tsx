@@ -22,7 +22,7 @@ import { loginHref } from '@/lib/next';
 import type { Suggestion } from '@/lib/search';
 import type { PlannedRoute, RouteStop } from '@/lib/route';
 import { configured, hasEmail, supabase, useSession } from '@/lib/supabase';
-import { c, s } from '@/lib/theme';
+import { c, s, shadow } from '@/lib/theme';
 import type { Pin } from '@/lib/types';
 
 const PANEL_WIDTH = 400;
@@ -319,7 +319,7 @@ export default function MapScreen() {
           <Pressable
             accessibilityRole="button"
             onPress={planHere}
-            style={[s.btn, { borderRadius: 999, paddingHorizontal: 18, boxShadow: '0 2px 10px rgba(0, 0, 0, 0.5)' }]}>
+            style={[s.btn, { borderRadius: 999, paddingHorizontal: 18, boxShadow: shadow.low }]}>
             <Text style={s.btnText}>Best route here</Text>
           </Pressable>
         </View>
