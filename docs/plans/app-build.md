@@ -1483,3 +1483,20 @@ PART 2 COMPLETE
   Verifier round 1: PASS. Fixed its note that the "not available" view added its status region with the text in it.
   Left: after a delete or block the success text shows in the card, then under Post once the comment is gone, so a
   screen reader may read it twice (minor; the message must not vanish).
+- DECISION: on a phone an open display or route takes the whole sheet with no title row, as in Google Maps; "‹ Back to
+  the map" brings the row back. The status line goes with it, as search, chips and map buttons stay.
+- Done: part 3 chunk 1 map screen and add form polish (slice (b) follow-ups), taken over from a stopped loop session at
+  the orchestrator's message. Each pin has an invisible 44 px tap circle (`pin-hit` in `Map.web.tsx`); the nearest pin
+  wins where circles overlap, and a cluster under the same tap wins over a pin. A fitted route stays clear of the
+  phone's floating search and chips and the map buttons (`routeFitPadding` in `src/lib/mapView.ts`). The add form's
+  fields keep their names above them (`Field` in `src/app/add.tsx`), and its map moves with two fingers. Fail-first: on
+  the previous code the tap-beside-a-pin, title-row and form-label tests failed; on a copy with `features[0]` instead
+  of the nearest pin, and with the sheet counted twice, the nearest-pin test and the phone route-fit test failed. All
+  pass now. Checks: typecheck, lint, 25 mapView unit tests, full `test:e2e` 296 passed, 8 skipped; screenshots of the
+  add form, display and route at 390x844 and 1440x900 looked at.
+- Map polish verifier round 1: FAIL. Fixed: the route fit added the sheet's height to the map's own padding, which
+  already holds it (MapLibre adds both, `mercator_camera_motions.ts:104-105`), so a route planned with the sheet at half
+  never fitted; one tap could zoom a cluster and open a pin; no test for the nearest pin; screen readers read each
+  form label twice (the shown label is now `aria-hidden`). The unit test written with the padding asserted the double
+  count and was corrected with the code. Left: the placeholders that repeat a label (City, ZIP, Street address), as
+  existing tests find those fields by them. Round 2: PASS.

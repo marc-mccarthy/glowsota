@@ -167,14 +167,14 @@ export function fakeSession(anonymous = false) {
   };
 }
 
-/** Clicks the map's center: on phones the middle of the part above the bottom sheet, where the map keeps its center. */
-export async function clickMapCenter(page: Page) {
+/** Clicks the map's center, or `dx` pixels to its right: on phones the middle of the part above the bottom sheet, where the map keeps its center. */
+export async function clickMapCenter(page: Page, dx = 0) {
   const map = await page.locator('canvas.maplibregl-canvas').boundingBox();
   if (!map) throw new Error('map canvas not rendered');
   const sheetLocator = page.getByTestId('sheet');
   const sheet = (await sheetLocator.count()) ? await sheetLocator.boundingBox() : null;
   const bottom = sheet ? sheet.y : map.y + map.height;
-  await page.mouse.click(map.x + map.width / 2, map.y + (bottom - map.y) / 2);
+  await page.mouse.click(map.x + map.width / 2 + dx, map.y + (bottom - map.y) / 2);
 }
 
 /** Starts the page with a stored session, as if the user had followed their email link. */

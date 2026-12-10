@@ -324,7 +324,8 @@ export default function MapScreen() {
       ) : null}
       {phone ? (
         <>
-          <Sheet snap={snap} onSnap={setSnap} windowHeight={height} header={header}>{body}</Sheet>
+          {/* An open display or route gets the whole sheet, as in Google Maps; Back returns to the title row. */}
+          <Sheet snap={snap} onSnap={setSnap} windowHeight={height} header={slug || planning ? null : header}>{body}</Sheet>
           {/* Above the sheet's full height, which stops 120 px short of the top so the search and filter chips stay in view. */}
           <View style={{ position: 'absolute', top: 8, left: 12, right: 12 }}>
             {/* About five rows, so the list stays above a phone keyboard. */}

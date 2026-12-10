@@ -3,7 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { type Href, Link, router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, ScrollView, type StyleProp, Text, TextInput, type TextInputProps, View, type ViewStyle } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
@@ -171,22 +171,22 @@ export default function AddScreen() {
       {!mine && <Button title="Use my location" ghost onPress={useMyLocation} />}
 
       <Text style={s.h2}>2. What is it?</Text>
-      <TextInput style={s.input} placeholder="Name, for example: The Johnson Family Light Show" placeholderTextColor={c.dim} maxLength={80} value={form.title} onChangeText={(title) => set({ title })} />
-      <TextInput style={s.input} placeholder="Street address" placeholderTextColor={c.dim} maxLength={200} value={form.address} onChangeText={(address) => set({ address, source: 'pin', typed: address.trim() !== '' })} />
-      <View style={s.row}>
-        <TextInput style={[s.input, { flex: 2, minWidth: 160 }]} placeholder="City" placeholderTextColor={c.dim} value={form.city} onChangeText={(city) => set({ city })} />
-        <TextInput style={[s.input, { flex: 1, minWidth: 100 }]} placeholder="ZIP" placeholderTextColor={c.dim} keyboardType="number-pad" maxLength={5} value={form.zip} onChangeText={(zip) => set({ zip })} />
+      <Field label="Name" placeholder="Name, for example: The Johnson Family Light Show" maxLength={80} value={form.title} onChangeText={(title) => set({ title })} />
+      <Field label="Street address" placeholder="Street address" maxLength={200} value={form.address} onChangeText={(address) => set({ address, source: 'pin', typed: address.trim() !== '' })} />
+      <View style={[s.row, { alignItems: 'flex-end' }]}>
+        <Field box={{ flex: 2, minWidth: 160 }} label="City" placeholder="City" value={form.city} onChangeText={(city) => set({ city })} />
+        <Field box={{ flex: 1, minWidth: 100 }} label="ZIP" placeholder="ZIP" keyboardType="number-pad" maxLength={5} value={form.zip} onChangeText={(zip) => set({ zip })} />
       </View>
-      <TextInput
-        style={[s.input, { minHeight: 90 }]}
+      <Field
+        label="Description"
+        style={{ minHeight: 90 }}
         multiline
         placeholder={mine ? 'Tell visitors about your lights: radio station, best side of the street' : 'What should people know? Radio station, best side of the street'}
-        placeholderTextColor={c.dim}
         maxLength={2000}
         value={form.description}
         onChangeText={(description) => set({ description })}
       />
-      <TextInput style={s.input} placeholder="Hours, for example: 5 to 10 pm nightly" placeholderTextColor={c.dim} maxLength={HOURS_MAX} value={form.hours} onChangeText={(hours) => set({ hours })} />
+      <Field label="Hours" placeholder="Hours, for example: 5 to 10 pm nightly" maxLength={HOURS_MAX} value={form.hours} onChangeText={(hours) => set({ hours })} />
       <View style={s.row}>
         {/* Contest entries come from the cities' contest maps, not from posters. */}
         {TAGS.filter((t) => t.key !== 'contest').map((t) => {
@@ -227,5 +227,16 @@ export default function AddScreen() {
       <Text style={s.dim}>Your first posts are reviewed before they show on the map.</Text>
       {mine && <Text style={s.dim}>Once it is on the map, claim it from its page with a code photo to get the nightly on and off switch.</Text>}
     </ScrollView>
+  );
+}
+
+/** A text field with its name shown above it, since a placeholder vanishes once someone types. */
+function Field({ label, box, style, ...input }: TextInputProps & { label: string; box?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[{ gap: 4 }, box]}>
+      {/* The input carries the same name, so a screen reader says it once. */}
+      <Text aria-hidden style={[s.text, { fontWeight: '600' }]}>{label}</Text>
+      <TextInput accessibilityLabel={label} placeholderTextColor={c.dim} style={[s.input, style]} {...input} />
+    </View>
   );
 }

@@ -107,6 +107,7 @@ pins. The glow is the app's only light effect.
 - Fully round (999) for chips, the "Best route here" button and photo-viewer labels.
 - Pins and clusters are circles: 8 px radius pins with a 1.5 px white ring, gold clusters that grow
   at 10 and 50 displays, a 14 px gold ring on the chosen pin and a 13 px white ring on hover.
+  Each pin has an invisible 44 px tap circle; where circles overlap, the pin nearest the finger opens.
 
 ## Components
 
@@ -172,12 +173,15 @@ focus it takes the card's background and border, and its pin rings on the map.
 ### Inputs (`s.input`, `SearchBox.tsx`)
 
 `card` background, `line` border, 10 px corners, 15 px text. The search box is rounder (see Shapes) with 16 px text. Search shows a spinner
-while it waits and its suggestions in a list under the box.
+while it waits and its suggestions in a list under the box. A form field (the add form's `Field`) has
+its name above it in bold `text`, since a placeholder vanishes once someone types. A map inside a
+scrolling form moves with two fingers, so one finger scrolls the page.
 
 ### Sheet (`Sheet.tsx`)
 
 The phone panel. Its handle is a 40x5 bar inside a 88x44 tap area; tapping it steps through the
-snap points, dragging moves it, and a fast flick moves one stop.
+snap points, dragging moves it, and a fast flick moves one stop. While a display or a route is open
+it drops the map screen's title row, as Google Maps does; Back brings it back.
 
 ### Photo viewer (`PhotoViewer.tsx`)
 

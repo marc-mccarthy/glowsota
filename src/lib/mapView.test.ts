@@ -1,4 +1,4 @@
-import { formatAt, nextSnap, paddedBox, parseAt, settleSnap, snapHeights } from './mapView';
+import { formatAt, nextSnap, paddedBox, parseAt, routeFitPadding, settleSnap, snapHeights } from './mapView';
 
 describe('parseAt', () => {
   it('reads lat,lng,zoom', () => {
@@ -77,5 +77,21 @@ describe('bottom sheet stops', () => {
     expect(nextSnap('peek')).toBe('half');
     expect(nextSnap('half')).toBe('full');
     expect(nextSnap('full')).toBe('peek');
+  });
+});
+
+describe('routeFitPadding', () => {
+  it('keeps a phone route clear of the floating search, chips and map buttons', () => {
+    const p = routeFitPadding(true);
+    expect(p.top).toBeGreaterThanOrEqual(116 + 20);
+    expect(p.right).toBeGreaterThanOrEqual(44 + 10 + 10);
+    expect(p.bottom).toBe(40);
+  });
+
+  it('keeps a desktop route clear of the map buttons', () => {
+    const p = routeFitPadding(false);
+    expect(p.top).toBeGreaterThanOrEqual(10 + 20);
+    expect(p.right).toBeGreaterThanOrEqual(44 + 10 + 10);
+    expect(p.bottom).toBe(40);
   });
 });

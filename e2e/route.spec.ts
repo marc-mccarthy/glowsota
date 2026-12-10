@@ -102,6 +102,16 @@ test('a stop opens its display, and Back returns to the same route', async ({ pa
   await expect(page.getByTestId('route-summary')).toHaveCount(0);
 });
 
+test('a route planned with the sheet open still fits the map to it', async ({ page }) => {
+  await start(page, { route_candidates: STOPS });
+  await openPlanner(page);
+  // Past the sheet's 250 ms move, which sets the map's own bottom padding.
+  await page.waitForTimeout(1_000);
+  await plan(page);
+  await expect(page.getByTestId('route-summary')).toBeVisible();
+  await expect(page).not.toHaveURL(/[?&]at=44\.97000(%2C|,)-93\.20000(%2C|,)14\.00/);
+});
+
 test.describe('with location on', () => {
   test.use({ geolocation: { latitude: 44.98, longitude: -93.21 }, permissions: ['geolocation'] });
 
