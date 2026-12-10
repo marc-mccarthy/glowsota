@@ -62,7 +62,20 @@ ORCHESTRATOR REQUESTS
    photo paths from starting with the uploader's id for new uploads. Database tests prove an
    anonymous and a signed-in caller cannot read those columns. Commit as
    `fix(part2): hide who posted each display, photo and comment from the API`.
-4. Chunk 15 review fixes (from an independent review of 1664fde), one commit, after request 3:
+   Retry after requests 4 and 5 (the log's BLOCKED line for request 3 has the history). The
+   orchestrator settled the three open findings; follow this design:
+   1. Start from the blocked work: `git revert --no-edit f2680f6` brings back 2bd8a5b. Its
+      migrations never reached DEV, so renumber them after the newest migration on disk.
+   2. Owner label on comments: add `displays.owner_since timestamptz`, set when `admin_set_claim`
+      approves a claim and to the post time for a "My house" post, cleared when ownership ends.
+      A comment shows as "the owner" only when its writer is the owner now and it was written at
+      or after `owner_since`; every older comment keeps its writer's name. Test that a comment
+      written before a claim looks the same after the claim is approved.
+   3. Trending: `recent_people()` counts everyone, the poster and the owner included. Trending
+      already needs 2 people, and leaving people out is what let the count single out the poster.
+   4. Add the test that no function the API roles may run takes a person's id together with a
+      display, photo or comment id and reads `home_of`.
+4. Chunk 15 review fixes (from an independent review of 1664fde), one commit:
    1. Medium, `supabase/tests/test21.sql:37-39`: the pending, dropped and Halloween displays sit on
       Glow St, which already qualifies, so removing the `status`, `confirmed_year` or `season`
       filters in `0025_city_pages.sql:114-115, 139-146` still passes. Put them on a segment with no
