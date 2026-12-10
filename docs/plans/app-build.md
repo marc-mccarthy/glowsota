@@ -1065,3 +1065,17 @@ PART 1 COMPLETE
   never hid them).
 - Chunk 16 check verifier round 2: PASS (typecheck, lint, 20 unit tests, 455 database checks, `build:web`, 237
   end-to-end tests).
+- DECISION (orchestrator, owner's choice): the old Lit & Found 1Password vault was deleted; the
+  remaining vault and its items are renamed Lit and Found, Lit and Found Dev and Lit and Found
+  Prod, and the env files reference them by name (op:// references cannot contain &). Commit
+  f990ea1. This replaces the earlier by-ID decision.
+- Orchestrator: chunk 14 (00dcbc5) is migrated and deployed to DEV; create_display was checked on
+  DEV in a rolled-back transaction (pending status, no owner, hours kept, bad ZIP and anonymous
+  users refused). It is held from PROD until request 2 lands.
+- NEEDS-HUMAN: the DEV SUPABASE_DB_URL and DB_PASSWORD in Lit and Found Dev fail with "password
+  authentication failed for user postgres"; reset the DEV database password and save it in both
+  fields. PROD's works.
+- NEEDS-HUMAN: CI's 1Password service account was deleted ("(403) Forbidden (Service Account
+  Deleted)"); the owner is making a new read-only one for the Lit and Found vault and setting the
+  GitHub secret OP_SERVICE_ACCOUNT_TOKEN.
+- Done: orchestrator request 1: appended the vault decision, the chunk 14 DEV note and the two NEEDS-HUMAN lines.
