@@ -1095,3 +1095,22 @@ PART 1 COMPLETE
   (typecheck, lint, 43 unit tests, 461 database checks); its notes (picker errors, a real camera test, README) are done.
   Checks: typecheck, lint, `build:web`, 243 end-to-end tests, then the 34 add and beta tests again after its notes.
 - NEEDS-HUMAN: push `0027_count_revivals.sql` to DEV, then PROD (the deploy job does it on push).
+- BLOCKED: orchestrator request 3 (hide who posted each display, photo and comment): work in 2bd8a5b, reverted in
+  f2680f6 after 4 verifier rounds. All checks passed on 2bd8a5b: typecheck, lint, 42 unit tests, 516 database
+  checks, `build:web`, 245 end-to-end tests. Rounds 1 to 3 found and 2bd8a5b fixes: a callable `home_post(display,
+  user)` that tied a handle to a home; `blocked_by_display` and the `drop_blocked_follows` trigger (`0020_social.sql:59,
+  139`), which let a person a homeowner blocked find the home; another person's claim on a "My house" post; Delete on
+  an unclaimed poster's own comment. Open after round 4:
+  1. `0028_hide_posters.sql:361` (display_detail comments) and `home_comment`: a comment's name follows who owns the
+     home now, so approving a claim turns the new owner's earlier named comments into "the owner", and anyone who saw
+     the page before can tie that handle to the home. Needs a time the owner took over (for example
+     `displays.owner_since`, set in `admin_set_claim`, and the post time for a "My house" post), hiding the name only on
+     comments written after it, with a test that a comment from before the claim looks the same after.
+  2. `0026_trending_heat.sql:26` (`recent_people()`, open to everyone): it leaves out the poster, so on a home whose
+     poster is hidden, comparing the named commenters with the people count singles out the poster. On homes, count the
+     poster too, or leave them out only where the panel names them.
+  3. Add a test that no function the API roles may run takes a person's id with a display, photo or comment id and
+     reads `home_of`.
+  The design needs the owner or the architect: these leaks come from tying anonymity to the current owner. Until then
+  HEAD still lets anyone read `displays.created_by` and `owner_id` (the leak the request describes), so PROD must not
+  move past 0023 before this lands.
