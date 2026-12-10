@@ -1500,3 +1500,16 @@ PART 2 COMPLETE
   form label twice (the shown label is now `aria-hidden`). The unit test written with the padding asserted the double
   count and was corrected with the code. Left: the placeholders that repeat a label (City, ZIP, Street address), as
   existing tests find those fields by them. Round 2: PASS.
+- Done: orchestrator request 13: map screen review fixes. (1) On a phone an open display or route keeps a line for a
+  load error, loading, a failed street load or a heat map note in the sheet (`notes` in `src/app/index.tsx`), so
+  "Could not load displays" and "Zoom in to see the heat map" show there; the counts stay hidden. (2) The route fit sets
+  the sheet's padding first (`setPadding` in `Map.web.tsx`), and the sheet's padding move is skipped when already set,
+  so the fit is not stopped. (3) The display panel's first child is one status region in both the live and the "not
+  available" views, so it stays on the page when a report or Remove hides the listing. (4) Save hours and a reply have
+  their own message spots (`hours`, `reply-<id>`). (5) The route tests check the route's on-screen box
+  (`data-route-box`) sits under the search and chips and above the sheet, or right of the side panel, with no fixed
+  wait; a new one covers "Best route here". Fail-first: on the previous source the display-open notes, Remove region
+  ("gone"), Save hours and reply placement tests failed, and the `noteSpot` unit tests failed; without the `setPadding`
+  fix the phone "Best route here" fit test failed 1 run in 15 (route bottom at 441, sheet top at 423), and with it 20
+  runs of 20 passed. Checks: typecheck, lint, 21 display unit tests, design, owner, social, route, beta, trending,
+  display and check-in specs 164 passed, 2 skipped. Verifier round 1: PASS (it ran the checks again).

@@ -224,6 +224,15 @@ function addRouteStops(map: maplibregl.Map) {
   });
 }
 
+/** The route's on-screen box as "left,top,right,bottom", read by the end-to-end tests; '' with no route. */
+function routeBox(map: maplibregl.Map, route: MapProps['route']) {
+  if (!route?.line.coordinates.length) return '';
+  const pts = route.line.coordinates.map((xy) => map.project(xy as [number, number]));
+  const xs = pts.map((p) => p.x);
+  const ys = pts.map((p) => p.y);
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)].map(Math.round).join(',');
+}
+
 export default function Map({ pins, route, streets, neighborhoods, heat, onToggleHeat, onPinPress, onPick, picked, marker, center, zoom, locate, onMoveEnd, focus, selectedId, hoveredId, onPinHover, bottomInset = 0 }: MapProps) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -231,9 +240,9 @@ export default function Map({ pins, route, streets, neighborhoods, heat, onToggl
   const searchRef = useRef<maplibregl.Marker | null>(null);
   const heatRef = useRef<HeatControl | null>(null);
   const ready = useRef(false);
-  const latest = useRef({ pins, streets, neighborhoods, heat, route, onPinPress, onPick, onMoveEnd, onToggleHeat, selectedId, hoveredId, onPinHover });
+  const latest = useRef({ pins, streets, neighborhoods, heat, route, onPinPress, onPick, onMoveEnd, onToggleHeat, selectedId, hoveredId, onPinHover, bottomInset });
   useEffect(() => {
-    latest.current = { pins, streets, neighborhoods, heat, route, onPinPress, onPick, onMoveEnd, onToggleHeat, selectedId, hoveredId, onPinHover };
+    latest.current = { pins, streets, neighborhoods, heat, route, onPinPress, onPick, onMoveEnd, onToggleHeat, selectedId, hoveredId, onPinHover, bottomInset };
   });
 
   useEffect(() => {
@@ -271,6 +280,7 @@ export default function Map({ pins, route, streets, neighborhoods, heat, onToggl
         { lng: c0.lng, lat: c0.lat, zoom: map.getZoom() },
         { minLng: b.getWest(), minLat: b.getSouth(), maxLng: b.getEast(), maxLat: b.getNorth() },
       );
+      el.current!.dataset.routeBox = routeBox(map, latest.current.route);
     };
     map.on('moveend', reportMove);
 
@@ -431,6 +441,8 @@ export default function Map({ pins, route, streets, neighborhoods, heat, onToggl
     if (!route?.line.coordinates.length) return;
     const bounds = new maplibregl.LngLatBounds();
     for (const xy of route.line.coordinates) bounds.extend(xy as [number, number]);
+    // A fit stops a running padding move, so the sheet's padding is set first or the route can end under the sheet.
+    map.setPadding({ top: 0, left: 0, right: 0, bottom: latest.current.bottomInset });
     map.fitBounds(bounds, { padding: routeFitPadding(window.matchMedia('(max-width:767px)').matches), maxZoom: 16, ...motion() });
   }, [route]);
 
@@ -449,7 +461,10 @@ export default function Map({ pins, route, streets, neighborhoods, heat, onToggl
 
   // Keeps the map's center, and anything focused, in the part of the map the phone's sheet leaves showing.
   useEffect(() => {
-    mapRef.current?.easeTo({ padding: { top: 0, left: 0, right: 0, bottom: bottomInset }, ...motion() });
+    const map = mapRef.current;
+    // Already set by a route fit in this render; another move now would stop that fit.
+    if (!map || map.getPadding().bottom === bottomInset) return;
+    map.easeTo({ padding: { top: 0, left: 0, right: 0, bottom: bottomInset }, ...motion() });
   }, [bottomInset]);
 
   // After the padding move, which it would otherwise cancel when the sheet rises in the same render.

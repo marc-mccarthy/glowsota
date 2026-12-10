@@ -161,12 +161,15 @@ export default function MapScreen() {
   // Commas are safe in a query value; keeping them makes the return link match the shared one.
   const returnTo = `/${query ? `?${query.replaceAll('%2C', ',')}` : ''}`;
 
-  const status = !configured
+  const heatNote = !heatOn ? '' : heatWide ? 'Zoom in to see the heat map' : heat.isError ? 'Could not load the heat map' : 'The heat map glows where displays crowd together';
+  const loadNote = !configured
     ? 'Not connected: set the Supabase keys in .env'
     : pins.isError ? 'Could not load displays'
     : !pins.data ? 'Loading displays'
-    : summary(pins.data, activeCount(filters) > 0) + (glow.failed ? '. Could not load the glowing streets' : '')
-      + (!heatOn ? '' : heatWide ? '. Zoom in to see the heat map' : heat.isError ? '. Could not load the heat map' : '. The heat map glows where displays crowd together');
+    : '';
+  // Everything but the counts, for the phone's open display or route, which hide the title row.
+  const notes = [loadNote, glow.failed ? 'Could not load the glowing streets' : '', heatNote].filter(Boolean).join('. ');
+  const status = loadNote || [summary(pins.data!, activeCount(filters) > 0), notes].filter(Boolean).join('. ');
 
   const header = (
     <View style={[s.row, { justifyContent: 'space-between', flexWrap: 'nowrap' }]}>
@@ -324,8 +327,8 @@ export default function MapScreen() {
       ) : null}
       {phone ? (
         <>
-          {/* An open display or route gets the whole sheet, as in Google Maps; Back returns to the title row. */}
-          <Sheet snap={snap} onSnap={setSnap} windowHeight={height} header={slug || planning ? null : header}>{body}</Sheet>
+          {/* An open display or route gets the whole sheet, as in Google Maps, keeping only load and heat map notes; Back returns to the title row. */}
+          <Sheet snap={snap} onSnap={setSnap} windowHeight={height} header={slug || planning ? (notes ? <Text style={s.dim}>{notes}</Text> : null) : header}>{body}</Sheet>
           {/* Above the sheet's full height, which stops 120 px short of the top so the search and filter chips stay in view. */}
           <View style={{ position: 'absolute', top: 8, left: 12, right: 12 }}>
             {/* About five rows, so the list stays above a phone keyboard. */}

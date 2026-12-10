@@ -157,12 +157,16 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
       </View>
     );
   }
+  // Both views start with the same status region, so it stays on the page when a report or Remove hides
+  // the listing and screen readers announce the message.
   if (!d) {
     return (
-      <View style={{ gap: 12 }}>
+      <View>
         <ActionNote note={note} spot={note?.spot ?? 'actions'} />
-        <Text style={s.text}>This display is not available.</Text>
-        <Button title="Back to the map" onPress={close} />
+        <View style={{ gap: 12, marginTop: 12 }}>
+          <Text style={s.text}>This display is not available.</Text>
+          <Button title="Back to the map" onPress={close} />
+        </View>
       </View>
     );
   }
@@ -174,128 +178,131 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
   const lit = d.lit_state === 'lit';
   const cityPage = d.on_city_page ? cityHref(d.state, d.city_slug) : null;
   return (
-    <View style={{ gap: 12 }}>
-      {d.status !== 'live' && <Text style={[s.card, s.text]}>Waiting for review. Only you can see this until it is approved.</Text>}
-      {d.is_demo && <Text style={[s.card, s.text]}>Sample listing for testing the map. It is not a real display, so please do not visit.</Text>}
-      <View style={{ gap: 4 }}>
-        <Text role="heading" style={s.h1}>{d.title}</Text>
-        <Text style={s.text}>{d.address}, {d.city}</Text>
-        {(cityPage || d.poster) && (
-          <View style={[s.row, { columnGap: 16, rowGap: 0 }]}>
-            {cityPage && (
-              <Link href={cityPage as Href} style={[s.dim, { paddingVertical: 14, lineHeight: 16 }]} testID="city-link">
-                More lights in <Text style={s.link}>{cityName(d.city)}</Text>
-              </Link>
-            )}
-            {d.poster && (
-              <Link href={profileHref(d.poster) as Href} style={[s.dim, { paddingVertical: 14, lineHeight: 16 }]}>
-                Posted by <Text style={s.link}>{d.mine ? 'you' : shownName(d.poster)}</Text>
-              </Link>
-            )}
-          </View>
-        )}
-      </View>
-      <View style={s.row}>
-        <Text style={[s.chip, s.dim, lit && { backgroundColor: c.glow, color: c.onGlow, borderColor: c.glow }, d.lit_state === 'dark' && { color: c.text, borderColor: c.danger }]}>{litLine(d.lit_state, d.last_lit_at, undefined, d.confirmed)}</Text>
-        {d.owner_listed && <Text style={[s.chip, { color: c.text, fontSize: 13, fontWeight: '600' }]}>Listed by the owner</Text>}
-      </View>
-      <Button title="Directions" icon="directions" onPress={() => Linking.openURL(directionsUrl(d.lat, d.lng))} />
-      {d.status === 'live' && (
-        <View>
-          <View style={[s.row, { flexWrap: 'nowrap' }]}>
-            <Button title={starText(d.like_count)} label={starLabel(d.like_count)} pressed={d.liked} ghost style={{ flex: 1 }} busy={busy === 'star'} onPress={star} />
-            <Button title={d.saved ? 'Saved' : 'Save'} icon="save" pressed={d.saved} ghost style={{ flex: 1 }} busy={busy === 'save'} onPress={save} />
-            <Button title="Share" icon="share" ghost style={{ flex: 1 }} onPress={share} />
-          </View>
-          <ActionNote note={note} spot="actions" />
-        </View>
-      )}
-      {d.owner && (
-        <View>
-          <OwnerPanel display={d} run={run} busy={busy} note={note} />
-          <ActionNote note={note} spot="owner" />
-        </View>
-      )}
-      {d.photos.length > 0 && (
-        <ScrollView horizontal contentContainerStyle={{ gap: 8 }}>
-          {d.photos.map((p, i) => (
-            <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`Open photo ${i + 1} of ${d.photos.length} full screen`} onPress={() => setViewing(i)}>
-              <Image source={{ uri: photoUrl(p.full) }} placeholder={{ uri: photoUrl(p.thumb) }} contentFit="cover" style={{ width: 240, height: 160, borderRadius: 8, opacity: p.pending ? 0.6 : 1 }} accessibilityLabel={`Photo of ${d.title}`} />
-            </Pressable>
-          ))}
-        </ScrollView>
-      )}
-      <PhotoViewer photos={d.photos} title={d.title} index={viewing} onIndex={setViewing} />
-      <View>
-        <Button title="Add photos" ghost style={{ alignSelf: 'flex-start' }} busy={busy === 'photo'} onPress={() => !needEmail() && addPhotos()} />
-        <ActionNote note={note} spot="photo" />
-      </View>
-      {d.status === 'live' && !d.owner && (
-        <View>
-          <View style={s.card}>
-            <Text style={s.h2}>Are you there now?</Text>
-            <View style={s.row}>
-              <Button title="Lit tonight" ghost busy={busy === 'lit'} onPress={() => checkIn('lit')} />
-              <Button title="It's dark" ghost busy={busy === 'dark'} onPress={() => checkIn('dark')} />
-            </View>
-          </View>
-          <ActionNote note={note} spot="checkin" />
-        </View>
-      )}
-      {d.status === 'live' && <AddToTour displayId={d.id} returnTo={returnTo} />}
-      {d.status === 'live' && (
-        <View>
-          <Button
-            title={d.following ? 'Following' : 'Follow'}
-            label={d.following ? 'Following this display. Tap to stop.' : 'Follow this display'}
-            pressed={d.following}
-            ghost
-            busy={busy === 'follow'}
-            onPress={follow}
-          />
-          <ActionNote note={note} spot="follow" />
-        </View>
-      )}
-      {(d.hours || fm || dates || lights || d.cost || d.website) && (
+    <View>
+      <ActionNote note={null} spot="actions" />
+      <View style={{ gap: 12 }}>
+        {d.status !== 'live' && <Text style={[s.card, s.text]}>Waiting for review. Only you can see this until it is approved.</Text>}
+        {d.is_demo && <Text style={[s.card, s.text]}>Sample listing for testing the map. It is not a real display, so please do not visit.</Text>}
         <View style={{ gap: 4 }}>
-          {dates && <Text style={s.text}><Text style={s.dim}>Season  </Text>{dates}</Text>}
-          {d.hours && <Text style={s.text}><Text style={s.dim}>Hours  </Text>{d.hours}</Text>}
-          {d.cost && <Text style={s.text}><Text style={s.dim}>Cost  </Text>{d.cost}</Text>}
-          {lights && <Text style={s.text}>{lights}</Text>}
-          {fm && <Text style={s.text}>{fm}</Text>}
-          {d.website && <Text role="link" style={[s.text, s.link]} onPress={() => Linking.openURL(d.website!)}>Website</Text>}
+          <Text role="heading" style={s.h1}>{d.title}</Text>
+          <Text style={s.text}>{d.address}, {d.city}</Text>
+          {(cityPage || d.poster) && (
+            <View style={[s.row, { columnGap: 16, rowGap: 0 }]}>
+              {cityPage && (
+                <Link href={cityPage as Href} style={[s.dim, { paddingVertical: 14, lineHeight: 16 }]} testID="city-link">
+                  More lights in <Text style={s.link}>{cityName(d.city)}</Text>
+                </Link>
+              )}
+              {d.poster && (
+                <Link href={profileHref(d.poster) as Href} style={[s.dim, { paddingVertical: 14, lineHeight: 16 }]}>
+                  Posted by <Text style={s.link}>{d.mine ? 'you' : shownName(d.poster)}</Text>
+                </Link>
+              )}
+            </View>
+          )}
         </View>
-      )}
-      {origin && (
-        <Text style={s.dim}>
-          {origin.text}
-          {origin.url && <Text role="link" style={s.link} onPress={() => Linking.openURL(origin.url!)}>  Visit the guide</Text>}
-        </Text>
-      )}
-      {d.tags.length > 0 && (
         <View style={s.row}>
-          {d.tags.map((t) => <Text key={t} style={[s.chip, s.dim]}>{TAGS.find((x) => x.key === t)?.label ?? t}</Text>)}
+          <Text style={[s.chip, s.dim, lit && { backgroundColor: c.glow, color: c.onGlow, borderColor: c.glow }, d.lit_state === 'dark' && { color: c.text, borderColor: c.danger }]}>{litLine(d.lit_state, d.last_lit_at, undefined, d.confirmed)}</Text>
+          {d.owner_listed && <Text style={[s.chip, { color: c.text, fontSize: 13, fontWeight: '600' }]}>Listed by the owner</Text>}
         </View>
-      )}
-      <Text style={s.dim}>Visiting? Stay on the street, keep driveways clear, and treat lights-off as closed.</Text>
-      {d.description && <Text style={s.text}>{d.description}</Text>}
-
-      <Comments display={d} needEmail={needEmail} run={run} busy={busy} note={note} />
-      <ClaimListing display={d} needEmail={needEmail} run={run} busy={busy} note={note} />
-
-      <View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded: reporting }}
-          onPress={() => !needEmail() && setReporting((v) => !v)}
-          style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
-          <Text style={[s.dim, { textDecorationLine: 'underline' }]}>Report this listing</Text></Pressable>
-        {reporting && (
-          <View style={[s.card, { marginTop: 12 }]}>
-            {REASONS.map((r) => <Button key={r.key} title={r.label} ghost busy={busy === 'report'} onPress={() => report(r.key)} />)}
+        <Button title="Directions" icon="directions" onPress={() => Linking.openURL(directionsUrl(d.lat, d.lng))} />
+        {d.status === 'live' && (
+          <View>
+            <View style={[s.row, { flexWrap: 'nowrap' }]}>
+              <Button title={starText(d.like_count)} label={starLabel(d.like_count)} pressed={d.liked} ghost style={{ flex: 1 }} busy={busy === 'star'} onPress={star} />
+              <Button title={d.saved ? 'Saved' : 'Save'} icon="save" pressed={d.saved} ghost style={{ flex: 1 }} busy={busy === 'save'} onPress={save} />
+              <Button title="Share" icon="share" ghost style={{ flex: 1 }} onPress={share} />
+            </View>
+            <ActionNote note={note} spot="actions" />
           </View>
         )}
-        <ActionNote note={note} spot="report" />
+        {d.owner && (
+          <View>
+            <OwnerPanel display={d} run={run} busy={busy} note={note} />
+            <ActionNote note={note} spot="owner" />
+          </View>
+        )}
+        {d.photos.length > 0 && (
+          <ScrollView horizontal contentContainerStyle={{ gap: 8 }}>
+            {d.photos.map((p, i) => (
+              <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`Open photo ${i + 1} of ${d.photos.length} full screen`} onPress={() => setViewing(i)}>
+                <Image source={{ uri: photoUrl(p.full) }} placeholder={{ uri: photoUrl(p.thumb) }} contentFit="cover" style={{ width: 240, height: 160, borderRadius: 8, opacity: p.pending ? 0.6 : 1 }} accessibilityLabel={`Photo of ${d.title}`} />
+              </Pressable>
+            ))}
+          </ScrollView>
+        )}
+        <PhotoViewer photos={d.photos} title={d.title} index={viewing} onIndex={setViewing} />
+        <View>
+          <Button title="Add photos" ghost style={{ alignSelf: 'flex-start' }} busy={busy === 'photo'} onPress={() => !needEmail() && addPhotos()} />
+          <ActionNote note={note} spot="photo" />
+        </View>
+        {d.status === 'live' && !d.owner && (
+          <View>
+            <View style={s.card}>
+              <Text style={s.h2}>Are you there now?</Text>
+              <View style={s.row}>
+                <Button title="Lit tonight" ghost busy={busy === 'lit'} onPress={() => checkIn('lit')} />
+                <Button title="It's dark" ghost busy={busy === 'dark'} onPress={() => checkIn('dark')} />
+              </View>
+            </View>
+            <ActionNote note={note} spot="checkin" />
+          </View>
+        )}
+        {d.status === 'live' && <AddToTour displayId={d.id} returnTo={returnTo} />}
+        {d.status === 'live' && (
+          <View>
+            <Button
+              title={d.following ? 'Following' : 'Follow'}
+              label={d.following ? 'Following this display. Tap to stop.' : 'Follow this display'}
+              pressed={d.following}
+              ghost
+              busy={busy === 'follow'}
+              onPress={follow}
+            />
+            <ActionNote note={note} spot="follow" />
+          </View>
+        )}
+        {(d.hours || fm || dates || lights || d.cost || d.website) && (
+          <View style={{ gap: 4 }}>
+            {dates && <Text style={s.text}><Text style={s.dim}>Season  </Text>{dates}</Text>}
+            {d.hours && <Text style={s.text}><Text style={s.dim}>Hours  </Text>{d.hours}</Text>}
+            {d.cost && <Text style={s.text}><Text style={s.dim}>Cost  </Text>{d.cost}</Text>}
+            {lights && <Text style={s.text}>{lights}</Text>}
+            {fm && <Text style={s.text}>{fm}</Text>}
+            {d.website && <Text role="link" style={[s.text, s.link]} onPress={() => Linking.openURL(d.website!)}>Website</Text>}
+          </View>
+        )}
+        {origin && (
+          <Text style={s.dim}>
+            {origin.text}
+            {origin.url && <Text role="link" style={s.link} onPress={() => Linking.openURL(origin.url!)}>  Visit the guide</Text>}
+          </Text>
+        )}
+        {d.tags.length > 0 && (
+          <View style={s.row}>
+            {d.tags.map((t) => <Text key={t} style={[s.chip, s.dim]}>{TAGS.find((x) => x.key === t)?.label ?? t}</Text>)}
+          </View>
+        )}
+        <Text style={s.dim}>Visiting? Stay on the street, keep driveways clear, and treat lights-off as closed.</Text>
+        {d.description && <Text style={s.text}>{d.description}</Text>}
+
+        <Comments display={d} needEmail={needEmail} run={run} busy={busy} note={note} />
+        <ClaimListing display={d} needEmail={needEmail} run={run} busy={busy} note={note} />
+
+        <View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: reporting }}
+            onPress={() => !needEmail() && setReporting((v) => !v)}
+            style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+            <Text style={[s.dim, { textDecorationLine: 'underline' }]}>Report this listing</Text></Pressable>
+          {reporting && (
+            <View style={[s.card, { marginTop: 12 }]}>
+              {REASONS.map((r) => <Button key={r.key} title={r.label} ghost busy={busy === 'report'} onPress={() => report(r.key)} />)}
+            </View>
+          )}
+          <ActionNote note={note} spot="report" />
+        </View>
       </View>
     </View>
   );

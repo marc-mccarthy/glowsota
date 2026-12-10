@@ -50,8 +50,11 @@ export function OwnerPanel({ display: d, run, busy, note }: Props) {
         maxLength={HOURS_MAX}
         style={[s.input, { minHeight: 44 }]}
       />
-      <Button title="Save hours" ghost style={{ alignSelf: 'flex-start' }} busy={busy === 'hours'}
-        onPress={() => run('hours', () => setHours(supabase, d.id, hours))} />
+      <View>
+        <Button title="Save hours" ghost style={{ alignSelf: 'flex-start' }} busy={busy === 'hours'}
+          onPress={() => run('hours', () => setHours(supabase, d.id, hours))} />
+        <ActionNote note={note} spot="hours" />
+      </View>
       {!removing ? (
         <Pressable accessibilityRole="button" onPress={() => setRemoving(true)} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
           <Text style={[s.dim, { textDecorationLine: 'underline' }]}>Remove my listing</Text>

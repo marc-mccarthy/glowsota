@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { clickMapCenter, DETAIL, mockBackend, type PathMock, PIN, signIn } from './mock';
+import { clickMapCenter, DETAIL, mockBackend, type PathMock, PIN, rpcError, signIn } from './mock';
 
 let unmocked: string[] = [];
 test.afterEach(() => expect(unmocked, 'requests without a mock').toEqual([]));
@@ -182,6 +182,21 @@ test("on a phone an open display or route hides the map screen's title row", asy
   await expect(page.getByText('+ Add lights')).toHaveCount(0);
   await page.getByRole('button', { name: '‹ Back to the map' }).click();
   await expect(page.getByRole('heading', { name: 'Lit & Found' })).toBeVisible();
+});
+
+test('on a phone an open display still shows a failed load and the heat map hint', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'the desktop side panel always shows the title row');
+  unmocked = await mockBackend(page, { displays_in_bbox: rpcError(500, 'database down'), display_detail: DETAIL });
+  await page.goto('/?d=maple-street-lights');
+  await expect(page.getByRole('heading', { name: 'Maple Street Lights' })).toBeVisible();
+  await expect(page.getByText('Could not load displays')).toBeVisible();
+
+  unmocked = await mockBackend(page, { displays_in_bbox: [PIN], display_detail: DETAIL });
+  await page.goto('/?at=40.00000,-95.00000,3.00&d=maple-street-lights');
+  await expect(page.getByRole('heading', { name: 'Maple Street Lights' })).toBeVisible();
+  await page.getByRole('button', { name: 'Heat map' }).click();
+  await expect(page.getByText('Zoom in to see the heat map')).toBeVisible();
+  await expect(page.getByText(/\d+ displays?,/)).toHaveCount(0);
 });
 
 test("the add form's fields have labels that stay, and its map needs two fingers to move", async ({ page }) => {

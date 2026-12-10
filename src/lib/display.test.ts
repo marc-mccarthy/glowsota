@@ -111,10 +111,11 @@ describe('noteSpot', () => {
   it('puts each message next to the button that was tapped', () => {
     expect(['star', 'save', 'share'].map(noteSpot)).toEqual(Array(3).fill('actions'));
     expect(['on', 'off'].map(noteSpot)).toEqual(['tonight', 'tonight']);
-    expect(['hours', 'remove'].map(noteSpot)).toEqual(['owner', 'owner']);
+    expect(['hours', 'remove'].map(noteSpot)).toEqual(['hours', 'owner']);
     expect(['lit', 'dark'].map(noteSpot)).toEqual(['checkin', 'checkin']);
     expect(noteSpot('comment')).toBe('comment');
-    expect(['reply-c1', 'delete-c1', 'block-c1'].map(noteSpot)).toEqual(Array(3).fill('comment-c1'));
+    expect(noteSpot('reply-c1')).toBe('reply-c1');
+    expect(['delete-c1', 'block-c1'].map(noteSpot)).toEqual(Array(2).fill('comment-c1'));
     expect(['photo', 'follow', 'claim', 'report'].map(noteSpot)).toEqual(['photo', 'follow', 'claim', 'report']);
   });
 });
@@ -125,6 +126,8 @@ describe('commentNoteSpot', () => {
   });
   it('moves the message under the Post row once the comment is gone', () => {
     expect(commentNoteSpot('comment-c1', ['c2'])).toBe('comment');
+    expect(commentNoteSpot('reply-c1', ['c2'])).toBe('comment');
+    expect(commentNoteSpot('reply-c1', ['c1'])).toBe('reply-c1');
   });
   it('leaves other spots alone', () => {
     expect(commentNoteSpot('follow', [])).toBe('follow');

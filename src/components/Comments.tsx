@@ -135,6 +135,8 @@ export function Comments({ display: d, needEmail, run, busy, note: panelNote }: 
               <Button title="Reply" busy={busy === `reply-${cm.id}`} disabled={!reply.trim()} onPress={() => !needEmail() && postReply(cm.id)} />
             </View>
           )}
+          {/* Outside the reply box, which closes once the reply is posted. */}
+          <ActionNote note={note} spot={`reply-${cm.id}`} />
           {cm.replies.map((r) => (
             <View key={r.id} style={{ marginLeft: 12, paddingLeft: 12, borderLeftWidth: 2, borderLeftColor: c.line, gap: 4 }}>
               {byline(r)}

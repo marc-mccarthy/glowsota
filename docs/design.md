@@ -155,10 +155,11 @@ share in one row. Then the owner's controls (owners only), the photos, "Add phot
 there now?" check-in (visitors only), Add to tour and Follow. Season, hours and the other details,
 the guide credit, tags, visiting manners, the description, comments, claiming and reporting follow
 below. An action's message shows right under the button that was tapped, as `noteSpot` in
-`src/lib/display.ts` places it (`ActionNote.tsx`): Post's under the Post row, a reply, delete or block
-message in that comment's card, and On or Off tonight under those buttons. Success is a card in a
-`role="status"` region that stays on the page so screen readers announce the new text; an error is
-`s.error` with `role="alert"`.
+`src/lib/display.ts` places it (`ActionNote.tsx`): Post's under the Post row, a reply's under the reply
+box, a delete or block message in that comment's card, On or Off tonight under those buttons, and Save
+hours under Save hours. Success is a card in a `role="status"` region that stays on the page so screen
+readers announce the new text, also when a report or Remove hides the listing; an error is `s.error`
+with `role="alert"`.
 
 ### Cards (`s.card`)
 
@@ -181,7 +182,8 @@ scrolling form moves with two fingers, so one finger scrolls the page.
 
 The phone panel. Its handle is a 40x5 bar inside a 88x44 tap area; tapping it steps through the
 snap points, dragging moves it, and a fast flick moves one stop. While a display or a route is open
-it drops the map screen's title row, as Google Maps does; Back brings it back.
+it drops the map screen's title row, as Google Maps does, but keeps a line for a load error, loading
+or a heat map note; Back brings the row back.
 
 ### Photo viewer (`PhotoViewer.tsx`)
 
