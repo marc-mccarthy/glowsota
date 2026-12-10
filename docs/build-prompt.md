@@ -63,7 +63,7 @@ ORCHESTRATOR REQUESTS
    anonymous and a signed-in caller cannot read those columns. Commit as
    `fix(part2): hide who posted each display, photo and comment from the API`.
    Retry after requests 4 and 5 (the log's BLOCKED line for request 3 has the history). The
-   orchestrator settled the three open findings; follow this design:
+   orchestrator settled the three open findings; follow this design and log it as DECISION lines:
    1. Start from the blocked work: `git revert --no-edit f2680f6` brings back 2bd8a5b. Its
       migrations never reached DEV, so renumber them after the newest migration on disk.
    2. Owner label on comments: add `displays.owner_since timestamptz`, set when `admin_set_claim`
