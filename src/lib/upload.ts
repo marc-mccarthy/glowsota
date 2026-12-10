@@ -12,8 +12,7 @@ async function resized(uri: string, longEdge: number, srcW: number, srcH: number
   return ref.saveAsync({ format: SaveFormat.JPEG, compress: 0.8 });
 }
 
-const fileBase = (userId: string, displayId: string) =>
-  `${userId}/${displayId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+const fileName = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
 async function put(bucket: string, path: string, uri: string) {
   const body = await (await fetch(uri)).arrayBuffer();
@@ -22,8 +21,11 @@ async function put(bucket: string, path: string, uri: string) {
 }
 
 /** Resizes one picked photo on the device, uploads both sizes, and registers it on the display. */
-export async function uploadPhoto(displayId: string, userId: string, asset: Asset) {
-  const base = fileBase(userId, displayId);
+export async function uploadPhoto(displayId: string, asset: Asset) {
+  // The public link names the display and a keyed folder, never the uploader's id.
+  const { data: folder, error: folderError } = await supabase.rpc('photo_folder', { p_display: displayId });
+  if (folderError) throw folderError;
+  const base = `${displayId}/${folder}/${fileName()}`;
   const full = await resized(asset.uri, 2048, asset.width, asset.height);
   const thumb = await resized(asset.uri, 480, asset.width, asset.height);
   await put('photos', `${base}.jpg`, full.uri);
@@ -36,7 +38,7 @@ export async function uploadPhoto(displayId: string, userId: string, asset: Asse
 
 /** Uploads a claim photo to the private claims bucket, which only moderators and the claimant read, and returns its path. */
 export async function uploadClaimPhoto(displayId: string, userId: string, asset: Asset) {
-  const path = `${fileBase(userId, displayId)}.jpg`;
+  const path = `${userId}/${displayId}/${fileName()}.jpg`;
   const img = await resized(asset.uri, 1600, asset.width, asset.height);
   await put('claims', path, img.uri);
   return path;

@@ -120,12 +120,12 @@ export default function AddScreen() {
     setDuplicate(null);
     try {
       setProgress('Saving the display');
-      const row = await postDisplay(supabase, form);
+      const row = await postDisplay(supabase, form, kind === 'mine');
       let failed = 0;
       for (const [i, a] of photos.entries()) {
         setProgress(`Uploading photo ${i + 1} of ${photos.length}`);
         try {
-          await uploadPhoto(row.id, session.user.id, a);
+          await uploadPhoto(row.id, a);
         } catch {
           failed += 1;
         }

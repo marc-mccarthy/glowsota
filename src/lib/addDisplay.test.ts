@@ -108,25 +108,31 @@ describe('after the pin lands', () => {
 });
 
 describe('posting', () => {
-  it('sends the form, trimmed, with no owner flag', async () => {
+  it('sends the form, trimmed, as a place the person saw', async () => {
     const rpc = jest.fn().mockResolvedValue({ data: [{ id: 'd1', slug: 'maple-street-lights-a1b2c3', status: 'pending' }], error: null });
-    await expect(postDisplay({ rpc } as unknown as SupabaseClient, form)).resolves.toEqual({ id: 'd1', slug: 'maple-street-lights-a1b2c3', status: 'pending' });
+    await expect(postDisplay({ rpc } as unknown as SupabaseClient, form, false)).resolves.toEqual({ id: 'd1', slug: 'maple-street-lights-a1b2c3', status: 'pending' });
     expect(rpc).toHaveBeenCalledWith('create_display', {
       p_title: 'Maple Street Lights', p_description: 'Synced to 99.1 FM', p_lng: -93.2, p_lat: 44.97,
       p_address: '123 Maple St', p_city: 'Minneapolis', p_zip: '55401', p_tags: ['drive_by'], p_hours: '5 to 10 pm',
-      p_address_source: 'metrogis',
+      p_address_source: 'metrogis', p_self: false,
     });
+  });
+
+  it('says when the display is the poster\'s own house, so it never names them', async () => {
+    const rpc = jest.fn().mockResolvedValue({ data: [{ id: 'd1', slug: 's', status: 'live' }], error: null });
+    await postDisplay({ rpc } as unknown as SupabaseClient, form, true);
+    expect(rpc.mock.calls[0][1]).toMatchObject({ p_self: true });
   });
 
   it('sends a blank ZIP and blank hours as none', async () => {
     const rpc = jest.fn().mockResolvedValue({ data: [{ id: 'd1', slug: 's', status: 'live' }], error: null });
-    await postDisplay({ rpc } as unknown as SupabaseClient, { ...form, zip: ' ', hours: '' });
+    await postDisplay({ rpc } as unknown as SupabaseClient, { ...form, zip: ' ', hours: '' }, false);
     expect(rpc.mock.calls[0][1]).toMatchObject({ p_zip: null, p_hours: null });
   });
 
   it('turns a duplicate into the slug of the display already on the map', async () => {
     const rpc = jest.fn().mockResolvedValue({ data: null, error: { message: 'duplicate:maple-street-lights' } });
-    await expect(postDisplay({ rpc } as unknown as SupabaseClient, form)).rejects.toMatchObject({ duplicate: 'maple-street-lights' });
+    await expect(postDisplay({ rpc } as unknown as SupabaseClient, form, false)).rejects.toMatchObject({ duplicate: 'maple-street-lights' });
   });
 });
 
