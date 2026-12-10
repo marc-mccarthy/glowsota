@@ -14,6 +14,7 @@ import { SearchBox } from '@/components/SearchBox';
 import { Sheet } from '@/components/Sheet';
 import { activeCount, filterArgs, type Filters, formatFilters, NO_FILTERS, parseFilters } from '@/lib/filters';
 import type { LngLat } from '@/lib/geocoder';
+import { type HeatCell, heatCell } from '@/lib/heat';
 import { useLocation } from '@/lib/location';
 import { type Box, formatAt, paddedBox, parseAt, type Snap, snapHeights } from '@/lib/mapView';
 import { type From, type Miles, type NearRow, origin } from '@/lib/near';
@@ -58,6 +59,7 @@ export default function MapScreen() {
   const [planning, setPlanning] = useState(false);
   const [quick, setQuick] = useState(0);
   const [route, setRoute] = useState<PlannedRoute | null>(null);
+  const [heatOn, setHeatOn] = useState(false);
   const { located, ask } = useLocation(!slug);
   const home = useHome(hasEmail(session) ? session.user.id : null);
   const pushedEntry = useRef(false);
@@ -103,6 +105,21 @@ export default function MapScreen() {
 
   const glow = useMapStreets(box, zoom, filters.season);
 
+  const cell = heatCell(zoom);
+  const { p_top: _, ...heatArgs } = filterArgs(filters);
+  const heat = useQuery({
+    queryKey: ['heat', box, cell, filters],
+    enabled: configured && !!box && heatOn,
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('display_heat', {
+        min_lng: box!.minLng, min_lat: box!.minLat, max_lng: box!.maxLng, max_lat: box!.maxLat, p_cell: cell, ...heatArgs,
+      });
+      if (error) throw error;
+      return data as HeatCell[];
+    },
+  });
+
   const showDisplay = (next: string) => {
     // Expo Router replaces history when only params change; a new entry lets the browser's Back close the display.
     if (Platform.OS === 'web' && !slug) {
@@ -147,7 +164,8 @@ export default function MapScreen() {
     ? 'Not connected: set the Supabase keys in .env'
     : pins.isError ? 'Could not load displays'
     : !pins.data ? 'Loading displays'
-    : summary(pins.data, activeCount(filters) > 0) + (glow.failed ? '. Could not load the glowing streets' : '');
+    : summary(pins.data, activeCount(filters) > 0) + (glow.failed ? '. Could not load the glowing streets' : '')
+      + (!heatOn ? '' : heat.isError ? '. Could not load the heat map' : '. The heat map glows where displays crowd together');
 
   const header = (
     <View style={[s.row, { justifyContent: 'space-between', flexWrap: 'nowrap' }]}>
@@ -269,6 +287,8 @@ export default function MapScreen() {
           pins={pins.data}
           streets={filters.flags.includes('lit') ? glow.streets?.filter((h) => h.lit_tonight > 0) : glow.streets}
           neighborhoods={glow.neighborhoods}
+          heat={heatOn ? (heat.data ?? []) : null}
+          onToggleHeat={() => setHeatOn((on) => !on)}
           onPinPress={open}
           center={start ? [start.lng, start.lat] : undefined}
           zoom={start?.zoom}

@@ -34,6 +34,10 @@ describe('rowLabel', () => {
     const { meters: _, ...pin } = row('a', { lit_state: 'lit', like_count: 4 });
     expect(rowLabel(pin)).toBe('Lit tonight · ★ 4');
   });
+  it('says how many people starred, checked in or commented today on a trending row', () => {
+    expect(rowLabel({ ...row('a', { meters: 644, lit_state: 'lit', like_count: 9 }), people: 5 })).toBe('0.4 mi · Lit tonight · ★ 9 · 5 people today');
+    expect(rowLabel({ ...row('a', { meters: 644, like_count: 9 }), people: 1 })).toBe('0.4 mi · ★ 9 · 1 person today');
+  });
   it('leaves out an unknown lit state', () => {
     expect(rowLabel(row('a', { meters: 644, like_count: 3 }))).toBe('0.4 mi · ★ 3');
   });

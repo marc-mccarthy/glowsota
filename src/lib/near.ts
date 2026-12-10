@@ -3,6 +3,9 @@ import type { Pin } from '@/lib/types';
 
 export type NearRow = Pin & { meters: number };
 
+/** A trending display: how many people starred, checked in lit or commented in the last 24 hours. */
+export type TrendRow = NearRow & { people: number };
+
 export type From = 'me' | 'home' | 'center' | 'place';
 
 export const DISTANCES = [1, 3, 5, 10, 25] as const;
@@ -32,9 +35,10 @@ export function nearWhat(from: From, placeLabel?: string): string {
   return 'near you';
 }
 
-export function rowLabel(row: Pin & { meters?: number }): string {
+export function rowLabel(row: Pin & { meters?: number; people?: number }): string {
   const lit = row.lit_state === 'lit' ? 'Lit tonight' : row.lit_state === 'dark' ? 'Dark tonight' : row.confirmed ? null : 'Not seen this season';
-  return [row.meters === undefined ? null : formatMiles(row.meters), lit, `★ ${row.like_count}`].filter(Boolean).join(' · ');
+  const people = row.people === undefined ? null : `${row.people} ${row.people === 1 ? 'person' : 'people'} today`;
+  return [row.meters === undefined ? null : formatMiles(row.meters), lit, `★ ${row.like_count}`, people].filter(Boolean).join(' · ');
 }
 
 type Points = Partial<Record<From, LngLat | null>>;

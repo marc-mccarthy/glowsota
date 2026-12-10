@@ -8,7 +8,7 @@ import { Chip } from '@/components/Chip';
 import { activeCount, filterArgs, type Filters } from '@/lib/filters';
 import type { LngLat } from '@/lib/geocoder';
 import type { Located } from '@/lib/location';
-import { DISTANCES, type From, FROM_LABEL, type Miles, type NearRow, nearWhat, roundPoint, widerThan, withoutShown } from '@/lib/near';
+import { DISTANCES, type From, FROM_LABEL, type Miles, type NearRow, nearWhat, roundPoint, type TrendRow, widerThan, withoutShown } from '@/lib/near';
 import { loginHref } from '@/lib/next';
 import type { NearStreet } from '@/lib/streets';
 import { configured, supabase } from '@/lib/supabase';
@@ -16,6 +16,7 @@ import { c, s } from '@/lib/theme';
 
 const LIT_ROWS = 10;
 const ALL_ROWS = 20;
+const TREND_ROWS = 5;
 
 type Props = {
   origin: { from: From; point: LngLat } | null;
@@ -71,6 +72,43 @@ function useNearby(origin: Props['origin'], miles: Miles, filters: Filters, litO
       return data as NearRow[];
     },
   });
+}
+
+function useTrending(origin: Props['origin'], miles: Miles, filters: Filters) {
+  const point = origin ? roundPoint(origin.point) : null;
+  const { p_top: _, ...args } = filterArgs(filters);
+  return useQuery({
+    queryKey: ['trending', point, miles, filters],
+    enabled: configured && !!point,
+    // Counts over a whole day move slowly; every 5 minutes keeps the database light on busy nights.
+    refetchInterval: 300_000,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc('trending_near', { ...args, p_lng: point!.lng, p_lat: point!.lat, p_miles: miles, p_limit: TREND_ROWS });
+      if (error) throw error;
+      return data as TrendRow[];
+    },
+  });
+}
+
+/** Displays that at least 2 people starred, checked in lit or commented on today; hidden when there are none. */
+function Trending({ origin, miles, filters, near, props }: { origin: Props['origin']; miles: Miles; filters: Filters; near: string; props: Props }) {
+  const trend = useTrending(origin, miles, filters);
+  if (trend.isError) {
+    return (
+      <View style={[s.row, { justifyContent: 'space-between' }]}>
+        <Text style={s.error} role="alert">Could not load what is trending.</Text>
+        <Pressable accessibilityRole="button" onPress={() => trend.refetch()} style={[s.btn, s.btnGhost]}>
+          <Text style={s.btnGhostText}>Try again</Text>
+        </Pressable>
+      </View>
+    );
+  }
+  if (!trend.data?.length) return null;
+  return (
+    <View testID="trending">
+      <Section title={`Trending tonight ${near}`} rows={trend.data} props={props} prefix="trend-row" />
+    </View>
+  );
 }
 
 function HomeSetup({ signedIn, located, center, returnTo }: Pick<Props, 'signedIn' | 'located' | 'center' | 'returnTo'>) {
@@ -141,12 +179,12 @@ function note(props: Props): string | null {
   return null;
 }
 
-function Section({ title, rows, props }: { title: string; rows: NearRow[]; props: Props }) {
+function Section({ title, rows, props, prefix = 'near-row' }: { title: string; rows: NearRow[]; props: Props; prefix?: string }) {
   return (
     <View style={{ gap: 2 }}>
       <Text role="heading" aria-level={3} style={[s.h2, { marginTop: 8 }]}>{title}</Text>
       {rows.map((r) => (
-        <DisplayRow key={r.id} row={r} testID={`near-row-${r.slug}`} hovered={props.hoveredId === r.id} onHover={props.onHover} onOpen={props.onOpen} />
+        <DisplayRow key={r.id} row={r} testID={`${prefix}-${r.slug}`} hovered={props.hoveredId === r.id} onHover={props.onHover} onOpen={props.onOpen} />
       ))}
     </View>
   );
@@ -246,6 +284,7 @@ export function NearList(props: Props) {
               )}
             </View>
           )}
+          <Trending origin={origin} miles={miles} filters={filters} near={near} props={props} />
           {/* Between the lit list and the rest: a street of lit houses beats one more house. */}
           <BestStreets point={origin.point} miles={miles} season={filters.season} near={near} onOpen={props.onOpenStreet} />
           {otherRows.length > 0 && <Section title={`${litRows.length ? 'More displays' : 'Displays'} ${near}`} rows={otherRows} props={props} />}

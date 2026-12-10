@@ -56,13 +56,32 @@ const NEAR = [
 ];
 
 test('near me @screens', async ({ page }, info) => {
-  await mockBackend(page, { displays_in_bbox: PINS, nearby_displays: (a) => NEAR.filter((r) => !a.p_lit_only || r.lit_state === 'lit') });
+  await mockBackend(page, {
+    displays_in_bbox: PINS,
+    nearby_displays: (a) => NEAR.filter((r) => !a.p_lit_only || r.lit_state === 'lit'),
+    trending_near: [{ ...NEAR[1], people: 9 }, { ...NEAR[2], people: 3 }],
+  });
   await page.goto('/?at=44.97000,-93.20000,13.00');
   await page.getByTestId('near-row-candy-cane-lane').waitFor();
   const handle = page.getByTestId('sheet-handle');
   if (await handle.count()) await handle.click();
   await page.waitForTimeout(1_500);
   await page.screenshot({ path: `test-results/screens/${info.project.name}-near.png` });
+});
+
+test('heat map @screens', async ({ page }, info) => {
+  // Two crowded towns and a scatter between them, as a metro view would show.
+  const heat = Array.from({ length: 120 }, (_, i) => {
+    const town = i % 3;
+    const spread = town === 2 ? 0.25 : 0.04;
+    return { lng: -93.2 + (town === 1 ? 0.3 : 0) + Math.sin(i * 7.1) * spread, lat: 44.97 + (town === 1 ? 0.1 : 0) + Math.cos(i * 3.3) * spread * 0.6, n: 1 + ((i * 13) % 20) };
+  });
+  await mockBackend(page, { displays_in_bbox: PINS, display_heat: heat });
+  await page.goto('/?at=45.00000,-93.10000,10.00');
+  await page.getByRole('button', { name: 'Heat map' }).click();
+  await page.locator('[data-heat="120"]').waitFor();
+  await page.waitForTimeout(1_500);
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-heat.png` });
 });
 
 test('season chips @screens', async ({ page }, info) => {

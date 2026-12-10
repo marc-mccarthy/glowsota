@@ -1,10 +1,12 @@
 import 'maplibre-gl/dist/maplibre-gl.css';
 
 import type { FeatureCollection, Point } from 'geojson';
+import type { IControl } from 'maplibre-gl';
 import * as maplibregl from 'maplibre-gl';
 import { useEffect, useRef } from 'react';
 
 import type { MapProps } from './Map.types';
+import { heatGeoJSON } from '@/lib/heat';
 import { HALO_ZOOM, halosGeoJSON, STREET_MIN_ZOOM, streetsGeoJSON } from '@/lib/streets';
 import { c } from '@/lib/theme';
 import { METRO } from '@/lib/types';
@@ -122,6 +124,63 @@ function addStreetLayers(map: maplibregl.Map, streets: MapProps['streets'], neig
   });
 }
 
+const CLUSTER_LAYERS = ['clusters', 'cluster-count'];
+
+/** A warm glow where displays crowd together; it fades out as the map nears street level and single pins. */
+function addHeatLayer(map: maplibregl.Map, heat: MapProps['heat']) {
+  map.addSource('heat', { type: 'geojson', data: heatGeoJSON(heat ?? null) });
+  map.addLayer({
+    id: 'heat', type: 'heatmap', source: 'heat', maxzoom: 17,
+    paint: {
+      // On a log scale, so a town of thousands still reads brighter than one of thirty when zoomed out.
+      'heatmap-weight': ['interpolate', ['linear'], ['ln', ['+', 1, ['get', 'n']]], 0, 0, 7, 1],
+      'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 6, 1, 14, 2],
+      'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 6, 16, 14, 32],
+      'heatmap-opacity': ['interpolate', ['linear'], ['zoom'], 14, 0.85, 17, 0],
+      'heatmap-color': [
+        'interpolate', ['linear'], ['heatmap-density'],
+        0, 'rgba(255,209,102,0)', 0.2, 'rgba(255,140,60,0.35)', 0.5, 'rgba(255,175,80,0.6)', 0.8, c.glow, 1, '#fff4d1',
+      ],
+    },
+  });
+}
+
+/** The heat map button, in the same group style as the zoom and location buttons. */
+class HeatControl implements IControl {
+  private box = document.createElement('div');
+  readonly button = document.createElement('button');
+  constructor(onPress: () => void) {
+    this.box.className = 'maplibregl-ctrl maplibregl-ctrl-group';
+    this.button.type = 'button';
+    this.button.title = 'Heat map: where the displays are';
+    this.button.setAttribute('aria-label', 'Heat map');
+    this.button.innerHTML =
+      '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="margin:auto;display:block">' +
+      '<circle cx="12" cy="12" r="9" fill="currentColor" opacity="0.25"/><circle cx="12" cy="12" r="5.5" fill="currentColor" opacity="0.5"/>' +
+      '<circle cx="12" cy="12" r="2.5" fill="currentColor"/></svg>';
+    this.button.addEventListener('click', onPress);
+    this.box.appendChild(this.button);
+  }
+  onAdd() {
+    return this.box;
+  }
+  onRemove() {
+    this.box.remove();
+  }
+  show(on: boolean) {
+    this.button.setAttribute('aria-pressed', String(on));
+    // On: dark icon on the warm glow, as the pressed filter chips are.
+    this.button.style.color = on ? '#1a1300' : '#333';
+    this.button.style.backgroundColor = on ? c.glow : '';
+  }
+}
+
+/** Once the heat layer has cells, it stands in for the pin clusters; single pins still show close up. */
+function showClusters(map: maplibregl.Map, on: boolean) {
+  for (const id of CLUSTER_LAYERS) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+  map.getContainer().dataset.clusters = on ? 'shown' : 'hidden';
+}
+
 function routeGeoJSON(route: MapProps['route']): { line: FeatureCollection; stops: FeatureCollection } {
   return {
     line: { type: 'FeatureCollection', features: route ? [{ type: 'Feature', geometry: route.line, properties: {} }] : [] },
@@ -153,15 +212,16 @@ function addRouteStops(map: maplibregl.Map) {
   });
 }
 
-export default function Map({ pins, route, streets, neighborhoods, onPinPress, onPick, picked, marker, center, zoom, locate, onMoveEnd, focus, selectedId, hoveredId, onPinHover, bottomInset = 0 }: MapProps) {
+export default function Map({ pins, route, streets, neighborhoods, heat, onToggleHeat, onPinPress, onPick, picked, marker, center, zoom, locate, onMoveEnd, focus, selectedId, hoveredId, onPinHover, bottomInset = 0 }: MapProps) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markerRef = useRef<maplibregl.Marker | null>(null);
   const searchRef = useRef<maplibregl.Marker | null>(null);
+  const heatRef = useRef<HeatControl | null>(null);
   const ready = useRef(false);
-  const latest = useRef({ pins, streets, neighborhoods, route, onPinPress, onPick, onMoveEnd, selectedId, hoveredId, onPinHover });
+  const latest = useRef({ pins, streets, neighborhoods, heat, route, onPinPress, onPick, onMoveEnd, onToggleHeat, selectedId, hoveredId, onPinHover });
   useEffect(() => {
-    latest.current = { pins, streets, neighborhoods, route, onPinPress, onPick, onMoveEnd, selectedId, hoveredId, onPinHover };
+    latest.current = { pins, streets, neighborhoods, heat, route, onPinPress, onPick, onMoveEnd, onToggleHeat, selectedId, hoveredId, onPinHover };
   });
 
   useEffect(() => {
@@ -184,6 +244,11 @@ export default function Map({ pins, route, streets, neighborhoods, onPinPress, o
       trackUserLocation: true,
     });
     map.addControl(geolocate, 'top-right');
+    if (onToggleHeat) {
+      heatRef.current = new HeatControl(() => latest.current.onToggleHeat?.());
+      heatRef.current.show(!!heat);
+      map.addControl(heatRef.current, 'top-right');
+    }
 
     const reportMove = () => {
       const b = map.getBounds();
@@ -199,6 +264,7 @@ export default function Map({ pins, route, streets, neighborhoods, onPinPress, o
       reportMove();
       if (locate) geolocate.trigger();
       if (NIGHT) applyNight(map);
+      addHeatLayer(map, latest.current.heat);
       addStreetLayers(map, latest.current.streets, latest.current.neighborhoods);
       addRouteLine(map, latest.current.route);
       map.addSource('pins', {
@@ -261,6 +327,7 @@ export default function Map({ pins, route, streets, neighborhoods, onPinPress, o
         paint: { 'text-color': c.text, 'text-halo-color': c.bg, 'text-halo-width': 1.5 },
       });
       addRouteStops(map);
+      showClusters(map, !latest.current.heat?.length);
       ready.current = true;
 
       map.on('click', 'clusters', async (e) => {
@@ -321,6 +388,15 @@ export default function Map({ pins, route, streets, neighborhoods, onPinPress, o
     if (!map || !ready.current) return;
     (map.getSource('halos') as maplibregl.GeoJSONSource | undefined)?.setData(halosGeoJSON(neighborhoods ?? []));
   }, [neighborhoods]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    heatRef.current?.show(!!heat);
+    if (el.current) el.current.dataset.heat = heat ? String(heat.length) : 'off';
+    if (!map || !ready.current) return;
+    (map.getSource('heat') as maplibregl.GeoJSONSource | undefined)?.setData(heatGeoJSON(heat ?? null));
+    showClusters(map, !heat?.length);
+  }, [heat]);
 
   useEffect(() => {
     const map = mapRef.current;

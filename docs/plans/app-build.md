@@ -1008,3 +1008,60 @@ PART 1 COMPLETE
 - Chunk 15 check verifier round 1: PASS (typecheck, lint, 29 unit tests, 442 database checks, `build:web`, 227
   end-to-end tests). Its one note, that a failed Best block load vanished with no message, is fixed with an
   error line and Try again; its new end-to-end test failed before the fix and passes after (10 city tests).
+- Part 2 chunk 16 (trending tonight and the heat map): "Trending tonight near you" sits in the near lists after
+  the lit list: up to 5 displays that at least 2 different people starred, checked in lit or commented on in
+  the last 24 hours, busiest first, within the list's distance and filters, each row saying "6 people today";
+  it hides when nothing trends and says so with Try again when it fails. A heat map button joins the map's
+  zoom and location buttons: it draws a warm glow where this season's displays crowd together in place of
+  the pin clusters, fading out toward street level where single pins show. `0026_trending_heat.sql` adds
+  `recent_people` (definer, counts only, as stars and check-ins are private), `trending_near` and
+  `display_heat` (both read as the caller, so blocks and policies apply), and indexes on the time of stars,
+  check-ins and comments. `test22.sql` (13 checks), `src/lib/heat.ts` with unit tests, `e2e/trending.spec.ts`
+  (4 tests), and heat and trending screenshots. Fail-first: test22 failed before `0026` existed; the blocks
+  check failed with `trending_near` as definer, the tiny-cell check without the 50 m floor, and the busiest
+  list both when rejected comments counted and when one person was enough; the unit tests failed before
+  `heat.ts` and the "people today" label; all 4 end-to-end tests failed in a build without the section and
+  the button.
+- DECISION: trending means at least 2 different people starred, checked in lit or commented in the last 24
+  hours, so one person cannot make a display trend alone; a dark check-in or a rejected comment does not count.
+- DECISION: a trending display may also appear in the lit or "More displays" list; the section is a short
+  highlight, and removing it from the others would make the nearest lists skip displays.
+- DECISION: the heat map counts the live displays in view that match the filter chips by grid cell (about 16
+  screen pixels, at least about 50 m), so it agrees with the pins, except Top rated, as a heat map of only the
+  100 best in view would hide where the lights are; it is not kept in the link, since a shared
+  view should open on the pins.
+- DECISION: the heat map's on state is a dark icon on the warm glow, as pressed chips are; a glow icon on the
+  white map button measured too faint.
+- NEEDS-HUMAN: push `0026_trending_heat.sql` to DEV, then PROD (the deploy job does it on push).
+- Chunk 16 verifier round 1: FAIL. Fixed: trending now ranks by the one score (`display_scores`), as the brief's
+  chunk 5 says every ranking does, with the most people as the tie-break (its test failed with the people
+  order); `recent_people` now gives only live displays with at least 2 people, so one person's visit never shows
+  (its test failed without the threshold); a check that trending stops at 25 miles. Not changed: the map shows
+  no heat for a moment while the first cells load; the clusters now stay until heat data arrives instead.
+- Chunk 16 expert review (mobile maps designer and PostGIS engineer): confirmed and fixed: a poster's or owner's
+  own stars, check-ins and comments made their display trend (H1, now never counted; test failed before); the
+  public `recent_people` leaked one-person counts and hidden displays (H2, as above); a display seen dark
+  tonight could trend (M3, left out now); pins vanished while heat loaded or failed (M6); heat ignored the
+  filters (M7, now takes them); busy cells all saturated to white when zoomed out (M8, log-scale weight); the
+  heat read as "lit tonight" (M9, the status line says what it shows while on); trending refetched every
+  minute (M11, every 5 minutes now); the comment promised no single houses (L14, reworded).
+- DECISION: anonymous accounts still count toward trending; most families star and check in without an email,
+  so leaving them out would keep trending empty. Turnstile guards anonymous sign-in, and the poster and owner
+  never count. Revisit with the trust ladder (Part 3 chunk 5).
+- Chunk 16 expert findings not changed: a display in trending may also show in the other lists (M4, DECISION
+  above); trending sits after the lit list (M5), as "Lit tonight near you" is the design's front door; the heat
+  map is an icon button beside zoom and location, as on other map apps (M10), with its name for screen readers
+  and the status line while on; the Part 3 design pass replaces the icon art; a farther display can outrank a
+  nearer one (L13), as the score orders every ranking; the trending error keeps its alert (L16), as DESIGN
+  STANDARDS ask for an error state; re-starring keeps a like fresh (L17), with the poster and owner no longer
+  counting.
+- OPEN (Part 3 chunk 6): time `recent_people` with a Christmas Eve day of activity and `display_heat` at state
+  zoom over 100,000 displays (expert M11, M12); if either passes 50 ms, keep a small table refreshed by
+  pg_cron. The heat map keeps the 5,000 most crowded cells, so a very wide padded view can drop lone rural
+  displays (L15).
+- Chunk 16 check verifier round 1: FAIL on two wrong counts (README and this log), now 455 and 13. Also done from
+  its notes: Top rated is named as the heat map's one filter exception in the DECISION above, and the heat
+  end-to-end test now checks the clusters hide while heat shows and come back after (it failed in a build that
+  never hid them).
+- Chunk 16 check verifier round 2: PASS (typecheck, lint, 20 unit tests, 455 database checks, `build:web`, 237
+  end-to-end tests).

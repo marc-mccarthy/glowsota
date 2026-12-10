@@ -1,5 +1,6 @@
 import type { LineString } from 'geojson';
 
+import type { HeatCell } from '@/lib/heat';
 import type { Box, View } from '@/lib/mapView';
 import type { HotStreet, Neighborhood } from '@/lib/streets';
 import type { Pin } from '@/lib/types';
@@ -10,6 +11,10 @@ export type MapProps = {
   streets?: HotStreet[];
   /** Labeled halos at city zoom levels. */
   neighborhoods?: Neighborhood[];
+  /** Where displays are, drawn as a heat layer in place of the pin clusters; null or missing is off. */
+  heat?: HeatCell[] | null;
+  /** Shows a heat map button on the map that calls this. */
+  onToggleHeat?: () => void;
   onPinPress?: (pin: Pin) => void;
   /** Pick mode: a tap drops one marker, which can be dragged, and reports its position. */
   onPick?: (lng: number, lat: number) => void;
