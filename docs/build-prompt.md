@@ -1,6 +1,6 @@
 # Lit & Found Build Prompt
 
-Created: 2026-12-09 · Last updated: 2026-12-09
+Created: 2026-12-09 · Last updated: 2026-12-10
 
 The brief for `pnpm build-loop`. Each unattended session reads this file, resumes from
 `docs/plans/app-build.md`, does the next chunk and appends what it did there.
@@ -44,11 +44,48 @@ off until the key is set (NEEDS-HUMAN).
 
 ## THE PARTS (finish each before the next)
 
-FIRST, before the next chunk: the app is renamed Lit & Found (owner). Replace "Glowsota" with
-"Lit & Found" in every screen, page title, share text, email and accessibility label, and in the
-tests that check them; keep the design doc and the build log as they are. The repo, the web
-Workers (`lit-and-found`, `lit-and-found-dev`), the Supabase projects and the 1Password vault are
-already renamed.
+FIRST, before the next chunk: do every ORCHESTRATOR REQUEST below that `docs/plans/app-build.md`
+does not yet mark done. The owner's session writes this list, because loop sessions cannot receive
+its messages. Mark each one done in the log as `Done: orchestrator request <N>: <what>`; the owner's
+session then removes it from here.
+
+ORCHESTRATOR REQUESTS
+
+1. Append these lines to `docs/plans/app-build.md` as written:
+   - `DECISION (orchestrator, owner's choice): the old Lit & Found 1Password vault was deleted; the
+     remaining vault and its items are renamed Lit and Found, Lit and Found Dev and Lit and Found
+     Prod, and the env files reference them by name (op:// references cannot contain &). Commit
+     f990ea1. This replaces the earlier by-ID decision.`
+   - `Orchestrator: chunk 14 (00dcbc5) is migrated and deployed to DEV; create_display was checked on
+     DEV in a rolled-back transaction (pending status, no owner, hours kept, bad ZIP and anonymous
+     users refused). It is held from PROD until request 2 lands.`
+   - `NEEDS-HUMAN: the DEV SUPABASE_DB_URL and DB_PASSWORD in Lit and Found Dev fail with "password
+     authentication failed for user postgres"; reset the DEV database password and save it in both
+     fields. PROD's works.`
+   - `NEEDS-HUMAN: CI's 1Password service account was deleted ("(403) Forbidden (Service Account
+     Deleted)"); the owner is making a new read-only one for the Lit and Found vault and setting the
+     GitHub secret OP_SERVICE_ACCOUNT_TOKEN.`
+2. Chunk 14 review fixes, as one commit `fix(part2): add a display review fixes`, with tests that
+   fail first. An independent expert review of 00dcbc5 found these, confirmed against the code:
+   1. Medium, `src/app/add.tsx:144`: the SearchBox gets `near={form.spot}`, which is empty before a
+      pin exists, so the first search skips the MetroGIS address search (`src/lib/search.ts:30`)
+      and Photon gets no location bias (`src/lib/geocoder.ts:64`). Pass the map center, or a Twin
+      Cities default, when there is no pin.
+   2. Medium, home safety, `src/lib/geocoder.ts:45` and `src/app/add.tsx:84-85`: Photon `street`
+      results become kind `address`, and `chooseSearched` snaps to the nearest address point and
+      fills that house's address, so picking "Maple St" posts a random house. Only house-level
+      results snap and fill the form; a street only moves the map.
+   3. Low, `src/app/add.tsx:63`: a tap or drag still copies the nearest address, overwriting an
+      address the person typed. Fill it only when it is empty or came from a lookup.
+   4. Low, `src/lib/addDisplay.ts:43-44`: `placeFields` never clears the ZIP, so a stale ZIP is
+      posted; local results put "Minneapolis 55401" in the detail, so the city can keep the ZIP.
+      Clear the ZIP and keep city and ZIP apart (chunk 15's state comes from the ZIP).
+   5. Low, `0024_add_display.sql:70`: bringing a dropped display back is an update the 5-a-day
+      limit does not count. `0024` is on DEV, so fix it in a new migration.
+   6. Tests: `test20.sql` only checks that the advisory lock appears in the function's source; the
+      sixth-display and long-hours tests use `fails()` instead of the exact message; `place()` and
+      `chooseSearched` have no unit tests (move that logic into `src/lib/addDisplay.ts`).
+   7. The design's "Take or pick photos": the form only picks from the library; add the camera.
 
 ### PART 1: WEB BETA FOUNDATION (must work by December 20)
 
