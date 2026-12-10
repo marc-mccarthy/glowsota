@@ -73,7 +73,7 @@ export function Comments({ display: d, needEmail, run, busy }: Props) {
   const actions = (cm: DisplayComment, top: boolean) => {
     const name = commentAuthor(cm);
     const canReply = top && d.owner && !cm.by_owner && d.status === 'live';
-    const canDelete = cm.user_id === me || d.owner;
+    const canDelete = cm.mine || d.owner;
     return (
       <View style={[s.row, { gap: 16 }]}>
         {canReply && <TextLink text="Reply" label={`Reply to ${name}`} disabled={busy !== null} onPress={() => (replyTo === cm.id ? setReplyTo(null) : setReplyTo(cm.id))} />}

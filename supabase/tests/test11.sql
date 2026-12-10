@@ -93,8 +93,8 @@ select t('an anonymous visitor cannot post a display',
   fails($$ select * from create_display('Anon House', '', -93.60, 45.30, '9 Anon St', 'Anoka') $$));
 select t('cannot add a photo',
   fails($$ select add_photo((select id from ids where slug = 'score-a'),
-    '44444444-4444-4444-4444-444444444444/' || (select id from ids where slug = 'score-a') || '/a.jpg',
-    '44444444-4444-4444-4444-444444444444/' || (select id from ids where slug = 'score-a') || '/a_t.jpg') $$));
+    (select id from ids where slug = 'score-a') || '/' || photo_folder((select id::text from ids where slug = 'score-a')) || '/a.jpg',
+    (select id from ids where slug = 'score-a') || '/' || photo_folder((select id::text from ids where slug = 'score-a')) || '/a_t.jpg') $$));
 select t('cannot comment',
   fails($$ insert into comments (display_id, user_id, body) select id, auth.uid(), 'hi' from ids where slug = 'score-a' $$));
 select t('cannot report',
@@ -137,7 +137,7 @@ insert into user_blocks (blocker_id, blocked_id) values (auth.uid(), '44444444-4
 select set_home(-93.2, 44.9);
 select clear_home();
 select t('an email account can comment, save, block and save a home',
-  (select count(*) = 1 from comments where user_id = auth.uid()) and
+  (select count(*) = 1 from comments where body = 'Lovely' and display_id = (select id from ids where slug = 'score-a')) and
   (select count(*) = 1 from saves where user_id = auth.uid()) and
   (select count(*) = 1 from user_blocks where blocker_id = auth.uid()));
 select t('and report', (select report('display', (select id::text from ids where slug = 'score-b'), 'spam') is not null));

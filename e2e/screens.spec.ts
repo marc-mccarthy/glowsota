@@ -10,8 +10,8 @@ const DETAIL_WITH_COMMENT = {
   ...DETAIL,
   poster: 'maple_family',
   comments: [
-    { id: 'c2', user_id: null, handle: null, body: 'Thank you! New songs every Friday.', created_at: '2026-12-02T00:00:00Z', reply_to: 'c1', by_owner: true },
-    { id: 'c1', user_id: '00000000-0000-4000-8000-000000000002', handle: 'snowfan', body: 'Kids loved the music show!', created_at: '2026-12-01T00:00:00Z', reply_to: null, by_owner: false },
+    { id: 'c2', user_id: null, handle: null, body: 'Thank you! New songs every Friday.', created_at: '2026-12-02T00:00:00Z', reply_to: 'c1', mine: false, by_owner: true },
+    { id: 'c1', user_id: '00000000-0000-4000-8000-000000000002', handle: 'snowfan', body: 'Kids loved the music show!', created_at: '2026-12-01T00:00:00Z', reply_to: null, mine: false, by_owner: false },
   ],
 };
 const SCREENS = {

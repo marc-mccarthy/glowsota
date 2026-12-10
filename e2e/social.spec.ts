@@ -6,9 +6,9 @@ let unmocked: string[] = [];
 test.afterEach(() => expect(unmocked, 'requests without a mock').toEqual([]));
 
 const NEIGHBOR = '00000000-0000-4000-8000-0000000000b1';
-const COMMENT = { id: 'c1', body: 'Best block in town', created_at: '2026-12-08T02:00:00Z', handle: 'jingle_jo', user_id: NEIGHBOR, reply_to: null, by_owner: false };
+const COMMENT = { id: 'c1', body: 'Best block in town', created_at: '2026-12-08T02:00:00Z', handle: 'jingle_jo', user_id: NEIGHBOR, reply_to: null, mine: false, by_owner: false };
 // The owner's comments come without a name or id (`display_detail`).
-const REPLY = { id: 'c2', body: 'Thank you, come back Friday!', created_at: '2026-12-08T03:00:00Z', handle: null, user_id: null, reply_to: 'c1', by_owner: true };
+const REPLY = { id: 'c2', body: 'Thank you, come back Friday!', created_at: '2026-12-08T03:00:00Z', handle: null, user_id: null, reply_to: 'c1', mine: false, by_owner: true };
 const PROFILE = {
   id: NEIGHBOR, handle: 'jingle_jo', joined: '2025-11-20T00:00:00Z', mine: false, blocked: false, following: false,
   displays: [{ slug: PIN.slug, title: PIN.title, city: 'Minneapolis', like_count: 12, status: 'live', thumb: null }],
@@ -138,6 +138,16 @@ test('a neighbor sees no Reply or Delete on other people\'s comments', async ({ 
   await expect(page.getByRole('button', { name: /^Reply to/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^Delete/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Block jingle_jo' })).toBeVisible();
+});
+
+test('a "My house" poster who has not claimed it can delete their own unnamed comment', async ({ page }) => {
+  await signIn(page);
+  const own = { ...REPLY, id: 'c3', body: 'Welcome, all!', reply_to: null, mine: true };
+  unmocked = await mockBackend(page, { display_detail: { ...DETAIL, owner: false, mine: true, comments: [own, COMMENT] } });
+  await page.goto('/d/maple-street-lights');
+  await expect(page.getByText('Welcome, all!')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Delete/ })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Delete the comment from the owner' })).toBeVisible();
 });
 
 test('Profile on the map opens your own profile: choose a name, see your lists, unblock', async ({ page }) => {

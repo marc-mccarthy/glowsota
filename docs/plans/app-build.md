@@ -1150,3 +1150,41 @@ PART 1 COMPLETE
   the phone route Back test time out; it passed 3 runs alone and the full rerun, and no route code changed).
 - NEEDS-HUMAN: push `0029_trending_fixes.sql` to DEV, then PROD (the deploy job does it on push); on Supabase it
   schedules `refresh-recent-people` with `pg_cron`.
+- DECISION: request 3 restarts from the blocked work (`git revert f2680f6` brings back 2bd8a5b); its migrations are
+  renumbered `0030_hide_posters.sql` and `0031_photo_folder_storage.sql`, and 0030 keeps what 0028 and 0029 added to
+  the functions it redefines (`on_city_page`, `clean_city`, the heat map's area limit, cell and photo filter).
+- DECISION: `displays.owner_since` is kept by a trigger on `owner_id`, `self_listed` and `created_by` rather than in
+  `admin_set_claim`, so every way a home changes hands sets it: the row's created time for a new home (demo rows come
+  back-dated), now when a claim is approved or the home passes to another person, unchanged when a "My house" poster
+  claims their own post, and cleared when the row stops being anyone's home. Existing owned rows take their approved
+  claim's decided time, else their created time. A comment or photo is the owner's (unnamed, passes a block) only when
+  its writer is the owner now and it came at or after `owner_since`.
+- DECISION: trending counts everyone, the poster and the owner too, and still needs 2 people: leaving them out let a
+  home's count, set against its named commenters, single out the hidden poster.
+- DECISION: photos uploaded before 0030 keep their `<user id>/` paths (the request changes new uploads only), so on a
+  home claimed before 0030 an old photo's path can still name its uploader; this is accepted, as moving the files
+  would break their links.
+- Done: orchestrator request 3: who posted a display, photo or comment never reaches the API (`0030_hide_posters.sql`,
+  `0031_photo_folder_storage.sql`, from 2bd8a5b with the design above). `displays`, `photos` and `comments` grant
+  select column by column without `owner_id`, `created_by` and `user_id`; the map, list, search, city, trending and
+  heat calls read `owner_listed`; `display_detail`, `profile_detail`, `route_candidates` and `tour_detail` run as
+  security definer and repeat the read rules; a "My house" post (`self_listed`) never names its poster; a block never
+  hides a home or what its owner added since `owner_since`; new photos go under `<display id>/<keyed folder>/`.
+  `test23.sql` adds: a comment written before a claim is the same JSON after it (and stays hidden from someone who
+  blocked the new owner, while the owner's later comment shows unnamed); claiming one's own "My house" post leaves its
+  comments unnamed; ownership ending clears `owner_since` and names the former owner's new comments; a back-dated home
+  starts at its created time; and no function the API roles may run reads `home_of` with a person's id beside a
+  display, photo or comment id. `test22.sql` now counts the poster and the owner. Fail-first: each new test failed on a
+  deliberately broken 0030 (comment label or block rule without `owner_since`, the poster and owner left out of
+  trending, an added `is_home_of(p_user, p_display)`, `owner_since` reset on any owner change, kept when ownership
+  ends, or set to now for a back-dated row). Verifier round 1: FAIL on the missing DECISION lines and two untested
+  trigger paths (both done here); its notes on old photo paths and demo dates are the DECISIONs above. Round 2: FAIL:
+  `check_comment_reply` (`0020_social.sql:91`) runs before row security, so a reply naming another person's id told,
+  by its error, whether they own the home; 0030 adds `comments_0_writer`, which fires first and refuses any comment row
+  an API caller writes under someone else's id with row security's own error (the comment limit trigger had the same
+  shape). test23 checks the owner's id and a stranger's get the same refusal, signed out and signed in; it failed
+  without the new trigger. Checks: typecheck, lint, 42 unit tests, 539 database checks, `build:web`, 249 end-to-end
+  tests. Round 3: PASS (its own checks and fail-first run); its note that `limit_tours` can tell whether a named person
+  saved 20 tours today is left for later: it says nothing about homes, and tours name their maker in public anyway.
+- NEEDS-HUMAN: push `0030_hide_posters.sql` and `0031_photo_folder_storage.sql` to DEV, then PROD (the deploy job does
+  it on push); PROD may then move past 0023.

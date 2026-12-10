@@ -134,7 +134,7 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
     run('photo', async () => {
       const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: 6, quality: 1 });
       if (res.canceled) return;
-      for (const a of res.assets) await uploadPhoto(d!.id, session!.user.id, a);
+      for (const a of res.assets) await uploadPhoto(d!.id, a);
       return 'Photos added. New accounts are reviewed before photos show to everyone.';
     });
 

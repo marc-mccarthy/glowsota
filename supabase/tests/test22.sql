@@ -9,7 +9,7 @@ insert into auth.users (id) values
 insert into user_blocks (blocker_id, blocked_id) values
   ('c2200002-0000-4000-a000-000000000002', 'c2200001-0000-4000-a000-000000000001');
 
--- Busy: 2 people today besides its poster. Quiet: 1 person. Old: 3 people, but 2 days ago. Far: busy, 10 miles off.
+-- Busy: 3 people today, its poster too. Quiet: 1 person. Old: 3 people, but 2 days ago. Far: busy, 10 miles off.
 -- Spooky: busy, Halloween. Gone: busy, dropped. Mine: busy, posted by P. Free: 2 people, tagged free.
 -- Toofar: 2 people, 33 miles off. Pending: 2 people, waiting for review. Dark: 2 people, seen dark tonight.
 insert into displays (slug, season, confirmed_year, title, location, address, city, zip, address_source, tags, created_by, status) values
@@ -29,7 +29,7 @@ insert into displays (slug, season, confirmed_year, title, location, address, ci
   ('tr-owned', 'christmas', season_year(), 'Owned', st_point(-98.0000, 46.0000, 4326)::geography, '1 D St', 'Trendton', '55301', 'pin', '{}', 'c2200005-0000-4000-a000-000000000005', 'live'),
   ('tr-morning', 'christmas', season_year(), 'Morning', st_point(-98.0010, 46.0000, 4326)::geography, '2 D St', 'Trendton', '55301', 'pin', '{}', 'c2200005-0000-4000-a000-000000000005', 'live'),
   ('tr-late', 'christmas', season_year(), 'Late', st_point(-98.0020, 46.0000, 4326)::geography, '3 D St', 'Trendton', '55301', 'pin', '{}', 'c2200005-0000-4000-a000-000000000005', 'live');
--- Owned: V2 owns it, so V2's star leaves one person. Morning: 2 people, a minute before noon.
+-- Owned: V2 owns it, and V2's star counts like anyone's. Morning: 2 people, a minute before noon.
 update displays set owner_id = 'c2200004-0000-4000-a000-000000000004' where slug = 'tr-owned';
 update displays set last_dark_at = now() - interval '1 hour' where slug = 'tr-dark';
 
@@ -39,8 +39,6 @@ insert into checkins (display_id, user_id, state) select id, 'c2200004-0000-4000
 insert into checkins (display_id, user_id, state) select id, 'c2200003-0000-4000-a000-000000000003', 'lit' from displays where slug = 'tr-busy';
 insert into comments (display_id, user_id, body) select id, 'c2200005-0000-4000-a000-000000000005', 'Wow' from displays where slug = 'tr-busy';
 insert into checkins (display_id, user_id, state) select id, 'c2200005-0000-4000-a000-000000000005', 'lit' from displays where slug = 'tr-busy';
--- The poster's own lit check-in on Quiet does not make it a second person.
-insert into checkins (display_id, user_id, state) select id, 'c2200005-0000-4000-a000-000000000005', 'lit' from displays where slug = 'tr-quiet';
 -- A dark check-in and a hidden comment are not interest in the lights.
 insert into checkins (display_id, user_id, state) select id, 'c2200004-0000-4000-a000-000000000004', 'dark' from displays where slug = 'tr-quiet';
 insert into comments (display_id, user_id, body, status) select id, 'c2200005-0000-4000-a000-000000000005', 'Spam', 'rejected' from displays where slug = 'tr-quiet';
@@ -71,8 +69,10 @@ select t('tonight runs from the most recent noon in Minnesota',
   and trend_since('2026-12-10 11:59 America/Chicago') = '2026-12-09 12:00 America/Chicago'
   and trend_since('2026-12-10 12:00 America/Chicago') = '2026-12-10 12:00 America/Chicago'
   and trend_since('2026-07-04 13:00 America/Chicago') = '2026-07-04 12:00 America/Chicago');
-select t('an owner''s own star does not count, and neither do stars from before noon',
-  not exists (select 1 from recent_people() r join displays d on d.id = r.display_id where d.slug in ('tr-owned', 'tr-morning')));
+select t('the poster and the owner count like anyone else, and stars from before noon do not',
+  exists (select 1 from recent_people() r join displays d on d.id = r.display_id where d.slug = 'tr-owned' and r.people = 2)
+  and exists (select 1 from recent_people() r join displays d on d.id = r.display_id where d.slug = 'tr-busy' and r.people = 3)
+  and not exists (select 1 from recent_people() r join displays d on d.id = r.display_id where d.slug = 'tr-morning'));
 -- Late: 2 people star it after the counts were taken.
 insert into likes (display_id, user_id)
   select d.id, u.id from displays d
@@ -87,11 +87,11 @@ select t('after the refresh the new stars count',
 set role anon;
 select t('trending lists displays with at least 2 people today by the one ranking score, then the most people, with how many',
   (select array_agg(slug || ':' || people order by n) from trending_near(-96.5, 46.0, 5) with ordinality x(id, slug, title, lng, lat, lit_state, confirmed, like_count, thumb, meters, people, n))
-    = array['tr-mine:3', 'tr-busy:2', 'tr-free:2']);
+    = array['tr-mine:3', 'tr-busy:3', 'tr-free:2']);
 select t('the counts behind trending show only live displays with at least 2 people, never one person''s visit',
   not exists (select 1 from recent_people() where people < 2)
   and not exists (select 1 from recent_people() r join displays d on d.id = r.display_id where d.slug in ('tr-quiet', 'tr-pending')));
-select t('a dark check-in, a rejected comment, the poster''s own check-in and 2-day-old stars do not count, and a display seen dark tonight does not trend',
+select t('a dark check-in, a rejected comment and 2-day-old stars do not count, and a display seen dark tonight does not trend',
   not exists (select 1 from trending_near(-96.5, 46.0, 5) where slug in ('tr-quiet', 'tr-old', 'tr-dark')));
 select t('trending keeps to the distance (25 miles at most), the season and this season''s displays',
   exists (select 1 from trending_near(-96.5, 46.0, 25) where slug = 'tr-far')
