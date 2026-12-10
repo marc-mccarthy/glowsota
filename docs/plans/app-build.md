@@ -1359,3 +1359,17 @@ PART 1 COMPLETE
   PWA end-to-end tests itself). Its note, left as it is: an unreadable cross-origin answer reports `ok` false, so a
   kept copy would win over it; `remember` never keeps such an answer, so no kept copy exists for one.
 PART 2 COMPLETE
+- Orchestrator: requests 7 and chunk 18 reviewed (both safe to ship). On DEV the 235-display
+  account deleted within the 8 s API limit (it ran past 100 s before 0033). PROD migrated to
+  0033 and deployed from 90b09f6; checked live: sw.js is served no-cache from public/_headers,
+  the service worker installs and keeps no Supabase response, deep links load, an anonymous
+  delete_my_account is refused, displays.created_by is still refused. Antigravity image runs
+  still fail at Google's image backend (HTTP 500 for a plain test image too); the agy image
+  tool cannot choose between Nano Banana 2 and Pro.
+- Done: orchestrator request 9: account deletion follow-ups (`0034_delete_account_followups.sql`, `test25.sql`).
+  (1) A plain index on `owner_claims (display_id)`; the deletion timing test now puts 6 turned-down claims on
+  each of its 20,300 displays, and deletes them before its clean-up drops B's displays. (2) `delete_my_account(null)`
+  is a check (`coalesce(p_check, true)`). Fail-first: before 0034 the null call deleted the account
+  (`test25.sql:67` FAIL); with the null fix but no claims index the 300-display deletion took 1.0 to 1.1 s and
+  `test25.sql:80` failed its 0.5 s bound; with the index it takes 0.04 s. Checks: 573 database checks.
+- Request 9 verifier round 1: PASS (573 database checks); fixed its note that the fail-first null check is at `test25.sql:67`.

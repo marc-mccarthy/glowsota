@@ -1,10 +1,11 @@
 \set ON_ERROR_STOP 1
 set search_path = public, extensions;
 
--- Account deletion fixes. A owns 300 displays with photos, comments, owner replies, stars and check-ins, among 20,000 other
--- displays and comments from B. The brief's bound is 3 seconds; the test holds it to 0.5, because without
--- the 0033 indexes this took 1.7 to 6 seconds, and 0.03 with them. A comments on B's place,
--- B (its owner) replies, and C reports the reply.
+-- Account deletion fixes. A owns 300 displays with photos, comments, owner replies, stars and check-ins, among
+-- 20,000 other displays and comments from B, and C's turned-down claims sit on every display. The brief's bound
+-- is 3 seconds; the test holds it to 0.5, because without the 0033 indexes this took 1.7 to 6 seconds, and
+-- without the 0034 claims index 1.1, against 0.04 with them. A comments on B's place, B (its owner) replies,
+-- and C reports the reply.
 create function error_of(sql text) returns text language plpgsql as $$
 begin execute sql; return null; exception when others then return sqlerrm; end $$;
 grant execute on function error_of(text) to authenticated;
@@ -48,6 +49,9 @@ insert into checkins (display_id, user_id, state)
 select id, 'c2500002-0000-4000-a000-000000000002', 'lit' from displays where slug like 'gone25-%';
 insert into reports (reporter_id, target_type, target_id, reason)
 select 'c2500003-0000-4000-a000-000000000003', 'comment', id::text, 'offensive' from comments where body = 'B replies to A';
+insert into owner_claims (display_id, user_id, status)
+select d.id, 'c2500003-0000-4000-a000-000000000003', 'rejected' from displays d, generate_series(1, 6) g
+where d.slug like 'keep25-%' or d.slug like 'gone25-%';
 
 select t('the previous release''s call without arguments stays beside the new one, for signed-in callers',
   has_function_privilege('authenticated', 'delete_my_account()', 'execute')
@@ -57,6 +61,10 @@ set role authenticated;
 set test.uid = 'c2500001-0000-4000-a000-000000000001';
 select t('the check finds nothing wrong and says so with its known error',
   error_of($$ select delete_my_account(true) $$) = 'account check passed');
+reset role;
+set role authenticated;
+select t('a check sent as null is still only a check',
+  error_of($$ select delete_my_account(null) $$) = 'account check passed');
 reset role;
 select t('the check leaves the account and everything it posted in place',
   exists (select 1 from auth.users where id = 'c2500001-0000-4000-a000-000000000001')
@@ -84,6 +92,7 @@ select t('B''s displays and comments stay',
   and (select count(*) = 20000 from comments where body = 'mine'));
 
 delete from file_trash where path like '%/j/b25%';
+delete from owner_claims where user_id = 'c2500003-0000-4000-a000-000000000003';
 delete from displays where slug like 'keep25-%';
 delete from auth.users where id::text like 'c25000%';
 drop function error_of(text);
