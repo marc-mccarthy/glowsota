@@ -53,6 +53,21 @@ Uncommitted changes you find in the working tree are an earlier loop session's u
 session can be stopped mid-chunk). They are yours: review them, finish them, test and commit. The
 owner's session never leaves uncommitted files there.
 
+THE LINE (owner's rule: a professional app, not a perfect one). A finding from any verifier, expert
+or review blocks a chunk only when it:
+1. leaks private data or ties a person to a home;
+2. writes wrong data or loses data;
+3. breaks a core family task: find lights, open a display, star or check in, plan a route, add a
+   display, sign in;
+4. breaks something that worked before;
+5. crashes, shows a blank screen, or leaves the user stuck at an error with no way out;
+6. makes a control impossible to use by keyboard or screen reader.
+Fix those, with a fail-first test. Everything else (polish, wording, where a message sits, rare
+timing edge cases, test-strength advice, doc wording, "could be more robust") never blocks: add it
+as one line to `## Later` at the end of `docs/plans/app-build.md` and move on. Do not run another
+review round on fixes; check each fix directly. Part 3 chunk 8 (accessibility audit) clears the
+`## Later` list in one pass.
+
 ORCHESTRATOR REQUESTS
 
 None right now.
@@ -169,7 +184,8 @@ Build these in this order. Each gets unit tests, end-to-end tests and works at 3
 1. Design pass with the `impeccable` skill: write `docs/design.md` (tokens, type scale, spacing,
    components, states) from `src/lib/theme.ts`, then critique and polish every screen up to
    DESIGN STANDARDS against the demo data, checked with Playwright screenshots at 390x844 and
-   1440x900. Replace placeholder art with Antigravity assets: app icon, map pin and cluster
+   1440x900. The screen polish is done after the current pass (design doc, map screen, display
+   panel, other pages, add form); remaining critique items go to `## Later` per THE LINE. Replace placeholder art with Antigravity assets: app icon, map pin and cluster
    sprites, empty-state and onboarding illustrations, and share images.
 2. Server-rendered public pages per the design's web section (`web.output: "server"`): display,
    city and tour pages with titles, descriptions, Open Graph cover images and `/sitemap.xml`.
