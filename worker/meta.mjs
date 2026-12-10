@@ -1,0 +1,110 @@
+// Page heads for shared links and search engines. Plain JS so Node (tests, e2e server) and wrangler both run it.
+export const SITE = 'Lit & Found';
+const DESCRIPTION_MAX = 160;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const STATE = /^[a-z]{2}$/i;
+
+/** Which public page a path is, with the arguments its database call takes; null for every other path. */
+export function pageFor(pathname) {
+  const parts = pathname.split('/').filter(Boolean).map(decodePart);
+  if (parts.includes(null)) return null;
+  if (parts.length !== 2) return null;
+  const [first, second] = parts;
+  if (first === 'd') return { kind: 'display', rpc: 'display_detail', args: { p_slug: second } };
+  if (first === 'tour') return UUID.test(second) ? { kind: 'tour', rpc: 'tour_detail', args: { p_id: second } } : null;
+  if (STATE.test(first)) return { kind: 'city', rpc: 'city_page', args: { p_state: first, p_city: second } };
+  return null;
+}
+
+function decodePart(part) {
+  try {
+    return decodeURIComponent(part);
+  } catch {
+    return null;
+  }
+}
+
+export const escapeHtml = (text) =>
+  String(text).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+
+const cityName = (city) => city.replace(/,\s*[A-Za-z]{2}\s*$/, '').trim();
+
+function clip(text) {
+  const flat = text.replace(/\s+/g, ' ').trim();
+  return flat.length <= DESCRIPTION_MAX ? flat : `${flat.slice(0, DESCRIPTION_MAX - 1).replace(/\s+\S*$/, '')}…`;
+}
+
+const photoLink = (supabaseUrl, path) =>
+  `${supabaseUrl}/storage/v1/object/public/photos/${path.split('/').map(encodeURIComponent).join('/')}`;
+
+/** The head for a page from its database row; a missing or unlisted row is kept out of search results. */
+export function headFor(page, row, { origin, supabaseUrl, pathname }) {
+  const url = `${origin}${pathname}`;
+  const icon = `${origin}/icon-512.png`;
+  if (page.kind === 'display' && row?.status === 'live') {
+    const where = `${cityName(row.city)}${row.state ? `, ${row.state}` : ''}`;
+    const photo = row.photos?.find((p) => !p.pending);
+    return {
+      title: `${row.title} · Holiday lights in ${where}`,
+      description: clip(row.description || `Holiday lights in ${where}: photos, hours and whether they are lit tonight.`),
+      image: photo ? photoLink(supabaseUrl, photo.full) : icon,
+      large: !!photo,
+      url,
+    };
+  }
+  if (page.kind === 'city' && row) {
+    const count = `${row.display_count} holiday light display${row.display_count === 1 ? '' : 's'}`;
+    return {
+      title: `Christmas lights in ${row.name}, ${row.state}`,
+      description: `${count} in ${row.name}, ${row.state}, with the best streets and what is lit tonight.`,
+      image: icon,
+      large: false,
+      url,
+    };
+  }
+  if (page.kind === 'tour' && row) {
+    const stops = row.stops?.length ?? 0;
+    return {
+      title: `${row.name} · a holiday lights tour`,
+      description: `A ${row.travel === 'walk' ? 'walking' : 'driving'} tour of holiday lights with ${stops} stop${stops === 1 ? '' : 's'}.`,
+      image: icon,
+      large: false,
+      url,
+    };
+  }
+  return { title: SITE, noindex: true };
+}
+
+/** The tags for a head, title first. */
+export function headTags(head) {
+  const title = head.title === SITE ? SITE : `${head.title} | ${SITE}`;
+  const tags = [`<title>${escapeHtml(title)}</title>`];
+  if (head.noindex) return [...tags, '<meta name="robots" content="noindex" />'].join('');
+  const meta = (attr, key, value) => `<meta ${attr}="${key}" content="${escapeHtml(value)}" />`;
+  return [
+    ...tags,
+    meta('name', 'description', head.description),
+    `<link rel="canonical" href="${escapeHtml(head.url)}" />`,
+    meta('property', 'og:site_name', SITE),
+    meta('property', 'og:type', 'website'),
+    meta('property', 'og:title', head.title),
+    meta('property', 'og:description', head.description),
+    meta('property', 'og:url', head.url),
+    meta('property', 'og:image', head.image),
+    meta('name', 'twitter:card', head.large ? 'summary_large_image' : 'summary'),
+  ].join('');
+}
+
+/** The app page with its title swapped for the page's own tags. */
+export function withHead(html, tags) {
+  const titled = html.replace(/<title>[^<]*<\/title>/, () => tags);
+  return titled === html ? html.replace('</head>', () => `${tags}</head>`) : titled;
+}
+
+export function sitemapXml(origin, { displays, cities }) {
+  const paths = ['/', ...cities.map((c) => `/${c}`), ...displays.map((slug) => `/d/${encodeURIComponent(slug)}`)];
+  const urls = paths.map((p) => `<url><loc>${escapeHtml(`${origin}${p}`)}</loc></url>`).join('');
+  return `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`;
+}
+
+export const robotsTxt = (origin) => `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`;

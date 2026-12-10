@@ -1540,6 +1540,29 @@ PART 2 COMPLETE
   tool (Nano Banana) "failed on all 3 attempts with `transport error (Internal, HTTP 500): Internal error
   encountered.`". The hand-drawn icon, drawn demo photos and template native icons stay. Baton also refuses a task's
   `accept` command without a ledger and accepts only its listed personas. Retry the art in a later session.
+- DECISION: Part 3 chunk 2 keeps the static app and puts a small Worker in front of it (`worker/`), not Expo's
+  `web.output: "server"`. In SDK 58 server output cannot be mixed with the single-page app, so every screen would
+  render on the server, including the MapLibre map and the phone and desktop layouts, which depend on a screen width a
+  server does not know, and the offline shell, test server and deploy would all change. The chunk's aims (titles,
+  descriptions, Open Graph images, a sitemap) need only the page head: share-preview bots do not run JavaScript, and
+  Google does. The Worker answers every path that is not a file in `dist` (so `not_found_handling` goes), fills in the
+  head for display, city and tour links from the same database calls as a signed-out visitor, and falls back to the
+  plain page after 2.5 s or on any error. Switch to server output only if search results show it is needed. This
+  replaces the plan at line 694 ("Revisit when Part 3 chunk 2 switches to server output").
+- Done: part 3 chunk 2 (link previews and the sitemap): `worker/index.mjs`, `worker/meta.mjs`, `0035_sitemap.sql`
+  (`sitemap_entries()`: live, current, non-demo displays, most starred first, up to 45,000, and the city pages they
+  make), `test26.sql`, `wrangler.jsonc` (`main`, the `ASSETS` binding), `scripts/deploy.mjs` (passes the public
+  Supabase URL and key to the Worker as `--var`, and stops if either is missing), and `e2e/serve.mjs` (the test server
+  now runs the same Worker, with no database settings). Fail-first: `test26.sql` failed with no function (`function
+  sitemap_entries() does not exist`) and against one that listed every live row (`FAIL an anonymous visitor gets the
+  live, current, real displays, most starred first`); the 12 Worker tests each failed on a broken copy (a pending photo
+  as the image, no quote escaping, a pending display indexed, a database call with no settings; the last one passed at
+  first because the fake database threw before recording the call, so the fake was fixed). Checks: 576 database
+  checks, 54 script and Worker tests, lint, typecheck, 308 end-to-end tests passed (10 skipped). Verifier round 1:
+  PASS. Outside expert (SEO and Cloudflare Workers engineer): nothing over THE LINE; its items are under `## Later`.
+- NEEDS-HUMAN: after the next DEV deploy, check that `curl -s <DEV site>/d/<a live slug>` (through Cloudflare Access)
+  has the display's `og:title`, that `/sitemap.xml` lists displays, and that the Worker log shows no `page head for`
+  errors. The Worker sends only the `apikey` header, which suits both publishable and legacy anon keys.
 
 ## Later
 
@@ -1560,3 +1583,18 @@ PART 2 COMPLETE
 - After a comment delete or block, the success text can be read twice by a screen reader (card, then the Post row).
 - The add form's City, ZIP and Street address placeholders repeat their labels.
 - The "‹ Map" header link's 16 px padding adds to the header's margin on native (check in Part 4 chunk 4).
+- The home page `/` is served as a file, so a shared home link has no description or preview image (add static tags
+  to `public/index.html`, or run the Worker first for `/`).
+- The app sets its own tab titles after it loads (`_layout.tsx`, `d/[slug].tsx`), which may differ from the Worker's
+  title; check what Google indexes in Search Console and use one title builder if they differ.
+- Each display, city or tour page load waits on one database call (up to 2.5 s) and nothing is cached at the edge;
+  run the shell fetch and the call together and keep heads in `caches.default` for a few minutes.
+- City and tour previews use the app icon; a display preview takes its oldest approved photo, not the chosen cover
+  (`display_detail` does not return `cover_photo_id`), and has no `og:image:width`, `height` or `alt`.
+- The canonical link and `og:url` follow the address as typed (`/MN/Saint-Paul`, a trailing slash, the
+  `workers.dev` host); build them from the row and a `SITE_ORIGIN` setting before the custom domain.
+- The service worker keeps the last page it opened as its offline copy of `/`, with that page's head tags
+  (`public/sw.js` `keepShell`).
+- A missing display or tour answers 200 with `noindex` rather than 404; the sitemap has no `<lastmod>`.
+- The sitemap lists user-posted homes as well as public places, as the design says ("every public display"); the
+  owner may prefer public places only (`home_of is null`).

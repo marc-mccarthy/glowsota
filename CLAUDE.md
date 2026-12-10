@@ -13,7 +13,7 @@ decisions: `docs/plans/app-build.md`.
 - Shape: a map-first Expo Router app (`src/app/` screens, `src/components/`, `src/lib/` logic,
   tests next to the code). Supabase holds the data and the rules: tables with row level security,
   and SQL functions the app calls. The schema's home is `supabase/migrations/`; database behaviour
-  is tested in `supabase/tests/`. The web build is a static site on a Cloudflare Worker.
+  is tested in `supabase/tests/`. The web build is a static site on a Cloudflare Worker; the Worker (`worker/`) answers every path that is not a file, adding page heads for shared links and the sitemap.
 - Flow: a feature branch push runs CI checks, then migrates and deploys DEV; a push to `main`
   does the same for PROD. Migrations reach DEV first and are frozen there: fix forward with a new
   file. Each migration file runs in its own session on Supabase, so one that names a PostGIS type

@@ -3,21 +3,28 @@ import { test } from 'node:test';
 
 import { deploySteps, stepEnv } from './deploy.mjs';
 
-test('deploySteps builds, checks and deploys PROD to the default Worker', () => {
-  assert.deepEqual(deploySteps('prod'), [
+const PUBLIC = { EXPO_PUBLIC_SUPABASE_URL: 'https://db.example', EXPO_PUBLIC_SUPABASE_KEY: 'pk' };
+const VARS = ['--var', 'SUPABASE_URL:https://db.example', '--var', 'SUPABASE_KEY:pk'];
+
+test('deploySteps builds, checks and deploys PROD to the default Worker with its public settings', () => {
+  assert.deepEqual(deploySteps('prod', PUBLIC), [
     ['pnpm', ['install', '--frozen-lockfile', '--prefer-offline']],
     ['pnpm', ['build:web', '--clear']],
     ['node', ['scripts/check-bundle.mjs', 'dist']],
-    ['pnpm', ['exec', 'wrangler', 'deploy']],
+    ['pnpm', ['exec', 'wrangler', 'deploy', ...VARS]],
   ]);
 });
 
 test('deploySteps deploys DEV to the dev Worker', () => {
-  assert.deepEqual(deploySteps('dev').at(-1), ['pnpm', ['exec', 'wrangler', 'deploy', '--env', 'dev']]);
+  assert.deepEqual(deploySteps('dev', PUBLIC).at(-1), ['pnpm', ['exec', 'wrangler', 'deploy', '--env', 'dev', ...VARS]]);
+});
+
+test('deploySteps refuses to deploy without the public database settings', () => {
+  assert.throws(() => deploySteps('prod', { EXPO_PUBLIC_SUPABASE_URL: 'u' }), /EXPO_PUBLIC_SUPABASE_KEY/);
 });
 
 test('deploySteps refuses any other target', () => {
-  assert.throws(() => deploySteps('staging'), /dev or prod/);
+  assert.throws(() => deploySteps('staging', PUBLIC), /dev or prod/);
 });
 
 test('stepEnv keeps every secret away from install, build and check, and gives wrangler only Cloudflare', () => {
