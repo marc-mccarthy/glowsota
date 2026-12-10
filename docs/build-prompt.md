@@ -51,7 +51,20 @@ session then removes it from here.
 
 ORCHESTRATOR REQUESTS
 
-None right now.
+12. Action message follow-ups (from an independent review of a7316f5 and ac3ddd1), one commit
+    `fix(part3): action messages review fixes`, each with a test that fails first:
+    1. Medium, `src/components/DisplayView.tsx:272` and `src/lib/display.ts:77`: every comment
+       action (Post, Reply, Delete, Block) shows its message after the whole comment list, so on a
+       390 px phone it is off screen. Show Post's message under the Post row and Reply, Delete and
+       Block messages in that comment's card (key `block-` by comment id, `Comments.tsx:68`). Same
+       for the owner panel's On/Off tonight message (`DisplayView.tsx:212`).
+    2. Low, `src/components/DisplayView.tsx:175`: success and error messages are a `role="status"`
+       card added with its text already in it, which many screen readers do not announce. Show
+       errors as `s.error` with `role="alert"` (as `docs/design.md` says), and keep one status
+       region always on the page, changing only its text, for success.
+    3. Low: end-to-end cases for a comment action and an owner action message placement; and
+       `docs/design.md`: soften "never off screen" until item 1 lands, and add one line on the list
+       link style (bold `text`, no underline) to the Links section.
 
 ### PART 1: WEB BETA FOUNDATION (must work by December 20)
 
