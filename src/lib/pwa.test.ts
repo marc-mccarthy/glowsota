@@ -5,13 +5,15 @@ type Sw = {
   routeFor(r: Req, scope: string, tiles: string | null): string | null;
   shellAssets(html: string): string[];
   bundleFiles(js: string): string[];
-  freshOrKept(fetching: Promise<string>, kept: Promise<string | undefined>, slowMs: number): Promise<string>;
+  freshOrKept(fetching: Promise<Answer>, kept: Promise<Answer | undefined>, slowMs: number): Promise<Answer>;
   trim(cache: { keys(): Promise<{ url: string }[]>; delete(k: { url: string }): Promise<boolean> }, max: number, keep?: string[]): Promise<void>;
   remember(cacheName: string, request: string, response: { ok: boolean; headers: Map<string, string> }): Promise<void>;
+  addMissing(cache: Awaited<ReturnType<ReturnType<typeof fakeCaches>['open']>>, paths: string[]): Promise<void>;
   TILE_ORIGIN: string | null;
 };
 
 type FakeCache = { urls: string[] };
+type Answer = { ok: boolean; body: string };
 
 /** A Cache Storage stand-in that keeps entries in the order they were put, as the real one does. */
 function fakeCaches(stores: Record<string, FakeCache>) {
@@ -29,20 +31,28 @@ function fakeCaches(stores: Record<string, FakeCache>) {
         put: async (k: string) => {
           store.urls.push(k);
         },
+        match: async (k: string) => (store.urls.includes(k) ? {} : undefined),
       };
     },
   };
 }
 
-function loadWorker(href = 'https://lit.example/sw.js?tiles=https%3A%2F%2Ftiles.openfreemap.org', caches?: ReturnType<typeof fakeCaches>): Sw {
+type FakeResponse = { ok: boolean; status: number; headers: Map<string, string> };
+
+function loadWorker(
+  href = 'https://lit.example/sw.js?tiles=https%3A%2F%2Ftiles.openfreemap.org',
+  caches?: ReturnType<typeof fakeCaches>,
+  fetch?: (path: string) => Promise<FakeResponse>,
+): Sw {
   // Loaded this way because the app's type settings leave out Node's own types.
   const { readFileSync } = jest.requireActual('node:fs');
   const { dirname, join } = jest.requireActual('node:path');
   const { runInNewContext } = jest.requireActual('node:vm');
   const src = readFileSync(join(dirname(expect.getState().testPath), '../../public/sw.js'), 'utf8');
-  return runInNewContext(`${src}\n;({ routeFor, shellAssets, bundleFiles, freshOrKept, trim, remember, TILE_ORIGIN })`, {
+  return runInNewContext(`${src}\n;({ routeFor, shellAssets, bundleFiles, freshOrKept, trim, remember, addMissing, TILE_ORIGIN })`, {
     self: { location: { href } },
     caches,
+    fetch,
     URL,
     setTimeout,
     clearTimeout,
@@ -104,25 +114,64 @@ describe('service worker routes', () => {
   });
 
   describe('a weak signal', () => {
-    const later = (value: string, ms: number) => new Promise<string>((resolve) => setTimeout(() => resolve(value), ms));
-    const never = () => new Promise<string>(() => {});
+    const fresh = { ok: true, body: 'fresh' };
+    const kept = { ok: true, body: 'kept' };
+    const later = (value: Answer, ms: number) => new Promise<Answer>((resolve) => setTimeout(() => resolve(value), ms));
+    const never = () => new Promise<Answer>(() => {});
     const down = () => Promise.reject(new Error('offline'));
 
     test('a quick network answer wins over the kept copy', async () => {
-      expect(await sw.freshOrKept(later('fresh', 1), Promise.resolve('kept'), 50)).toBe('fresh');
+      expect(await sw.freshOrKept(later(fresh, 1), Promise.resolve(kept), 50)).toBe(fresh);
     });
 
     test('a hanging network gives way to the kept copy after the wait', async () => {
-      expect(await sw.freshOrKept(never(), Promise.resolve('kept'), 10)).toBe('kept');
+      expect(await sw.freshOrKept(never(), Promise.resolve(kept), 10)).toBe(kept);
     });
 
     test('no network answers with the kept copy at once', async () => {
-      expect(await sw.freshOrKept(down(), Promise.resolve('kept'), 10_000)).toBe('kept');
+      expect(await sw.freshOrKept(down(), Promise.resolve(kept), 10_000)).toBe(kept);
+    });
+
+    test('a quick server error never wins over a good kept copy', async () => {
+      expect(await sw.freshOrKept(later({ ok: false, body: '503' }, 1), Promise.resolve(kept), 10_000)).toBe(kept);
     });
 
     test('with nothing kept, a slow network is still waited for, and a failure still fails', async () => {
-      expect(await sw.freshOrKept(later('fresh', 30), Promise.resolve(undefined), 1)).toBe('fresh');
+      expect(await sw.freshOrKept(later(fresh, 30), Promise.resolve(undefined), 1)).toBe(fresh);
+      const error = { ok: false, body: '503' };
+      expect(await sw.freshOrKept(later(error, 1), Promise.resolve(undefined), 50)).toBe(error);
       await expect(sw.freshOrKept(down(), Promise.resolve(undefined), 1)).rejects.toThrow('offline');
+    });
+  });
+
+  describe('downloading the shell files', () => {
+    const js = { ok: true, status: 200, headers: new Map([['content-type', 'application/javascript']]) };
+    const fallback = { ok: true, status: 200, headers: new Map([['content-type', 'text/html; charset=utf-8']]) };
+
+    test('only the missing files are fetched and kept', async () => {
+      const stores = { 'shell-v1': { urls: ['/_expo/static/js/web/a.js'] } };
+      const fetched: string[] = [];
+      const worker = loadWorker(undefined, fakeCaches(stores), async (path) => (fetched.push(path), js));
+      const cache = await fakeCaches(stores).open('shell-v1');
+      await worker.addMissing(cache, ['/_expo/static/js/web/a.js', '/_expo/static/js/web/b.js', '/_expo/static/js/web/b.js']);
+      expect(fetched).toEqual(['/_expo/static/js/web/b.js']);
+      expect(stores['shell-v1'].urls).toEqual(['/_expo/static/js/web/a.js', '/_expo/static/js/web/b.js']);
+    });
+
+    test('a file gone after a new deploy, answered by the site page, is never kept and fails the step', async () => {
+      const stores: Record<string, FakeCache> = {};
+      const worker = loadWorker(undefined, fakeCaches(stores), async (path) => (path.endsWith('old.js') ? fallback : js));
+      const cache = await fakeCaches(stores).open('shell-v1');
+      await expect(worker.addMissing(cache, ['/_expo/static/js/web/new.js', '/_expo/static/js/web/old.js'])).rejects.toThrow('/_expo/static/js/web/old.js');
+      expect(stores['shell-v1'].urls).not.toContain('/_expo/static/js/web/old.js');
+    });
+
+    test('a missing file that answers with an error fails the step', async () => {
+      const stores: Record<string, FakeCache> = {};
+      const worker = loadWorker(undefined, fakeCaches(stores), async () => ({ ok: false, status: 404, headers: new Map() }));
+      const cache = await fakeCaches(stores).open('shell-v1');
+      await expect(worker.addMissing(cache, ['/_expo/static/js/web/gone.js'])).rejects.toThrow('404');
+      expect(stores['shell-v1'].urls).toEqual([]);
     });
   });
 

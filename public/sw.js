@@ -41,16 +41,17 @@ function isHtml(response) {
   return (response.headers.get('content-type') ?? '').includes('text/html');
 }
 
-/** The network's answer, or the kept copy when the network is down or slow; with no copy, waits for the network. */
+/** The network's good answer, or the kept copy when the network is down, slow or failing; with no copy, waits for the network. */
 async function freshOrKept(fetching, kept, slowMs) {
   const copy = await kept;
   if (!copy) return fetching;
+  const good = fetching.then((response) => (response.ok ? response : copy));
   let timer;
   const slow = new Promise((resolve) => {
     timer = setTimeout(() => resolve(copy), slowMs);
   });
   try {
-    return await Promise.race([fetching, slow]);
+    return await Promise.race([good, slow]);
   } catch {
     return copy;
   } finally {
@@ -82,10 +83,15 @@ async function cacheFirst(event) {
   return response;
 }
 
+/** Fetches each file not yet kept; a failure or a page standing in for the file (a deploy mid-download) fails the step. */
 async function addMissing(cache, paths) {
   const missing = [];
   for (const path of new Set(paths)) if (!(await cache.match(path))) missing.push(path);
-  await cache.addAll(missing);
+  const answers = await Promise.all(missing.map(async (path) => [path, await fetch(path)]));
+  for (const [path, response] of answers) {
+    if (!response.ok || isHtml(response)) throw new Error(`${path} answered ${response.status}${response.ok ? ' with a page' : ''}`);
+  }
+  await Promise.all(answers.map(([path, response]) => cache.put(path, response)));
 }
 
 /** Keeps the page and every file it can load, so all screens open offline, also after a new release. */

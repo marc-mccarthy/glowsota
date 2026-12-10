@@ -1346,3 +1346,15 @@ PART 1 COMPLETE
   no test, the README count was off, and 0033 dropped `delete_my_account()` against the new rule. Fixed. Check
   verifier round 2: PASS (572 database checks, 18 unit tests, 8 end-to-end tests, typecheck, lint). Its note, left
   as it is: `busyTitle` draws in the solid button's dark color, and no ghost button uses it.
+- Done: orchestrator request 8: offline app review fixes (`public/sw.js`, `src/lib/pwa.test.ts`). (1) `addMissing`
+  fetches each missing file itself and checks every answer before keeping any: an error, or a page answering for a
+  file gone after a deploy, fails the step with the path named and keeps nothing (as `addAll` kept all or nothing),
+  so the kept page never points at an HTML page stored under a `.js` address. (2) `freshOrKept` gives the kept copy
+  when the network answers with an error; with nothing kept, the error answer still passes through. Fail-first: the
+  four new unit tests failed on the old worker (old `freshOrKept` returned the 503; the fake cache has no `addAll`,
+  so the three `addMissing` tests failed on its missing fetch check). The weak-signal tests now pass response-like
+  objects instead of strings, because the worker now reads `ok`. Checks: 24 PWA unit tests, typecheck, lint,
+  `build:web`, full `test:e2e` 267 passed, 7 skipped.
+- Request 8 verifier round 1: PASS. Check verifier round 1: PASS (it ran the unit tests, typecheck, lint and the 10
+  PWA end-to-end tests itself). Its note, left as it is: an unreadable cross-origin answer reports `ok` false, so a
+  kept copy would win over it; `remember` never keeps such an answer, so no kept copy exists for one.
