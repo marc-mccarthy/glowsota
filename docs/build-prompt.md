@@ -51,20 +51,6 @@ session then removes it from here.
 
 ORCHESTRATOR REQUESTS
 
-1. Append these lines to `docs/plans/app-build.md` as written:
-   - `DECISION (orchestrator, owner's choice): the old Lit & Found 1Password vault was deleted; the
-     remaining vault and its items are renamed Lit and Found, Lit and Found Dev and Lit and Found
-     Prod, and the env files reference them by name (op:// references cannot contain &). Commit
-     f990ea1. This replaces the earlier by-ID decision.`
-   - `Orchestrator: chunk 14 (00dcbc5) is migrated and deployed to DEV; create_display was checked on
-     DEV in a rolled-back transaction (pending status, no owner, hours kept, bad ZIP and anonymous
-     users refused). It is held from PROD until request 2 lands.`
-   - `NEEDS-HUMAN: the DEV SUPABASE_DB_URL and DB_PASSWORD in Lit and Found Dev fail with "password
-     authentication failed for user postgres"; reset the DEV database password and save it in both
-     fields. PROD's works.`
-   - `NEEDS-HUMAN: CI's 1Password service account was deleted ("(403) Forbidden (Service Account
-     Deleted)"); the owner is making a new read-only one for the Lit and Found vault and setting the
-     GitHub secret OP_SERVICE_ACCOUNT_TOKEN.`
 2. Chunk 14 review fixes, as one commit `fix(part2): add a display review fixes`, with tests that
    fail first. An independent expert review of 00dcbc5 found these, confirmed against the code:
    1. Medium, `src/app/add.tsx:144`: the SearchBox gets `near={form.spot}`, which is empty before a
