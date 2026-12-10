@@ -821,7 +821,7 @@ PART 1 COMPLETE
   handle. Closing it needs a column grant without those columns, which breaks every invoker
   function that selects `d.*` (`0015_checkin_rules.sql:139`, `:184`) and the owner-listed filter;
   they would have to move to security definer functions that repeat the read rules.
-- CLOSED by orchestrator request 3 (`0028_hide_posters.sql`): withhold `displays.owner_id` and `displays.created_by` from the API roles,
+- OPEN (Part 3 chunk 6): withhold `displays.owner_id` and `displays.created_by` from the API roles,
   so the app's rule that a name never leads to a home also holds for direct API queries.
 - NEEDS-HUMAN: on DEV, then PROD when this ships, push migration `0020_social.sql` (the deploy job
   does it on push); until then Follow, profiles and owner replies fail there.
@@ -890,7 +890,7 @@ PART 1 COMPLETE
   parallel requests on different listings) costs only queue noise, each waits for a moderator; L4
   (the lit line's time shows when the owner tapped) is the same "seen 25 min ago" line every
   check-in shows.
-- CLOSED by orchestrator request 3: the earlier owner_id/created_by item also covers `photos.user_id`,
+- OPEN (Part 3 chunk 6): the earlier owner_id/created_by item also covers `photos.user_id`,
   `comments.user_id`, and photo paths in the public bucket that start with the uploader's id.
 - OPEN (Part 2 chunk 14): a "My house" post makes the poster the owner unchecked; ask for the same
   code photo as a claim before the owner controls switch on.
@@ -1095,33 +1095,3 @@ PART 1 COMPLETE
   (typecheck, lint, 43 unit tests, 461 database checks); its notes (picker errors, a real camera test, README) are done.
   Checks: typecheck, lint, `build:web`, 243 end-to-end tests, then the 34 add and beta tests again after its notes.
 - NEEDS-HUMAN: push `0027_count_revivals.sql` to DEV, then PROD (the deploy job does it on push).
-- Done: orchestrator request 3: who posted a display, photo or comment never reaches the API. `0028_hide_posters.sql`
-  grants `displays`, `photos` and `comments` column by column without `owner_id`, `created_by` and `user_id`; the map,
-  list, search, city, trending and heat calls read the new `owner_listed` column; `display_detail`, `profile_detail`,
-  `route_candidates` and `tour_detail` run as security definer and repeat the read rules. A "My house" post sets
-  `self_listed`, so `home_of` (the owner, or the poster of a self-listed post) is never named, stays off the poster's
-  profile, and a block never hides a home or its owner's photos and comments (`home_photo`, `home_comment`, keyed on the
-  row so no caller can ask about a person). `blocked_by_display` (`0020_social.sql:59`) now ignores homes: it answered
-  "did this display's owner block me?" for any display, so a blocked person could find the blocker's home, so a block
-  no longer stops comments or follows on a home (the owner deletes or reports them), and its clean-up trigger
-  (`drop_blocked_follows`, `0020_social.sql:139`) no longer drops follows of a home, which a before-and-after look at
-  one's follows would have shown. Only its poster may claim a "My house" post (`request_claim`), as another person's
-  approved claim would have made the poster's unnamed comments there name them (verifier round 3). Comments carry a `mine` flag, so an unclaimed "My house" poster
-  keeps Delete on their own unnamed comment. New photos go under `<display id>/<photo_folder>/`, a keyed hash nobody can read the key
-  of; `0029_photo_folder_storage.sql` (storage schema, Supabase only) limits uploads to that folder and keeps old
-  `<user id>/` files readable and deletable. Fail-first: test23 failed at "an anonymous caller cannot read who posted a
-  display" without `0028`; 5 of 6 upload unit tests failed on the old `upload.ts`; the first draft's `home_post(display, user)`, which anyone could
-  call to tie a handle to a home (verifier round 1), was replaced by the row-keyed helpers; "someone a home's
-  owner blocked gets no different answer about the home" failed on `0020`'s `blocked_by_display` (verifier round 2) and
-  passes now (`test18.sql` now checks the block on a place the blocker saw, as a home takes comments by design); the
-  new end-to-end test for Delete on one's own unnamed comment failed on the old `Comments.tsx`. Checks: typecheck,
-  lint, 42 unit tests, 516 database checks (round 3: test18's follow check failed on the old trigger, and the old
-  `request_claim` accepted a stranger's claim on a "My house" post), `build:web`, 243 end-to-end tests before the verifier fixes and the 58 social and add tests after.
-- DECISION: "My house" posts made before `0028` keep `self_listed` false (nothing recorded which posts were homes), and
-  photos already uploaded under `<user id>/` keep their paths; the request covers new uploads only.
-- DECISION: a stranger still sees "Claim this listing" on a "My house" post and gets "This listing cannot be claimed";
-  telling the app which posts are self-listed is a wider change for a rare case, and Report is the path for a false one.
-- NEEDS-HUMAN: before beta, on DEV and PROD, look for approved photos whose path starts with the uploader's id on a
-  display with an owner, and move or remove them: such a path still ties that person's public profile to their home.
-- NEEDS-HUMAN: push `0028_hide_posters.sql` and `0029_photo_folder_storage.sql` to DEV, then PROD (the deploy job does it
-  on push); the app's new photo paths need `0029` before uploads work there.

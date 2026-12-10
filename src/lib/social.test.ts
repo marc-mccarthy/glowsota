@@ -7,7 +7,7 @@ import {
 } from './social';
 
 const comment = (id: string, created_at: string, reply_to: string | null = null): DisplayComment => ({
-  id, body: id, created_at, handle: 'h', user_id: 'u', reply_to, mine: false, by_owner: reply_to !== null,
+  id, body: id, created_at, handle: 'h', user_id: 'u', reply_to, by_owner: reply_to !== null,
 });
 
 describe('handles', () => {

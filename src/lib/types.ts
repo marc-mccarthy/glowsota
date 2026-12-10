@@ -63,8 +63,6 @@ export type DisplayComment = {
   handle: string | null;
   user_id: string | null;
   reply_to: string | null;
-  /** The caller wrote it, even when it carries no name. */
-  mine: boolean;
   by_owner: boolean;
 };
 

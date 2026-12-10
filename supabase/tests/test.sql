@@ -28,7 +28,7 @@ select t('duplicate within 25 m refused', fails($$ select * from create_display(
 select t('cannot insert display directly', fails($$ insert into displays (slug, confirmed_year, title, location, address, city, created_by) values ('x',2026,'hack',st_point(0,0,4326)::geography,'abc','x','11111111-1111-1111-1111-111111111111') $$));
 select t('cannot raise own trust', fails($$ update profiles set trust_level = 2 where id = auth.uid() $$));
 select t('photo path must be own folder', fails($$ select add_photo((select id from r), 'someone-else/x.jpg', 'someone-else/t.jpg') $$));
-select add_photo((select id from r), (select id from r) || '/' || photo_folder((select id::text from r)) || '/a.jpg', (select id from r) || '/' || photo_folder((select id::text from r)) || '/a_t.jpg', 2048, 1536);
+select add_photo((select id from r), '11111111-1111-1111-1111-111111111111/' || (select id from r) || '/a.jpg', '11111111-1111-1111-1111-111111111111/' || (select id from r) || '/a_t.jpg', 2048, 1536);
 select t('cover photo set', (select cover_photo_id is not null from displays));
 select t('non-moderator cannot open queue', fails($$ select * from admin_queue() $$));
 

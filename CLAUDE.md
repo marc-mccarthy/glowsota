@@ -18,9 +18,6 @@ decisions: `docs/plans/app-build.md`.
   does the same for PROD. Migrations reach DEV first and are frozen there: fix forward with a new
   file. Each migration file runs in its own session on Supabase, so one that names a PostGIS type
   starts with `set search_path = public, extensions;`.
-- `displays`, `photos` and `comments` grant select column by column (`0028_hide_posters.sql`), so
-  the poster's id never reaches the API: a new column there needs its own `grant select`, and a
-  function that reads `owner_id`, `created_by` or `user_id` runs as `security definer`.
 - Specifics live in: README.md (features, setup, commands, deploys), docs/build-prompt.md (product
   brief and build order), docs/plans/app-build.md (progress and the DECISION log),
   docs/plans/dev-prod-split.md (environments).

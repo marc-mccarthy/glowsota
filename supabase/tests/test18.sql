@@ -167,12 +167,7 @@ delete from comments where body = 'Nice block';
 reset role;
 select t('a claimed owner deletes comments on their listing', not exists (select 1 from comments where body = 'Nice block'));
 
--- A (so-a's owner) blocks B, who follows A and so-a and commented 'So bright' on so-a. A also posted so-seen,
--- a place A saw, whose poster is public.
-insert into displays (slug, season, confirmed_year, title, location, address, city, created_by, status) values
-  ('so-seen', 'christmas', season_year(), 'Social Seen', st_point(-97.4970, 49.5000, 4326)::geography, '4 Social St', 'Socialville', '80000001-0000-4000-a000-000000000001', 'live');
-insert into ids select slug, id from displays where slug = 'so-seen';
-insert into display_follows (display_id, user_id) select id, '80000002-0000-4000-a000-000000000002' from displays where slug = 'so-seen';
+-- A (so-a's owner) blocks B, who follows A and so-a and commented 'So bright' on so-a.
 set role authenticated;
 set request.jwt.claims = '{"is_anonymous": false}';
 set test.uid = '80000001-0000-4000-a000-000000000001';
@@ -180,21 +175,17 @@ insert into user_blocks (blocker_id, blocked_id) values ('80000001-0000-4000-a00
 select t('the owner still sees a blocked person''s comment on their listing, so they can delete it',
   exists (select 1 from jsonb_array_elements(display_detail('so-a') -> 'comments') e where e ->> 'body' = 'So bright'));
 set test.uid = '80000002-0000-4000-a000-000000000002';
-select t('a block ends the blocked person''s follows of the blocker and the places they saw, but not of their home',
-  (select array_agg(e ->> 'slug') from jsonb_array_elements(my_social() -> 'following') e) = array['so-a']
-  and my_social() -> 'people' = '[]');
-select t('the blocked person cannot comment on a place the blocker posted',
-  fails($$ insert into comments (display_id, user_id, body) values ((select id from ids where slug = 'so-seen'), '80000002-0000-4000-a000-000000000002', 'Hello again') $$));
+select t('a block ends the blocked person''s follows of the blocker and their listings',
+  my_social() -> 'following' = '[]' and my_social() -> 'people' = '[]');
+select t('the blocked person cannot comment on the blocker''s listing',
+  fails($$ insert into comments (display_id, user_id, body) values ((select id from ids where slug = 'so-a'), '80000002-0000-4000-a000-000000000002', 'Hello again') $$));
 select t('or follow it',
-  fails($$ insert into display_follows (display_id, user_id) values ((select id from ids where slug = 'so-seen'), '80000002-0000-4000-a000-000000000002') $$));
-select t('but a block never shows which home is the blocker''s, so their home takes comments like any other',
-  not fails($$ insert into comments (display_id, user_id, body) values ((select id from ids where slug = 'so-a'), '80000002-0000-4000-a000-000000000002', 'Hello home') $$));
+  fails($$ insert into display_follows (display_id, user_id) values ((select id from ids where slug = 'so-a'), '80000002-0000-4000-a000-000000000002') $$));
 select t('or follow the blocker',
   fails($$ insert into user_follows (follower_id, followed_id) values ('80000002-0000-4000-a000-000000000002', '80000001-0000-4000-a000-000000000001') $$));
 insert into comments (display_id, user_id, body) values ((select id from ids where slug = 'so-c'), '80000002-0000-4000-a000-000000000002', 'Still fine here');
 reset role;
 select t('but still comments elsewhere', exists (select 1 from comments where body = 'Still fine here'));
-delete from displays where slug = 'so-seen';
 delete from user_blocks where blocker_id = '80000001-0000-4000-a000-000000000001';
 
 -- Handles and profiles.

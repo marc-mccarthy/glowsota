@@ -20,7 +20,7 @@ create temp table mine as
 select t('a post keeps the hours it was given, trimmed',
   (select hours = '5 to 10 pm nightly' from displays where id = (select id from mine)));
 select t('a "My house" post does not make the poster the owner; a claim does',
-  (select not (d ->> 'owner_listed')::boolean and (d ->> 'mine')::boolean from display_detail((select slug from mine)) d));
+  (select owner_id is null and created_by = auth.uid() from displays where id = (select id from mine)));
 select id as two from create_display('Add House Two', '', -97.4980, 47.5000, '2 Add St', 'Addville', null, '{}', '   ') \gset
 select t('blank hours are stored as none', (select hours is null from displays where id = :'two'));
 select t('hours over 100 letters are refused',
@@ -34,14 +34,14 @@ select * from create_display('Add House Five', '', -97.4900, 47.5000, '6 Add St'
 select t('a sixth display in a day is refused',
   refused_with($$ select * from create_display('Add House Six', '', -97.4880, 47.5000, '7 Add St', 'Addville') $$,
                'daily limit reached: 5 displays per day'));
-select t('the five a day all went on the map', (select count(*) = 5 from displays where title like 'Add House %'));
+select t('the five a day all went on the map', (select count(*) = 5 from displays where created_by = auth.uid()));
 
 -- Photos: 6 per display per account per day.
 reset role;
 create function addp(p_n int) returns uuid language sql as $$
   select add_photo((select id from mine),
-    (select id from mine) || '/' || photo_folder((select id::text from mine)) || '/p' || p_n || '.jpg',
-    (select id from mine) || '/' || photo_folder((select id::text from mine)) || '/p' || p_n || '_t.jpg', 2048, 1536) $$;
+    auth.uid() || '/' || (select id from mine) || '/p' || p_n || '.jpg',
+    auth.uid() || '/' || (select id from mine) || '/p' || p_n || '_t.jpg', 2048, 1536) $$;
 grant execute on function addp(int) to authenticated;
 set role authenticated;
 select addp(n) from generate_series(1, 6) n;
@@ -165,7 +165,7 @@ select dblink_disconnect('other');
 drop extension dblink;
 
 select t('anon cannot post',
-  not has_function_privilege('anon', 'create_display(text, text, float8, float8, text, text, text, text[], text, season, text, boolean)', 'execute'));
+  not has_function_privilege('anon', 'create_display(text, text, float8, float8, text, text, text, text[], text, season, text)', 'execute'));
 delete from displays where address like '% Add St';
 delete from auth.users where id::text like 'a000000%';
 drop function addp(int);

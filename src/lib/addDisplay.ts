@@ -81,8 +81,8 @@ export function postError(message: string): { message: string; duplicate?: strin
 
 export type Posted = { id: string; slug: string; status: 'pending' | 'live' };
 
-/** Posts the display, saying whether it is the poster's own house; throws `postError`'s shape when the database refuses it. */
-export async function postDisplay(db: SupabaseClient, f: AddForm, self: boolean): Promise<Posted> {
+/** Posts the display; throws `postError`'s shape when the database refuses it. */
+export async function postDisplay(db: SupabaseClient, f: AddForm): Promise<Posted> {
   const { data, error } = await db.rpc('create_display', {
     p_title: f.title.trim(),
     p_description: f.description.trim(),
@@ -94,7 +94,6 @@ export async function postDisplay(db: SupabaseClient, f: AddForm, self: boolean)
     p_tags: f.tags,
     p_hours: f.hours.trim() || null,
     p_address_source: f.source,
-    p_self: self,
   });
   if (error) throw postError(error.message);
   return (data as Posted[])[0];

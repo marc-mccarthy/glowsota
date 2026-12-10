@@ -31,7 +31,7 @@ beforeEach(() => {
   });
   globalThis.fetch = jest.fn(async (uri: string) => ({ arrayBuffer: async () => bodies[uri] })) as never;
   upload.mockReset().mockResolvedValue({ error: null });
-  rpc.mockReset().mockImplementation(async (fn: string) => (fn === 'photo_folder' ? { data: 'f1', error: null } : { error: null }));
+  rpc.mockReset().mockResolvedValue({ error: null });
   jest.spyOn(supabase.storage, 'from').mockReturnValue({ upload } as never);
   jest.spyOn(supabase, 'rpc').mockImplementation(rpc);
 });
@@ -40,14 +40,13 @@ afterEach(() => jest.restoreAllMocks());
 
 const wide = { uri: 'file:pick.jpg', width: 4000, height: 3000 };
 
-test('uploads a full and a thumb size under the display and a folder that never names the uploader, then registers the photo', async () => {
-  await uploadPhoto('d1', wide);
+test('uploads a full and a thumb size, then registers the photo', async () => {
+  await uploadPhoto('d1', 'u1', wide);
 
   expect(resizes).toEqual([{ width: 2048 }, { width: 480 }]);
   expect(supabase.storage.from).toHaveBeenCalledWith('photos');
   const [[fullPath, fullBody, fullOpts], [thumbPath, thumbBody]] = upload.mock.calls;
-  expect(rpc).toHaveBeenCalledWith('photo_folder', { p_display: 'd1' });
-  expect(fullPath).toMatch(/^d1\/f1\/\d+-[a-z0-9]+\.jpg$/);
+  expect(fullPath).toMatch(/^u1\/d1\/\d+-[a-z0-9]+\.jpg$/);
   expect(thumbPath).toBe(fullPath.replace(/\.jpg$/, '_t.jpg'));
   expect(fullBody).toBe(bodies['blob:full']);
   expect(thumbBody).toBe(bodies['blob:thumb']);
@@ -58,33 +57,26 @@ test('uploads a full and a thumb size under the display and a folder that never 
 });
 
 test('resizes a tall photo by height and leaves a small one alone', async () => {
-  await uploadPhoto('d1', { uri: 'file:tall.jpg', width: 3000, height: 4000 });
+  await uploadPhoto('d1', 'u1', { uri: 'file:tall.jpg', width: 3000, height: 4000 });
   expect(resizes).toEqual([{ height: 2048 }, { height: 480 }]);
 
   resizes.length = 0;
-  await uploadPhoto('d1', { uri: 'file:small.jpg', width: 400, height: 300 });
+  await uploadPhoto('d1', 'u1', { uri: 'file:small.jpg', width: 400, height: 300 });
   expect(resizes).toEqual([]);
 });
 
 test('stops and throws when a storage upload fails', async () => {
   const failure = new Error('quota');
   upload.mockResolvedValueOnce({ error: failure });
-  await expect(uploadPhoto('d1', wide)).rejects.toBe(failure);
+  await expect(uploadPhoto('d1', 'u1', wide)).rejects.toBe(failure);
   expect(upload).toHaveBeenCalledTimes(1);
-  expect(rpc).not.toHaveBeenCalledWith('add_photo', expect.anything());
+  expect(rpc).not.toHaveBeenCalled();
 });
 
 test('throws when registering the photo fails', async () => {
   const failure = new Error('rate limited');
-  rpc.mockImplementation(async (fn: string) => (fn === 'photo_folder' ? { data: 'f1', error: null } : { error: failure }));
-  await expect(uploadPhoto('d1', wide)).rejects.toBe(failure);
-});
-
-test('uploads nothing when the photo folder cannot be fetched', async () => {
-  const failure = new Error('offline');
-  rpc.mockResolvedValueOnce({ data: null, error: failure });
-  await expect(uploadPhoto('d1', wide)).rejects.toBe(failure);
-  expect(upload).not.toHaveBeenCalled();
+  rpc.mockResolvedValueOnce({ error: failure });
+  await expect(uploadPhoto('d1', 'u1', wide)).rejects.toBe(failure);
 });
 
 test('a claim photo goes, in one size, to the private claims bucket and is not added to the display', async () => {

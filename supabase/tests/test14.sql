@@ -70,7 +70,7 @@ select t('posting a display that dropped off brings the old one back instead of 
   (select slug = 'rule-gone' and status = 'live' from create_display('Two Seasons Back', '', -93.75, 45.40, '6 Rule St', 'Anoka')));
 select t('it is back on the map, confirmed, with its own title and no new owner',
   exists (select 1 from displays_in_bbox(-93.8, 45.3, -93.6, 45.5) where slug = 'rule-gone' and confirmed) and
-  (select title = 'Two Seasons Gone' and not owner_listed from displays where slug = 'rule-gone'));
+  (select title = 'Two Seasons Gone' and owner_id is null from displays where slug = 'rule-gone'));
 select t('posting one still on the map is refused as a duplicate',
   fails($$ select * from create_display('Copy', '', -93.71, 45.40, '2 Rule St', 'Anoka') $$));
 select slug from create_display('New Rule Lights', '', -93.76, 45.40, '7 Rule St', 'Anoka') \gset
