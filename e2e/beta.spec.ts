@@ -13,10 +13,16 @@ test.describe('map', () => {
     await expect(page.locator('canvas.maplibregl-canvas')).toBeVisible();
   });
 
-  test('says so when displays cannot load', async ({ page }) => {
-    unmocked = await mockBackend(page, { displays_in_bbox: rpcError(500, 'database down') });
+  test('says so when displays cannot load, as an alert with Try again', async ({ page }) => {
+    // The map asks again as it settles, so the database stays down until Try again.
+    let up = false;
+    unmocked = await mockBackend(page, { displays_in_bbox: () => (up ? [PIN] : rpcError(500, 'database down')) });
     await page.goto('/');
-    await expect(page.getByText('Could not load displays')).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: 'Could not load displays' })).toBeVisible();
+    up = true;
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect(page.getByText('1 display, 1 lit tonight')).toBeVisible();
+    await expect(page.getByText('Could not load displays')).toHaveCount(0);
   });
 
   test('a pin opens its display in the panel and the URL', async ({ page }) => {

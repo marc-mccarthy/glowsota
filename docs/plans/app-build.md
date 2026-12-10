@@ -1513,3 +1513,45 @@ PART 2 COMPLETE
   fix the phone "Best route here" fit test failed 1 run in 15 (route bottom at 441, sheet top at 423), and with it 20
   runs of 20 passed. Checks: typecheck, lint, 21 display unit tests, design, owner, social, route, beta, trending,
   display and check-in specs 164 passed, 2 skipped. Verifier round 1: PASS (it ran the checks again).
+- Part 3 chunk 1 outside expert review (senior mobile maps UX designer, from Playwright screenshots of every screen at
+  390x844 and 1440x900): 15 findings, sorted by THE LINE (owner decision, adacc02). Over the line and fixed below: a
+  tour link's map never fit its route (finding 1, a shared tour is how a route spreads), and a failed display load was
+  grey status text with no way to try again (finding 3). Already fixed by request 13: the route under the phone's sheet
+  (part of finding 5). The rest are under `## Later`.
+- DECISION: filters on when the map opens (a shared link) come first in the chip row, and the order then never
+  changes, so a hidden filter is never on and no chip moves under a finger; on screens 768 px or wider, arrow buttons
+  scroll a chip row a mouse cannot scroll sideways (`ChipRow.tsx`). Built before THE LINE was set; kept, as it is done
+  and tested.
+- Done: part 3 chunk 1 outside review fixes. (1) The tour map fits its route when the route comes before the map has
+  loaded (`fitRoute` at the end of the load handler in `Map.web.tsx`), and the tour page keeps one route object
+  (`useMemo` in `tour/[id].tsx`), so a share note or star no longer fits the map again over a pan. (2) A failed display
+  load is an `s.error` alert with "Try again" in the title row and in the phone's open display or route
+  (`src/app/index.tsx`). (3) `ChipRow.tsx` for the filter and near-list chip rows. Fail-first: on the previous code the
+  tour fit test failed on the fit, and with a new route object each render it failed on the pan; the failed-load,
+  shared-link chip and arrow tests failed. All pass now. Dropped, unconfirmed: the verifier's note that the map screen
+  refits a planned route over a pan (`index.tsx` route prop); a test passed with and without a memo there. Checks:
+  typecheck, lint, filters, beta, tours, near, design, route, trending, layout, streets and first-paint specs passed
+  (the arrow test's click-then-count race fixed in the test). Verifier round 1: FAIL on that test race only, fixed and
+  checked directly per THE LINE.
+- Done: part 3 chunk 1 screen polish (slices (a) to (c), the request 10 to 13 fixes and the outside review), capped
+  by the brief; open items are under `## Later`. Next: the placeholder art step (slice (d)), then chunk 2.
+
+## Later
+
+- Lit and not-yet-checked pins are close warm hues (`#ffd166`, `#f4a261`); there is no legend; list rows paint "not
+  checked" with the `dark` dot (`DisplayRow.tsx:40`) while the map shows it orange.
+- Clusters are always solid gold (`Map.web.tsx` cluster layer), whatever their displays' lit state.
+- The route fit keeps 64 px clear on the right (`routeFitPadding`), so an edge stop can touch the map buttons.
+- The "Are you there now?" check-in sits under the photos and "Add photos", off screen at the phone's half stop.
+- With a display or route open, the phone sheet moves only by its handle; a drag on its content scrolls.
+- The location button's blocked state is a dark icon on the dark button (`Map.web.tsx:88-89`), under 3:1, and a tap
+  says nothing.
+- Apple Maps opens one stop at a time with the label "Apple Maps, stop 1 of 3" (`RouteParts.tsx:62-70`).
+- The display panel's solid gold "Lit tonight" status pill sits above the gold Directions button and reads as a button.
+- The photo viewer has no swipe (`PhotoViewer.tsx`).
+- The add screen is blank while the session loads (`add.tsx:146`), and "Use my location" and "Post display" are both
+  solid gold; `e2e/screens.spec.ts:241` screenshots it before the question shows.
+- The heat map note wraps the title row's status to 4 lines, and the heat button's only label is a hover `title`.
+- After a comment delete or block, the success text can be read twice by a screen reader (card, then the Post row).
+- The add form's City, ZIP and Street address placeholders repeat their labels.
+- The "‹ Map" header link's 16 px padding adds to the header's margin on native (check in Part 4 chunk 4).

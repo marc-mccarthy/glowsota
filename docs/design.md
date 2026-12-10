@@ -122,10 +122,12 @@ All shared components live in `src/components/`.
 - **Busy:** a spinner, or a spinner with a short label such as "Deleting…"; the button is disabled.
 - **Disabled:** half opacity.
 
-### Chips (`Chip.tsx`, `FilterBar.tsx`)
+### Chips (`Chip.tsx`, `FilterBar.tsx`, `ChipRow.tsx`)
 
 Round, `line` border, 44 px tall. Chosen: solid gold with bold `onGlow` text. Over the map they
-float on `card` with the `low` shadow.
+float on `card` with the `low` shadow. A row of chips scrolls sideways; on a screen 768 px or wider,
+round 44 px `card` arrow buttons scroll it at an end with more chips past it. Filters already on
+when the map opens (a shared link) come first in the row, and the order then stays put.
 
 ### Links (`s.link`)
 
@@ -196,7 +198,8 @@ Every screen and list has all four, in this form:
 - **Loading:** a gold `ActivityIndicator` with a short dim line such as "Loading the tour…".
 - **Empty:** one plain sentence saying what is missing and what to do, such as "No lights are
   listed for this city yet. Know a display here? Add it to the map."
-- **Error:** `s.error` text in `danger` with `role="alert"`: "Could not load …" plus what to try.
+- **Error:** `s.error` text in `danger` with `role="alert"`: "Could not load …" plus what to try,
+  and a "Try again" button where trying again can help (the map's displays, a tour).
 - **Signed out:** a sentence and a button to sign in that returns to the same page, such as "Sign
   in to save this tour".
 

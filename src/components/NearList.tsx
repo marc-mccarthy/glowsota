@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type Href, Link } from 'expo-router';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { BestStreets } from '@/components/BestStreets';
 import { DisplayRow } from '@/components/DisplayRow';
 import { Chip } from '@/components/Chip';
+import { ChipRow } from '@/components/ChipRow';
 import { activeCount, filterArgs, type Filters } from '@/lib/filters';
 import type { LngLat } from '@/lib/geocoder';
 import type { Located } from '@/lib/location';
@@ -210,7 +211,7 @@ export function NearList(props: Props) {
   return (
     <View style={{ gap: 8 }} testID="near-list">
       {/* One row, so the first results stay in view on a half-open phone sheet. */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} accessibilityLabel="Distances from and distance">
+      <ChipRow testID="near-chips" name="distances" label="Distances from and distance">
         {choices.map((f) => (
           <Chip
             key={f}
@@ -227,7 +228,7 @@ export function NearList(props: Props) {
         {DISTANCES.map((d) => (
           <Chip key={d} label={`${d} mi`} a11y={`Within ${d} ${d === 1 ? 'mile' : 'miles'}`} on={miles === d} onPress={() => onMiles(d)} />
         ))}
-      </ScrollView>
+      </ChipRow>
       {message && <Text style={s.dim} role="status">{message}</Text>}
       {shown === 'home' && props.homeFailed ? (
         <View style={[s.row, { justifyContent: 'space-between' }]}>

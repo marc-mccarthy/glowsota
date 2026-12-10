@@ -224,6 +224,15 @@ function addRouteStops(map: maplibregl.Map) {
   });
 }
 
+function fitRoute(map: maplibregl.Map, route: MapProps['route'], bottomInset: number) {
+  if (!route?.line.coordinates.length) return;
+  const bounds = new maplibregl.LngLatBounds();
+  for (const xy of route.line.coordinates) bounds.extend(xy as [number, number]);
+  // A fit stops a running padding move, so the sheet's padding is set first or the route can end under the sheet.
+  map.setPadding({ top: 0, left: 0, right: 0, bottom: bottomInset });
+  map.fitBounds(bounds, { padding: routeFitPadding(window.matchMedia('(max-width:767px)').matches), maxZoom: 16, ...motion() });
+}
+
 /** The route's on-screen box as "left,top,right,bottom", read by the end-to-end tests; '' with no route. */
 function routeBox(map: maplibregl.Map, route: MapProps['route']) {
   if (!route?.line.coordinates.length) return '';
@@ -358,6 +367,8 @@ export default function Map({ pins, route, streets, neighborhoods, heat, onToggl
       addRouteStops(map);
       showClusters(map, !latest.current.heat?.length);
       ready.current = true;
+      // A route that came before the map was ready, as on a tour page opened from a link.
+      fitRoute(map, latest.current.route, latest.current.bottomInset);
 
       map.on('click', 'clusters', async (e) => {
         const f = e.features?.[0];
@@ -438,12 +449,7 @@ export default function Map({ pins, route, streets, neighborhoods, heat, onToggl
     const data = routeGeoJSON(route);
     (map.getSource('route') as maplibregl.GeoJSONSource | undefined)?.setData(data.line);
     (map.getSource('route-stops') as maplibregl.GeoJSONSource | undefined)?.setData(data.stops);
-    if (!route?.line.coordinates.length) return;
-    const bounds = new maplibregl.LngLatBounds();
-    for (const xy of route.line.coordinates) bounds.extend(xy as [number, number]);
-    // A fit stops a running padding move, so the sheet's padding is set first or the route can end under the sheet.
-    map.setPadding({ top: 0, left: 0, right: 0, bottom: latest.current.bottomInset });
-    map.fitBounds(bounds, { padding: routeFitPadding(window.matchMedia('(max-width:767px)').matches), maxZoom: 16, ...motion() });
+    fitRoute(map, route, latest.current.bottomInset);
   }, [route]);
 
   useEffect(() => {

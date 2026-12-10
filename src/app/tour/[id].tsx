@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type Href, router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 
 import { Button } from '@/components/Button';
@@ -98,6 +98,13 @@ export default function TourScreen() {
       await qc.invalidateQueries({ queryKey: ['popular-tours'] });
       router.replace('/');
     });
+  // One object per stops and path, so a re-render (a share note, a star) never fits the map again over a pan.
+  const stops = t?.stops;
+  const line = path.data?.line;
+  const mapRoute = useMemo(
+    () => (stops?.length ? { line: line ?? { type: 'LineString' as const, coordinates: stops.map((p) => [p.lng, p.lat]) }, stops } : null),
+    [stops, line],
+  );
   const open = (stop: RouteStop) => {
     if (stop.kind === 'display' && stop.slug) router.push(`/d/${encodeURIComponent(stop.slug)}` as Href);
     else setFocus({ lng: stop.lng, lat: stop.lat, zoom: 16 });
@@ -130,7 +137,7 @@ export default function TourScreen() {
       {t.stops.length ? (
         <View style={{ height: Math.max(240, Math.min(420, height * 0.4)) }} testID="tour-map">
           <Map
-            route={{ line: route?.line ?? { type: 'LineString', coordinates: t.stops.map((p) => [p.lng, p.lat]) }, stops: t.stops }}
+            route={mapRoute}
             focus={focus}
           />
         </View>
