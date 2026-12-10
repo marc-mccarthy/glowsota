@@ -30,6 +30,8 @@ export const DETAIL: DisplayDetail = {
   address: '123 Maple St',
   city: 'Minneapolis',
   zip: '55401',
+  state: 'MN',
+  city_slug: 'minneapolis',
   tags: ['drive_by', 'music_sync'],
   hours: null,
   fm_station: '99.1',

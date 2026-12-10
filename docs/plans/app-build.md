@@ -967,3 +967,44 @@ PART 1 COMPLETE
   lookup message (failed without the fix). Not changed: any open report on a hidden listing keeps its
   spot blocked, not only the owner's request; a moderator sees and closes such reports in the queue.
 - Chunk 14 check verifier round 3: PASS (typecheck, lint, 15 unit tests, 424 database checks, `build:web`, 28 end-to-end tests in beta).
+- Part 2 chunk 15 (city pages): `/[state]/[city]` (such as `/mn/blaine`) shows a city's lights on a small
+  map, how many are listed, lit tonight and in the city contest, its 20 top-rated displays (the one score),
+  its best streets, a "Best block in [city]" award, and buttons that open the map on the city, one with the
+  City contest filter on. Each live display page links "More lights in [city]". `0025_city_pages.sql` adds
+  `displays.state` and `displays.city_slug` (generated), `city_page` (reads as the caller, so blocks and
+  policies apply), `city_streets` and `best_block` (aggregates from `hot_streets`, like `hot_streets_near`),
+  and `display_detail` with the state and slug. `test21.sql` (17 checks), `src/lib/city.ts` with unit tests,
+  `e2e/city.spec.ts`; the list row moved to `DisplayRow` so the near lists and the city page share it.
+  Fail-first: test21 failed at once before `0025` (no `zip_state`); the blocks check failed with
+  `city_page` as security definer, the Best block check failed with the award ordered by size, and the
+  suffix-before-ZIP check failed with the old order; the unit tests failed before `city.ts` and again for
+  accents, Saint and the state list before those fixes; all 8 end-to-end tests failed without the route.
+- DECISION: a display's state comes from a ", WI" at the end of its city (the guide's style), else its ZIP
+  prefix, else Minnesota for guide, demo and MetroGIS rows. A typed address with no ZIP has no state, so
+  it is on the map but on no city page; filling the ZIP from Photon on the add form would close that.
+- DECISION: city names match by a slug that drops accents and reads "Saint" as "St", so "Saint Paul" and
+  "St. Paul" share one page; the name shown is how most of its displays spell it.
+- DECISION: the Best block is one hot-street block (at least 3 displays) whose displays have the highest
+  total of the one ranking score (stars, lit check-ins, photos, older activity counting less), not stars
+  and check-ins alone, so every ranking in the app agrees (Part 2 chunk 5). No award until a block scores.
+- DECISION: `city_page` is a security invoker function like `nearby_displays`, not definer, so the read
+  policy hides blocked people's displays; the street list and the award are public aggregates.
+- DECISION: the page `<title>`, description and Open Graph image come with server rendering (Part 3
+  chunk 2) for every page at once; the screen title already names the city.
+- Chunk 15 verifier round 1: PASS (441 database checks, 27 unit tests, typecheck, lint, 8 end-to-end tests).
+  Its note that `city_streets` skipped the dropped-display check is fixed.
+- Chunk 15 expert review (local-search product designer and PostGIS engineer): confirmed and fixed:
+  accented names and "Saint"/"St" split a town into pages (H2); the award text left out photos (H3); the
+  contest button's count did not match the map, which also shows nearby cities' entries, so the count
+  moved to the city line and the button reads "See city contest entries on the map" (M6); any two letters
+  passed as a state (M7, now the states `zip_state` can give; its `/me/...` example is Maine); one
+  misplaced pin zoomed the city map out (M8, the view now fits the shown displays); a mistyped ZIP
+  overrode the city's ", WI" (M9). Not changed: posts with no ZIP and no state (H1, DECISION above); the
+  street list and award ignore the viewer's blocks (H4), as the map's hot streets and best streets near
+  you already do, since they show counts and no person; lit-first order (M5), as the list is "Top rated"
+  and each row says when it is lit; the award goes to one block, not a whole street (L11), as the design
+  names a "Best block". Its note that the screenshots were missing was the test-results folder being
+  cleared by another run; they were regenerated and looked at.
+- Chunk 15 check verifier round 1: PASS (typecheck, lint, 29 unit tests, 442 database checks, `build:web`, 227
+  end-to-end tests). Its one note, that a failed Best block load vanished with no message, is fixed with an
+  error line and Try again; its new end-to-end test failed before the fix and passes after (10 city tests).

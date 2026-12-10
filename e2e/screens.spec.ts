@@ -229,3 +229,25 @@ for (const kind of ['My house', 'A place I saw']) {
     await page.screenshot({ path: `${shot}-bottom.png` });
   });
 }
+
+test('city page @screens', async ({ page }, info) => {
+  const top = Array.from({ length: 8 }, (_, i) => ({
+    ...PIN, id: `10000000-0000-4000-8000-00000000010${i}`, slug: `city-${i}`, title: ['Maple Street Lights', 'The Johnson Spectacular', 'Candy Cane Lane', 'Northern Star House', 'Elm Glow', 'Winter Wonderland Yard', 'Snowflake Corner', 'Reindeer Ridge'][i],
+    lng: PIN.lng + (i % 4) * 0.01 - 0.015, lat: PIN.lat + Math.floor(i / 4) * 0.01 - 0.005, lit_state: i % 3 ? 'unknown' : 'lit', like_count: 40 - i * 4,
+  }));
+  await mockBackend(page, {
+    city_page: { name: 'Minneapolis', state: 'MN', slug: 'minneapolis', display_count: 214, lit_tonight: 57, contest_count: 6, bounds: [PIN.lng - 0.03, PIN.lat - 0.02, PIN.lng + 0.03, PIN.lat + 0.02], top },
+    city_streets: [
+      { id: 41, name: 'Candy Ln', city: 'Minneapolis', display_count: 9, lit_tonight: 5, glow_score: 19, lng: PIN.lng, lat: PIN.lat },
+      { id: 42, name: 'Lake Harriet Pkwy', city: 'Minneapolis', display_count: 6, lit_tonight: 0, glow_score: 6, lng: PIN.lng, lat: PIN.lat },
+    ],
+    best_block: [{ id: 52, name: 'Star Ave', display_count: 7, lit_tonight: 3, score: 21.5, lng: PIN.lng, lat: PIN.lat }],
+  });
+  await page.goto('/mn/minneapolis');
+  await page.getByTestId('city-page').waitFor();
+  await page.waitForTimeout(2_000);
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-city.png` });
+  // The page scrolls inside its own view, so the bottom is a second picture.
+  await page.getByTestId('city-streets').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-city-bottom.png` });
+});

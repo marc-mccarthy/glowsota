@@ -1,17 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Image } from 'expo-image';
 import { type Href, Link } from 'expo-router';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { BestStreets } from '@/components/BestStreets';
+import { DisplayRow } from '@/components/DisplayRow';
 import { Chip } from '@/components/Chip';
 import { activeCount, filterArgs, type Filters } from '@/lib/filters';
 import type { LngLat } from '@/lib/geocoder';
 import type { Located } from '@/lib/location';
-import { DISTANCES, type From, FROM_LABEL, type Miles, type NearRow, nearWhat, roundPoint, rowLabel, widerThan, withoutShown } from '@/lib/near';
+import { DISTANCES, type From, FROM_LABEL, type Miles, type NearRow, nearWhat, roundPoint, widerThan, withoutShown } from '@/lib/near';
 import { loginHref } from '@/lib/next';
 import type { NearStreet } from '@/lib/streets';
-import { configured, photoUrl, supabase } from '@/lib/supabase';
+import { configured, supabase } from '@/lib/supabase';
 import { c, s } from '@/lib/theme';
 
 const LIT_ROWS = 10;
@@ -71,37 +71,6 @@ function useNearby(origin: Props['origin'], miles: Miles, filters: Filters, litO
       return data as NearRow[];
     },
   });
-}
-
-function Row({ row, hovered, onHover, onOpen }: { row: NearRow; hovered: boolean; onHover: Props['onHover']; onOpen: Props['onOpen'] }) {
-  const thumb = photoUrl(row.thumb);
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${row.title}, ${rowLabel(row)}`}
-      onPress={() => onOpen(row)}
-      onHoverIn={() => onHover(row.id)}
-      onHoverOut={() => onHover(null)}
-      onFocus={() => onHover(row.id)}
-      onBlur={() => onHover(null)}
-      testID={`near-row-${row.slug}`}
-      style={{
-        flexDirection: 'row', gap: 12, alignItems: 'center', padding: 8, minHeight: 64, borderRadius: 12,
-        backgroundColor: hovered ? c.card : 'transparent', borderWidth: 1, borderColor: hovered ? c.line : 'transparent',
-      }}>
-      {thumb ? (
-        <Image source={{ uri: thumb }} contentFit="cover" style={{ width: 56, height: 56, borderRadius: 8 }} accessibilityLabel={`Photo of ${row.title}`} />
-      ) : (
-        <View style={{ width: 56, height: 56, borderRadius: 8, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: row.lit_state === 'lit' ? c.lit : c.dark }} />
-        </View>
-      )}
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text style={[s.text, { fontWeight: '600' }]} numberOfLines={1}>{row.title}</Text>
-        <Text style={[s.dim, row.lit_state === 'lit' && { color: c.glow }]}>{rowLabel(row)}</Text>
-      </View>
-    </Pressable>
-  );
 }
 
 function HomeSetup({ signedIn, located, center, returnTo }: Pick<Props, 'signedIn' | 'located' | 'center' | 'returnTo'>) {
@@ -177,7 +146,7 @@ function Section({ title, rows, props }: { title: string; rows: NearRow[]; props
     <View style={{ gap: 2 }}>
       <Text role="heading" aria-level={3} style={[s.h2, { marginTop: 8 }]}>{title}</Text>
       {rows.map((r) => (
-        <Row key={r.id} row={r} hovered={props.hoveredId === r.id} onHover={props.onHover} onOpen={props.onOpen} />
+        <DisplayRow key={r.id} row={r} testID={`near-row-${r.slug}`} hovered={props.hoveredId === r.id} onHover={props.onHover} onOpen={props.onOpen} />
       ))}
     </View>
   );

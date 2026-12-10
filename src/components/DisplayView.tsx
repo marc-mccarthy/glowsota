@@ -13,6 +13,7 @@ import { ClaimListing } from '@/components/ClaimListing';
 import { Comments } from '@/components/Comments';
 import { OwnerPanel } from '@/components/OwnerPanel';
 import { PhotoViewer } from '@/components/PhotoViewer';
+import { cityHref, cityName } from '@/lib/city';
 import { checkInError, checkInMessage, type CheckInResult } from '@/lib/checkin';
 import { directionsUrl, displayLink, fmText, litLine, shareLink, toggleSave } from '@/lib/display';
 import { loginHref } from '@/lib/next';
@@ -170,6 +171,7 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
   const lights = lightsText(d.light_count);
   const origin = originLine(d);
   const lit = d.lit_state === 'lit';
+  const cityPage = d.status === 'live' ? cityHref(d.state, d.city_slug) : null;
   return (
     <View style={{ gap: 12 }}>
       {d.status !== 'live' && <Text style={[s.card, s.text]}>Waiting for review. Only you can see this until it is approved.</Text>}
@@ -177,6 +179,11 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
       <View style={{ gap: 4 }}>
         <Text role="heading" style={s.h1}>{d.title}</Text>
         <Text style={s.text}>{d.address}, {d.city}</Text>
+        {cityPage && (
+          <Link href={cityPage as Href} style={[s.dim, { paddingVertical: 14, lineHeight: 16, alignSelf: 'flex-start' }]} testID="city-link">
+            More lights in <Text style={{ color: c.glow, textDecorationLine: 'underline' }}>{cityName(d.city)}</Text>
+          </Link>
+        )}
         {d.poster && (
           <Link href={profileHref(d.poster) as Href} style={[s.dim, { paddingVertical: 14, lineHeight: 16, alignSelf: 'flex-start' }]}>
             Posted by <Text style={{ color: c.glow, textDecorationLine: 'underline' }}>{d.mine ? 'you' : shownName(d.poster)}</Text>

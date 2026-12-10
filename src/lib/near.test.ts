@@ -30,6 +30,10 @@ describe('rowLabel', () => {
     expect(rowLabel(row('a', { meters: 644, lit_state: 'lit', like_count: 12 }))).toBe('0.4 mi · Lit tonight · ★ 12');
     expect(rowLabel(row('a', { meters: 644, lit_state: 'dark', like_count: 0 }))).toBe('0.4 mi · Dark tonight · ★ 0');
   });
+  it('leaves out the distance when there is none, as on a city page', () => {
+    const { meters: _, ...pin } = row('a', { lit_state: 'lit', like_count: 4 });
+    expect(rowLabel(pin)).toBe('Lit tonight · ★ 4');
+  });
   it('leaves out an unknown lit state', () => {
     expect(rowLabel(row('a', { meters: 644, like_count: 3 }))).toBe('0.4 mi · ★ 3');
   });

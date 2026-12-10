@@ -22,6 +22,7 @@ export default function RootLayout() {
         <Stack.Screen name="d/[slug]" options={{ title: 'Display' }} />
         <Stack.Screen name="tour/[id]" options={{ title: 'Lights tour' }} />
         <Stack.Screen name="u/[handle]" options={{ title: 'Profile' }} />
+        <Stack.Screen name="[state]/[city]" options={{ title: 'Christmas lights' }} />
         <Stack.Screen name="me" options={{ title: 'Profile' }} />
         <Stack.Screen name="add" options={{ title: 'Add a display' }} />
         <Stack.Screen name="login" options={{ title: 'Sign in' }} />

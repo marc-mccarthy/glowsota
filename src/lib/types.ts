@@ -20,6 +20,8 @@ export type DisplayDetail = {
   address: string;
   city: string;
   zip: string | null;
+  state: string | null;
+  city_slug: string | null;
   tags: string[];
   hours: string | null;
   fm_station: string | null;

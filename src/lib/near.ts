@@ -32,9 +32,9 @@ export function nearWhat(from: From, placeLabel?: string): string {
   return 'near you';
 }
 
-export function rowLabel(row: NearRow): string {
+export function rowLabel(row: Pin & { meters?: number }): string {
   const lit = row.lit_state === 'lit' ? 'Lit tonight' : row.lit_state === 'dark' ? 'Dark tonight' : row.confirmed ? null : 'Not seen this season';
-  return [formatMiles(row.meters), lit, `★ ${row.like_count}`].filter(Boolean).join(' · ');
+  return [row.meters === undefined ? null : formatMiles(row.meters), lit, `★ ${row.like_count}`].filter(Boolean).join(' · ');
 }
 
 type Points = Partial<Record<From, LngLat | null>>;
