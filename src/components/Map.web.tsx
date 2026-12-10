@@ -12,36 +12,11 @@ import { HALO_ZOOM, halosGeoJSON, STREET_MIN_ZOOM, streetsGeoJSON } from '@/lib/
 import { c, shadow } from '@/lib/theme';
 import { METRO } from '@/lib/types';
 
-const NIGHT = process.env.EXPO_PUBLIC_MAP_NIGHT !== '0';
-
 // MapLibre 6 loads its worker from a separate file; Metro cannot locate it on its own,
 // so scripts/copy-map-worker.js copies it into public/ and it is served from the site root.
 maplibregl.setWorkerUrl('/maplibre-gl-worker.mjs');
 
 const STAR = 'glowsota-star';
-
-/** Recolors a daytime style into a night map so lit pins stand out. */
-function applyNight(map: maplibregl.Map) {
-  for (const layer of map.getStyle().layers ?? []) {
-    try {
-      const id = layer.id.toLowerCase();
-      if (layer.type === 'background') map.setPaintProperty(layer.id, 'background-color', c.bg);
-      else if (layer.type === 'fill') {
-        map.setPaintProperty(layer.id, 'fill-color', id.includes('water') ? c.mapWater : id.includes('park') || id.includes('wood') || id.includes('grass') ? c.mapPark : c.mapLand);
-        if (map.getPaintProperty(layer.id, 'fill-pattern')) map.setLayoutProperty(layer.id, 'visibility', 'none');
-      } else if (layer.type === 'fill-extrusion') map.setPaintProperty(layer.id, 'fill-extrusion-color', '#18203a');
-      else if (layer.type === 'line')
-        map.setPaintProperty(layer.id, 'line-color', id.includes('water') ? c.mapWater : id.includes('casing') ? c.bg : id.includes('rail') || id.includes('boundary') ? '#2a3350' : '#2f3a5e');
-      else if (layer.type === 'symbol') {
-        map.setPaintProperty(layer.id, 'text-color', '#8a9bc0');
-        map.setPaintProperty(layer.id, 'text-halo-color', c.bg);
-        if (id.includes('poi') || id.includes('shield')) map.setLayoutProperty(layer.id, 'visibility', 'none');
-      }
-    } catch {
-      // a layer that will not take a color keeps its own
-    }
-  }
-}
 
 function toGeoJSON(pins: NonNullable<MapProps['pins']>): FeatureCollection {
   return {
@@ -296,7 +271,6 @@ export default function Map({ pins, route, streets, neighborhoods, heat, onToggl
     map.on('load', () => {
       reportMove();
       if (locate) geolocate.trigger();
-      if (NIGHT) applyNight(map);
       addHeatLayer(map, latest.current.heat);
       addStreetLayers(map, latest.current.streets, latest.current.neighborhoods);
       addRouteLine(map, latest.current.route);

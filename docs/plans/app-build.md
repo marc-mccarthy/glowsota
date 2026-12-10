@@ -1592,6 +1592,24 @@ PART 2 COMPLETE
   200s and `curl -sI <project URL>/storage/v1/object/public/map/status.json` has `cache-control: max-age=60`. Until
   then signed-out visitors use the database call, as before.
 
+- DECISION: Part 3 chunk 4 bakes the night recolor into a committed `public/map-style.json` (OpenFreeMap liberty,
+  made by `node scripts/build-map-style.mjs [style URL]` from `src/lib/nightStyle.ts` and the palette, now in
+  `src/lib/colors.ts` so Node can read it) instead of recoloring at load time, so the web and the coming native map
+  share one night style and a tile host swap is a new file and a web deploy, never a store release. The service
+  worker still caches one tile host, now read from the style's first source when the app registers it; with no
+  readable style it skips registering that visit, as a guessed host would replace a working worker.
+  `EXPO_PUBLIC_MAP_NIGHT` is gone; `EXPO_PUBLIC_MAP_STYLE` must name a night style.
+- Done: part 3 chunk 4 (night map style from the app's own domain): `public/map-style.json`,
+  `scripts/build-map-style.mjs`, `src/lib/nightStyle.ts` (+ test), `src/lib/colors.ts`, `src/lib/pwa.ts`
+  (`tileOrigin`), `src/lib/mapView.ts` (default `/map-style.json`), `Map.web.tsx` (runtime recolor removed),
+  `public/_headers` (5-minute cache), `e2e/map-style.spec.ts`. Fail-first: the unit tests failed (5) against a
+  palette that no longer matched the file, a recolor that kept points of interest, and a tile host that ignored the
+  style; the skip-on-failure test failed against registering anyway; the end-to-end test failed (404) with the file
+  missing. Checks: typecheck, lint, 52 unit tests (nightStyle, pwa, theme), 76 end-to-end tests (map-style, pwa,
+  beta, first-paint, layout; 6 skipped), and screenshots at 390x844 and 1440x900 of a build on the real style.
+  Verifier rounds 1 and 2: PASS. Outside expert (senior web mapping engineer): nothing blocking; its fetch time limit and the
+  verifier's skip-on-failure point were fixed, the rest is under `## Later`.
+
 ## Later
 
 - Lit and not-yet-checked pins are close warm hues (`#ffd166`, `#f4a261`); there is no legend; list rows paint "not
@@ -1634,3 +1652,10 @@ PART 2 COMPLETE
 - Map files: on the free plan an overwritten file is not purged from the CDN, so lit status can be 2 to 4 minutes old;
   the glowing streets, near lists and heat map still call the database for signed-out visitors; `map_files_key` is a
   full secret key where only one bucket needs writing.
+- Map style: the service worker never precaches `/map-style.json`, so a first visit taken offline has no base map
+  (add it to `later` in `public/sw.js` `keepShell`); it caches one tile host only, so a style with fonts or icons on
+  a second host loses them offline; no end-to-end test runs the real `/map-style.json` path offline.
+- Map style: Part 4 chunk 1 needs a full URL (`https://<site>/map-style.json`), as MapLibre React Native cannot read
+  the relative default; a DEV native build would also meet Cloudflare Access.
+- Map style: the file pins OpenFreeMap's versioned sprite (`sprites/ofm_f384`); rerun `scripts/build-map-style.mjs`
+  each season; on DEV an expired Access login redirects the style and leaves the base map blank.

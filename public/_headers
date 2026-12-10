@@ -9,3 +9,6 @@
 
 /sw.js
   Cache-Control: no-cache
+
+/map-style.json
+  Cache-Control: public, max-age=300
