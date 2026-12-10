@@ -51,27 +51,6 @@ session then removes it from here.
 
 ORCHESTRATOR REQUESTS
 
-2. Chunk 14 review fixes, as one commit `fix(part2): add a display review fixes`, with tests that
-   fail first. An independent expert review of 00dcbc5 found these, confirmed against the code:
-   1. Medium, `src/app/add.tsx:144`: the SearchBox gets `near={form.spot}`, which is empty before a
-      pin exists, so the first search skips the MetroGIS address search (`src/lib/search.ts:30`)
-      and Photon gets no location bias (`src/lib/geocoder.ts:64`). Pass the map center, or a Twin
-      Cities default, when there is no pin.
-   2. Medium, home safety, `src/lib/geocoder.ts:45` and `src/app/add.tsx:84-85`: Photon `street`
-      results become kind `address`, and `chooseSearched` snaps to the nearest address point and
-      fills that house's address, so picking "Maple St" posts a random house. Only house-level
-      results snap and fill the form; a street only moves the map.
-   3. Low, `src/app/add.tsx:63`: a tap or drag still copies the nearest address, overwriting an
-      address the person typed. Fill it only when it is empty or came from a lookup.
-   4. Low, `src/lib/addDisplay.ts:43-44`: `placeFields` never clears the ZIP, so a stale ZIP is
-      posted; local results put "Minneapolis 55401" in the detail, so the city can keep the ZIP.
-      Clear the ZIP and keep city and ZIP apart (chunk 15's state comes from the ZIP).
-   5. Low, `0024_add_display.sql:70`: bringing a dropped display back is an update the 5-a-day
-      limit does not count. `0024` is on DEV, so fix it in a new migration.
-   6. Tests: `test20.sql` only checks that the advisory lock appears in the function's source; the
-      sixth-display and long-hours tests use `fails()` instead of the exact message; `place()` and
-      `chooseSearched` have no unit tests (move that logic into `src/lib/addDisplay.ts`).
-   7. The design's "Take or pick photos": the form only picks from the library; add the camera.
 3. Home safety, before chunk 14 reaches PROD: do the OPEN item for Part 3 chunk 6 now (log lines
    824 and 893). Checked on DEV: an anonymous REST call
    `GET /rest/v1/displays?select=created_by` returns the poster's id, and profile ids map to public
