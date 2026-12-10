@@ -51,36 +51,8 @@ session then removes it from here.
 
 ORCHESTRATOR REQUESTS
 
-7. Account deletion fixes (from the orchestrator's check on DEV and an independent review of
-   3fa4411), one commit `fix(part2): account deletion review fixes`, each with a test that fails
-   first. Chunk 17 is held from PROD until this lands.
-   1. High, speed: on DEV, `delete_my_account` took 1.2 s for an account with 13 displays (about
-      90 ms each) and ran past 100 s for one with many more, while the API cuts signed-in calls
-      off at 8 s (`authenticated` has `statement_timeout=8s`). An account with more than about 85
-      displays can never be deleted. Find what costs the time per display (likely per-row
-      triggers) and do the work in set-based statements, so an account with 300 displays, their
-      photos and comments deletes in under 3 s on the local test database. Test it with a timing
-      assertion on seeded data.
-   2. Medium, order: the app removes files before it calls `delete_my_account`, so any lasting
-      failure there (a timeout, a permission) leaves live listings with broken photos and an
-      account that cannot be deleted. Add a check mode (`delete_my_account(p_check boolean)`) that
-      does all the work and then raises a known error so it rolls back; the app runs the check,
-      then removes the files, then deletes for real.
-   3. Medium, `src/lib/account.ts:53`: Storage `remove` reports only an error, and a path its
-      rules hide is skipped without one. Compare the returned names with the paths sent, and treat
-      a missing one as a failure unless a fresh list shows it is already gone.
-   4. Medium, `src/lib/upload.ts:19`: photos upload with `cacheControl: '31536000'` (a year) into a
-      public bucket. On the free plan the CDN and browsers keep serving a deleted file until its
-      cache runs out, so a deleted home photo stays reachable by its link. Upload with
-      `cacheControl: '3600'`. PROD has no photos yet, so this covers every real one.
-   5. Low, `0032_delete_account.sql:78-80`: deleting a person's comment also deletes the owner's
-      replies to it (`0020_social.sql:48`, `on delete cascade`), but reports on those replies stay
-      and point at nothing. Delete them too.
-   6. Low, `src/components/DeleteAccount.tsx`: "Delete everything" uses the gold primary style;
-      give it a danger style; show "Deleting…" while it works; and say in the card that other
-      people's comments on your displays go too.
 8. Installable web app review fixes (from an independent review of 28ca209), one commit
-   `fix(part2): offline app review fixes`, after request 7, each with a test that fails first:
+   `fix(part2): offline app review fixes`, each with a test that fails first:
    1. Low, `public/sw.js:88`: `addMissing` uses `cache.addAll`, which skips the check in
       `remember()` (`sw.js:64`). When a deploy lands mid-download, an old hashed file is gone, the
       site's single-page fallback answers with `index.html` and status 200, and that page is kept
@@ -88,6 +60,21 @@ ORCHESTRATOR REQUESTS
       keep it only when `response.ok && !isHtml(response)`, and fail the step otherwise.
    2. Low, `public/sw.js:53`: in `freshOrKept`, a fast 5xx or error page wins the race against a
       good kept page. Return the kept copy when the network answer is not `ok`.
+9. After request 8, append this line to `docs/plans/app-build.md` as written, then make the two
+   small fixes below as one commit `fix(part2): account deletion follow-ups`, each with a test
+   that fails first:
+   - `Orchestrator: requests 7 and chunk 18 reviewed (both safe to ship). On DEV the 235-display
+     account deleted within the 8 s API limit (it ran past 100 s before 0033). PROD migrated to
+     0033 and deployed from 90b09f6; checked live: sw.js is served no-cache from public/_headers,
+     the service worker installs and keeps no Supabase response, deep links load, an anonymous
+     delete_my_account is refused, displays.created_by is still refused. Antigravity image runs
+     still fail at Google's image backend (HTTP 500 for a plain test image too); the agy image
+     tool cannot choose between Nano Banana 2 and Pro.`
+   1. Low, `0022_owner_claims.sql:13`: `owner_claims.display_id` has only a partial index
+      (pending claims), so every deleted display scans the claims table. Add a plain index on
+      `owner_claims (display_id)`, and put claim rows into the deletion timing test.
+   2. Low, `0033_delete_account_fixes.sql:20, 51`: `delete_my_account(null)` deletes for real,
+      because only `true` rolls back. Treat null as a check (`coalesce(p_check, true)`).
 
 ### PART 1: WEB BETA FOUNDATION (must work by December 20)
 
