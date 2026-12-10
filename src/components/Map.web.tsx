@@ -27,11 +27,11 @@ function applyNight(map: maplibregl.Map) {
       const id = layer.id.toLowerCase();
       if (layer.type === 'background') map.setPaintProperty(layer.id, 'background-color', c.bg);
       else if (layer.type === 'fill') {
-        map.setPaintProperty(layer.id, 'fill-color', id.includes('water') ? '#081428' : id.includes('park') || id.includes('wood') || id.includes('grass') ? '#0d1a22' : '#10172b');
+        map.setPaintProperty(layer.id, 'fill-color', id.includes('water') ? c.mapWater : id.includes('park') || id.includes('wood') || id.includes('grass') ? c.mapPark : c.mapLand);
         if (map.getPaintProperty(layer.id, 'fill-pattern')) map.setLayoutProperty(layer.id, 'visibility', 'none');
       } else if (layer.type === 'fill-extrusion') map.setPaintProperty(layer.id, 'fill-extrusion-color', '#18203a');
       else if (layer.type === 'line')
-        map.setPaintProperty(layer.id, 'line-color', id.includes('water') ? '#081428' : id.includes('casing') ? '#0b1020' : id.includes('rail') || id.includes('boundary') ? '#2a3350' : '#2f3a5e');
+        map.setPaintProperty(layer.id, 'line-color', id.includes('water') ? c.mapWater : id.includes('casing') ? c.bg : id.includes('rail') || id.includes('boundary') ? '#2a3350' : '#2f3a5e');
       else if (layer.type === 'symbol') {
         map.setPaintProperty(layer.id, 'text-color', '#8a9bc0');
         map.setPaintProperty(layer.id, 'text-halo-color', c.bg);

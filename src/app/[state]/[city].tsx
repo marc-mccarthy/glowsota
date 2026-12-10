@@ -83,7 +83,7 @@ export default function CityScreen() {
   const { page, streets, award } = useCity(state, city, configured && valid);
   const p = page.data;
 
-  if (!configured) return <Text style={[s.pad, s.error]}>Not connected: set the Supabase keys in .env</Text>;
+  if (!configured) return <Text style={[s.pad, s.error]} role="alert">Not connected: set the Supabase keys in .env</Text>;
   if (!valid) return <Missing />;
   if (page.isLoading) {
     return (

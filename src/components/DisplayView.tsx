@@ -151,7 +151,7 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
   if (q.isError) {
     return (
       <View style={{ gap: 12 }}>
-        <Text style={s.error}>Could not load this display.</Text>
+        <Text style={s.error} role="alert">Could not load this display.</Text>
         <Button title="Try again" onPress={() => q.refetch()} />
       </View>
     );

@@ -28,6 +28,8 @@ test.each([
   ['button label on glow', s.btnText.color, c.glow],
   ['button label on danger', s.btnText.color, c.danger],
   ['route stop number on route', c.bg, c.route],
+  ['success text on card', c.ok, c.card],
+  ['gold text on card', c.glow, c.card],
 ])('%s meets 4.5:1', (_name, fg, bg) => {
   expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
 });
@@ -44,6 +46,27 @@ test.each([
   ['pin with no check-in yet', c.unsure],
 ])('%s on the night background meets 3:1 for icons', (_name, fg) => {
   expect(contrast(fg, c.bg)).toBeGreaterThanOrEqual(3);
+});
+
+// Pins sit on the map's own fills, and an unconfirmed pin's fill is dimmed, so the full-opacity white ring is what must stand out.
+test.each([
+  ['land', c.mapLand],
+  ['park', c.mapPark],
+  ['water', c.mapWater],
+])('the white pin ring on map %s meets 3:1', (_name, fill) => {
+  expect(contrast('#ffffff', fill)).toBeGreaterThanOrEqual(3);
+});
+
+test('every error text is announced to screen readers', () => {
+  const { readdirSync, readFileSync } = jest.requireActual('node:fs');
+  const { dirname, join } = jest.requireActual('node:path');
+  const src = join(dirname(expect.getState().testPath), '..');
+  const files: string[] = readdirSync(src, { recursive: true }).filter((f: string) => f.endsWith('.tsx'));
+  const silent = files.flatMap((f) => {
+    const lines: string[] = readFileSync(join(src, f), 'utf8').split('\n');
+    return lines.flatMap((line, i) => (/<Text\b[^>]*s\.error/.test(line) && !/role=/.test(line) ? [`${f}:${i + 1}`] : []));
+  });
+  expect(silent).toEqual([]);
 });
 
 test('labels on the glow color meet 4.5:1', () => {

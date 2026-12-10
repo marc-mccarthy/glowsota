@@ -14,6 +14,9 @@ export const c = {
   onGlow: '#1a1300',
   route: '#8fb8ff',
   unsure: '#f4a261',
+  mapLand: '#10172b',
+  mapPark: '#0d1a22',
+  mapWater: '#081428',
 };
 
 export const shadow = {

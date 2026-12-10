@@ -1430,3 +1430,10 @@ PART 2 COMPLETE
   screenshots). Its notes, open for slice (c): the action message sits under the share row, so Follow's message
   shows far above the Follow button on a phone; on desktop the route's map fit can put a stop under the map buttons
   (it was so before this slice).
+- Done: orchestrator request 10 (by the owner's session, with the loop stopped): every `s.error` text has
+  `role="alert"` (nine were silent), and `theme.test.ts` now fails on any error text without a role; the
+  success and gold text pairs are measured; the map fills are tokens (`mapLand`, `mapPark`, `mapWater`) used
+  by `Map.web.tsx`, and the white pin ring is tested at 3:1 on each, since an unconfirmed pin's fill is dimmed;
+  `docs/design.md` says so and calls the route "the only bright blue". Fail-first: the role test listed the nine
+  lines and the ring tests failed on the missing tokens. Checks: typecheck, lint, 22 theme tests, 164
+  end-to-end tests (beta, display, owner, city, tours, screens, account, trending, map-style, design).

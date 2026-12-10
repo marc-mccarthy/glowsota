@@ -22,7 +22,9 @@ thing they want at a glance and tap it with a thumb.
 ## Colors
 
 Cool navy neutrals with one warm gold accent. Every text pair below is measured in
-`src/lib/theme.test.ts` (4.5:1 for text, 3:1 for pins and icons).
+`src/lib/theme.test.ts` (4.5:1 for text, 3:1 for pins and icons). A pin's fill is dimmed when it is
+not confirmed this season, so its full-opacity white ring is what meets 3:1 against the map's land,
+park and water fills.
 
 | Token | Value | Use |
 | --- | --- | --- |
@@ -39,16 +41,19 @@ Cool navy neutrals with one warm gold accent. Every text pair below is measured 
 | `onGlow` | `#1a1300` | Text and icons drawn on the glow gold. |
 | `route` | `#8fb8ff` | The planned route line and its numbered stops, on the map and in the stop list. |
 | `unsure` | `#f4a261` | A pin with no lit or dark check-in yet. |
+| `mapLand` | `#10172b` | The map's land fill. |
+| `mapPark` | `#0d1a22` | The map's park, wood and grass fill. |
+| `mapWater` | `#081428` | The map's water fill and water lines. |
 
 **The one warm light rule.** Gold means "light" or "do this". Never use it for decoration,
 headings, links or borders that are not chosen. A screen has at most one solid gold button: "Best
 route here" on the map, Directions on an open display; "+ Add lights" stays an outline button.
 
-**The cool route rule.** The route is the only cool-blue color, so it never competes with the
+**The cool route rule.** The route is the only bright blue, so it never competes with the
 gold pins it passes.
 
-The map's own base colors (water, parks, roads, labels) are set in `src/components/Map.web.tsx`:
-the land, water and park fills stay darker than `card`, and the road lines stay dim slate blues, so
+The map's fills are the `map*` tokens above; its road lines and labels are set in
+`src/components/Map.web.tsx`. The fills stay darker than `card`, and the road lines stay dim slate blues, so
 the pins are always the brightest thing on the map.
 
 ## Typography

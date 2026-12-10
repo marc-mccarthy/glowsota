@@ -20,7 +20,7 @@ function ClaimPhoto({ path }: { path: string }) {
       return data.signedUrl;
     },
   });
-  if (url.isError) return <Text style={s.error}>Could not load the claim photo.</Text>;
+  if (url.isError) return <Text style={s.error} role="alert">Could not load the claim photo.</Text>;
   if (!url.data) return <Text style={s.dim}>Loading the claim photo</Text>;
   return <Image source={{ uri: url.data }} accessibilityLabel="Claim photo: check it shows the code" style={{ width: 320, height: 240, borderRadius: 8 }} contentFit="contain" />;
 }
@@ -52,12 +52,12 @@ export default function Admin() {
   }
 
   if (!hasEmail(session)) return <View style={[s.screen, s.pad]}><Text style={s.text}>Sign in as a moderator.</Text></View>;
-  if (q.isError) return <View style={[s.screen, s.pad]}><Text style={s.error}>{(q.error as { message?: string }).message ?? 'Moderators only'}</Text></View>;
+  if (q.isError) return <View style={[s.screen, s.pad]}><Text style={s.error} role="alert">{(q.error as { message?: string }).message ?? 'Moderators only'}</Text></View>;
 
   return (
     <ScrollView style={s.screen} contentContainerStyle={s.pad}>
       <Text style={s.h1}>Queue ({q.data?.length ?? 0})</Text>
-      {error && <Text style={s.error}>{error}</Text>}
+      {error && <Text style={s.error} role="alert">{error}</Text>}
       {q.data?.length === 0 && <Text style={s.dim}>Nothing waiting.</Text>}
       {q.data?.map((it) => (
         <View key={`${it.kind}-${it.id}`} style={s.card}>

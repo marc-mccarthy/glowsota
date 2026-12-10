@@ -220,7 +220,7 @@ export default function AddScreen() {
           <Link href={`/d/${duplicate}`} style={[s.text, { textDecorationLine: 'underline' }]}>Open it to add your photos</Link>
         </View>
       )}
-      {error && <Text style={s.error}>{error}</Text>}
+      {error && <Text style={s.error} role="alert">{error}</Text>}
       {progress && <Text style={s.dim}>{progress}</Text>}
       {need && (form.spot || form.title) ? <Text style={s.dim}>{need}</Text> : null}
       <Button title="Post display" busy={busy} disabled={!!need} onPress={submit} />

@@ -51,23 +51,7 @@ session then removes it from here.
 
 ORCHESTRATOR REQUESTS
 
-10. Design pass review fixes (from an independent review of 45bf419), one commit
-    `fix(part3): design review fixes`, each with a test that fails first:
-    1. Medium: `docs/design.md:154` says every error is `s.error` text with `role="alert"`, but
-       these have no `role`, so screen readers do not announce them: `src/app/login.tsx:52`,
-       `src/app/add.tsx:223`, `src/app/admin.tsx:23, 55, 60`,
-       `src/components/DisplayView.tsx:154`, `src/components/ClaimListing.tsx:50`, the city page
-       and `src/app/tour/[id].tsx:106`. Add `role="alert"`, ideally through one shared error
-       component so a new screen cannot miss it.
-    2. Low, `src/lib/theme.test.ts:21-30`: add "ok on card" and "glow on card" (both used as
-       text) to the 4.5:1 checks, as `docs/design.md:24-25` says every text pair is measured.
-    3. Low, `src/lib/theme.test.ts:34-46`: pins are tested against `c.bg`, but they sit on the
-       map's land fill `#10172b`, and unconfirmed pins draw at 55% opacity
-       (`src/components/Map.web.tsx:297`): a dark pin on land measures about 1.81:1. Test pins
-       against the land fill, and either state in `docs/design.md` that the full-opacity white
-       ring is the 3:1 boundary or raise unconfirmed pins' opacity.
-    4. Low, `docs/design.md:46`: "the only cool-blue colour" is not true (`dim`, map labels and
-       roads are cool blues); say "the only bright blue".
+None right now.
 
 ### PART 1: WEB BETA FOUNDATION (must work by December 20)
 
