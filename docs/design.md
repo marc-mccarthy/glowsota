@@ -37,11 +37,12 @@ Cool navy neutrals with one warm gold accent. Every text pair below is measured 
 | `danger` | `#ff6b6b` | Errors, delete buttons, a "dark tonight" border. |
 | `ok` | `#4ade80` | Success messages. |
 | `onGlow` | `#1a1300` | Text and icons drawn on the glow gold. |
-| `route` | `#8fb8ff` | The planned route line and its numbered stops. |
+| `route` | `#8fb8ff` | The planned route line and its numbered stops, on the map and in the stop list. |
 | `unsure` | `#f4a261` | A pin with no lit or dark check-in yet. |
 
 **The one warm light rule.** Gold means "light" or "do this". Never use it for decoration,
-headings or borders that are not chosen. A screen has at most one solid gold button.
+headings, links or borders that are not chosen. A screen has at most one solid gold button: "Best
+route here" on the map, Directions on an open display; "+ Add lights" stays an outline button.
 
 **The cool route rule.** The route is the only cool-blue color, so it never competes with the
 gold pins it passes.
@@ -88,7 +89,7 @@ float over the map get a shadow, so they read against busy streets.
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `low` | `0 2px 8px rgba(0, 0, 0, 0.45)` | Floating chips and the "Best route here" button. |
+| `low` | `0 2px 8px rgba(0, 0, 0, 0.45)` | Floating chips, the "Best route here" button and the map buttons. |
 | `high` | `0 4px 16px rgba(0, 0, 0, 0.45)` | The floating search box. |
 
 Lit pins glow with a soft blurred gold halo; hot streets glow as wide, blurred gold lines under the
@@ -119,6 +120,28 @@ All shared components live in `src/components/`.
 
 Round, `line` border, 44 px tall. Chosen: solid gold with bold `onGlow` text. Over the map they
 float on `card` with the `low` shadow.
+
+### Links (`s.link`)
+
+`text` color with an underline, inside `dim` lines such as "More lights in Minneapolis". The back
+link ("‹ Back to the map") is plain `text`.
+
+### Map buttons (`Map.web.tsx`)
+
+Zoom (one group of two), location and heat map stack top right as three 44 px groups on `card`
+with a `line` border, 10 px corners and the `low` shadow, lightening a little on hover. MapLibre's
+dark icons are inverted to light, except in the system's high-contrast mode, while location is
+blocked, and in its own blue and red location states. The heat map button turns gold while it is
+on, as a chosen chip does.
+
+### Display panel (`DisplayView.tsx`)
+
+In order: a "waiting for review" or "sample listing" note when one applies, the title and address,
+the city and poster links on one line, the lit and owner chips, Directions, then star, save and
+share in one row and the message from the last action. Then the owner's controls (owners only),
+the photos, "Add photos", the "Are you there now?" check-in (visitors only), Add to tour and
+Follow. Season, hours and the other details, the guide credit, tags, visiting manners, the
+description, comments, claiming and reporting follow below.
 
 ### Cards (`s.card`)
 

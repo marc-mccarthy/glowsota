@@ -1393,3 +1393,40 @@ PART 2 COMPLETE
   danger button's label. Open for slice (b), from the first verifier: the display panel shows a solid gold lit
   chip, a gold "Listed by the owner" chip and the gold Directions button together (`DisplayView.tsx:194-197`),
   against the doc's one solid gold button rule only for the button, but worth a look in the critique.
+- Part 3 chunk 1 slice (b) critique (impeccable, two separate reviewers: a design review of the 390x844 and 1440x900
+  screenshots, and the detector on the source and on the served build, both with no findings). Design review: 25/40.
+  Confirmed and fixed here: white MapLibre buttons outshone the pins; two solid gold buttons on the map ("Best route
+  here" and "+ Add lights"); gold on the brand title, back links, city, poster, website and guide links, the owner
+  badge, the owner comment label and reply border; photos and the check-in sat under six buttons; the city and poster
+  links stacked with 32 px of dead space; route list numbers were gold while the map draws them blue; 12 px photo
+  corners. Dropped, with reasons: "Loading displays" beside an open display and "No displays within 5 miles" beside a
+  pin are the mocks in `e2e/screens.spec.ts` (no `nearby_displays`, screenshot timing), not the app; the doubled near
+  rows and the doubled-back route line are mock data; "Best route here" mid-screen in the near shot is the half stop
+  the test opens; a confirm step on report reasons would break HARD RULE 1 (home removal stays one tap). Left for
+  later: lit and unsure pins differ by hue only (gold and orange), and the heat button has no visible label (Part 3
+  chunk 8, accessibility audit); 13 filter chips in one row and the near list's mixed "from" and distance strip
+  (slice (c) or a later polish); renaming the "Lit tonight" check-in button (e2e tests and copy across the app).
+- DECISION: "+ Add lights" is always an outline button, so the map screen's one gold action is "Best route here" and
+  an open display's is Directions: families come to find lights, and few of them post one.
+- DECISION: the display panel follows Google Maps' place sheet: Directions and the star, save and share row first,
+  then the photos, "Add photos" and the "Are you there now?" check-in, then Add to tour and Follow, so at the half stop
+  a photo starts to show under the actions.
+- Done: part 3 chunk 1 slice (b): map screen and display panel polish (`src/app/index.tsx`, `DisplayView.tsx`,
+  `Map.web.tsx`, `Comments.tsx`, `RouteParts.tsx`, `RoutePlanner.tsx`, `AddToTour.tsx`, `theme.ts` gains `s.link`,
+  `docs/design.md` gains Links, Map buttons and Display panel). Map buttons sit on `card` with a `line` border, 10 px
+  corners, the `low` shadow and a hover color; MapLibre's dark icons are inverted, except in forced colors, while
+  location is blocked and in its blue and red states. New `e2e/design.spec.ts` (4 tests at both sizes): one solid
+  gold button on the map and on an open display, map buttons on `card`, no gold on the panel's links and badges, and
+  the panel order. `theme.test.ts` adds the stop number on `route`. Fail-first: all 8 new end-to-end tests failed
+  before the change (white `rgb(255, 255, 255)` group, "+ Add lights" gold, owner badge gold, the check-in at y 1119
+  under the photos' 599); the stop-number contrast test guards a pair that already passes (9.4:1). Checks: typecheck,
+  lint, 16 theme unit tests, `build:web`, full `test:e2e` 275 passed, 7 skipped (before the verifier fixes), then
+  design, display, owner, check-in and map-style specs 50 passed after them.
+- Slice (b) verifier round 1: FAIL: the inverted icons vanish in forced colors; a disabled location icon went nearly
+  invisible; the doc called three button groups one and left owner, note, credit and "Add photos" out of the panel
+  order; no contrast test for the stop number; no hover on the dark buttons; "Add photos" stayed under the
+  description; no DECISION line for the outline "+ Add lights". All fixed.
+- Slice (b) check verifier round 1: PASS (typecheck, lint, 16 theme unit tests, `build:web`, 48 end-to-end tests,
+  screenshots). Its notes, open for slice (c): the action message sits under the share row, so Follow's message
+  shows far above the Follow button on a phone; on desktop the route's map fit can put a stop under the map buttons
+  (it was so before this slice).

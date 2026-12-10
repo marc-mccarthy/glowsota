@@ -172,7 +172,7 @@ export default function MapScreen() {
     <View style={[s.row, { justifyContent: 'space-between', flexWrap: 'nowrap' }]}>
       {/* A long status wraps inside its column, so the links stay on the title's line. */}
       <View style={{ flexShrink: 1 }}>
-        <Text role="heading" style={[s.h2, { color: c.glow }]}>Lit & Found</Text>
+        <Text role="heading" style={s.h2}>Lit & Found</Text>
         <Text style={s.dim}>{status}</Text>
       </View>
       <View style={[s.row, { flexWrap: 'nowrap', gap: 4 }]}>
@@ -182,10 +182,8 @@ export default function MapScreen() {
             {Platform.OS === 'web' ? <Icon name="person" size={22} color={c.dim} /> : <Text style={s.dim}>Profile</Text>}
           </Pressable>
         </Link>
-        {/* With a display open, Directions is the one primary action. */}
-        <Link
-          href={hasEmail(session) ? '/add' : (loginHref('/add') as Href)}
-          style={slug ? [s.btn, s.btnGhost, s.btnGhostText] : [s.btn, s.btnText]}>
+        {/* An outline button, so "Best route here" or Directions stays the one gold action. */}
+        <Link href={hasEmail(session) ? '/add' : (loginHref('/add') as Href)} style={[s.btn, s.btnGhost, s.btnGhostText]}>
           + Add lights
         </Link>
       </View>
@@ -239,7 +237,7 @@ export default function MapScreen() {
         accessibilityRole="button"
         onPress={close}
         style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
-        <Text style={[s.text, { color: c.glow }]}>{planning ? '‹ Back to the route' : '‹ Back to the map'}</Text>
+        <Text style={s.text}>{planning ? '‹ Back to the route' : '‹ Back to the map'}</Text>
       </Pressable>
       <DisplayView key={slug} slug={slug} returnTo={returnTo} onClose={close} />
       {planner}

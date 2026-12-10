@@ -229,7 +229,7 @@ export function RoutePlanner({ box, located, onAskLocation, home, searched, seas
   return (
     <View style={{ gap: 14 }} testID="route-planner">
       <Pressable accessibilityRole="button" onPress={onClose} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
-        <Text style={[s.text, { color: c.glow }]}>‹ Back to the map</Text>
+        <Text style={s.text}>‹ Back to the map</Text>
       </Pressable>
       {route?.stops.length ? <>{outcome}{form}</> : <>{form}{outcome}<YourTours /><PopularTours near={located.point ?? boxCenter(box)} season={season} /></>}
     </View>

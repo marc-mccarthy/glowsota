@@ -27,6 +27,7 @@ test.each([
   ['error on card', c.danger, c.card],
   ['button label on glow', s.btnText.color, c.glow],
   ['button label on danger', s.btnText.color, c.danger],
+  ['route stop number on route', c.bg, c.route],
 ])('%s meets 4.5:1', (_name, fg, bg) => {
   expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
 });

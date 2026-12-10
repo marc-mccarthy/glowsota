@@ -40,4 +40,5 @@ export const s = StyleSheet.create({
   chip: { borderRadius: 999, borderWidth: 1, borderColor: c.line, paddingHorizontal: 10, paddingVertical: 6 },
   chipOn: { backgroundColor: c.glow, borderColor: c.glow },
   error: { color: c.danger, fontSize: 14 },
+  link: { color: c.text, textDecorationLine: 'underline' },
 });

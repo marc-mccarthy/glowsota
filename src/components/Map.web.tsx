@@ -9,7 +9,7 @@ import type { MapProps } from './Map.types';
 import { HEAT_MAX_ZOOM, heatGeoJSON } from '@/lib/heat';
 import { MAP_STYLE_URL } from '@/lib/mapView';
 import { HALO_ZOOM, halosGeoJSON, STREET_MIN_ZOOM, streetsGeoJSON } from '@/lib/streets';
-import { c } from '@/lib/theme';
+import { c, shadow } from '@/lib/theme';
 import { METRO } from '@/lib/types';
 
 const NIGHT = process.env.EXPO_PUBLIC_MAP_NIGHT !== '0';
@@ -78,8 +78,14 @@ function motion() {
 }
 
 // Below 768 px the search bar and filter chips float over the top of the map, so the controls start under them.
+// MapLibre draws white buttons with dark icons; on the night card the stock icons are inverted, its blue and red location states kept.
 const CONTROL_CSS =
   '.maplibregl-ctrl-group button{width:44px;height:44px}' +
+  `.maplibregl-ctrl-group:not(:empty){background:${c.card};border:1px solid ${c.line};border-radius:10px;overflow:hidden;box-shadow:${shadow.low}}` +
+  `.maplibregl-ctrl-group button+button{border-top:1px solid ${c.line}}` +
+  '.maplibregl-ctrl-group button:not(:disabled):hover{background-color:rgba(255,255,255,0.08)}' +
+  '@media (forced-colors:none){.maplibregl-ctrl-zoom-in .maplibregl-ctrl-icon,.maplibregl-ctrl-zoom-out .maplibregl-ctrl-icon,' +
+  '.maplibregl-ctrl-geolocate:not(:disabled):not([class*="-active"]):not([class*="-background"]) .maplibregl-ctrl-icon{filter:invert(1)}}' +
   '@media (max-width:767px){.maplibregl-ctrl-top-left,.maplibregl-ctrl-top-right{top:116px}}';
 
 function addControlCss() {
@@ -169,7 +175,7 @@ class HeatControl implements IControl {
   show(on: boolean) {
     this.button.setAttribute('aria-pressed', String(on));
     // On: dark icon on the warm glow, as the pressed filter chips are.
-    this.button.style.color = on ? c.onGlow : '#333';
+    this.button.style.color = on ? c.onGlow : c.text;
     this.button.style.backgroundColor = on ? c.glow : '';
   }
 }
