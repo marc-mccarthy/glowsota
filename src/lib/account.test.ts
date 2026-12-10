@@ -1,31 +1,37 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import { DELETE_FAILED, deleteAccount, removeBatches } from './account';
+import { CHECK_PASSED, DELETE_FAILED, deleteAccount, removeBatches } from './account';
 
 type Result = { data?: unknown; error?: { message: string } | null };
 type Entry = { name: string; id: string | null };
 
 const UID = 'u1';
+const PASSED = { error: { message: CHECK_PASSED } };
 
+/** A fake client. `skipped` paths are left out of what remove reports; `stillListed` ones a later list still shows. */
 function client({
-  files = [] as unknown[], folders = {} as Record<string, Entry[]>, list = {} as Result, remove = {} as Result, del = {} as Result, listFails = false,
+  files = [] as unknown[], folders = {} as Record<string, Entry[]>, list = {} as Result, remove = {} as Result,
+  check = PASSED as Result, del = {} as Result, listFails = false, skipped = [] as string[], stillListed = [] as string[],
 } = {}) {
   const calls: string[] = [];
-  const rpc = jest.fn(async (fn: string) => {
-    calls.push(fn);
+  const rpc = jest.fn(async (fn: string, args?: { p_check?: boolean }) => {
+    calls.push(args?.p_check ? `${fn} check` : fn);
     if (fn === 'my_account_files') return { data: list.data ?? files, error: list.error ?? null };
+    if (args?.p_check) return { data: null, error: check.error ?? null };
     return { data: null, error: del.error ?? null };
   });
   const removed: Record<string, string[]> = {};
   const from = jest.fn((bucket: string) => ({
     list: async (folder: string) => {
       calls.push(`list ${bucket}/${folder}`);
-      return listFails ? { data: null, error: { message: 'network' } } : { data: folders[`${bucket}/${folder}`] ?? [], error: null };
+      if (listFails) return { data: null, error: { message: 'network' } };
+      const left = stillListed.filter((p) => p.startsWith(`${folder}/`)).map((p) => ({ name: p.slice(folder.length + 1), id: 'x' }));
+      return { data: [...(folders[`${bucket}/${folder}`] ?? []), ...left], error: null };
     },
     remove: async (paths: string[]) => {
       calls.push(`remove ${bucket} ${paths.length}`);
       removed[bucket] = [...(removed[bucket] ?? []), ...paths];
-      return { data: [], error: remove.error ?? null };
+      return { data: paths.filter((p) => !skipped.includes(p)).map((name) => ({ name })), error: remove.error ?? null };
     },
   }));
   const signOut = jest.fn(async () => {
@@ -55,7 +61,7 @@ describe('remove batches', () => {
 });
 
 describe('deleting an account', () => {
-  it("removes the listed files and the files in the person's own folders, then deletes the account, then signs out", async () => {
+  it('checks the deletion, removes the listed files and the files in the person\'s own folders, then deletes the account, then signs out', async () => {
     const { db, calls, removed, signOut } = client({
       files: [{ bucket: 'photos', path: 'd/k/a.jpg' }, { bucket: 'claims', path: `${UID}/d2/c.jpg` }],
       folders: {
@@ -67,8 +73,43 @@ describe('deleting an account', () => {
     });
     await deleteAccount(db, UID);
     expect(removed).toEqual({ photos: ['d/k/a.jpg', `${UID}/loose.jpg`], claims: [`${UID}/d2/c.jpg`, `${UID}/d3/stray.jpg`] });
+    expect(calls.slice(0, 2)).toEqual(['delete_my_account check', 'my_account_files']);
     expect(calls.slice(-2)).toEqual(['delete_my_account', 'signOut']);
     expect(signOut).toHaveBeenCalledWith({ scope: 'local' });
+  });
+
+  it('removes no file when the check fails, such as on a timeout', async () => {
+    const { db, calls } = client({ files: [{ bucket: 'photos', path: 'a' }], check: { error: { message: 'canceling statement due to statement timeout' } } });
+    await expect(deleteAccount(db, UID)).rejects.toThrow(DELETE_FAILED);
+    expect(calls).toEqual(['delete_my_account check']);
+  });
+
+  it('removes no file when the check returns without its known error', async () => {
+    const { db, calls } = client({ check: {} });
+    await expect(deleteAccount(db, UID)).rejects.toThrow(DELETE_FAILED);
+    expect(calls).toEqual(['delete_my_account check']);
+  });
+
+  it('keeps the account when a remove skips a file that is still there', async () => {
+    const { db, calls } = client({ files: [{ bucket: 'photos', path: 'd/k/a.jpg' }], skipped: ['d/k/a.jpg'], stillListed: ['d/k/a.jpg'] });
+    await expect(deleteAccount(db, UID)).rejects.toThrow(DELETE_FAILED);
+    expect(calls).toContain('list photos/d/k');
+    expect(calls).not.toContain('delete_my_account');
+  });
+
+  it('goes on when a skipped file is already gone, as on a second try', async () => {
+    const { db, calls } = client({ files: [{ bucket: 'photos', path: 'd/k/a.jpg' }], skipped: ['d/k/a.jpg'] });
+    await deleteAccount(db, UID);
+    expect(calls).toContain('list photos/d/k');
+    expect(calls.slice(-2)).toEqual(['delete_my_account', 'signOut']);
+  });
+
+  it('lists each folder once when a retry finds every file already gone', async () => {
+    const paths = ['d1/k/a.jpg', 'd1/k/a_t.jpg', 'd1/k/b.jpg', 'd2/k/a.jpg', 'd2/k/a_t.jpg'];
+    const { db, calls } = client({ files: paths.map((path) => ({ bucket: 'photos', path })), skipped: paths });
+    await deleteAccount(db, UID);
+    expect(calls.filter((c) => c.startsWith('list photos/d'))).toEqual(['list photos/d1/k', 'list photos/d2/k']);
+    expect(calls.slice(-2)).toEqual(['delete_my_account', 'signOut']);
   });
 
   it('keeps the account when a file cannot be removed', async () => {
@@ -88,7 +129,7 @@ describe('deleting an account', () => {
   it('removes nothing when the file list fails', async () => {
     const { db, calls } = client({ list: { error: { message: 'network' } } });
     await expect(deleteAccount(db, UID)).rejects.toThrow(DELETE_FAILED);
-    expect(calls).toEqual(['my_account_files']);
+    expect(calls).toEqual(['delete_my_account check', 'my_account_files']);
   });
 
   it('stays signed in when the account cannot be deleted', async () => {

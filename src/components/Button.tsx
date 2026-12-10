@@ -16,9 +16,13 @@ type Props = {
   /** For on/off buttons such as the star. */
   pressed?: boolean;
   icon?: IconProps['name'];
+  /** For an action that cannot be undone. */
+  danger?: boolean;
+  /** Shown beside the spinner while busy. */
+  busyTitle?: string;
 };
 
-export function Button({ title, onPress, ghost, busy, disabled, style, label, pressed, icon }: Props) {
+export function Button({ title, onPress, ghost, busy, disabled, style, label, pressed, icon, danger, busyTitle }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -26,8 +30,13 @@ export function Button({ title, onPress, ghost, busy, disabled, style, label, pr
       aria-pressed={pressed}
       onPress={onPress}
       disabled={disabled || busy}
-      style={[s.btn, ghost && s.btnGhost, ghost && pressed && s.btnGhostOn, icon && { flexDirection: 'row', gap: 8 }, (disabled || busy) && { opacity: 0.5 }, style]}>
-      {busy ? <ActivityIndicator /> : (
+      style={[s.btn, danger && s.btnDanger, ghost && s.btnGhost, ghost && pressed && s.btnGhostOn, (icon || (busy && busyTitle)) && { flexDirection: 'row', gap: 8 }, (disabled || busy) && { opacity: 0.5 }, style]}>
+      {busy && busyTitle ? (
+        <>
+          <ActivityIndicator color="#1a1300" />
+          <Text style={s.btnText}>{busyTitle}</Text>
+        </>
+      ) : busy ? <ActivityIndicator /> : (
         <>
           {icon && <Icon name={icon} size={18} color={ghost ? (pressed ? c.glow : c.text) : '#1a1300'} />}
           <Text style={ghost ? [s.btnGhostText, pressed && { color: c.glow }] : s.btnText}>{title}</Text>

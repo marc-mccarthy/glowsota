@@ -43,11 +43,12 @@ export function DeleteAccount({ userId }: { userId: string }) {
       <Text role="heading" style={s.h2}>Delete your account?</Text>
       <Text style={s.text}>
         This deletes your account and everything you posted: your displays and every photo on them, your photos,
-        comments, stars, check-ins, tours, saves and home. A home you own stays on the map without your name,
+        comments, stars, check-ins, tours, saves and home. Other people’s comments on your displays go too.
+        A home you own stays on the map without your name,
         and a display you posted that its owner claimed stays with them. You cannot undo this.
       </Text>
       {error && <Text style={s.error} role="alert">{error}</Text>}
-      <Button title="Delete everything" busy={busy} onPress={confirm} />
+      <Button title="Delete everything" danger busy={busy} busyTitle="Deleting…" onPress={confirm} />
       <Button title="Cancel" ghost disabled={busy} onPress={() => { setAsking(false); setError(null); }} />
     </View>
   );

@@ -41,19 +41,48 @@ async function folderFiles(db: SupabaseClient, bucket: string, folder: string): 
   return files;
 }
 
-/** Deletes the signed-in account and everything it posted: its files first (the database cannot
- * remove files), then the account, whose rows go with it, then signs out. A failed step stops before
- * the account goes, so trying again finishes the job. */
+/** What `delete_my_account(true)` raises when the whole deletion would succeed; it then rolls back. */
+export const CHECK_PASSED = 'account check passed';
+
+/** True when the Storage API still lists any of these files. One list per folder, all at once, so a
+ * retry whose files are already gone stays quick. */
+async function anyStillListed(db: SupabaseClient, bucket: string, paths: string[]) {
+  const byFolder = new Map<string, Set<string>>();
+  for (const path of paths) {
+    const cut = path.lastIndexOf('/');
+    const folder = cut < 0 ? '' : path.slice(0, cut);
+    byFolder.set(folder, (byFolder.get(folder) ?? new Set()).add(path.slice(cut + 1)));
+  }
+  const found = await Promise.all([...byFolder].map(async ([folder, names]) => {
+    const { data, error } = await db.storage.from(bucket).list(folder, { limit: 1000 });
+    if (error) throw new Error(DELETE_FAILED);
+    return (data ?? []).some((f) => names.has(f.name));
+  }));
+  return found.includes(true);
+}
+
+/** Removes one batch, and fails when a file the call skipped is still there. */
+async function removeBatch(db: SupabaseClient, bucket: string, paths: string[]) {
+  const { data, error } = await db.storage.from(bucket).remove(paths);
+  if (error) throw new Error(DELETE_FAILED);
+  const removed = new Set((data ?? []).map((f) => f.name));
+  const skipped = paths.filter((path) => !removed.has(path));
+  if (skipped.length && (await anyStillListed(db, bucket, skipped))) throw new Error(DELETE_FAILED);
+}
+
+/** Deletes the signed-in account and everything it posted. A dry run of the database deletion comes
+ * first, so a lasting failure there (a timeout, a permission) stops before any file goes; then its
+ * files (the database cannot remove files), then the account, whose rows go with it, then sign-out.
+ * A failed step stops before the account goes, so trying again finishes the job. */
 export async function deleteAccount(db: SupabaseClient, userId: string) {
+  const check = await db.rpc('delete_my_account', { p_check: true });
+  if (check.error?.message !== CHECK_PASSED) throw new Error(DELETE_FAILED);
   const listed = await db.rpc('my_account_files');
   if (listed.error) throw new Error(DELETE_FAILED);
   const files = (listed.data ?? []) as AccountFile[];
   for (const bucket of OWN_FOLDERS) files.push(...(await folderFiles(db, bucket, userId)));
-  for (const b of removeBatches(files)) {
-    const { error } = await db.storage.from(b.bucket).remove(b.paths);
-    if (error) throw new Error(DELETE_FAILED);
-  }
-  const deleted = await db.rpc('delete_my_account');
+  for (const b of removeBatches(files)) await removeBatch(db, b.bucket, b.paths);
+  const deleted = await db.rpc('delete_my_account', { p_check: false });
   if (deleted.error) throw new Error(DELETE_FAILED);
   await db.auth.signOut({ scope: 'local' });
 }

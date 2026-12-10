@@ -24,13 +24,14 @@ function storage(steps: string[], bucket: string): Record<string, PathMock> {
   return {
     [`/storage/v1/object/list/${bucket}`]: (_method, body) => ({ status: 200, json: FOLDERS[`${bucket} ${(body as { prefix: string }).prefix}`] ?? [] }),
     [`/storage/v1/object/${bucket}`]: (method, body) => {
-      steps.push(`${method} ${bucket} ${(body as { prefixes: string[] }).prefixes.join(',')}`);
-      return { status: 200, json: [] };
+      const { prefixes } = body as { prefixes: string[] };
+      steps.push(`${method} ${bucket} ${prefixes.join(',')}`);
+      return { status: 200, json: prefixes.map((name) => ({ name })) };
     },
   };
 }
 
-async function openProfile(page: Page, steps: string[], { deleteFails = false } = {}) {
+async function openProfile(page: Page, steps: string[], { deleteFails = false, checkFails = false } = {}) {
   await signIn(page);
   unmocked = await mockBackend(page, {
     displays_in_bbox: [],
@@ -40,7 +41,11 @@ async function openProfile(page: Page, steps: string[], { deleteFails = false } 
       steps.push('list');
       return FILES;
     },
-    delete_my_account: () => {
+    delete_my_account: (args) => {
+      if (args.p_check) {
+        steps.push('check');
+        return checkFails ? rpcError(500, 'canceling statement due to statement timeout') : rpcError(400, 'account check passed');
+      }
       steps.push('delete');
       return deleteFails ? rpcError(500, 'connection lost') : null;
     },
@@ -55,20 +60,31 @@ async function openProfile(page: Page, steps: string[], { deleteFails = false } 
   await page.goto(`/u/${HANDLE}`);
 }
 
-test('deleting your account removes your files, then the account, and signs you out', async ({ page }) => {
+test('deleting your account checks it, removes your files, then the account, and signs you out', async ({ page }) => {
   const steps: string[] = [];
   await openProfile(page, steps);
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/storage/v1/object/photos', async (route) => {
+    await held;
+    await route.fallback();
+  });
   await page.getByRole('button', { name: 'Delete my account' }).click();
   await expect(page.getByRole('heading', { name: 'Delete your account?' })).toBeVisible();
+  await expect(page.getByText('Other people’s comments on your displays go too.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Delete everything' })).toHaveCSS('background-color', 'rgb(255, 107, 107)');
   await page.getByRole('button', { name: 'Cancel' }).click();
   await expect(page.getByRole('heading', { name: 'Delete your account?' })).toHaveCount(0);
   expect(steps).toEqual([]);
 
   await page.getByRole('button', { name: 'Delete my account' }).click();
   await page.getByRole('button', { name: 'Delete everything' }).click();
+  await expect(page.getByRole('button', { name: 'Deleting…' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Cancel' })).toBeDisabled();
+  release();
   await expect(page).toHaveURL(/\/(\?.*)?$/);
   expect(steps).toEqual([
-    'list', 'DELETE photos d1/k/a.jpg,d1/k/a_t.jpg', `DELETE claims ${USER_ID}/d2/c.jpg,${USER_ID}/d2/stray.jpg`, 'delete', 'logout',
+    'check', 'list', 'DELETE photos d1/k/a.jpg,d1/k/a_t.jpg', `DELETE claims ${USER_ID}/d2/c.jpg,${USER_ID}/d2/stray.jpg`, 'delete', 'logout',
   ]);
   expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.includes('auth-token')))).toEqual([]);
 });
@@ -81,6 +97,15 @@ test('a failed deletion says so and keeps you signed in', async ({ page }) => {
   await expect(page.getByRole('alert')).toHaveText('Could not delete your account. Check your connection and try again.');
   await expect(page).toHaveURL(new RegExp(`/u/${HANDLE}$`));
   await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+});
+
+test('a deletion that would fail removes no file', async ({ page }) => {
+  const steps: string[] = [];
+  await openProfile(page, steps, { checkFails: true });
+  await page.getByRole('button', { name: 'Delete my account' }).click();
+  await page.getByRole('button', { name: 'Delete everything' }).click();
+  await expect(page.getByRole('alert')).toHaveText('Could not delete your account. Check your connection and try again.');
+  expect(steps).toEqual(['check']);
 });
 
 test('moderators delete the files a deleted account left on its displays', async ({ page }) => {

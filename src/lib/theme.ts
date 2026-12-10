@@ -24,6 +24,7 @@ export const s = StyleSheet.create({
   input: { backgroundColor: c.card, color: c.text, borderRadius: 10, borderWidth: 1, borderColor: c.line, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 },
   row: { flexDirection: 'row', gap: 8, alignItems: 'center', flexWrap: 'wrap' },
   btn: { backgroundColor: c.glow, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  btnDanger: { backgroundColor: c.danger },
   btnText: { color: '#1a1300', fontWeight: '700', fontSize: 15 },
   btnGhost: { backgroundColor: 'transparent', borderWidth: 1, borderColor: c.line },
   btnGhostOn: { borderColor: c.glow, backgroundColor: 'rgba(255,209,102,0.14)' },

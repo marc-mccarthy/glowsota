@@ -45,13 +45,15 @@ test('uploads a full and a thumb size under the display and a folder that never 
 
   expect(resizes).toEqual([{ width: 2048 }, { width: 480 }]);
   expect(supabase.storage.from).toHaveBeenCalledWith('photos');
-  const [[fullPath, fullBody, fullOpts], [thumbPath, thumbBody]] = upload.mock.calls;
+  const [[fullPath, fullBody, fullOpts], [thumbPath, thumbBody, thumbOpts]] = upload.mock.calls;
   expect(rpc).toHaveBeenCalledWith('photo_folder', { p_display: 'd1' });
   expect(fullPath).toMatch(/^d1\/f1\/\d+-[a-z0-9]+\.jpg$/);
   expect(thumbPath).toBe(fullPath.replace(/\.jpg$/, '_t.jpg'));
   expect(fullBody).toBe(bodies['blob:full']);
   expect(thumbBody).toBe(bodies['blob:thumb']);
-  expect(fullOpts).toEqual({ contentType: 'image/jpeg', cacheControl: '31536000' });
+  // A deleted photo must stop being served within an hour, so caches keep it no longer.
+  expect(fullOpts).toEqual({ contentType: 'image/jpeg', cacheControl: '3600' });
+  expect(thumbOpts).toEqual(fullOpts);
   expect(rpc).toHaveBeenCalledWith('add_photo', {
     p_display: 'd1', p_path_full: fullPath, p_path_thumb: thumbPath, p_width: 2048, p_height: 1536,
   });

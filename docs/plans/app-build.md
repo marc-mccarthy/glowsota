@@ -1305,3 +1305,44 @@ PART 1 COMPLETE
 - Chunk 18 check verifier round 2: PASS (typecheck, lint, 43 unit tests, 10 PWA end-to-end tests). Its note, left as
   it is: if the 3-second fallback serves an old page while a full cache is trimmed, an old screen bundle that page
   still needs can go; it needs a slow network and an overfull cache at once, and a reload repairs it.
+- Done: orchestrator request 7: account deletion review fixes (`0033_delete_account_fixes.sql`, `test25.sql`,
+  `src/lib/account.ts`, `src/lib/upload.ts`, `DeleteAccount.tsx`). (1) Speed: the cost was not per-row triggers but
+  two foreign keys with no index, `comments.reply_to` (1.18 s) and `displays.cover_photo_id` (0.88 s), so each
+  deleted comment or photo scanned the whole table (`EXPLAIN ANALYZE` of the account delete among 20,000 demo
+  displays). 0033 indexes them, plus `display_revivals.display_id` (also checked once per display) and
+  `displays.created_by` (filtered five times by the function); 300 displays now take about 0.03 s locally. (2)
+  `delete_my_account(p_check boolean)` does all the work, then raises `account check passed`; the app runs it before
+  any file goes. (3) A path that remove does not name is a failure if a fresh list of its folder still shows it (one
+  list per folder, all at once, so a retry stays quick). (4) Uploads use `cacheControl: '3600'`. (5) Reports on the
+  owner's replies to the person's comments go too. (6) "Delete everything" is red (text 6.66:1, against the card
+  6.13:1), shows "Deleting…" with a spinner, and the card says other people's comments on your displays go too.
+  Fail-first: test25 failed on the check mode, the 0.5 s timing (without the indexes, 1.7 to 6 s) and the reply
+  report; the unit tests failed 6 of 11 on the old `account.ts` and the per-folder test failed on the per-file
+  version; the upload test failed on the year-long cache; the e2e test failed without "Deleting…", the red style
+  and the sentence; the no-argument check failed with `delete_my_account()` dropped. Checks: 572 database checks
+  (three runs in a row), 18 unit tests, 8 account end-to-end tests, typecheck and lint.
+- DECISION: 0033 indexes the foreign keys instead of rewriting the deletion as set-based statements, because the
+  deletes were already one statement each and the indexes remove the whole per-row cost (6.0 s to 0.04 s in the
+  expert's run). The `user_id` foreign keys without an index are scanned once per account, not per display.
+- DECISION: per the CLAUDE.md rule added in afe28c7, 0033 keeps `delete_my_account()` for the previous release (it
+  now calls `delete_my_account(false)`) and adds `delete_my_account(p_check boolean)` with no default, so PostgREST
+  sends `{}` to the old one and `{p_check}` to the new one without ambiguity.
+- NEEDS-HUMAN: drop `delete_my_account()` in a later migration once no installed app runs the release before this
+  one, and apply 0033 to the database before the web deploy that calls `delete_my_account(p_check)`.
+- DECISION: the speed test holds the time to 0.5 s, not the brief's 3 s, because at 3 s it passed without the
+  indexes on a slower run (1.7 s); with them it takes 0.03 s.
+- Request 7 expert review (Supabase security and Postgres performance): confirmed and fixed: a retry made one list
+  call per file (600 for 300 displays), and the speed test had no stars or check-ins. Not changed: a dropped
+  connection between the file removal and the final delete leaves live listings without photos until the person
+  retries (the brief's order; the check rules out lasting failures, and a retry finishes); the "still there" list
+  follows the same rules as delete, so a file the rules hide also looks gone (true for both buckets today); a photo
+  uploaded from a second device during the deletion, and an old upload whose save failed under
+  `<display>/<folder>/`, are not found (the second existed before); photos uploaded before this change keep their
+  year-long cache (PROD has none yet, as the brief says); its one failure of `test20.sql:54` did not repeat in three
+  runs, and it ran while a verifier rebuilt another scratch database. The expert also ran read-only queries on DEV
+  through the Supabase connector, which loop sessions must not use; it changed nothing.
+- Request 7 verifier round 1: FAIL: the 3 s timing passed without the indexes, the check-mode trash assertion could
+  never fail, a README bracket was misplaced. Fixed. Check verifier round 1: FAIL: the red style and new sentence had
+  no test, the README count was off, and 0033 dropped `delete_my_account()` against the new rule. Fixed. Check
+  verifier round 2: PASS (572 database checks, 18 unit tests, 8 end-to-end tests, typecheck, lint). Its note, left
+  as it is: `busyTitle` draws in the solid button's dark color, and no ghost button uses it.

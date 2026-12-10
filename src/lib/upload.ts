@@ -16,7 +16,7 @@ const fileName = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 
 async function put(bucket: string, path: string, uri: string) {
   const body = await (await fetch(uri)).arrayBuffer();
-  const { error } = await supabase.storage.from(bucket).upload(path, body, { contentType: 'image/jpeg', cacheControl: '31536000' });
+  const { error } = await supabase.storage.from(bucket).upload(path, body, { contentType: 'image/jpeg', cacheControl: '3600' });
   if (error) throw error;
 }
 
