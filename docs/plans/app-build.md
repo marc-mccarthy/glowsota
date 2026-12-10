@@ -1261,3 +1261,47 @@ PART 1 COMPLETE
   `is_their_post(p_user, p_display)` reading `displays.created_by`, the old check passed and the new one failed; with
   a planted `grant select (owner_since)` to authenticated, the column check failed. Both pass on the real code. Checks:
   564 database checks.
+- Part 2 chunk 18 (installable web app): `public/manifest.json` (standalone, night colors, 192 and 512 icons plus a
+  maskable 512, linked with `crossorigin="use-credentials"` so DEV behind Cloudflare Access can install it), an Apple
+  touch icon and home-screen tags in `public/index.html`, and a hand-written service worker `public/sw.js` registered
+  by `src/lib/pwa.ts` in web production builds. Pages are network-first with the kept app page as the fallback; hashed
+  `/_expo/static/` files are cache-first; the map style's host (passed as `?tiles=` in the worker URL) is
+  network-first into a 600-tile cache. A kept copy answers after 3 seconds on a weak signal. Install keeps the page, its
+  files, every screen bundle the main bundle names, and the MapLibre worker; each online visit tops that up (the page
+  last) and trims old releases, never the current one. Supabase, routing, search and every write pass through
+  untouched. `MAP_STYLE_URL` moved to `src/lib/mapView.ts`, shared by the map and the worker registration.
+  Playwright blocks service workers except in `e2e/pwa.spec.ts`, because `page.route` cannot see what a worker answers.
+  Fail-first: unit tests failed with every host cached, with registration outside production, with duplicate files
+  precached, with the keep list ignored, and with no slow-network fallback, `//` links kept, or a relative style URL;
+  end-to-end tests failed on `/about` offline (screen bundles not precached), with no top-up on page visits, and with
+  a visit to `/manifest.json` kept as the app page.
+- DECISION: the icon is drawn by hand in `assets/icon-src/icon.svg` (a glowing pin with a strand of bulbs on night
+  blue) and rendered with `rsvg-convert`, because all three Antigravity runs (`baton run`, Gemini 4 Hydrogen Medium,
+  Nano Banana Pro) failed with "HTTP 500: Internal error encountered" from the image backend. The Part 3 design pass
+  replaces it with Antigravity art; the native icons (`assets/images/icon.png`, `assets/expo.icon`, the Android
+  adaptive set) are still the Expo template and go with that pass.
+- DECISION: a hand-written service worker, not Workbox (Expo's guide), because it adds no package, caches the map
+  tile host that a build-time precache cannot know, and its routing is unit-tested directly.
+- Chunk 18 expert review (PWA and mobile web engineer): confirmed and fixed: no network time limit on a weak signal;
+  a new page kept before its files; the manifest fetched without cookies behind Access; a relative style URL throwing
+  at startup; a JSON or image page visit kept as the app page, and an HTML fallback kept under a file's address;
+  `//host` links treated as the site's own; the portrait lock (a phone mounted sideways in a car). Not changed:
+  "Lit &amp; Found" in the Apple title is the HTML form of "Lit & Found", not a bug (`public/index.html:10`); the
+  cache listing after each tile costs a few milliseconds on 600 entries; no `navigator.storage.persist()`, as an
+  evicted cache only costs one online visit; no pins offline, by design (data is always fresh); DEV and PROD share the
+  installed name, and there is no install screenshot or iPhone install tip (Part 3 design pass).
+- DECISION: on iPhone, an email sign-in link opens in Safari, whose storage is separate from the home-screen app,
+  so the installed app stays signed out (anonymous stars and check-ins still work). The fix is a typed one-time code
+  from the same email, which works in any app; it is built with the Part 3 design pass of the sign-in screen, not in
+  this chunk.
+- Chunk 18 verifier round 1: PASS (typecheck, lint, 36 unit tests, 8 PWA end-to-end tests); its three low findings
+  (page kept before its files, manifest cookies on DEV, the icon decision unlogged) are the same as the expert's and
+  fixed above.
+- Chunk 18 check verifier round 1: FAIL (typecheck, lint, 41 unit tests, 10 PWA end-to-end tests all passed; full
+  `test:e2e` 265 passed). Confirmed and fixed: everyday loads trimmed the shell cache without the current release's
+  list, so after about ten releases a full cache could drop the current release's unchanged files
+  (`public/sw.js` `remember`); now only `keepShell` trims the shell and `remember` trims only the tiles. Fail-first: a
+  full-cache unit test failed with the old trim and passes now. Also fixed: the README's unit-test row and an indent.
+- Chunk 18 check verifier round 2: PASS (typecheck, lint, 43 unit tests, 10 PWA end-to-end tests). Its note, left as
+  it is: if the 3-second fallback serves an old page while a full cache is trimmed, an old screen bundle that page
+  still needs can go; it needs a slow network and an overfull cache at once, and a reload repairs it.

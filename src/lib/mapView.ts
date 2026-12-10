@@ -1,3 +1,6 @@
+// Serve your own style file from your own domain to switch tile hosts without a release.
+export const MAP_STYLE_URL = process.env.EXPO_PUBLIC_MAP_STYLE ?? 'https://tiles.openfreemap.org/styles/liberty';
+
 export type View = { lng: number; lat: number; zoom: number };
 export type Box = { minLng: number; minLat: number; maxLng: number; maxLat: number };
 

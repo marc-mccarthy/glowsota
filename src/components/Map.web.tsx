@@ -7,12 +7,11 @@ import { useEffect, useRef } from 'react';
 
 import type { MapProps } from './Map.types';
 import { HEAT_MAX_ZOOM, heatGeoJSON } from '@/lib/heat';
+import { MAP_STYLE_URL } from '@/lib/mapView';
 import { HALO_ZOOM, halosGeoJSON, STREET_MIN_ZOOM, streetsGeoJSON } from '@/lib/streets';
 import { c } from '@/lib/theme';
 import { METRO } from '@/lib/types';
 
-// Serve your own style file from your own domain to switch tile hosts without a release.
-const STYLE_URL = process.env.EXPO_PUBLIC_MAP_STYLE ?? 'https://tiles.openfreemap.org/styles/liberty';
 const NIGHT = process.env.EXPO_PUBLIC_MAP_NIGHT !== '0';
 
 // MapLibre 6 loads its worker from a separate file; Metro cannot locate it on its own,
@@ -229,7 +228,7 @@ export default function Map({ pins, route, streets, neighborhoods, heat, onToggl
     addControlCss();
     const map = new maplibregl.Map({
       container: el.current,
-      style: STYLE_URL,
+      style: MAP_STYLE_URL,
       center: center ?? METRO.center,
       zoom: zoom ?? 9.5,
       attributionControl: false,

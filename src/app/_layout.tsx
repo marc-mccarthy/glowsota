@@ -3,12 +3,17 @@ import '@/global.css';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 
+import { registerServiceWorker } from '@/lib/pwa';
 import { c } from '@/lib/theme';
 
 export default function RootLayout() {
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } }));
+  useEffect(() => {
+    if (Platform.OS === 'web') void registerServiceWorker();
+  }, []);
   return (
     <QueryClientProvider client={client}>
       <StatusBar style="light" />

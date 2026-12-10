@@ -16,6 +16,8 @@ export default defineConfig({
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
     trace: 'retain-on-failure',
+    // page.route cannot see requests a service worker answers, so only the offline tests let it run.
+    serviceWorkers: 'block',
     // MapLibre needs WebGL; headless Chromium provides it through SwiftShader.
     launchOptions: { args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'] },
   },
