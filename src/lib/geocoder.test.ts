@@ -8,8 +8,22 @@ const feature = (type: string, props: Record<string, string>, coordinates: [numb
 describe('photonPlace', () => {
   it('writes a house as number and street over its town and state', () => {
     expect(photonPlace(feature('house', { housenumber: '123', street: 'Maple Street', city: 'Minneapolis', state: 'Minnesota', country: 'United States' }))).toEqual({
-      kind: 'address', label: '123 Maple Street', detail: 'Minneapolis, Minnesota', lng: -93.27, lat: 44.98, zoom: 17,
+      kind: 'address', label: '123 Maple Street', detail: 'Minneapolis, Minnesota', lng: -93.27, lat: 44.98, zoom: 17, city: 'Minneapolis',
     });
+  });
+
+  it('keeps a US house\'s town and 5-digit ZIP apart', () => {
+    expect(photonPlace(feature('house', { housenumber: '9', street: 'Elm St', city: 'Edina', postcode: '55424-1234', countrycode: 'us' }))).toMatchObject({
+      kind: 'address', city: 'Edina', zip: '55424',
+    });
+    expect(photonPlace(feature('house', { housenumber: '9', street: 'Hauptstr', city: 'Berlin', postcode: '10115', countrycode: 'DE' }))).not.toHaveProperty('zip');
+  });
+
+  it('treats a street with no house number as a place, never one house on it', () => {
+    expect(photonPlace(feature('street', { name: 'Maple Street', city: 'Minneapolis' }))).toEqual({
+      kind: 'place', label: 'Maple Street', detail: 'Minneapolis', lng: -93.27, lat: 44.98, zoom: 16,
+    });
+    expect(photonPlace(feature('house', { name: 'Como Pavilion', city: 'St Paul' }))?.kind).toBe('place');
   });
 
   it('names a city by itself and keeps a foreign country', () => {

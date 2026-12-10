@@ -7,6 +7,9 @@ export type Place = {
   lng: number;
   lat: number;
   zoom: number;
+  /** For a house: its town and 5-digit ZIP, kept apart so the add form never mixes them. */
+  city?: string;
+  zip?: string;
 };
 
 /** Forward search for addresses and places anywhere; a paid provider can replace the free one. */
@@ -26,6 +29,8 @@ type PhotonFeature = {
     county?: string;
     state?: string;
     country?: string;
+    countrycode?: string;
+    postcode?: string;
   };
 };
 
@@ -42,14 +47,11 @@ export function photonPlace(f: PhotonFeature): Place | null {
   const town = p.city ?? p.district ?? p.county;
   const parts = [town !== label ? town : undefined, p.state !== label ? p.state : undefined, p.country === 'United States' || p.country === label ? undefined : p.country];
   const type = p.type ?? 'other';
-  return {
-    kind: type === 'house' || type === 'street' ? 'address' : 'place',
-    label,
-    detail: parts.filter(Boolean).join(', '),
-    lng,
-    lat,
-    zoom: ZOOM[type] ?? 15,
-  };
+  const place: Place = { kind: 'place', label, detail: parts.filter(Boolean).join(', '), lng, lat, zoom: ZOOM[type] ?? 15 };
+  // Only a numbered house is an address; a street name alone must never fill in one house on it.
+  if (!street) return place;
+  const zip = p.countrycode?.toUpperCase() === 'US' ? /^\d{5}/.exec(p.postcode ?? '')?.[0] : undefined;
+  return { ...place, kind: 'address', city: town ?? '', ...(zip ? { zip } : {}) };
 }
 
 /** Photon (photon.komoot.io): free, no key, fair use; callers debounce and cache. */

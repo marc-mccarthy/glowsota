@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import { type AddForm, missing, placeFields, postDisplay, postError, snapToAddress } from './addDisplay';
+import { type AddForm, afterLookup, missing, placeFields, postDisplay, postError, searchedChoice, snapToAddress } from './addDisplay';
 
 const form: AddForm = {
   spot: { lng: -93.2, lat: 44.97 },
@@ -12,6 +12,7 @@ const form: AddForm = {
   source: 'metrogis',
   tags: ['drive_by'],
   hours: ' 5 to 10 pm ',
+  typed: false,
 };
 
 describe('what the form still needs', () => {
@@ -57,13 +58,52 @@ describe('snapping the pin to an address', () => {
 });
 
 describe('a searched address', () => {
-  it('fills the street and the town from the search row', () => {
-    expect(placeFields({ kind: 'address', label: '123 Maple St', detail: 'Minneapolis, Minnesota', lng: 1, lat: 2, zoom: 17 }))
-      .toEqual({ address: '123 Maple St', city: 'Minneapolis' });
+  const house = { kind: 'address' as const, id: 'a', label: '123 Maple St', detail: 'Minneapolis 55401', lng: 1, lat: 2, zoom: 17, city: 'Minneapolis', zip: '55401' };
+
+  it('fills the street, the town and the ZIP, each apart', () => {
+    expect(placeFields(house)).toEqual({ address: '123 Maple St', city: 'Minneapolis', zip: '55401', typed: false });
   });
 
-  it('leaves the town blank when the row has none', () => {
-    expect(placeFields({ kind: 'address', label: 'Maple St', detail: '', lng: 1, lat: 2, zoom: 16 })).toEqual({ address: 'Maple St', city: '' });
+  it('clears a ZIP and town left from before when the row has none', () => {
+    expect(placeFields({ kind: 'address', label: '9 Elm St', detail: 'Somewhere', lng: 1, lat: 2, zoom: 17 })).toEqual({ address: '9 Elm St', city: '', zip: '', typed: false });
+  });
+
+  it('fills the form and puts the pin on a house', () => {
+    expect(searchedChoice(house)).toEqual({ fill: { address: '123 Maple St', city: 'Minneapolis', zip: '55401', typed: false }, at: { lng: 1, lat: 2 } });
+  });
+
+  it('only moves the map for a street, a city or a display', () => {
+    expect(searchedChoice({ kind: 'place', id: 'p', label: 'Maple St', detail: 'Minneapolis', lng: 3, lat: 4, zoom: 16 })).toEqual({ focus: { lng: 3, lat: 4, zoom: 16 } });
+    expect(searchedChoice({ kind: 'display', id: 'd', slug: 's', label: 'Glow', detail: 'Edina', lng: 5, lat: 6, zoom: 16 })).toEqual({ focus: { lng: 5, lat: 6, zoom: 16 } });
+  });
+});
+
+describe('after the pin lands', () => {
+  const hit = { full_address: '200 Oak Ave', city: 'Edina', zip: '55424', lng: -93.3001, lat: 44.9001, meters: 10 };
+  const at = { lng: -93.3, lat: 44.9 };
+  const blank: AddForm = { ...form, spot: null, address: '', city: '', zip: '', source: 'pin' };
+
+  it('a tap keeps the pin where it was put and fills an empty address from the nearest one', () => {
+    expect(afterLookup(blank, at, hit, false)).toMatchObject({ spot: at, address: '200 Oak Ave', city: 'Edina', zip: '55424', source: 'metrogis', typed: false });
+  });
+
+  it('a search or GPS at home moves the pin onto the address', () => {
+    expect(afterLookup(blank, at, hit, true).spot).toEqual({ lng: -93.3001, lat: 44.9001 });
+  });
+
+  it('replaces an address that came from an earlier lookup', () => {
+    expect(afterLookup({ ...form, typed: false }, at, hit, false)).toMatchObject({ address: '200 Oak Ave', zip: '55424' });
+  });
+
+  it('never replaces an address the person typed', () => {
+    const typed = { ...form, typed: true, source: 'pin' as const };
+    expect(afterLookup(typed, at, hit, false)).toEqual({ ...typed, spot: at, source: 'pin' });
+    expect(afterLookup(typed, at, hit, true)).toEqual({ ...typed, spot: { lng: -93.3001, lat: 44.9001 }, source: 'pin' });
+  });
+
+  it('keeps the form and marks the pin as placed by hand when no address is close', () => {
+    expect(afterLookup(form, at, { ...hit, meters: 80 }, true)).toEqual({ ...form, spot: at, source: 'pin' });
+    expect(afterLookup(form, at, undefined, false)).toEqual({ ...form, spot: at, source: 'pin' });
   });
 });
 

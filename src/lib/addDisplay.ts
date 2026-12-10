@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { hoursProblem } from './claims';
 import type { LngLat, Place } from './geocoder';
+import type { Suggestion } from './search';
 
 /** "My house" or "A place I saw": the first question of the add flow. */
 export type Kind = 'mine' | 'seen';
@@ -16,6 +17,8 @@ export type AddForm = {
   source: 'pin' | 'metrogis';
   tags: string[];
   hours: string;
+  /** The person typed the street address, so a tap or drag never replaces it. */
+  typed: boolean;
 };
 
 /** The first thing the form still needs, in the order it asks, or null when it can be posted. */
@@ -39,9 +42,27 @@ export function snapToAddress(hit: NearestAddress | undefined) {
   return { spot: { lng: hit.lng, lat: hit.lat }, address: hit.full_address, city: hit.city ?? '', zip: hit.zip ?? '', source: 'metrogis' as const };
 }
 
-/** The street and town a searched address fills in. */
+/** The street, town and ZIP a searched address fills in, each kept apart. */
 export function placeFields(p: Place) {
-  return { address: p.label, city: p.detail.split(',')[0].trim() };
+  return { address: p.label, city: p.city ?? '', zip: p.zip ?? '', typed: false };
+}
+
+/** A house fills the form and puts the pin there; a street, city, place or display only moves the map. */
+export function searchedChoice(p: Suggestion): { fill: ReturnType<typeof placeFields>; at: LngLat } | { focus: LngLat & { zoom: number } } {
+  if (p.kind !== 'address') return { focus: { lng: p.lng, lat: p.lat, zoom: p.zoom } };
+  return { fill: placeFields(p), at: { lng: p.lng, lat: p.lat } };
+}
+
+/**
+ * The form once the pin lands at `at` and the nearest known address comes back. `snap` moves the pin
+ * onto that address (search, or GPS at your own house); a tap or drag keeps it where it was put. An
+ * address the person typed is never replaced.
+ */
+export function afterLookup(f: AddForm, at: LngLat, hit: NearestAddress | undefined, snap: boolean): AddForm {
+  const near = snapToAddress(hit);
+  const spot = snap && near ? near.spot : at;
+  if (!near || f.typed) return { ...f, spot, source: 'pin' };
+  return { ...f, ...near, spot, typed: false };
 }
 
 const MESSAGES: Record<string, string> = {

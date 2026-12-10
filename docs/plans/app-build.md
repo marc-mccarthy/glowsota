@@ -1079,3 +1079,19 @@ PART 1 COMPLETE
   Deleted)"); the owner is making a new read-only one for the Lit and Found vault and setting the
   GitHub secret OP_SERVICE_ACCOUNT_TOKEN.
 - Done: orchestrator request 1: appended the vault decision, the chunk 14 DEV note and the two NEEDS-HUMAN lines.
+- Done: orchestrator request 2: chunk 14 review fixes. The add form's search is ranked near the map center (the Twin
+  Cities before the map reports), so the first search reaches the MetroGIS address search; only a numbered house is an
+  address, so a street from Photon only moves the map and never fills one house; a tap, drag or GPS fills the nearest
+  address only when the person has not typed one (`typed` in the form); search rows carry the city and ZIP apart and a
+  new search clears an old ZIP; `0027_count_revivals.sql` logs each display brought back in `display_revivals` (no API
+  role can read it) and counts it toward the 5 a day; "Take a photo" opens the camera (the `expo-image-picker` plugin
+  sets the camera text and drops the microphone), and both pickers say so when they fail. `place()` and the search
+  choice moved into `afterLookup` and `searchedChoice` in `src/lib/addDisplay.ts` with unit tests; `test20.sql` checks
+  exact messages, the revival count, and a real second session (dblink) holding a post, so the same person's next post
+  waits and another person's does not. Fail-first: 12 unit tests failed on the old `addDisplay.ts` and `geocoder.ts`; 6
+  of the new end-to-end runs failed on a build of the old app (the typed-address test first passed on phones by racing
+  the lookup, so it now waits for it); test20 failed at "a display brought back counts toward the 5 a day" before
+  `0027`, and at "a second post by the same person waits" with the lock line removed. Verifier round 1: PASS
+  (typecheck, lint, 43 unit tests, 461 database checks); its notes (picker errors, a real camera test, README) are done.
+  Checks: typecheck, lint, `build:web`, 243 end-to-end tests, then the 34 add and beta tests again after its notes.
+- NEEDS-HUMAN: push `0027_count_revivals.sql` to DEV, then PROD (the deploy job does it on push).

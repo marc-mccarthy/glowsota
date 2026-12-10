@@ -29,6 +29,14 @@
     "plugins": [
       "expo-router",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "Lit & Found uses your photos so you can add pictures of holiday lights.",
+          "cameraPermission": "Lit & Found uses the camera so you can take pictures of holiday lights.",
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#208AEF",

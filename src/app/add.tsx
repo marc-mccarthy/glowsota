@@ -9,17 +9,19 @@ import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
 import Map from '@/components/Map';
 import { SearchBox } from '@/components/SearchBox';
-import { type AddForm, type Kind, missing, type NearestAddress, placeFields, postDisplay, snapToAddress } from '@/lib/addDisplay';
+import { type AddForm, afterLookup, type Kind, missing, type NearestAddress, postDisplay, searchedChoice } from '@/lib/addDisplay';
 import { HOURS_MAX } from '@/lib/claims';
 import { loginHref } from '@/lib/next';
 import type { Suggestion } from '@/lib/search';
 import { hasEmail, supabase, useSession } from '@/lib/supabase';
 import { c, s } from '@/lib/theme';
-import { TAGS } from '@/lib/types';
+import type { LngLat } from '@/lib/geocoder';
+import { METRO, TAGS } from '@/lib/types';
 import { uploadPhoto } from '@/lib/upload';
 
 const MAX_PHOTOS = 6;
-const EMPTY: AddForm = { spot: null, title: '', description: '', address: '', city: '', zip: '', source: 'pin', tags: ['drive_by', 'free'], hours: '' };
+const EMPTY: AddForm = { spot: null, title: '', description: '', address: '', city: '', zip: '', source: 'pin', tags: ['drive_by', 'free'], hours: '', typed: false };
+const METRO_CENTER: LngLat = { lng: METRO.center[0], lat: METRO.center[1] };
 
 async function nearestAddress(lng: number, lat: number) {
   const { data, error } = await supabase.rpc('nearest_address', { p_lng: lng, p_lat: lat });
@@ -49,18 +51,18 @@ export default function AddScreen() {
   const [error, setError] = useState<string | null>(null);
   const [duplicate, setDuplicate] = useState<string | null>(null);
   const [focus, setFocus] = useState<{ lng: number; lat: number; zoom: number } | null>(null);
+  const [center, setCenter] = useState<LngLat>(METRO_CENTER);
   const lookup = useRef(0);
   const set = (part: Partial<AddForm>) => setForm((f) => ({ ...f, ...part }));
 
-  /** A tap or a drag keeps the pin where it was put; search (and GPS at your own house) moves it onto a known address close by. */
   async function place(lng: number, lat: number, snap: boolean) {
     set({ spot: { lng, lat }, source: 'pin' });
     const mine = ++lookup.current;
     try {
-      const hit = snapToAddress(await nearestAddress(lng, lat));
+      const hit = await nearestAddress(lng, lat);
       if (mine !== lookup.current) return;
       setError(null);
-      if (hit) set(snap ? hit : { ...hit, spot: { lng, lat } });
+      setForm((f) => afterLookup(f, { lng, lat }, hit, snap));
     } catch {
       if (mine === lookup.current) setError('The address could not be looked up. Type it in below.');
     }
@@ -80,16 +82,35 @@ export default function AddScreen() {
   }
 
   async function chooseSearched(p: Suggestion) {
-    // A city, a named place or a display only moves the map; the person then taps the house.
-    if (p.kind !== 'address') return setFocus({ lng: p.lng, lat: p.lat, zoom: p.zoom });
-    set(placeFields(p));
-    await place(p.lng, p.lat, true);
+    const choice = searchedChoice(p);
+    if ('focus' in choice) return setFocus(choice.focus);
+    set(choice.fill);
+    await place(choice.at.lng, choice.at.lat, true);
+  }
+
+  function addPhotos(res: ImagePicker.ImagePickerResult) {
+    if (!res.canceled) setPhotos((now) => [...now, ...res.assets].slice(0, MAX_PHOTOS));
   }
 
   async function choosePhotos() {
+    setError(null);
     const room = MAX_PHOTOS - photos.length;
-    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: room, quality: 1 });
-    if (!res.canceled) setPhotos([...photos, ...res.assets].slice(0, MAX_PHOTOS));
+    try {
+      addPhotos(await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: room, quality: 1 }));
+    } catch {
+      setError('Your photos could not be opened. Try again, or take a photo instead.');
+    }
+  }
+
+  async function takePhoto() {
+    setError(null);
+    try {
+      const perm = await ImagePicker.requestCameraPermissionsAsync();
+      if (!perm.granted) return setError('Camera permission was not given. Choose photos from your library instead.');
+      addPhotos(await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 }));
+    } catch {
+      setError('The camera could not be opened. Choose photos from your library instead.');
+    }
   }
 
   async function submit() {
@@ -141,17 +162,17 @@ export default function AddScreen() {
         <Chip label="Change" a11y="Change what you are adding" onPress={() => setKind(null)} />
       </View>
       <Text style={s.h2}>1. Where is it?</Text>
-      <SearchBox near={form.spot} onChoose={chooseSearched} listHeight={240} label="Search the address" placeholder="Find the address" />
+      <SearchBox near={form.spot ?? center} onChoose={chooseSearched} listHeight={240} label="Search the address" placeholder="Find the address" />
       {mine && <Button title="Use my location" onPress={useMyLocation} />}
       <Text style={s.dim}>Then tap the map or drag the pin onto the house.</Text>
       <View style={{ height: 320, borderRadius: 12, overflow: 'hidden' }}>
-        <Map onPick={(lng, lat) => place(lng, lat, false)} picked={form.spot} focus={focus} zoom={10} />
+        <Map onPick={(lng, lat) => place(lng, lat, false)} onMoveEnd={(v) => setCenter({ lng: v.lng, lat: v.lat })} picked={form.spot} focus={focus} zoom={10} />
       </View>
       {!mine && <Button title="Use my location" ghost onPress={useMyLocation} />}
 
       <Text style={s.h2}>2. What is it?</Text>
       <TextInput style={s.input} placeholder="Name, for example: The Johnson Family Light Show" placeholderTextColor={c.dim} maxLength={80} value={form.title} onChangeText={(title) => set({ title })} />
-      <TextInput style={s.input} placeholder="Street address" placeholderTextColor={c.dim} maxLength={200} value={form.address} onChangeText={(address) => set({ address, source: 'pin' })} />
+      <TextInput style={s.input} placeholder="Street address" placeholderTextColor={c.dim} maxLength={200} value={form.address} onChangeText={(address) => set({ address, source: 'pin', typed: address.trim() !== '' })} />
       <View style={s.row}>
         <TextInput style={[s.input, { flex: 2, minWidth: 160 }]} placeholder="City" placeholderTextColor={c.dim} value={form.city} onChangeText={(city) => set({ city })} />
         <TextInput style={[s.input, { flex: 1, minWidth: 100 }]} placeholder="ZIP" placeholderTextColor={c.dim} keyboardType="number-pad" maxLength={5} value={form.zip} onChangeText={(zip) => set({ zip })} />
@@ -185,7 +206,12 @@ export default function AddScreen() {
         </View>
       )}
       {photos.length > 0 && <Text style={s.dim}>Tap a photo to remove it.</Text>}
-      {photos.length < MAX_PHOTOS && <Button title={photos.length ? 'Add more photos' : `Choose up to ${MAX_PHOTOS} photos`} ghost onPress={choosePhotos} />}
+      {photos.length < MAX_PHOTOS && (
+        <View style={s.row}>
+          <Button title="Take a photo" ghost onPress={takePhoto} />
+          <Button title={photos.length ? 'Add more photos' : `Choose up to ${MAX_PHOTOS} photos`} ghost onPress={choosePhotos} />
+        </View>
+      )}
       <Text style={s.dim}>Lights only, please: no people, license plates or house interiors.</Text>
 
       {duplicate && (

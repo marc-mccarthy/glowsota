@@ -103,7 +103,6 @@ test.describe('add a display', () => {
     await expect(post).toBeDisabled();
 
     await name.fill('Maple Street Lights');
-    await address.fill('123 maple');
     await city.fill('Minneapolis');
     await expect(post, 'the pin is required').toBeDisabled();
     await expect(page.getByText('Place the pin on the house.'), 'the form says what it still needs').toBeVisible();
@@ -130,6 +129,82 @@ test.describe('add a display', () => {
     expect(created).toHaveLength(1);
     expect(created[0]).toMatchObject({ p_title: 'Maple Street Lights', p_address: '123 Maple St', p_city: 'Minneapolis', p_address_source: 'metrogis', p_hours: '5 to 10 pm' });
     expect(created[0], 'a post never claims to be the owner').not.toHaveProperty('p_is_owner');
+  });
+
+  test('a tap never replaces an address the person typed', async ({ page }) => {
+    await signIn(page);
+    let lookups = 0;
+    unmocked = await mockBackend(page, {
+      nearest_address: () => {
+        lookups += 1;
+        return [{ full_address: '123 Maple St', city: 'Minneapolis', zip: '55401', meters: 6 }];
+      },
+    });
+    await page.goto('/add');
+    await page.getByRole('button', { name: 'A place I saw' }).click();
+    const address = page.getByPlaceholder('Street address');
+    await address.fill('9 Our Own Rd');
+    await expect(async () => {
+      await clickMapCenter(page);
+      expect(lookups).toBeGreaterThan(0);
+    }).toPass({ timeout: 20_000 });
+    await expect(page.getByText('Place the pin on the house.'), 'the pin is placed').toHaveCount(0);
+    // Give the lookup's answer time to reach the form, since a typed address must survive it.
+    await page.waitForTimeout(1_000);
+    await expect(address).toHaveValue('9 Our Own Rd');
+    await expect(page.getByPlaceholder('ZIP')).toHaveValue('');
+  });
+
+  test('the first search looks up Twin Cities addresses, and a street only moves the map', async ({ page }) => {
+    await signIn(page);
+    const metro: Record<string, unknown>[] = [];
+    let lookups = 0;
+    const street = { geometry: { coordinates: [-93.27, 44.98] }, properties: { type: 'street', name: 'Maple Street', city: 'Minneapolis', state: 'Minnesota', country: 'United States' } };
+    unmocked = await mockBackend(page, {
+      search_displays: [],
+      search_addresses: (args) => {
+        metro.push(args);
+        return [{ full_address: '123 Maple St', city: 'Minneapolis', zip: '55401', lng: -93.26, lat: 44.98 }];
+      },
+      nearest_address: () => {
+        lookups += 1;
+        return [{ full_address: '123 Maple St', city: 'Minneapolis', zip: '55401', lng: -93.26, lat: 44.98, meters: 0 }];
+      },
+    }, () => [street]);
+    await page.goto('/add');
+    await page.getByRole('button', { name: 'A place I saw' }).click();
+    const search = page.getByRole('combobox', { name: 'Search the address' });
+    await page.getByPlaceholder(/^Name, for example/).fill('Maple Street Lights');
+
+    await search.fill('maple street');
+    await page.getByRole('option', { name: 'Maple Street, Minneapolis, Minnesota' }).click();
+    await expect(page.getByText('Place the pin on the house.'), 'a street places no pin').toBeVisible();
+    await expect(page.getByPlaceholder('Street address'), 'and fills no house').toHaveValue('');
+    expect(lookups).toBe(0);
+
+    await search.fill('123 maple');
+    await page.getByRole('option', { name: '123 Maple St, Minneapolis 55401' }).click();
+
+    await expect(page.getByPlaceholder('Street address')).toHaveValue('123 Maple St');
+    await expect(page.getByPlaceholder('City'), 'the city has no ZIP in it').toHaveValue('Minneapolis');
+    await expect(page.getByPlaceholder('ZIP')).toHaveValue('55401');
+    expect(metro[0], 'the search was ranked near the Twin Cities before any pin').toMatchObject({ p_query: '123 maple' });
+    expect(metro[0].p_lng).toEqual(expect.any(Number));
+  });
+
+  test('photos can be taken with the camera or chosen from the library', async ({ page }) => {
+    await signIn(page);
+    unmocked = await mockBackend(page);
+    await page.goto('/add');
+    await page.getByRole('button', { name: 'A place I saw' }).click();
+    await expect(page.getByRole('button', { name: 'Choose up to 6 photos' })).toBeVisible();
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Take a photo' }).click();
+    const camera = await chooser;
+    expect(await camera.element().getAttribute('capture'), 'the phone opens its camera').toBeTruthy();
+    await camera.setFiles('e2e/fixtures/lights.jpg');
+    await expect(page.getByRole('button', { name: 'Remove photo 1' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Add more photos' })).toBeVisible();
   });
 
   test('a failed address lookup says so instead of staying silent', async ({ page }) => {

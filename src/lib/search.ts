@@ -94,6 +94,7 @@ const defaultSources: Sources = {
     const data = await rpc<AddressRow>('search_addresses', query, near, signal);
     return data.map((a) => ({
       kind: 'address', label: a.full_address, detail: [a.city, a.zip].filter(Boolean).join(' '), lng: a.lng, lat: a.lat, zoom: 17,
+      city: a.city ?? '', ...(a.zip ? { zip: a.zip } : {}),
     }));
   },
   geocoder,
