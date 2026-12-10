@@ -13,7 +13,7 @@ work; this plan covers settings, projects and deploys.
 | | PROD | DEV |
 | --- | --- | --- |
 | Supabase project | `lit-and-found` (`iyxxyjqfchbumpilwdyl`), us-east-2 (nearest to Minnesota) | `lit-and-found-dev` (`jmsosrmkkvepxkytlzbk`), us-west-2 |
-| 1Password item (vault `Lit & Found`) | `Lit & Found Prod` | `Lit & Found Dev` |
+| 1Password item (vault `Lit and Found`) | `Lit and Found Prod` | `Lit and Found Dev` |
 | Settings file (committed, `op://` refs only) | `app.prod.env` | `app.dev.env` |
 | Data | public places only: no demo or fake rows | all guide places, demo seed, fake activity |
 | Web host | Cloudflare Worker `lit-and-found` (static assets, `preview_urls: false`) | Worker `lit-and-found-dev`, the whole Worker behind Cloudflare Access |
@@ -31,7 +31,7 @@ work; this plan covers settings, projects and deploys.
 - CI: one `deploy` job in `ci.yml`, `needs: check`, pushes only, its own concurrency group per
   environment with `cancel-in-progress: false`. It reads the env files through a 1Password
   service account (`OP_SERVICE_ACCOUNT_TOKEN`), given only to the two steps that use `op`, and one
-  Supabase access token from the `Lit & Found Prod` item for both projects.
+  Supabase access token from the `Lit and Found Prod` item for both projects.
   Risk accepted: any branch's workflow could read the PROD item; only the owner pushes, and the
   build loop cannot push or deploy.
 - Sign-in: magic links need a real email sender (the built-in one sends only to the Supabase
@@ -76,6 +76,6 @@ Each step ends with checks run and an independent expert review before the next 
 - Blocked on the owner: the GitHub secret `OP_SERVICE_ACCOUNT_TOKEN` belongs to a service account
   that cannot read the `Glowsota` vault, so CI deploys and backups fail until a new read-only
   service account replaces it (command in the NEEDS-HUMAN line of `docs/plans/app-build.md`).
-- The Cloudflare token is the Sleeper project's Workers token, copied into `Lit & Found Prod`; replace
+- The Cloudflare token is the Sleeper project's Workers token, copied into `Lit and Found Prod`; replace
   it with a token made for Glowsota (Workers Scripts edit, this account only) when convenient.
 - Step 7 (restart the build loop) follows the current loop session's commit.
