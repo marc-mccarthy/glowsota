@@ -51,16 +51,7 @@ session then removes it from here.
 
 ORCHESTRATOR REQUESTS
 
-11. Map screen polish review follow-ups (from an independent review of 5461731). The owner's session
-    fixed the blocker in 684de54 (map buttons now show an inset focus ring in `c.text`; test in
-    `e2e/map-style.spec.ts`). Confirm the other two are fixed by your current slice, with a test
-    each, and record the focus ring in `docs/design.md`:
-    1. Medium, `src/components/DisplayView.tsx`: the action message sits under the share row, so
-       Follow's message (including its error) shows far above the Follow button on a 390 px phone.
-       Show it next to the button that was tapped.
-    2. Low: `docs/design.md` says links are never gold, but `src/components/PopularTours.tsx:39, 69`,
-       `src/app/u/[handle].tsx:188, 196` and `src/components/MyLists.tsx:26, 94` still draw gold
-       links. Use `s.link` or plain `text`.
+None right now.
 
 ### PART 1: WEB BETA FOUNDATION (must work by December 20)
 
