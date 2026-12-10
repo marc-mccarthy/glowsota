@@ -1535,6 +1535,11 @@ PART 2 COMPLETE
   checked directly per THE LINE.
 - Done: part 3 chunk 1 screen polish (slices (a) to (c), the request 10 to 13 fixes and the outside review), capped
   by the brief; open items are under `## Later`. Next: the placeholder art step (slice (d)), then chunk 2.
+- BLOCKED: part 3 chunk 1 slice (d) (Antigravity art): `baton run` with `kind: asset`, persona `asset-designer`
+  (Gemini 4 Hydrogen Medium, one plain night-house test image) ended with no file; its report: the `generate_image`
+  tool (Nano Banana) "failed on all 3 attempts with `transport error (Internal, HTTP 500): Internal error
+  encountered.`". The hand-drawn icon, drawn demo photos and template native icons stay. Baton also refuses a task's
+  `accept` command without a ledger and accepts only its listed personas. Retry the art in a later session.
 
 ## Later
 
