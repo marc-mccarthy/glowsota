@@ -49,6 +49,10 @@ does not yet mark done. The owner's session writes this list, because loop sessi
 its messages. Mark each one done in the log as `Done: orchestrator request <N>: <what>`; the owner's
 session then removes it from here.
 
+Uncommitted changes you find in the working tree are an earlier loop session's unfinished work (a
+session can be stopped mid-chunk). They are yours: review them, finish them, test and commit. The
+owner's session never leaves uncommitted files there.
+
 ORCHESTRATOR REQUESTS
 
 12. Action message follow-ups (from an independent review of a7316f5 and ac3ddd1), one commit
