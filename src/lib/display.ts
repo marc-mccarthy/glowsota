@@ -68,13 +68,21 @@ export async function toggleSave(displayId: string, userId: string, saved: boole
   if (error && error.code !== '23505') throw error;
 }
 
-export type NoteSpot = 'actions' | 'owner' | 'photo' | 'checkin' | 'follow' | 'comments' | 'claim' | 'report';
+export type NoteSpot = 'actions' | 'owner' | 'tonight' | 'photo' | 'checkin' | 'follow' | 'comment' | `comment-${string}` | 'claim' | 'report';
 
 /** Where the display panel shows an action's message: next to the button that was tapped. */
 export function noteSpot(action: string): NoteSpot {
   if (action === 'lit' || action === 'dark') return 'checkin';
-  if (['on', 'off', 'hours', 'remove'].includes(action)) return 'owner';
-  if (action === 'comment' || /^(reply|delete|block)-/.test(action)) return 'comments';
-  if (action === 'photo' || action === 'follow' || action === 'claim' || action === 'report') return action;
+  if (action === 'on' || action === 'off') return 'tonight';
+  if (action === 'hours' || action === 'remove') return 'owner';
+  const onComment = /^(?:reply|delete|block)-(.+)$/.exec(action);
+  if (onComment) return `comment-${onComment[1]}`;
+  if (action === 'comment' || action === 'photo' || action === 'follow' || action === 'claim' || action === 'report') return action;
   return 'actions';
+}
+
+/** A message about a comment that is gone (deleted, or its author blocked) shows under the Post row instead. */
+export function commentNoteSpot(spot: NoteSpot, commentIds: string[]): NoteSpot {
+  const id = spot.startsWith('comment-') ? spot.slice('comment-'.length) : null;
+  return id !== null && !commentIds.includes(id) ? 'comment' : spot;
 }

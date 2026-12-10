@@ -129,7 +129,8 @@ float on `card` with the `low` shadow.
 ### Links (`s.link`)
 
 `text` color with an underline, inside `dim` lines such as "More lights in Minneapolis". The back
-link ("‹ Back to the map") is plain `text`.
+link ("‹ Back to the map") is plain `text`. A title that links from a list (saved displays, tours,
+followed neighbors) is bold `text` with no underline.
 
 ### Page header (`src/app/_layout.tsx`)
 
@@ -152,9 +153,11 @@ the city and poster links on one line, the lit and owner chips, Directions, then
 share in one row. Then the owner's controls (owners only), the photos, "Add photos", the "Are you
 there now?" check-in (visitors only), Add to tour and Follow. Season, hours and the other details,
 the guide credit, tags, visiting manners, the description, comments, claiming and reporting follow
-below. An action's message (a card with `role="status"`) shows right under the button or section
-that was tapped, as `noteSpot` in `src/lib/display.ts` places it, so on a phone it is never off
-screen from the thumb that tapped.
+below. An action's message shows right under the button that was tapped, as `noteSpot` in
+`src/lib/display.ts` places it (`ActionNote.tsx`): Post's under the Post row, a reply, delete or block
+message in that comment's card, and On or Off tonight under those buttons. Success is a card in a
+`role="status"` region that stays on the page so screen readers announce the new text; an error is
+`s.error` with `role="alert"`.
 
 ### Cards (`s.card`)
 

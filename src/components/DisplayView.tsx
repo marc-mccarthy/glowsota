@@ -7,6 +7,7 @@ import { type Href, Link, router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
+import { ActionNote, type Note } from '@/components/ActionNote';
 import { AddToTour } from '@/components/AddToTour';
 import { Button } from '@/components/Button';
 import { ClaimListing } from '@/components/ClaimListing';
@@ -15,7 +16,7 @@ import { OwnerPanel } from '@/components/OwnerPanel';
 import { PhotoViewer } from '@/components/PhotoViewer';
 import { cityHref, cityName } from '@/lib/city';
 import { checkInError, checkInMessage, type CheckInResult } from '@/lib/checkin';
-import { directionsUrl, displayLink, fmText, litLine, type NoteSpot, noteSpot, shareLink, toggleSave } from '@/lib/display';
+import { directionsUrl, displayLink, fmText, litLine, noteSpot, shareLink, toggleSave } from '@/lib/display';
 import { loginHref } from '@/lib/next';
 import { profileHref, shownName, toggleFollowDisplay } from '@/lib/social';
 import { lightsText, originLine, seasonDates } from '@/lib/source';
@@ -60,7 +61,7 @@ type Props = {
 export function DisplayView({ slug, returnTo, onClose }: Props) {
   const session = useSession();
   const qc = useQueryClient();
-  const [note, setNote] = useState<{ text: string; spot: NoteSpot } | null>(null);
+  const [note, setNote] = useState<Note | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [reporting, setReporting] = useState(false);
   const [viewing, setViewing] = useState<number | null>(null);
@@ -81,10 +82,10 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
     setNote(null);
     try {
       const msg = await fn();
-      if (msg) setNote({ text: msg, spot: noteSpot(name) });
+      if (msg) setNote({ text: msg, spot: noteSpot(name), error: false });
       await refresh();
     } catch (e) {
-      setNote({ text: e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e), spot: noteSpot(name) });
+      setNote({ text: e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e), spot: noteSpot(name), error: true });
     } finally {
       setBusy(null);
     }
@@ -94,10 +95,10 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
     run(state, async () => {
       if (!(await visitorSession())) return void toLogin();
       const perm = await Location.requestForegroundPermissionsAsync();
-      if (!perm.granted) return 'Location is needed to check in: you have to be at the display.';
+      if (!perm.granted) throw new Error('Location is needed to check in: you have to be at the display.');
       const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
       const { data, error } = await supabase.rpc('check_in', { p_display: d!.id, p_lng: pos.coords.longitude, p_lat: pos.coords.latitude, p_state: state });
-      if (error) return checkInError(error.message);
+      if (error) throw new Error(checkInError(error.message));
       return checkInMessage(data as CheckInResult);
     });
 
@@ -118,9 +119,9 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
     setNote(null);
     try {
       const url = displayLink(d!.slug, globalThis.location?.origin ?? '');
-      if ((await shareLink({ title: d!.title, url }, navigator)) === 'copied') setNote({ text: 'Link copied. Paste it anywhere to share these lights.', spot: 'actions' });
+      if ((await shareLink({ title: d!.title, url }, navigator)) === 'copied') setNote({ text: 'Link copied. Paste it anywhere to share these lights.', spot: 'actions', error: false });
     } catch (e) {
-      setNote({ text: (e as Error).message, spot: 'actions' });
+      setNote({ text: (e as Error).message, spot: 'actions', error: true });
     }
   }
 
@@ -159,7 +160,7 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
   if (!d) {
     return (
       <View style={{ gap: 12 }}>
-        {note && <Text role="status" style={[s.card, s.text]}>{note.text}</Text>}
+        <ActionNote note={note} spot={note?.spot ?? 'actions'} />
         <Text style={s.text}>This display is not available.</Text>
         <Button title="Back to the map" onPress={close} />
       </View>
@@ -172,7 +173,6 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
   const origin = originLine(d);
   const lit = d.lit_state === 'lit';
   const cityPage = d.on_city_page ? cityHref(d.state, d.city_slug) : null;
-  const noteAt = (spot: NoteSpot) => note?.spot === spot && <Text role="status" style={[s.card, s.text]}>{note.text}</Text>;
   return (
     <View style={{ gap: 12 }}>
       {d.status !== 'live' && <Text style={[s.card, s.text]}>Waiting for review. Only you can see this until it is approved.</Text>}
@@ -201,15 +201,21 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
       </View>
       <Button title="Directions" icon="directions" onPress={() => Linking.openURL(directionsUrl(d.lat, d.lng))} />
       {d.status === 'live' && (
-        <View style={[s.row, { flexWrap: 'nowrap' }]}>
-          <Button title={starText(d.like_count)} label={starLabel(d.like_count)} pressed={d.liked} ghost style={{ flex: 1 }} busy={busy === 'star'} onPress={star} />
-          <Button title={d.saved ? 'Saved' : 'Save'} icon="save" pressed={d.saved} ghost style={{ flex: 1 }} busy={busy === 'save'} onPress={save} />
-          <Button title="Share" icon="share" ghost style={{ flex: 1 }} onPress={share} />
+        <View>
+          <View style={[s.row, { flexWrap: 'nowrap' }]}>
+            <Button title={starText(d.like_count)} label={starLabel(d.like_count)} pressed={d.liked} ghost style={{ flex: 1 }} busy={busy === 'star'} onPress={star} />
+            <Button title={d.saved ? 'Saved' : 'Save'} icon="save" pressed={d.saved} ghost style={{ flex: 1 }} busy={busy === 'save'} onPress={save} />
+            <Button title="Share" icon="share" ghost style={{ flex: 1 }} onPress={share} />
+          </View>
+          <ActionNote note={note} spot="actions" />
         </View>
       )}
-      {noteAt('actions')}
-      {d.owner && <OwnerPanel display={d} run={run} busy={busy} />}
-      {noteAt('owner')}
+      {d.owner && (
+        <View>
+          <OwnerPanel display={d} run={run} busy={busy} note={note} />
+          <ActionNote note={note} spot="owner" />
+        </View>
+      )}
       {d.photos.length > 0 && (
         <ScrollView horizontal contentContainerStyle={{ gap: 8 }}>
           {d.photos.map((p, i) => (
@@ -220,30 +226,36 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
         </ScrollView>
       )}
       <PhotoViewer photos={d.photos} title={d.title} index={viewing} onIndex={setViewing} />
-      <Button title="Add photos" ghost style={{ alignSelf: 'flex-start' }} busy={busy === 'photo'} onPress={() => !needEmail() && addPhotos()} />
-      {noteAt('photo')}
+      <View>
+        <Button title="Add photos" ghost style={{ alignSelf: 'flex-start' }} busy={busy === 'photo'} onPress={() => !needEmail() && addPhotos()} />
+        <ActionNote note={note} spot="photo" />
+      </View>
       {d.status === 'live' && !d.owner && (
-        <View style={s.card}>
-          <Text style={s.h2}>Are you there now?</Text>
-          <View style={s.row}>
-            <Button title="Lit tonight" ghost busy={busy === 'lit'} onPress={() => checkIn('lit')} />
-            <Button title="It's dark" ghost busy={busy === 'dark'} onPress={() => checkIn('dark')} />
+        <View>
+          <View style={s.card}>
+            <Text style={s.h2}>Are you there now?</Text>
+            <View style={s.row}>
+              <Button title="Lit tonight" ghost busy={busy === 'lit'} onPress={() => checkIn('lit')} />
+              <Button title="It's dark" ghost busy={busy === 'dark'} onPress={() => checkIn('dark')} />
+            </View>
           </View>
+          <ActionNote note={note} spot="checkin" />
         </View>
       )}
-      {noteAt('checkin')}
       {d.status === 'live' && <AddToTour displayId={d.id} returnTo={returnTo} />}
       {d.status === 'live' && (
-        <Button
-          title={d.following ? 'Following' : 'Follow'}
-          label={d.following ? 'Following this display. Tap to stop.' : 'Follow this display'}
-          pressed={d.following}
-          ghost
-          busy={busy === 'follow'}
-          onPress={follow}
-        />
+        <View>
+          <Button
+            title={d.following ? 'Following' : 'Follow'}
+            label={d.following ? 'Following this display. Tap to stop.' : 'Follow this display'}
+            pressed={d.following}
+            ghost
+            busy={busy === 'follow'}
+            onPress={follow}
+          />
+          <ActionNote note={note} spot="follow" />
+        </View>
       )}
-      {noteAt('follow')}
       {(d.hours || fm || dates || lights || d.cost || d.website) && (
         <View style={{ gap: 4 }}>
           {dates && <Text style={s.text}><Text style={s.dim}>Season  </Text>{dates}</Text>}
@@ -268,23 +280,23 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
       <Text style={s.dim}>Visiting? Stay on the street, keep driveways clear, and treat lights-off as closed.</Text>
       {d.description && <Text style={s.text}>{d.description}</Text>}
 
-      <Comments display={d} needEmail={needEmail} run={run} busy={busy} />
-      {noteAt('comments')}
-      <ClaimListing display={d} needEmail={needEmail} run={run} busy={busy} />
-      {noteAt('claim')}
+      <Comments display={d} needEmail={needEmail} run={run} busy={busy} note={note} />
+      <ClaimListing display={d} needEmail={needEmail} run={run} busy={busy} note={note} />
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: reporting }}
-        onPress={() => !needEmail() && setReporting((v) => !v)}
-        style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
-        <Text style={[s.dim, { textDecorationLine: 'underline' }]}>Report this listing</Text></Pressable>
-      {reporting && (
-        <View style={s.card}>
-          {REASONS.map((r) => <Button key={r.key} title={r.label} ghost busy={busy === 'report'} onPress={() => report(r.key)} />)}
-        </View>
-      )}
-      {noteAt('report')}
+      <View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ expanded: reporting }}
+          onPress={() => !needEmail() && setReporting((v) => !v)}
+          style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+          <Text style={[s.dim, { textDecorationLine: 'underline' }]}>Report this listing</Text></Pressable>
+        {reporting && (
+          <View style={[s.card, { marginTop: 12 }]}>
+            {REASONS.map((r) => <Button key={r.key} title={r.label} ghost busy={busy === 'report'} onPress={() => report(r.key)} />)}
+          </View>
+        )}
+        <ActionNote note={note} spot="report" />
+      </View>
     </View>
   );
 }

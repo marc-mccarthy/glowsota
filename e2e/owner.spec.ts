@@ -228,3 +228,29 @@ test('moderators delete the photo of a claim turned down when its listing left t
   expect(cleared).toEqual([{ p_claim: 8 }]);
   await expect(page.getByText('Nothing waiting.')).toBeVisible();
 });
+
+test("the owner's On and Off tonight message shows right under those buttons", async ({ page }) => {
+  await signIn(page);
+  let calls = 0;
+  unmocked = await mockBackend(page, {
+    display_detail: OWNED,
+    set_display_tonight: () => (++calls === 1 ? rpcError(500, 'Could not switch right now') : 'dark'),
+  });
+  await page.goto(OPEN);
+  const panel = page.getByTestId('owner-panel');
+  const off = panel.getByRole('button', { name: 'Lights off tonight' });
+  const under = async (message: typeof off) => {
+    const b = (await off.boundingBox())!;
+    const m = (await message.boundingBox())!;
+    expect(m.y).toBeGreaterThan(b.y + b.height - 1);
+    expect(m.y - (b.y + b.height)).toBeLessThan(24);
+  };
+  await off.click();
+  const failed = panel.getByRole('alert').filter({ hasText: 'Could not switch right now' });
+  await expect(failed).toBeVisible();
+  await under(failed);
+  await off.click();
+  const done = panel.getByRole('status').filter({ hasText: 'Marked off tonight.' });
+  await expect(done).toBeVisible();
+  await under(done);
+});

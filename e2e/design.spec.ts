@@ -138,7 +138,7 @@ test("an action's message shows next to the button that was tapped", async ({ pa
   await page.goto('/d/maple-street-lights');
   const follow = page.getByRole('button', { name: 'Follow this display' });
   await follow.click();
-  const message = page.getByRole('status').filter({ hasText: 'Could not follow right now' });
+  const message = page.getByRole('alert').filter({ hasText: 'Could not follow right now' });
   await expect(message).toBeVisible();
   const button = (await follow.boundingBox())!;
   const box = (await message.boundingBox())!;

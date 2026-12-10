@@ -233,3 +233,32 @@ test('a profile can be reported to the moderators', async ({ page }) => {
   await expect(page.getByText('Thanks: we review reports within 24 hours.')).toBeVisible();
   expect(reports).toEqual([{ p_target_type: 'user', p_target_id: NEIGHBOR, p_reason: 'spam' }]);
 });
+
+test("a comment action's message shows in that comment's card, and Post's under the Post row", async ({ page }) => {
+  await signIn(page);
+  unmocked = await mockBackend(page, { display_detail: { ...DETAIL, comments: [COMMENT] } }, () => [], {
+    '/rest/v1/user_blocks': () => ({ status: 201 }),
+    '/rest/v1/comments': () => ({ status: 500, json: { message: 'Could not post right now' } }),
+  });
+  await page.goto('/d/maple-street-lights');
+  const card = page.locator('div').filter({ has: page.getByText('Best block in town', { exact: true }) }).filter({ has: page.getByRole('button', { name: 'Block jingle_jo' }) }).last();
+  const block = card.getByRole('button', { name: 'Block jingle_jo' });
+  await block.click();
+  const blocked = card.getByRole('status').filter({ hasText: 'Blocked jingle_jo.' });
+  await expect(blocked).toBeVisible();
+  const under = async (button: typeof block, message: typeof block) => {
+    const b = (await button.boundingBox())!;
+    const m = (await message.boundingBox())!;
+    expect(m.y).toBeGreaterThan(b.y + b.height - 1);
+    expect(m.y - (b.y + b.height)).toBeLessThan(24);
+  };
+  await under(block, blocked);
+
+  await page.getByRole('textbox', { name: 'Your comment' }).fill('So bright!');
+  const post = page.getByRole('button', { name: 'Post', exact: true });
+  await post.click();
+  const failed = page.getByRole('alert').filter({ hasText: 'Could not post right now' });
+  await expect(failed).toBeVisible();
+  await under(post, failed);
+  await expect(page.getByRole('status').filter({ hasText: 'Blocked jingle_jo.' })).toHaveCount(0);
+});

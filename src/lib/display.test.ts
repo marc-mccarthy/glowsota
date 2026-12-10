@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import { directionsUrl, displayLink, fmText, litLine, noteSpot, shareLink, stepPhoto, toggleSave } from './display';
+import { commentNoteSpot, directionsUrl, displayLink, fmText, litLine, noteSpot, shareLink, stepPhoto, toggleSave } from './display';
 
 const NOW = new Date('2026-12-09T21:00:00-06:00').getTime();
 const minutesAgo = (m: number) => new Date(NOW - m * 60_000).toISOString();
@@ -110,9 +110,24 @@ describe('toggleSave', () => {
 describe('noteSpot', () => {
   it('puts each message next to the button that was tapped', () => {
     expect(['star', 'save', 'share'].map(noteSpot)).toEqual(Array(3).fill('actions'));
-    expect(['on', 'off', 'hours', 'remove'].map(noteSpot)).toEqual(Array(4).fill('owner'));
+    expect(['on', 'off'].map(noteSpot)).toEqual(['tonight', 'tonight']);
+    expect(['hours', 'remove'].map(noteSpot)).toEqual(['owner', 'owner']);
     expect(['lit', 'dark'].map(noteSpot)).toEqual(['checkin', 'checkin']);
-    expect(['comment', 'reply-c1', 'delete-c1', 'block-u1'].map(noteSpot)).toEqual(Array(4).fill('comments'));
+    expect(noteSpot('comment')).toBe('comment');
+    expect(['reply-c1', 'delete-c1', 'block-c1'].map(noteSpot)).toEqual(Array(3).fill('comment-c1'));
     expect(['photo', 'follow', 'claim', 'report'].map(noteSpot)).toEqual(['photo', 'follow', 'claim', 'report']);
+  });
+});
+
+describe('commentNoteSpot', () => {
+  it("keeps a message in its comment's card while the comment is shown", () => {
+    expect(commentNoteSpot('comment-c1', ['c1', 'c2'])).toBe('comment-c1');
+  });
+  it('moves the message under the Post row once the comment is gone', () => {
+    expect(commentNoteSpot('comment-c1', ['c2'])).toBe('comment');
+  });
+  it('leaves other spots alone', () => {
+    expect(commentNoteSpot('follow', [])).toBe('follow');
+    expect(commentNoteSpot('comment', [])).toBe('comment');
   });
 });

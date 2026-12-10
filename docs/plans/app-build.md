@@ -1470,3 +1470,16 @@ PART 2 COMPLETE
   112 passed. Verifier round 1: FAIL: owner actions still showed above the owner card; fixed with the `owner` spot.
   Round 2: PASS. Its note: a comment's reply, delete or block message shows after the comments section, not under
   that comment; left as is, as it is under the section that was tapped.
+- Done: orchestrator request 12: action message review fixes. (1) A comment's Reply, Delete or Block message shows in
+  that comment's card (`block-` keyed by comment id), Post's under the Post row, and On or Off tonight under those
+  buttons (`noteSpot` spots `comment-<id>`, `comment`, `tonight`; `commentNoteSpot` moves a message to the Post row
+  once its comment is gone). (2) `ActionNote.tsx`: success text fills a `role="status"` region that stays on the page,
+  errors are `s.error` with `role="alert"`, and the check-in's location and server errors are now errors. (3) End-to-end
+  cases in `e2e/owner.spec.ts` and `e2e/social.spec.ts`; `docs/design.md` describes the message spots and the list link
+  style. Taken over from a loop session stopped mid-work, at the orchestrator's message. Fail-first: on the previous
+  commit both new end-to-end tests failed (no alert under Off tonight; no status in the comment's card), and the
+  `commentNoteSpot` unit tests failed on the missing helper; all pass now. Checks: typecheck, lint, 21 display unit
+  tests, full `test:e2e` 292 passed, 8 skipped, then owner, social, design, display and check-in specs 87 passed.
+  Verifier round 1: PASS. Fixed its note that the "not available" view added its status region with the text in it.
+  Left: after a delete or block the success text shows in the card, then under Post once the comment is gone, so a
+  screen reader may read it twice (minor; the message must not vanish).

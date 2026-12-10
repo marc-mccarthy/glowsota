@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
+import { ActionNote, type Note } from '@/components/ActionNote';
 import { Button } from '@/components/Button';
 import { HOURS_MAX, removeMyListing, setHours, switchTonight } from '@/lib/claims';
 import { supabase } from '@/lib/supabase';
@@ -12,10 +13,11 @@ type Props = {
   /** Runs a write with the panel's busy state and note, then refreshes the display. */
   run: (name: string, fn: () => Promise<string | void>) => Promise<void>;
   busy: string | null;
+  note: Note | null;
 };
 
 /** What the owner of a listing runs: tonight's switch, the hours and removal. */
-export function OwnerPanel({ display: d, run, busy }: Props) {
+export function OwnerPanel({ display: d, run, busy, note }: Props) {
   const [hours, setHoursText] = useState(d.hours ?? '');
   const [removing, setRemoving] = useState(false);
   const live = d.status === 'live';
@@ -26,11 +28,14 @@ export function OwnerPanel({ display: d, run, busy }: Props) {
       {live && (
         <>
           <Text style={s.dim}>Tonight</Text>
-          <View style={[s.row, { flexWrap: 'nowrap' }]}>
-            <Button title="On tonight" label="Lights on tonight" ghost pressed={d.lit_state === 'lit'} style={{ flex: 1 }} busy={busy === 'on'}
-              onPress={() => run('on', () => switchTonight(supabase, d.id, true))} />
-            <Button title="Off tonight" label="Lights off tonight" ghost pressed={d.lit_state === 'dark'} style={{ flex: 1 }} busy={busy === 'off'}
-              onPress={() => run('off', () => switchTonight(supabase, d.id, false))} />
+          <View>
+            <View style={[s.row, { flexWrap: 'nowrap' }]}>
+              <Button title="On tonight" label="Lights on tonight" ghost pressed={d.lit_state === 'lit'} style={{ flex: 1 }} busy={busy === 'on'}
+                onPress={() => run('on', () => switchTonight(supabase, d.id, true))} />
+              <Button title="Off tonight" label="Lights off tonight" ghost pressed={d.lit_state === 'dark'} style={{ flex: 1 }} busy={busy === 'off'}
+                onPress={() => run('off', () => switchTonight(supabase, d.id, false))} />
+            </View>
+            <ActionNote note={note} spot="tonight" />
           </View>
         </>
       )}
