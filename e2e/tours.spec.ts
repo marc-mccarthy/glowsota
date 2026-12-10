@@ -111,6 +111,35 @@ test('a shared tour leads on to the map, and a new account\'s made-up name stays
   await expect(page).toHaveURL(/\/\?at=44\.97200(,|%2C)-93\.19600(,|%2C)14\.00/);
 });
 
+test('the tour map fits its route, and keeps where you moved it when the page changes', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', { value: undefined });
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => undefined } });
+  });
+  await openTour(page, TOUR);
+  const map = page.getByTestId('tour-map').locator('[data-route-stops="3"]');
+  // Left, top, right and bottom of the route in the map's own pixels.
+  const box = async () => ((await map.getAttribute('data-route-box')) ?? '').split(',').map(Number);
+  const size = await map.evaluate((e) => ({ w: e.clientWidth, h: e.clientHeight }));
+  await expect.poll(async () => {
+    const [x0, y0, x1, y1] = await box();
+    return x0 >= 0 && y0 >= 0 && x1 <= size.w && y1 <= size.h && (x1 - x0 > size.w / 2 || y1 - y0 > size.h / 2);
+  }, { timeout: 10_000 }).toBe(true);
+
+  const fitted = await box();
+  const at = (await map.boundingBox())!;
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(at.x + at.width / 2 + 60, at.y + at.height / 2, { steps: 5 });
+  await page.mouse.up();
+  await expect.poll(box).not.toEqual(fitted);
+  const moved = await box();
+  await page.getByRole('button', { name: 'Share' }).click();
+  await expect(page.getByText('Link copied.', { exact: false })).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(await box()).toEqual(moved);
+});
+
 test('share copies the tour link where the browser has no share sheet', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'share', { value: undefined });

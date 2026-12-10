@@ -171,9 +171,12 @@ test.describe('the owner\'s controls', () => {
     expect(removed).toEqual([]);
     await page.getByRole('button', { name: 'Remove my listing' }).click();
     await expect(page.getByText('This takes it off the map now.', { exact: false })).toBeVisible();
+    // The panel's first status region stays on the page when the listing goes, so screen readers announce the message.
+    const region = await page.getByRole('status').first().elementHandle();
     await page.getByRole('button', { name: 'Remove it' }).click();
     await expect(page.getByText('Done: your listing is off the map.', { exact: false })).toBeVisible();
     await expect(page.getByText('This display is not available.')).toBeVisible();
+    expect(await region!.evaluate((e) => (e.isConnected ? e.textContent : 'gone'))).toContain('Done: your listing is off the map.');
     expect(removed).toEqual([{ p_display: DETAIL.id }]);
   });
 });
@@ -227,4 +230,46 @@ test('moderators delete the photo of a claim turned down when its listing left t
   await expect.poll(() => files.deleted).toEqual([photo]);
   expect(cleared).toEqual([{ p_claim: 8 }]);
   await expect(page.getByText('Nothing waiting.')).toBeVisible();
+});
+
+test("the owner's On and Off tonight message shows right under those buttons", async ({ page }) => {
+  await signIn(page);
+  let calls = 0;
+  unmocked = await mockBackend(page, {
+    display_detail: OWNED,
+    set_display_tonight: () => (++calls === 1 ? rpcError(500, 'Could not switch right now') : 'dark'),
+  });
+  await page.goto(OPEN);
+  const panel = page.getByTestId('owner-panel');
+  const off = panel.getByRole('button', { name: 'Lights off tonight' });
+  const under = async (message: typeof off) => {
+    const b = (await off.boundingBox())!;
+    const m = (await message.boundingBox())!;
+    expect(m.y).toBeGreaterThan(b.y + b.height - 1);
+    expect(m.y - (b.y + b.height)).toBeLessThan(24);
+  };
+  await off.click();
+  const failed = panel.getByRole('alert').filter({ hasText: 'Could not switch right now' });
+  await expect(failed).toBeVisible();
+  await under(failed);
+  await off.click();
+  const done = panel.getByRole('status').filter({ hasText: 'Marked off tonight.' });
+  await expect(done).toBeVisible();
+  await under(done);
+});
+
+test("the owner's Save hours message shows right under Save hours", async ({ page }) => {
+  await signIn(page);
+  unmocked = await mockBackend(page, { display_detail: OWNED, set_display_hours: rpcError(500, 'Could not save hours right now') });
+  await page.goto(OPEN);
+  const panel = page.getByTestId('owner-panel');
+  const save = panel.getByRole('button', { name: 'Save hours' });
+  await panel.getByRole('textbox', { name: 'Hours' }).fill('6 to 11 pm');
+  await save.click();
+  const failed = panel.getByRole('alert').filter({ hasText: 'Could not save hours right now' });
+  await expect(failed).toBeVisible();
+  const b = (await save.boundingBox())!;
+  const m = (await failed.boundingBox())!;
+  expect(m.y).toBeGreaterThan(b.y + b.height - 1);
+  expect(m.y - (b.y + b.height)).toBeLessThan(24);
 });

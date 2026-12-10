@@ -107,6 +107,7 @@ pins. The glow is the app's only light effect.
 - Fully round (999) for chips, the "Best route here" button and photo-viewer labels.
 - Pins and clusters are circles: 8 px radius pins with a 1.5 px white ring, gold clusters that grow
   at 10 and 50 displays, a 14 px gold ring on the chosen pin and a 13 px white ring on hover.
+  Each pin has an invisible 44 px tap circle; where circles overlap, the pin nearest the finger opens.
 
 ## Components
 
@@ -121,15 +122,18 @@ All shared components live in `src/components/`.
 - **Busy:** a spinner, or a spinner with a short label such as "Deleting…"; the button is disabled.
 - **Disabled:** half opacity.
 
-### Chips (`Chip.tsx`, `FilterBar.tsx`)
+### Chips (`Chip.tsx`, `FilterBar.tsx`, `ChipRow.tsx`)
 
 Round, `line` border, 44 px tall. Chosen: solid gold with bold `onGlow` text. Over the map they
-float on `card` with the `low` shadow.
+float on `card` with the `low` shadow. A row of chips scrolls sideways; on a screen 768 px or wider,
+round 44 px `card` arrow buttons scroll it at an end with more chips past it. Filters already on
+when the map opens (a shared link) come first in the row, and the order then stays put.
 
 ### Links (`s.link`)
 
 `text` color with an underline, inside `dim` lines such as "More lights in Minneapolis". The back
-link ("‹ Back to the map") is plain `text`.
+link ("‹ Back to the map") is plain `text`. A title that links from a list (saved displays, tours,
+followed neighbors) is bold `text` with no underline.
 
 ### Page header (`src/app/_layout.tsx`)
 
@@ -152,9 +156,12 @@ the city and poster links on one line, the lit and owner chips, Directions, then
 share in one row. Then the owner's controls (owners only), the photos, "Add photos", the "Are you
 there now?" check-in (visitors only), Add to tour and Follow. Season, hours and the other details,
 the guide credit, tags, visiting manners, the description, comments, claiming and reporting follow
-below. An action's message (a card with `role="status"`) shows right under the button or section
-that was tapped, as `noteSpot` in `src/lib/display.ts` places it, so on a phone it is never off
-screen from the thumb that tapped.
+below. An action's message shows right under the button that was tapped, as `noteSpot` in
+`src/lib/display.ts` places it (`ActionNote.tsx`): Post's under the Post row, a reply's under the reply
+box, a delete or block message in that comment's card, On or Off tonight under those buttons, and Save
+hours under Save hours. Success is a card in a `role="status"` region that stays on the page so screen
+readers announce the new text, also when a report or Remove hides the listing; an error is `s.error`
+with `role="alert"`.
 
 ### Cards (`s.card`)
 
@@ -169,12 +176,16 @@ focus it takes the card's background and border, and its pin rings on the map.
 ### Inputs (`s.input`, `SearchBox.tsx`)
 
 `card` background, `line` border, 10 px corners, 15 px text. The search box is rounder (see Shapes) with 16 px text. Search shows a spinner
-while it waits and its suggestions in a list under the box.
+while it waits and its suggestions in a list under the box. A form field (the add form's `Field`) has
+its name above it in bold `text`, since a placeholder vanishes once someone types. A map inside a
+scrolling form moves with two fingers, so one finger scrolls the page.
 
 ### Sheet (`Sheet.tsx`)
 
 The phone panel. Its handle is a 40x5 bar inside a 88x44 tap area; tapping it steps through the
-snap points, dragging moves it, and a fast flick moves one stop.
+snap points, dragging moves it, and a fast flick moves one stop. While a display or a route is open
+it drops the map screen's title row, as Google Maps does, but keeps a line for a load error, loading
+or a heat map note; Back brings the row back.
 
 ### Photo viewer (`PhotoViewer.tsx`)
 
@@ -187,7 +198,8 @@ Every screen and list has all four, in this form:
 - **Loading:** a gold `ActivityIndicator` with a short dim line such as "Loading the tour…".
 - **Empty:** one plain sentence saying what is missing and what to do, such as "No lights are
   listed for this city yet. Know a display here? Add it to the map."
-- **Error:** `s.error` text in `danger` with `role="alert"`: "Could not load …" plus what to try.
+- **Error:** `s.error` text in `danger` with `role="alert"`: "Could not load …" plus what to try,
+  and a "Try again" button where trying again can help (the map's displays, a tour).
 - **Signed out:** a sentence and a button to sign in that returns to the same page, such as "Sign
   in to save this tour".
 

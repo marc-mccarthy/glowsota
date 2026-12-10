@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { useMapStreets } from '@/components/BestStreets';
+import { Button } from '@/components/Button';
 import { DisplayView, useDisplay } from '@/components/DisplayView';
 import { FilterBar } from '@/components/FilterBar';
 import { Icon } from '@/components/Icon';
@@ -161,32 +162,42 @@ export default function MapScreen() {
   // Commas are safe in a query value; keeping them makes the return link match the shared one.
   const returnTo = `/${query ? `?${query.replaceAll('%2C', ',')}` : ''}`;
 
-  const status = !configured
-    ? 'Not connected: set the Supabase keys in .env'
-    : pins.isError ? 'Could not load displays'
-    : !pins.data ? 'Loading displays'
-    : summary(pins.data, activeCount(filters) > 0) + (glow.failed ? '. Could not load the glowing streets' : '')
-      + (!heatOn ? '' : heatWide ? '. Zoom in to see the heat map' : heat.isError ? '. Could not load the heat map' : '. The heat map glows where displays crowd together');
+  const heatNote = !heatOn ? '' : heatWide ? 'Zoom in to see the heat map' : heat.isError ? 'Could not load the heat map' : 'The heat map glows where displays crowd together';
+  const failed = configured && pins.isError;
+  const loadNote = !configured ? 'Not connected: set the Supabase keys in .env' : !failed && !pins.data ? 'Loading displays' : '';
+  // Everything but the counts, for the phone's open display or route, which hide the title row.
+  const notes = [loadNote, glow.failed ? 'Could not load the glowing streets' : '', heatNote].filter(Boolean).join('. ');
+  const status = loadNote || [pins.data ? summary(pins.data, activeCount(filters) > 0) : '', notes].filter(Boolean).join('. ');
+  // An empty night map looks like no lights nearby, so a failed load is an alert with a way to try again.
+  const loadError = failed ? (
+    <View style={[s.row, { flexWrap: 'nowrap' }]}>
+      <Text role="alert" style={[s.error, { flexShrink: 1 }]}>Could not load displays. Check your connection.</Text>
+      <Button title="Try again" ghost onPress={() => pins.refetch()} />
+    </View>
+  ) : null;
 
   const header = (
-    <View style={[s.row, { justifyContent: 'space-between', flexWrap: 'nowrap' }]}>
-      {/* A long status wraps inside its column, so the links stay on the title's line. */}
-      <View style={{ flexShrink: 1 }}>
-        <Text role="heading" style={s.h2}>Lit & Found</Text>
-        <Text style={s.dim}>{status}</Text>
+    <View style={{ gap: 8 }}>
+      <View style={[s.row, { justifyContent: 'space-between', flexWrap: 'nowrap' }]}>
+        {/* A long status wraps inside its column, so the links stay on the title's line. */}
+        <View style={{ flexShrink: 1 }}>
+          <Text role="heading" style={s.h2}>Lit & Found</Text>
+          {status ? <Text style={s.dim}>{status}</Text> : null}
+        </View>
+        <View style={[s.row, { flexWrap: 'nowrap', gap: 4 }]}>
+          <Link href="/about" style={[s.dim, { paddingHorizontal: 8, paddingVertical: 14, lineHeight: 16 }]}>Rules</Link>
+          <Link href={'/me' as Href} asChild>
+            <Pressable accessibilityRole="link" accessibilityLabel="Profile" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+              {Platform.OS === 'web' ? <Icon name="person" size={22} color={c.dim} /> : <Text style={s.dim}>Profile</Text>}
+            </Pressable>
+          </Link>
+          {/* An outline button, so "Best route here" or Directions stays the one gold action. */}
+          <Link href={hasEmail(session) ? '/add' : (loginHref('/add') as Href)} style={[s.btn, s.btnGhost, s.btnGhostText]}>
+            + Add lights
+          </Link>
+        </View>
       </View>
-      <View style={[s.row, { flexWrap: 'nowrap', gap: 4 }]}>
-        <Link href="/about" style={[s.dim, { paddingHorizontal: 8, paddingVertical: 14, lineHeight: 16 }]}>Rules</Link>
-        <Link href={'/me' as Href} asChild>
-          <Pressable accessibilityRole="link" accessibilityLabel="Profile" style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-            {Platform.OS === 'web' ? <Icon name="person" size={22} color={c.dim} /> : <Text style={s.dim}>Profile</Text>}
-          </Pressable>
-        </Link>
-        {/* An outline button, so "Best route here" or Directions stays the one gold action. */}
-        <Link href={hasEmail(session) ? '/add' : (loginHref('/add') as Href)} style={[s.btn, s.btnGhost, s.btnGhostText]}>
-          + Add lights
-        </Link>
-      </View>
+      {loadError}
     </View>
   );
 
@@ -324,7 +335,8 @@ export default function MapScreen() {
       ) : null}
       {phone ? (
         <>
-          <Sheet snap={snap} onSnap={setSnap} windowHeight={height} header={header}>{body}</Sheet>
+          {/* An open display or route gets the whole sheet, as in Google Maps, keeping only load and heat map notes; Back returns to the title row. */}
+          <Sheet snap={snap} onSnap={setSnap} windowHeight={height} header={slug || planning ? (notes || loadError ? <View style={{ gap: 8 }}>{notes ? <Text style={s.dim}>{notes}</Text> : null}{loadError}</View> : null) : header}>{body}</Sheet>
           {/* Above the sheet's full height, which stops 120 px short of the top so the search and filter chips stay in view. */}
           <View style={{ position: 'absolute', top: 8, left: 12, right: 12 }}>
             {/* About five rows, so the list stays above a phone keyboard. */}

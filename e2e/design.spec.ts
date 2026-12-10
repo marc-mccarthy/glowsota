@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { DETAIL, mockBackend, type PathMock, PIN, signIn } from './mock';
+import { clickMapCenter, DETAIL, mockBackend, type PathMock, PIN, rpcError, signIn } from './mock';
 
 let unmocked: string[] = [];
 test.afterEach(() => expect(unmocked, 'requests without a mock').toEqual([]));
@@ -48,7 +48,7 @@ test('the map buttons sit on the night card, not white', async ({ page }) => {
   expect(await page.getByRole('button', { name: 'Heat map' }).evaluate((el) => getComputedStyle(el).color)).toBe('rgb(238, 242, 255)');
 });
 
-test('an open display has one solid gold button, and its links and badges are not gold', async ({ page }) => {
+test('an open display has one solid gold button, and its links and badges are not gold', async ({ page }, info) => {
   unmocked = await mockBackend(page, { displays_in_bbox: [PIN], display_detail: FULL }, () => [], photoFiles);
   await page.goto('/?at=44.97000,-93.20000,13.00&d=maple-street-lights');
   await expect(page.getByRole('button', { name: 'Directions' })).toBeVisible();
@@ -56,7 +56,10 @@ test('an open display has one solid gold button, and its links and badges are no
   for (const text of ['Listed by the owner', '‹ Back to the map', 'maple_family', 'Minneapolis']) {
     expect(await page.getByText(text, { exact: true }).first().evaluate((el) => getComputedStyle(el).color), text).not.toBe(GOLD);
   }
-  expect(await page.getByRole('heading', { name: 'Lit & Found' }).evaluate((el) => getComputedStyle(el).color)).not.toBe(GOLD);
+  // On a phone an open display hides the title row (tested below).
+  if (info.project.name === 'desktop') {
+    expect(await page.getByRole('heading', { name: 'Lit & Found' }).evaluate((el) => getComputedStyle(el).color)).not.toBe(GOLD);
+  }
 });
 
 test('the display panel shows photos and the check-in right after its actions', async ({ page }) => {
@@ -138,10 +141,74 @@ test("an action's message shows next to the button that was tapped", async ({ pa
   await page.goto('/d/maple-street-lights');
   const follow = page.getByRole('button', { name: 'Follow this display' });
   await follow.click();
-  const message = page.getByRole('status').filter({ hasText: 'Could not follow right now' });
+  const message = page.getByRole('alert').filter({ hasText: 'Could not follow right now' });
   await expect(message).toBeVisible();
   const button = (await follow.boundingBox())!;
   const box = (await message.boundingBox())!;
   expect(box.y).toBeGreaterThan(button.y + button.height);
   expect(box.y - (button.y + button.height)).toBeLessThan(24);
+});
+
+test('a tap beside a pin, inside a finger-sized circle, opens it', async ({ page }) => {
+  unmocked = await mockBackend(page, { displays_in_bbox: [PIN], display_detail: DETAIL });
+  await page.goto('/');
+  await expect(page.getByText('1 display, 1 lit tonight')).toBeVisible();
+  await expect(async () => {
+    await clickMapCenter(page, 17);
+    await expect(page).toHaveURL(/[?&]d=maple-street-lights(&|$)/, { timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
+});
+
+test("where two pins' tap circles overlap, the pin nearest the finger opens", async ({ page }) => {
+  // 20 px apart at zoom 15, past clustering: 512 px tiles give 512 * 2^15 / 360 px per degree of longitude.
+  const NEXT = { ...PIN, id: '10000000-0000-4000-8000-000000000002', slug: 'birch-lane-lights', title: 'Birch Lane Lights', lng: PIN.lng + 20 / ((512 * 2 ** 15) / 360) };
+  for (const [dx, slug] of [[6, PIN.slug], [14, NEXT.slug]] as const) {
+    unmocked = await mockBackend(page, { displays_in_bbox: [PIN, NEXT], display_detail: DETAIL });
+    await page.goto(`/?at=${PIN.lat.toFixed(5)},${PIN.lng.toFixed(5)},15.00`);
+    await expect(page.getByText('2 displays, 2 lit tonight')).toBeVisible();
+    await expect(async () => {
+      await clickMapCenter(page, dx);
+      await expect(page).toHaveURL(new RegExp(`[?&]d=${slug}(&|$)`), { timeout: 1_000 });
+    }).toPass({ timeout: 20_000 });
+  }
+});
+
+test("on a phone an open display or route hides the map screen's title row", async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'the desktop side panel keeps it above the search');
+  unmocked = await mockBackend(page, { displays_in_bbox: [PIN], display_detail: DETAIL });
+  await page.goto('/?d=maple-street-lights');
+  await expect(page.getByRole('heading', { name: 'Maple Street Lights' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lit & Found' })).toHaveCount(0);
+  await expect(page.getByText('+ Add lights')).toHaveCount(0);
+  await page.getByRole('button', { name: '‹ Back to the map' }).click();
+  await expect(page.getByRole('heading', { name: 'Lit & Found' })).toBeVisible();
+});
+
+test('on a phone an open display still shows a failed load and the heat map hint', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'the desktop side panel always shows the title row');
+  unmocked = await mockBackend(page, { displays_in_bbox: rpcError(500, 'database down'), display_detail: DETAIL });
+  await page.goto('/?d=maple-street-lights');
+  await expect(page.getByRole('heading', { name: 'Maple Street Lights' })).toBeVisible();
+  await expect(page.getByText('Could not load displays')).toBeVisible();
+
+  unmocked = await mockBackend(page, { displays_in_bbox: [PIN], display_detail: DETAIL });
+  await page.goto('/?at=40.00000,-95.00000,3.00&d=maple-street-lights');
+  await expect(page.getByRole('heading', { name: 'Maple Street Lights' })).toBeVisible();
+  await page.getByRole('button', { name: 'Heat map' }).click();
+  await expect(page.getByText('Zoom in to see the heat map')).toBeVisible();
+  await expect(page.getByText(/\d+ displays?,/)).toHaveCount(0);
+});
+
+test("the add form's fields have labels that stay, and its map needs two fingers to move", async ({ page }) => {
+  await signIn(page);
+  unmocked = await mockBackend(page, {});
+  await page.goto('/add');
+  await page.getByRole('button', { name: 'A place I saw' }).click();
+  for (const label of ['Name', 'Street address', 'City', 'ZIP', 'Description', 'Hours']) {
+    const field = page.getByLabel(label, { exact: true });
+    await expect(field, label).toBeVisible();
+    await field.fill('x');
+    await expect(page.getByText(label, { exact: true }), `${label} stays shown after typing`).toBeVisible();
+  }
+  await expect(page.locator('.maplibregl-cooperative-gesture-screen')).toHaveCount(1);
 });

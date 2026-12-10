@@ -1470,3 +1470,93 @@ PART 2 COMPLETE
   112 passed. Verifier round 1: FAIL: owner actions still showed above the owner card; fixed with the `owner` spot.
   Round 2: PASS. Its note: a comment's reply, delete or block message shows after the comments section, not under
   that comment; left as is, as it is under the section that was tapped.
+- Done: orchestrator request 12: action message review fixes. (1) A comment's Reply, Delete or Block message shows in
+  that comment's card (`block-` keyed by comment id), Post's under the Post row, and On or Off tonight under those
+  buttons (`noteSpot` spots `comment-<id>`, `comment`, `tonight`; `commentNoteSpot` moves a message to the Post row
+  once its comment is gone). (2) `ActionNote.tsx`: success text fills a `role="status"` region that stays on the page,
+  errors are `s.error` with `role="alert"`, and the check-in's location and server errors are now errors. (3) End-to-end
+  cases in `e2e/owner.spec.ts` and `e2e/social.spec.ts`; `docs/design.md` describes the message spots and the list link
+  style. Taken over from a loop session stopped mid-work, at the orchestrator's message. Fail-first: on the previous
+  commit both new end-to-end tests failed (no alert under Off tonight; no status in the comment's card), and the
+  `commentNoteSpot` unit tests failed on the missing helper; all pass now. Checks: typecheck, lint, 21 display unit
+  tests, full `test:e2e` 292 passed, 8 skipped, then owner, social, design, display and check-in specs 87 passed.
+  Verifier round 1: PASS. Fixed its note that the "not available" view added its status region with the text in it.
+  Left: after a delete or block the success text shows in the card, then under Post once the comment is gone, so a
+  screen reader may read it twice (minor; the message must not vanish).
+- DECISION: on a phone an open display or route takes the whole sheet with no title row, as in Google Maps; "‹ Back to
+  the map" brings the row back. The status line goes with it, as search, chips and map buttons stay.
+- Done: part 3 chunk 1 map screen and add form polish (slice (b) follow-ups), taken over from a stopped loop session at
+  the orchestrator's message. Each pin has an invisible 44 px tap circle (`pin-hit` in `Map.web.tsx`); the nearest pin
+  wins where circles overlap, and a cluster under the same tap wins over a pin. A fitted route stays clear of the
+  phone's floating search and chips and the map buttons (`routeFitPadding` in `src/lib/mapView.ts`). The add form's
+  fields keep their names above them (`Field` in `src/app/add.tsx`), and its map moves with two fingers. Fail-first: on
+  the previous code the tap-beside-a-pin, title-row and form-label tests failed; on a copy with `features[0]` instead
+  of the nearest pin, and with the sheet counted twice, the nearest-pin test and the phone route-fit test failed. All
+  pass now. Checks: typecheck, lint, 25 mapView unit tests, full `test:e2e` 296 passed, 8 skipped; screenshots of the
+  add form, display and route at 390x844 and 1440x900 looked at.
+- Map polish verifier round 1: FAIL. Fixed: the route fit added the sheet's height to the map's own padding, which
+  already holds it (MapLibre adds both, `mercator_camera_motions.ts:104-105`), so a route planned with the sheet at half
+  never fitted; one tap could zoom a cluster and open a pin; no test for the nearest pin; screen readers read each
+  form label twice (the shown label is now `aria-hidden`). The unit test written with the padding asserted the double
+  count and was corrected with the code. Left: the placeholders that repeat a label (City, ZIP, Street address), as
+  existing tests find those fields by them. Round 2: PASS.
+- Done: orchestrator request 13: map screen review fixes. (1) On a phone an open display or route keeps a line for a
+  load error, loading, a failed street load or a heat map note in the sheet (`notes` in `src/app/index.tsx`), so
+  "Could not load displays" and "Zoom in to see the heat map" show there; the counts stay hidden. (2) The route fit sets
+  the sheet's padding first (`setPadding` in `Map.web.tsx`), and the sheet's padding move is skipped when already set,
+  so the fit is not stopped. (3) The display panel's first child is one status region in both the live and the "not
+  available" views, so it stays on the page when a report or Remove hides the listing. (4) Save hours and a reply have
+  their own message spots (`hours`, `reply-<id>`). (5) The route tests check the route's on-screen box
+  (`data-route-box`) sits under the search and chips and above the sheet, or right of the side panel, with no fixed
+  wait; a new one covers "Best route here". Fail-first: on the previous source the display-open notes, Remove region
+  ("gone"), Save hours and reply placement tests failed, and the `noteSpot` unit tests failed; without the `setPadding`
+  fix the phone "Best route here" fit test failed 1 run in 15 (route bottom at 441, sheet top at 423), and with it 20
+  runs of 20 passed. Checks: typecheck, lint, 21 display unit tests, design, owner, social, route, beta, trending,
+  display and check-in specs 164 passed, 2 skipped. Verifier round 1: PASS (it ran the checks again).
+- Part 3 chunk 1 outside expert review (senior mobile maps UX designer, from Playwright screenshots of every screen at
+  390x844 and 1440x900): 15 findings, sorted by THE LINE (owner decision, adacc02). Over the line and fixed below: a
+  tour link's map never fit its route (finding 1, a shared tour is how a route spreads), and a failed display load was
+  grey status text with no way to try again (finding 3). Already fixed by request 13: the route under the phone's sheet
+  (part of finding 5). The rest are under `## Later`.
+- DECISION: filters on when the map opens (a shared link) come first in the chip row, and the order then never
+  changes, so a hidden filter is never on and no chip moves under a finger; on screens 768 px or wider, arrow buttons
+  scroll a chip row a mouse cannot scroll sideways (`ChipRow.tsx`). Built before THE LINE was set; kept, as it is done
+  and tested.
+- Done: part 3 chunk 1 outside review fixes. (1) The tour map fits its route when the route comes before the map has
+  loaded (`fitRoute` at the end of the load handler in `Map.web.tsx`), and the tour page keeps one route object
+  (`useMemo` in `tour/[id].tsx`), so a share note or star no longer fits the map again over a pan. (2) A failed display
+  load is an `s.error` alert with "Try again" in the title row and in the phone's open display or route
+  (`src/app/index.tsx`). (3) `ChipRow.tsx` for the filter and near-list chip rows. Fail-first: on the previous code the
+  tour fit test failed on the fit, and with a new route object each render it failed on the pan; the failed-load,
+  shared-link chip and arrow tests failed. All pass now. Dropped, unconfirmed: the verifier's note that the map screen
+  refits a planned route over a pan (`index.tsx` route prop); a test passed with and without a memo there. Checks:
+  typecheck, lint, filters, beta, tours, near, design, route, trending, layout, streets and first-paint specs passed
+  (the arrow test's click-then-count race fixed in the test). Verifier round 1: FAIL on that test race only, fixed and
+  checked directly per THE LINE.
+- Done: part 3 chunk 1 screen polish (slices (a) to (c), the request 10 to 13 fixes and the outside review), capped
+  by the brief; open items are under `## Later`. Next: the placeholder art step (slice (d)), then chunk 2.
+- BLOCKED: part 3 chunk 1 slice (d) (Antigravity art): `baton run` with `kind: asset`, persona `asset-designer`
+  (Gemini 4 Hydrogen Medium, one plain night-house test image) ended with no file; its report: the `generate_image`
+  tool (Nano Banana) "failed on all 3 attempts with `transport error (Internal, HTTP 500): Internal error
+  encountered.`". The hand-drawn icon, drawn demo photos and template native icons stay. Baton also refuses a task's
+  `accept` command without a ledger and accepts only its listed personas. Retry the art in a later session.
+
+## Later
+
+- Lit and not-yet-checked pins are close warm hues (`#ffd166`, `#f4a261`); there is no legend; list rows paint "not
+  checked" with the `dark` dot (`DisplayRow.tsx:40`) while the map shows it orange.
+- Clusters are always solid gold (`Map.web.tsx` cluster layer), whatever their displays' lit state.
+- The route fit keeps 64 px clear on the right (`routeFitPadding`), so an edge stop can touch the map buttons.
+- The "Are you there now?" check-in sits under the photos and "Add photos", off screen at the phone's half stop.
+- With a display or route open, the phone sheet moves only by its handle; a drag on its content scrolls.
+- The location button's blocked state is a dark icon on the dark button (`Map.web.tsx:88-89`), under 3:1, and a tap
+  says nothing.
+- Apple Maps opens one stop at a time with the label "Apple Maps, stop 1 of 3" (`RouteParts.tsx:62-70`).
+- The display panel's solid gold "Lit tonight" status pill sits above the gold Directions button and reads as a button.
+- The photo viewer has no swipe (`PhotoViewer.tsx`).
+- The add screen is blank while the session loads (`add.tsx:146`), and "Use my location" and "Post display" are both
+  solid gold; `e2e/screens.spec.ts:241` screenshots it before the question shows.
+- The heat map note wraps the title row's status to 4 lines, and the heat button's only label is a hover `title`.
+- After a comment delete or block, the success text can be read twice by a screen reader (card, then the Post row).
+- The add form's City, ZIP and Street address placeholders repeat their labels.
+- The "‹ Map" header link's 16 px padding adds to the header's margin on native (check in Part 4 chunk 4).

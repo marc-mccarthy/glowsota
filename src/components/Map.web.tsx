@@ -7,7 +7,7 @@ import { useEffect, useRef } from 'react';
 
 import type { MapProps } from './Map.types';
 import { HEAT_MAX_ZOOM, heatGeoJSON } from '@/lib/heat';
-import { MAP_STYLE_URL } from '@/lib/mapView';
+import { MAP_STYLE_URL, routeFitPadding } from '@/lib/mapView';
 import { HALO_ZOOM, halosGeoJSON, STREET_MIN_ZOOM, streetsGeoJSON } from '@/lib/streets';
 import { c, shadow } from '@/lib/theme';
 import { METRO } from '@/lib/types';
@@ -95,6 +95,12 @@ function addControlCss() {
   style.id = 'glowsota-map-css';
   style.textContent = CONTROL_CSS;
   document.head.appendChild(style);
+}
+
+/** Of the pins whose tap circles overlap under a finger, the one whose center is closest. */
+function nearestFeature(map: maplibregl.Map, point: maplibregl.Point, features: maplibregl.MapGeoJSONFeature[]) {
+  const away = (f: maplibregl.MapGeoJSONFeature) => map.project((f.geometry as Point).coordinates as [number, number]).dist(point);
+  return features.reduce<maplibregl.MapGeoJSONFeature | undefined>((best, f) => (!best || away(f) < away(best) ? f : best), undefined);
 }
 
 function selectedFilter(id: string | null | undefined): maplibregl.FilterSpecification {
@@ -218,6 +224,24 @@ function addRouteStops(map: maplibregl.Map) {
   });
 }
 
+function fitRoute(map: maplibregl.Map, route: MapProps['route'], bottomInset: number) {
+  if (!route?.line.coordinates.length) return;
+  const bounds = new maplibregl.LngLatBounds();
+  for (const xy of route.line.coordinates) bounds.extend(xy as [number, number]);
+  // A fit stops a running padding move, so the sheet's padding is set first or the route can end under the sheet.
+  map.setPadding({ top: 0, left: 0, right: 0, bottom: bottomInset });
+  map.fitBounds(bounds, { padding: routeFitPadding(window.matchMedia('(max-width:767px)').matches), maxZoom: 16, ...motion() });
+}
+
+/** The route's on-screen box as "left,top,right,bottom", read by the end-to-end tests; '' with no route. */
+function routeBox(map: maplibregl.Map, route: MapProps['route']) {
+  if (!route?.line.coordinates.length) return '';
+  const pts = route.line.coordinates.map((xy) => map.project(xy as [number, number]));
+  const xs = pts.map((p) => p.x);
+  const ys = pts.map((p) => p.y);
+  return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)].map(Math.round).join(',');
+}
+
 export default function Map({ pins, route, streets, neighborhoods, heat, onToggleHeat, onPinPress, onPick, picked, marker, center, zoom, locate, onMoveEnd, focus, selectedId, hoveredId, onPinHover, bottomInset = 0 }: MapProps) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -225,9 +249,9 @@ export default function Map({ pins, route, streets, neighborhoods, heat, onToggl
   const searchRef = useRef<maplibregl.Marker | null>(null);
   const heatRef = useRef<HeatControl | null>(null);
   const ready = useRef(false);
-  const latest = useRef({ pins, streets, neighborhoods, heat, route, onPinPress, onPick, onMoveEnd, onToggleHeat, selectedId, hoveredId, onPinHover });
+  const latest = useRef({ pins, streets, neighborhoods, heat, route, onPinPress, onPick, onMoveEnd, onToggleHeat, selectedId, hoveredId, onPinHover, bottomInset });
   useEffect(() => {
-    latest.current = { pins, streets, neighborhoods, heat, route, onPinPress, onPick, onMoveEnd, onToggleHeat, selectedId, hoveredId, onPinHover };
+    latest.current = { pins, streets, neighborhoods, heat, route, onPinPress, onPick, onMoveEnd, onToggleHeat, selectedId, hoveredId, onPinHover, bottomInset };
   });
 
   useEffect(() => {
@@ -239,6 +263,8 @@ export default function Map({ pins, route, streets, neighborhoods, heat, onToggl
       center: center ?? METRO.center,
       zoom: zoom ?? 9.5,
       attributionControl: false,
+      // A map inside a scrolling form lets one finger scroll the page; two fingers move the map.
+      cooperativeGestures: !!onPick,
     });
     mapRef.current = map;
     // Top of the map, so the phone's bottom sheet never covers the controls or the required map credits.
@@ -263,6 +289,7 @@ export default function Map({ pins, route, streets, neighborhoods, heat, onToggl
         { lng: c0.lng, lat: c0.lat, zoom: map.getZoom() },
         { minLng: b.getWest(), minLat: b.getSouth(), maxLng: b.getEast(), maxLat: b.getNorth() },
       );
+      el.current!.dataset.routeBox = routeBox(map, latest.current.route);
     };
     map.on('moveend', reportMove);
 
@@ -319,6 +346,11 @@ export default function Map({ pins, route, streets, neighborhoods, heat, onToggl
         },
         'pin',
       );
+      // An invisible 44 px circle around each pin, so a finger that lands beside the small dot still opens it.
+      map.addLayer({
+        id: 'pin-hit', type: 'circle', source: 'pins', filter: ['!', ['has', 'point_count']],
+        paint: { 'circle-radius': 22, 'circle-opacity': 0 },
+      });
       // Star counts under pins once the map is close enough for them to fit.
       // Our own name: the map style's sprite may already hold a "star" of its own.
       if (!map.hasImage(STAR)) map.addImage(STAR, starImage(), { pixelRatio: 2 });
@@ -335,6 +367,8 @@ export default function Map({ pins, route, streets, neighborhoods, heat, onToggl
       addRouteStops(map);
       showClusters(map, !latest.current.heat?.length);
       ready.current = true;
+      // A route that came before the map was ready, as on a tour page opened from a link.
+      fitRoute(map, latest.current.route, latest.current.bottomInset);
 
       map.on('click', 'clusters', async (e) => {
         const f = e.features?.[0];
@@ -345,20 +379,24 @@ export default function Map({ pins, route, streets, neighborhoods, heat, onToggl
       });
       // A halo opens up to its streets and pins.
       map.on('click', 'halo-fill', (e) => {
-        if (map.queryRenderedFeatures(e.point, { layers: ['clusters', 'pin'] }).length) return;
+        if (map.queryRenderedFeatures(e.point, { layers: ['clusters', 'pin-hit'] }).length) return;
         map.easeTo({ center: e.lngLat, zoom: HALO_ZOOM.max, ...motion() });
       });
-      map.on('click', 'pin', (e) => {
-        const id = e.features?.[0]?.properties?.id;
+      // A cluster under the same tap wins, so one tap never both zooms in and opens a display.
+      const onCluster = (point: maplibregl.Point) => map.queryRenderedFeatures(point, { layers: ['clusters'] }).length > 0;
+      map.on('click', 'pin-hit', (e) => {
+        if (onCluster(e.point)) return;
+        const id = nearestFeature(map, e.point, e.features ?? [])?.properties?.id;
         const pin = latest.current.pins?.find((p) => p.id === id);
         if (pin) latest.current.onPinPress?.(pin);
       });
-      for (const layer of ['clusters', 'pin', 'halo-fill']) {
+      for (const layer of ['clusters', 'pin-hit', 'halo-fill']) {
         map.on('mouseenter', layer, () => (map.getCanvas().style.cursor = 'pointer'));
         map.on('mouseleave', layer, () => (map.getCanvas().style.cursor = ''));
       }
-      map.on('mousemove', 'pin', (e) => latest.current.onPinHover?.(e.features?.[0]?.properties?.id ?? null));
-      map.on('mouseleave', 'pin', () => latest.current.onPinHover?.(null));
+      map.on('mousemove', 'pin-hit', (e) =>
+        latest.current.onPinHover?.(onCluster(e.point) ? null : (nearestFeature(map, e.point, e.features ?? [])?.properties?.id ?? null)));
+      map.on('mouseleave', 'pin-hit', () => latest.current.onPinHover?.(null));
     });
 
     map.on('click', (e) => {
@@ -411,12 +449,7 @@ export default function Map({ pins, route, streets, neighborhoods, heat, onToggl
     const data = routeGeoJSON(route);
     (map.getSource('route') as maplibregl.GeoJSONSource | undefined)?.setData(data.line);
     (map.getSource('route-stops') as maplibregl.GeoJSONSource | undefined)?.setData(data.stops);
-    if (!route?.line.coordinates.length) return;
-    const bounds = new maplibregl.LngLatBounds();
-    for (const xy of route.line.coordinates) bounds.extend(xy as [number, number]);
-    map.fitBounds(bounds, { padding: { top: 60, left: 40, right: 40, bottom: 40 + bottomInset }, maxZoom: 16, ...motion() });
-    // Fitted when the route changes, not when the sheet moves.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    fitRoute(map, route, latest.current.bottomInset);
   }, [route]);
 
   useEffect(() => {
@@ -434,7 +467,10 @@ export default function Map({ pins, route, streets, neighborhoods, heat, onToggl
 
   // Keeps the map's center, and anything focused, in the part of the map the phone's sheet leaves showing.
   useEffect(() => {
-    mapRef.current?.easeTo({ padding: { top: 0, left: 0, right: 0, bottom: bottomInset }, ...motion() });
+    const map = mapRef.current;
+    // Already set by a route fit in this render; another move now would stop that fit.
+    if (!map || map.getPadding().bottom === bottomInset) return;
+    map.easeTo({ padding: { top: 0, left: 0, right: 0, bottom: bottomInset }, ...motion() });
   }, [bottomInset]);
 
   // After the padding move, which it would otherwise cancel when the sheet rises in the same render.

@@ -56,3 +56,11 @@ export function settleSnap(visible: number, velocityDown: number, heights: Recor
 export function nextSnap(current: Snap): Snap {
   return current === 'peek' ? 'half' : current === 'half' ? 'full' : 'peek';
 }
+
+/**
+ * Room around a fitted route: below 768 px the search and chips cover the map's top 116 px; the 44 px map buttons sit
+ * 10 px in from the right. The sheet is already in the map's own padding, which MapLibre adds to this.
+ */
+export function routeFitPadding(phone: boolean) {
+  return { top: phone ? 136 : 60, left: 40, right: 64, bottom: 40 };
+}

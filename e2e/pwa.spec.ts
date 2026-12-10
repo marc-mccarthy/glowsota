@@ -86,7 +86,7 @@ test('opening the manifest directly never replaces the kept app page', async ({ 
   await context.setOffline(false);
 });
 
-test('data calls never go through the worker cache', async ({ page }) => {
+test('data calls never go through the worker cache', async ({ page, context }) => {
   let calls = 0;
   unmocked = await mockBackend(page, {
     displays_in_bbox: () => {
@@ -94,6 +94,10 @@ test('data calls never go through the worker cache', async ({ page }) => {
       return [];
     },
   });
+  // The worker's own fetches bypass page.route, so the map style must also answer it, or the reloaded map never loads.
+  await context.route(`${MOCK_TILES}/**`, (route) =>
+    route.request().url().endsWith('/style.json') ? route.fulfill({ json: STYLE }) : route.fulfill({ status: 200, body: '' }),
+  );
   await page.goto('/');
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller), { timeout: 15_000 }).toBe(true);
   await page.reload();

@@ -83,3 +83,38 @@ test('when nothing nearby matches, one tap clears the filters', async ({ page })
   await expect(page.getByTestId('filter-bar').getByRole('button', { name: /^Clear/ })).toHaveCount(0);
   expect(near.at(-1)).toMatchObject({ p_tags: [] });
 });
+
+/** True when the element's whole box sits inside the row's visible box. */
+async function inRow(page: Page, row: string, name: string) {
+  const bar = (await page.getByTestId(row).boundingBox())!;
+  const chip = (await page.getByTestId(row).getByRole('button', { name, exact: true }).boundingBox())!;
+  return chip.x >= bar.x - 1 && chip.x + chip.width <= bar.x + bar.width + 1;
+}
+
+test('filters on in a shared link come first in the row, so they show', async ({ page }) => {
+  unmocked = await mockBackend(page, { displays_in_bbox: [PIN], nearby_displays: answer([], [LIT]) });
+  await page.goto('/?f=accessible,contest');
+  await expect(page.getByRole('button', { name: 'Accessible', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  expect(await inRow(page, 'filter-bar', 'Accessible')).toBe(true);
+  expect(await inRow(page, 'filter-bar', 'City contest')).toBe(true);
+  // Turning one off leaves the row as it was, so no chip moves under the pointer.
+  await page.getByRole('button', { name: 'Accessible', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Accessible', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  expect(await inRow(page, 'filter-bar', 'Accessible')).toBe(true);
+});
+
+test('on a wide screen, arrow buttons scroll the filter row', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'phones swipe the row');
+  unmocked = await mockBackend(page, { displays_in_bbox: [PIN], nearby_displays: answer([], [LIT]) });
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Scroll filters left' })).toHaveCount(0);
+  expect(await inRow(page, 'filter-bar', 'Accessible')).toBe(false);
+  const right = page.getByRole('button', { name: 'Scroll filters right' });
+  // The arrow goes once the row reports its scroll, a moment after each click.
+  await expect(async () => {
+    if (await right.count()) await right.click({ timeout: 1_000 });
+    await expect(right).toHaveCount(0, { timeout: 500 });
+  }).toPass({ timeout: 10_000 });
+  expect(await inRow(page, 'filter-bar', 'Accessible')).toBe(true);
+  await expect(page.getByRole('button', { name: 'Scroll filters left' })).toBeVisible();
+});

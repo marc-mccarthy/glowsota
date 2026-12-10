@@ -2,7 +2,9 @@ import { type Href, Link } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
+import { ActionNote, type Note } from '@/components/ActionNote';
 import { Button } from '@/components/Button';
+import { commentNoteSpot } from '@/lib/display';
 import { addComment, commentAuthor, deleteComment, profileHref, setBlocked, threadComments } from '@/lib/social';
 import { useSession } from '@/lib/supabase';
 import { c, s } from '@/lib/theme';
@@ -15,6 +17,7 @@ type Props = {
   /** Runs a write with the panel's busy state and note, then refreshes the display. */
   run: (name: string, fn: () => Promise<string | void>) => Promise<void>;
   busy: string | null;
+  note: Note | null;
 };
 
 function TextLink({ text, label, onPress, disabled }: { text: string; label: string; onPress: () => void; disabled?: boolean }) {
@@ -31,9 +34,11 @@ function TextLink({ text, label, onPress, disabled }: { text: string; label: str
 }
 
 /** The display's comments: the owner's replies sit under the comment they answer. */
-export function Comments({ display: d, needEmail, run, busy }: Props) {
+export function Comments({ display: d, needEmail, run, busy, note: panelNote }: Props) {
   const session = useSession();
   const me = session?.user.id;
+  const shownIds = d.comments.map((cm) => cm.id);
+  const note = panelNote && { ...panelNote, spot: commentNoteSpot(panelNote.spot, shownIds) };
   const [comment, setComment] = useState('');
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const [reply, setReply] = useState('');
@@ -65,7 +70,7 @@ export function Comments({ display: d, needEmail, run, busy }: Props) {
     });
   };
   const block = (cm: DisplayComment, userId: string) =>
-    run(`block-${userId}`, async () => {
+    run(`block-${cm.id}`, async () => {
       await setBlocked(userId, me!, true);
       return `Blocked ${commentAuthor(cm)}. You will no longer see their displays, photos, comments or tours. You can unblock them from your profile.`;
     });
@@ -75,19 +80,22 @@ export function Comments({ display: d, needEmail, run, busy }: Props) {
     const canReply = top && d.owner && !cm.by_owner && d.status === 'live';
     const canDelete = cm.mine || d.owner;
     return (
-      <View style={[s.row, { gap: 16 }]}>
-        {canReply && <TextLink text="Reply" label={`Reply to ${name}`} disabled={busy !== null} onPress={() => (replyTo === cm.id ? setReplyTo(null) : setReplyTo(cm.id))} />}
-        {canDelete && (
-          <TextLink
-            text={deleting === cm.id ? 'Tap again to delete' : 'Delete'}
-            label={deleting === cm.id ? 'Tap again to delete' : `Delete the comment from ${name}`}
-            disabled={busy !== null}
-            onPress={() => !needEmail() && remove(cm)}
-          />
-        )}
-        {cm.user_id && cm.user_id !== me && (
-          <TextLink text="Block" label={`Block ${name}`} disabled={busy !== null} onPress={() => !needEmail() && block(cm, cm.user_id!)} />
-        )}
+      <View>
+        <View style={[s.row, { gap: 16 }]}>
+          {canReply && <TextLink text="Reply" label={`Reply to ${name}`} disabled={busy !== null} onPress={() => (replyTo === cm.id ? setReplyTo(null) : setReplyTo(cm.id))} />}
+          {canDelete && (
+            <TextLink
+              text={deleting === cm.id ? 'Tap again to delete' : 'Delete'}
+              label={deleting === cm.id ? 'Tap again to delete' : `Delete the comment from ${name}`}
+              disabled={busy !== null}
+              onPress={() => !needEmail() && remove(cm)}
+            />
+          )}
+          {cm.user_id && cm.user_id !== me && (
+            <TextLink text="Block" label={`Block ${name}`} disabled={busy !== null} onPress={() => !needEmail() && block(cm, cm.user_id!)} />
+          )}
+        </View>
+        <ActionNote note={note} spot={`comment-${cm.id}`} />
       </View>
     );
   };
@@ -107,12 +115,15 @@ export function Comments({ display: d, needEmail, run, busy }: Props) {
   return (
     <View style={{ gap: 12 }}>
       <Text style={s.h2}>Comments ({d.comments.length})</Text>
-      {d.status === 'live' && (
-        <View style={s.row}>
-          <TextInput style={[s.input, { flex: 1, minWidth: 200 }]} placeholder="Say something nice" placeholderTextColor={c.dim} maxLength={500} value={comment} onChangeText={setComment} accessibilityLabel="Your comment" />
-          <Button title="Post" busy={busy === 'comment'} disabled={!comment.trim()} onPress={() => !needEmail() && post()} />
-        </View>
-      )}
+      <View>
+        {d.status === 'live' && (
+          <View style={s.row}>
+            <TextInput style={[s.input, { flex: 1, minWidth: 200 }]} placeholder="Say something nice" placeholderTextColor={c.dim} maxLength={500} value={comment} onChangeText={setComment} accessibilityLabel="Your comment" />
+            <Button title="Post" busy={busy === 'comment'} disabled={!comment.trim()} onPress={() => !needEmail() && post()} />
+          </View>
+        )}
+        <ActionNote note={note} spot="comment" />
+      </View>
       {threadComments(d.comments).map((cm) => (
         <View key={cm.id} style={s.card}>
           {byline(cm)}
@@ -124,6 +135,8 @@ export function Comments({ display: d, needEmail, run, busy }: Props) {
               <Button title="Reply" busy={busy === `reply-${cm.id}`} disabled={!reply.trim()} onPress={() => !needEmail() && postReply(cm.id)} />
             </View>
           )}
+          {/* Outside the reply box, which closes once the reply is posted. */}
+          <ActionNote note={note} spot={`reply-${cm.id}`} />
           {cm.replies.map((r) => (
             <View key={r.id} style={{ marginLeft: 12, paddingLeft: 12, borderLeftWidth: 2, borderLeftColor: c.line, gap: 4 }}>
               {byline(r)}

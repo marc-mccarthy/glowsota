@@ -102,6 +102,40 @@ test('a stop opens its display, and Back returns to the same route', async ({ pa
   await expect(page.getByTestId('route-summary')).toHaveCount(0);
 });
 
+test('a route planned with the sheet open still fits the map to it', async ({ page }) => {
+  await start(page, { route_candidates: STOPS });
+  await openPlanner(page);
+  await plan(page);
+  await expect(page.getByTestId('route-summary')).toBeVisible();
+  await expectRouteInView(page);
+});
+
+test('Best route here fits the whole route above the sheet it raises', async ({ page }) => {
+  await start(page, { route_candidates: STOPS });
+  await page.getByRole('button', { name: 'Best route here' }).click();
+  await expect(page.getByTestId('route-summary')).toBeVisible();
+  await expectRouteInView(page);
+});
+
+/** The route's on-screen box sits under the search and chips and above a phone's sheet, or right of the side panel. */
+async function expectRouteInView(page: Page) {
+  const map = page.locator('[data-route-stops="3"]');
+  const sheet = page.getByTestId('sheet-handle');
+  const phone = (await sheet.count()) > 0;
+  const top = phone ? await page.getByTestId('filter-bar').evaluate((e) => e.getBoundingClientRect().bottom) : 0;
+  const left = phone ? 0 : await page.getByTestId('side-panel').evaluate((e) => e.getBoundingClientRect().right);
+  await expect.poll(async () => {
+    const box = await map.getAttribute('data-route-box');
+    if (!box) return 'no route box';
+    // The box is in the map element's own pixels; the desktop map starts at the side panel's edge.
+    const at = await map.evaluate((e) => e.getBoundingClientRect());
+    const [x0, x1] = [0, 2].map((i) => Number(box.split(',')[i]) + at.left);
+    const [y0, y1] = [1, 3].map((i) => Number(box.split(',')[i]) + at.top);
+    const bottom = phone ? await sheet.evaluate((e) => e.getBoundingClientRect().top) : page.viewportSize()!.height;
+    return x0 >= left && y0 >= top && x1 <= page.viewportSize()!.width && y1 <= bottom ? 'in view' : `${[x0, y0, x1, y1]} outside ${left},${top},${bottom}`;
+  }, { timeout: 10_000 }).toBe('in view');
+}
+
 test.describe('with location on', () => {
   test.use({ geolocation: { latitude: 44.98, longitude: -93.21 }, permissions: ['geolocation'] });
 

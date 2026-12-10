@@ -3,6 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
+import { ActionNote, type Note } from '@/components/ActionNote';
 import { Button } from '@/components/Button';
 import { claimCode, claimListing, claimState } from '@/lib/claims';
 import { supabase, useSession } from '@/lib/supabase';
@@ -17,6 +18,7 @@ type Props = {
   /** Runs a write with the panel's busy state and note, then refreshes the display. */
   run: (name: string, fn: () => Promise<string | void>) => Promise<void>;
   busy: string | null;
+  note: Note | null;
 };
 
 /** The claim form: a photo from the street that shows the person's code, for a moderator to check. */
@@ -73,24 +75,27 @@ function ClaimForm({ displayId, run, busy, close }: { displayId: string; run: Pr
 }
 
 /** "Is this your place?": shows the person's last claim and opens the claim form. */
-export function ClaimListing({ display: d, needEmail, run, busy }: Props) {
+export function ClaimListing({ display: d, needEmail, run, busy, note }: Props) {
   const [open, setOpen] = useState(false);
   const state = claimState(d);
   if (!state.canClaim && !state.text) return null;
 
   return (
-    <View style={{ gap: 8 }}>
-      {state.text && <Text style={[s.card, s.text]}>{state.text}</Text>}
-      {state.canClaim && !open && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ expanded: false }}
-          onPress={() => !needEmail() && setOpen(true)}
-          style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
-          <Text style={[s.dim, { textDecorationLine: 'underline' }]}>Is this your home or place? Claim it</Text>
-        </Pressable>
-      )}
-      {state.canClaim && open && <ClaimForm displayId={d.id} run={run} busy={busy} close={() => setOpen(false)} />}
+    <View>
+      <View style={{ gap: 8 }}>
+        {state.text && <Text style={[s.card, s.text]}>{state.text}</Text>}
+        {state.canClaim && !open && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: false }}
+            onPress={() => !needEmail() && setOpen(true)}
+            style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+            <Text style={[s.dim, { textDecorationLine: 'underline' }]}>Is this your home or place? Claim it</Text>
+          </Pressable>
+        )}
+        {state.canClaim && open && <ClaimForm displayId={d.id} run={run} busy={busy} close={() => setOpen(false)} />}
+      </View>
+      <ActionNote note={note} spot="claim" />
     </View>
   );
 }
