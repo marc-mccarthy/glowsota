@@ -69,8 +69,10 @@ Sizes are rough: S is a day or two, M is about a week, L is more.
   People ask "has anyone verified these addresses?" ([Longmont thread][longmont]). Houses stay on
   other apps forever ([review of ChristmasPrism][ymmv]).
 - **Builds on:** Lit and dark check-ins, the season rules (dimmed pins, dropping after 2 seasons),
-  owner hours, the owner's on and off switch, follows and stars.
-- **New:** Season start and end dates on a display. A "Done for the season" report that follows the
+  owner hours, the owner's on and off switch, follows and stars. Displays already have season
+  dates (`starts_on`, `ends_on`, `0010_places.sql`), shown on the display panel, but only the guide
+  import fills them and no list or route uses them.
+- **New:** Owners and posters can set the season dates. A "Done for the season" report that follows the
   same two-person rule as "It's dark". A "probably off" check in the lists and route queries. The
   filter. The season-start question (an in-app prompt now, push in Part 4).
 - **Size:** M.
