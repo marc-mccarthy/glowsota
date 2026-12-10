@@ -101,6 +101,25 @@ ORCHESTRATOR REQUESTS
    4. Low, `0025_city_pages.sql:110-116, 136-146`: `city_streets` and `best_block` scan every
       `hot_streets` row of the season on each page view. Start from the `displays_city` index
       (distinct `street_segment_id` for the city) and join `hot_streets` on `(id, season)`.
+5. Chunk 16 review fixes (from an independent review of 627d3ee), one commit, after request 4:
+   1. Medium, `0026_trending_heat.sql:12-28, 46`: `recent_people()` recounts every star, lit
+      check-in and comment of the last 24 hours on every `trending_near` call, and the map asks
+      again every 5 minutes and on every move of about 100 m. Keep the counts in a small table
+      that `pg_cron` refreshes every 5 minutes, as `display_scores` does, and read that.
+   2. Medium, `0026_trending_heat.sql:81-105`: `display_heat` counts every display in any area a
+      caller asks for before its `limit 5000`, and joins photos even when the photo filter is off;
+      anyone can call it for the whole world. Refuse very large areas or raise the smallest cell
+      with the area, and join photos only when `p_photos` is on.
+   3. Medium, `0026_trending_heat.sql:19-23`: "tonight" is the last 24 hours, so at 6 PM the
+      count is mostly last night's crowd under a "people today" label. Count from the most recent
+      noon in `America/Chicago`, or label the rows "in the last 24 hours"; log which as a DECISION.
+   4. Low, `0026_trending_heat.sql:26`: no test covers the rule that an owner's own activity does
+      not count (no display in `test22.sql` has an `owner_id`). Add one.
+   5. Low, `src/app/index.tsx` (the heat query): it still runs at zoom 17 and up, where the layer
+      is not drawn. Enable it only below zoom 17.
+
+PROD stays at migration 0023 until requests 2 to 5 are done and reviewed; the owner's session then
+migrates and deploys it.
 
 ### PART 1: WEB BETA FOUNDATION (must work by December 20)
 
