@@ -84,6 +84,7 @@ const CONTROL_CSS =
   `.maplibregl-ctrl-group:not(:empty){background:${c.card};border:1px solid ${c.line};border-radius:10px;overflow:hidden;box-shadow:${shadow.low}}` +
   `.maplibregl-ctrl-group button+button{border-top:1px solid ${c.line}}` +
   '.maplibregl-ctrl-group button:not(:disabled):hover{background-color:rgba(255,255,255,0.08)}' +
+  `.maplibregl-ctrl-group button:focus:focus-visible{box-shadow:inset 0 0 0 2px ${c.text}}` +
   '@media (forced-colors:none){.maplibregl-ctrl-zoom-in .maplibregl-ctrl-icon,.maplibregl-ctrl-zoom-out .maplibregl-ctrl-icon,' +
   '.maplibregl-ctrl-geolocate:not(:disabled):not([class*="-active"]):not([class*="-background"]) .maplibregl-ctrl-icon{filter:invert(1)}}' +
   '@media (max-width:767px){.maplibregl-ctrl-top-left,.maplibregl-ctrl-top-right{top:116px}}';
