@@ -172,6 +172,25 @@ test('every square, even on a 4 × 4 card, is at least 56 points', async ({ page
   }
 });
 
+test('on a 320-wide phone a 4 × 4 square holds its picture and a two-line name', async ({ page }, info) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openHunt(page);
+  await setUp(page, ['Ava'], 'Race', '4 × 4 · Harder');
+  await page.getByRole('button', { name: 'Start the hunt' }).click();
+  await expect(squares(page)).toHaveCount(16);
+  const shapes = await squares(page).evaluateAll((els) => els.map((e) => {
+    const box = e.getBoundingClientRect();
+    const style = getComputedStyle(e);
+    const edge = parseFloat(style.paddingTop) + parseFloat(style.borderTopWidth);
+    const inner = [...e.children].map((c) => c.getBoundingClientRect());
+    const top = Math.min(...inner.map((r) => r.top)) - box.top;
+    const bottom = box.bottom - Math.max(...inner.map((r) => r.bottom));
+    return { name: e.getAttribute('aria-label'), square: Math.abs(box.height - box.width) <= 1, inside: top >= edge && bottom >= edge };
+  }));
+  expect(shapes.filter((s) => !s.square || !s.inside)).toEqual([]);
+  await page.screenshot({ path: info.outputPath('hunt-narrow.png') });
+});
+
 test('with reduced motion the cheer never pops, not even on the first line', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openHunt(page);

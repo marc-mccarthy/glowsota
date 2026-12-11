@@ -2031,6 +2031,11 @@ PART 2 COMPLETE
   (`0053_owner_reads.sql`, the 0030 select policy plus `owner_id = auth.uid()`; `test44.sql`, README). Fail-first:
   test44 failed on "the owner reads their listing while it waits for review" with the 0030 policy. Checks: `test:db`
   (705 passes, no failures). One policy line, so no verifier round.
+- Done: part 3 chunk 8, Later pass, batch 33: on a phone under about 340 px a 4 × 4 square's picture shrinks so it
+  and a two-line name fit inside the square's padding (`pictureSize` in `src/lib/hunt.ts`, `docs/design.md`); a wider
+  phone and a wide card keep their sizes. Fail-first: the new unit test got 26 for 19, and the new 320 px end-to-end
+  test found every square's content pushed into its padding. Checks: typecheck, lint, hunt unit tests (17), end-to-end
+  hunt (16 passed), screenshot at 320x640. One sizing rule, so no verifier round.
 - Next: the Later pass goes on through `## Later` (39 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
@@ -2084,8 +2089,7 @@ PART 2 COMPLETE
   their item (Grinch 💚, nativity 🐑, light tunnel 🌀, projector 🔦, nutcracker 💂, five blow-ups 🎪, candy canes 🍭).
 - Light hunt: during a release, a phone still on the previous version cuts a typed `BCDE4` to `BCDE` and deals other
   cards until it updates.
-- Light hunt: on a phone narrower than about 340 px, a 4 × 4 square (about 67 px) slightly overfills with the picture
-  and a two-line name.
+- Light hunt: on a 320 px phone a 4 × 4 name breaks inside long words ("Gingerbre ad", "Nutcrack er").
 - Date night: the nearest treat may be closed (most close by 9 p.m. in December, ice cream for the season); offer the
   next one; 800 m is straight-line, so a river or freeway can make it a long walk.
 - Date night: the walk is timed with the way back, then ends at the treat, so it can run a few minutes over 30 or 60

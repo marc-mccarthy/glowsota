@@ -170,6 +170,11 @@ describe('pictureSize', () => {
     expect(pictureSize(528, 4)).toBe(38);
   });
 
+  it('shrinks the picture on a narrow phone, so it fits above a two-line name', () => {
+    expect(pictureSize(288, 4)).toBe(19);
+    expect(pictureSize(288, 3)).toBe(34);
+  });
+
   it('uses the phone size before the card is measured', () => {
     expect(pictureSize(0, 3)).toBe(34);
   });

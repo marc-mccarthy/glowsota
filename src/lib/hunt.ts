@@ -141,10 +141,14 @@ function shuffle<T>(list: T[], random: () => number): T[] {
 export const rareCount = (size: Size) => size - 1;
 
 const GAP = 6;
-/** A square's picture is 30% of its width, never smaller than the phone size, so a wide card does not dwarf it. */
+/** A square's picture is 30% of its width, at least the phone size, but always fits above a two-line name. */
 export function pictureSize(cardWidth: number, size: Size) {
   const square = (cardWidth - GAP * (size - 1)) / size;
-  return Math.max(size === 3 ? 34 : 26, Math.floor(square * 0.3));
+  const wanted = Math.max(size === 3 ? 34 : 26, Math.floor(square * 0.3));
+  if (!cardWidth) return wanted;
+  // The square's border (2 when marked), padding, gap and two name lines, the picture's line being 1.2 times its size.
+  const room = square - 2 * 2 - 4 * 2 - 2 - 2 * (size === 3 ? 16 : 15);
+  return Math.min(wanted, Math.floor(room / 1.2));
 }
 
 function drawCard(seed: string, size: Size): string[] {
