@@ -2111,7 +2111,14 @@ PART 2 COMPLETE
 - Done: part 3 chunk 8, Later pass, batch 46: four Later items can only be checked in the native apps, so they move
   to `## Part 4 checks` below. DECISION: Part 4 chunk 1 and chunk 4 own them; they do not hold back `PART 3 COMPLETE`.
   No code change.
-- Next: the Later pass goes on through `## Later` (26 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 47: `test46.sql` fills each shortcut in `0040_scale.sql` and compares it with
+  the full query: the nearest-first walk (20 and 50 nearest, lit only, a small radius), top rated over a full 2,000
+  scores (`nearby_displays` and `displays_in_bbox`), and the hot-street floor (60 blocks on 28 names) and its fallback
+  (55 blocks on 3 names). A new file, not test31, as each test file cleans up its own rows. Fail-first: broken copies
+  of the functions (the walk farthest first, top rated lowest first in each, no one-block-per-street in the floor
+  branch and in the fallback) each failed their tests, and the real ones pass. Checks: test:db (exit 0, 715 PASS, no
+  FAIL, test46 8 PASS). Tests only, so no verifier round.
+- Next: the Later pass goes on through `## Later` (25 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Part 4 checks
@@ -2175,7 +2182,5 @@ PART 2 COMPLETE
   planner out of the first load. `displays_in_bbox` returns any 2,000 of a metro view, not the best; address search
   is not sorted by distance (it takes 0.3 ms on 1.1 million addresses).
 
-- Scale: `test:db` never fills the shortcut paths in `0040_scale.sql` (a full nearest-first walk, a full top-rated
-  2,000, the hot-street floor); add test31 cases that compare each with the full query.
 - Analytics: Sentry gets the raw stack text, not parsed frames, so it cannot group by line or map web code back to
   source; send frames and upload source maps with the builds.
