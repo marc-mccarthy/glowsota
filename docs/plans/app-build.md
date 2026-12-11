@@ -2395,6 +2395,9 @@ PART 3 COMPLETE
   and the trip kept on return).
 - DECISION: the existing Photon NEEDS-HUMAN (line 284) is now more pressing: on 2026-12-07 Photon narrowed its demo
   server to "very occasional searches" (komoot/photon PR 1169), and a search box sends one per typing pause.
+- Verifier on slices (c) to (f): PASS; its checks reran green (typecheck, lint, 37 unit tests, `app.config.test.mjs`).
+  Spot-checked: SDK 58 expects `react-native-svg` 15.16.0 (`bundledNativeModules.json:115`), and only the native
+  `Icon.tsx` imports it. Its non-blocking notes go to `## Later`.
 - Next: Part 4 chunk 4, the rest of `## Part 4 checks` and the remaining Part 2 features on the Android emulator (tours,
   social and profile, owner claims, the add form's submit, city pages, trending, account deletion, light hunt, date
   night, filters).
@@ -2432,3 +2435,4 @@ PART 3 COMPLETE
 - `useSignInLinks` and `signInRedirect` have no tests of their own (only the link parser is tested).
 - Native map: a fitted route can put numbered stops under the search box and filter chips; the fit's top padding leaves
   out the floating search and chips (seen on Android with "Best route here").
+- No test checks that `geocoder.ts`, `router.ts` and `weather.ts` default to `outsideFetch` (their tests inject a fetcher); only the emulator check covers the wiring.
