@@ -100,7 +100,7 @@ export type QueueItem = {
   thumb: string | null;
   reporter: string;
   /** What a report is about, and its id; null for other items. */
-  target_type: 'display' | 'photo' | 'comment' | 'user' | null;
+  target_type: 'display' | 'photo' | 'comment' | 'user' | 'tour' | null;
   target_id: string | null;
   /** Who a ban on this item would hit. */
   ban_name: string | null;

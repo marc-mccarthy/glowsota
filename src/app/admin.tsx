@@ -149,6 +149,12 @@ export default function Admin() {
                 {it.target_type === 'photo' && it.thumb && (
                   <Button title="Remove photo" onPress={() => act('admin_set_photo', { p_photo: it.target_id, p_state: 'rejected' })} />
                 )}
+                {it.target_type === 'tour' && it.target_id && (
+                  <>
+                    <Link href={`/tour/${it.target_id}`} style={[s.dim, { textDecorationLine: 'underline', minHeight: 44, paddingVertical: 12 }]}>Open tour</Link>
+                    <Button title="Remove tour" onPress={() => act('admin_remove_tour', { p_tour: it.target_id })} />
+                  </>
+                )}
                 {it.target_type === 'comment' && it.slug && (
                   <Button title="Remove comment" onPress={() => act('admin_set_comment', { p_comment: it.target_id, p_state: 'rejected' })} />
                 )}

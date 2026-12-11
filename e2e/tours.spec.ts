@@ -278,3 +278,32 @@ test('Add to tour asks a signed-out visitor to sign in, and a new account to pla
   await other.getByRole('button', { name: 'Add to tour', exact: true }).click();
   await expect(other.getByText('You have no tours yet.', { exact: false })).toBeVisible();
 });
+
+test('a tour is reported from its page; your own tour has no Report', async ({ page }, info) => {
+  await signIn(page);
+  const reports: unknown[] = [];
+  await openTour(page, TOUR, {
+    report: (args) => {
+      reports.push(args);
+      return false;
+    },
+  });
+  const report = page.getByRole('button', { name: 'Report the tour Lake loop' });
+  await report.click();
+  await expect(report).toHaveAttribute('aria-expanded', 'true');
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-tour-report.png`, fullPage: true });
+  await page.getByRole('button', { name: 'Offensive name' }).click();
+  await expect(page.getByText('Thanks: we review reports within 24 hours.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Offensive name' })).toHaveCount(0);
+  expect(reports).toEqual([{ p_target_type: 'tour', p_target_id: TOUR_ID, p_reason: 'offensive' }]);
+
+  await openTour(page, { ...TOUR, mine: true });
+  await expect(page.getByTestId('tour-page').getByRole('heading', { name: 'Lake loop' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Report the tour/ })).toHaveCount(0);
+});
+
+test('signed out, Report on a tour goes to sign-in and back', async ({ page }) => {
+  await openTour(page, TOUR);
+  await page.getByRole('button', { name: 'Report the tour Lake loop' }).click();
+  await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(`/tour/${TOUR_ID}`)}`));
+});

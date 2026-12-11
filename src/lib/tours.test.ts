@@ -56,6 +56,7 @@ describe('words', () => {
     expect(tourError('None of these stops are on the map any more')).toMatch(/Plan the route again/);
     expect(tourError('This display is not on the map')).toMatch(/cannot join a tour/);
     expect(tourError('You saved 20 tours today. Try again tomorrow.')).toMatch(/tomorrow/);
+    expect(tourError('That name is not allowed')).toBe('That name is not allowed. Choose another.');
     expect(tourError('fetch failed')).toMatch(/connection/);
   });
 });

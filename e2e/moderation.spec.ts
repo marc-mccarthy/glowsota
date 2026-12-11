@@ -125,3 +125,27 @@ test('moderators approve a held comment, remove a reported photo, ban with a sec
   await expect(page.getByText('casino', { exact: true })).toHaveCount(0);
   expect(calls).toEqual(['comment c1 approved', 'photo p1 rejected', 'ban report 42', 'word grinch deals true', 'word casino false']);
 });
+
+test('moderators open and remove a reported tour', async ({ page }) => {
+  await signIn(page);
+  const calls: string[] = [];
+  let queue: object[] = [
+    { ...QUEUED, kind: 'report', id: '43', display_id: null, title: 'offensive', detail: 'tour: Bad loop', slug: null, thumb: null, target_type: 'tour', target_id: 'tour-1' },
+  ];
+  unmocked = await mockBackend(page, {
+    admin_queue: () => queue,
+    admin_words: () => [],
+    admin_remove_tour: (args) => {
+      calls.push(`remove ${args.p_tour}`);
+      queue = [];
+      return null;
+    },
+  });
+  await page.goto('/admin');
+  await expect(page.getByText('tour: Bad loop')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open tour' })).toHaveAttribute('href', '/tour/tour-1');
+  await expect(page.getByRole('button', { name: 'Ban jingle_jo' })).toBeVisible();
+  await page.getByRole('button', { name: 'Remove tour' }).click();
+  await expect(page.getByText('Nothing waiting.')).toBeVisible();
+  expect(calls).toEqual(['remove tour-1']);
+});

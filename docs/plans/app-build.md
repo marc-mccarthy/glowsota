@@ -1863,8 +1863,18 @@ PART 2 COMPLETE
   so a home its owner claimed stays up with its open reports in the queue (`0045_ban_reports.sql`, `test36.sql`).
   Fail-first: test36 failed on "a claimed home stays up and keeps its open report" before 0045. Checks: `test:db`
   (676 passes).
-- Next: the Later pass goes on through `## Later` (56 items left): fix each or move it to the owner checklist with a
-  reason, then write `PART 3 COMPLETE`. Next up: the rest of the Moderation lines (bans, tour reports).
+- Done: part 3 chunk 8, Later pass, batch 9: tours can be reported (Offensive name, Spam; `0046_tour_reports.sql`,
+  `test37.sql`): the queue shows "tour: <name>" with its maker to ban, and a moderator opens or removes the tour
+  (`admin_remove_tour` closes its reports); a tour name with a listed word or a link is refused ("That name is not
+  allowed. Choose another."); a ban also deletes the person's tours and turns down their waiting claims (each claim
+  photo then waits in the queue for deletion). Dropped from Later: a home the banned person claimed staying theirs, as
+  a banned account cannot sign in to use it, and clearing the owner would let someone else claim the home.
+  Fail-first: test37 failed on "a tour name with a listed word is refused" before 0046; the tour error unit test got
+  the connection message; the six new end-to-end tests (tour Report, sign-in from Report, Remove tour) failed with the
+  screen changes taken out. Checks: typecheck, lint, tours unit tests (19), `test:db` (686 passes), end-to-end tours
+  and moderation (38 passed), a11y tour and admin scans (6 passed), screenshot of the tour Report at 390x844.
+- Next: the Later pass goes on through `## Later` (59 items left): fix each or move it to the owner checklist with a
+  reason, then write `PART 3 COMPLETE`.
 
 ## Later
 
@@ -1905,14 +1915,16 @@ PART 2 COMPLETE
   the relative default; a DEV native build would also meet Cloudflare Access.
 - Map style: the file pins OpenFreeMap's versioned sprite (`sprites/ofm_f384`); rerun `scripts/build-map-style.mjs`
   each season; on DEV an expired Access login redirects the style and leaves the base map blank.
-- Moderation: a banned person's current session works until it expires (about an hour), and their profile, tours
-  and pending claims stay; there is no unban in the app; a new email account starts clean.
+- Moderation: a banned person's current session works until it expires (about an hour), and their profile stays;
+  there is no unban in the app; a new email account starts clean.
 - Moderation: a trusted poster's post is in the map files until the screen answers; more than 50 new posts a minute
   wait for later runs.
 - Moderation: the photo bucket takes files under the person's folder without an `add_photo` row (expert M4, chunk 14),
   and an upload closed mid-way (or whose `add_photo` reply is lost) leaves its files.
-- Moderation: reporting tours, and weighting or clearing idle anonymous accounts, wait for a later pass.
-- Moderation: a home the banned person claimed from another's post stays theirs.
+- Moderation: weighting or clearing idle anonymous accounts waits for a later pass.
+- Moderation: a claim a ban turned down says "turned down when the listing left the map" in the queue; a failed tour
+  report shows the raw database message (`tour/[id].tsx` report); test37 does not check that claim reaches the queue
+  (verifier, batch 9).
 - Tonight: `route_stops` ignores `starts_on`, `ends_on` and guide hours text ("Fri–Sun", "5–9 pm"); parse the common
   forms into `lights_on` and `lights_off` at import, and drop displays out of their dates.
 - Tonight: with location refused, Change (or any chip after Go) plans "around a place" without the way back; give

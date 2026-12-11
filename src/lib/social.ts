@@ -72,8 +72,13 @@ export const COMMENT_REPORTS = [
   { key: 'safety', label: 'Safety concern' },
 ];
 
-/** Reports a photo, a comment or a person to the moderators. */
-export async function reportItem(type: 'photo' | 'comment' | 'user', id: string, reason: string, client: SupabaseClient = supabase) {
+export const TOUR_REPORTS = [
+  { key: 'offensive', label: 'Offensive name' },
+  { key: 'spam', label: 'Spam' },
+];
+
+/** Reports a photo, a comment, a person or a tour to the moderators. */
+export async function reportItem(type: 'photo' | 'comment' | 'user' | 'tour', id: string, reason: string, client: SupabaseClient = supabase) {
   const { error } = await client.rpc('report', { p_target_type: type, p_target_id: id, p_reason: reason });
   if (error) throw error;
 }

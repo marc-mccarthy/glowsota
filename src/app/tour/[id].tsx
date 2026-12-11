@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type Href, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { useStartDrive } from '@/components/DriveMode';
@@ -13,8 +13,9 @@ import { formatAt } from '@/lib/mapView';
 import { loginHref } from '@/lib/next';
 import { routeSummary, type RouteStop } from '@/lib/route';
 import { router as routing, withTimeout } from '@/lib/router';
+import { reportItem, TOUR_REPORTS } from '@/lib/social';
 import { starLabel, starText, visitorSession } from '@/lib/stars';
-import { configured, supabase } from '@/lib/supabase';
+import { configured, hasEmail, supabase, useSession } from '@/lib/supabase';
 import { c, s } from '@/lib/theme';
 import { byLine, deleteTour, estimateNote, isTourId, removeStop, toggleTourStar, type Tour, tourLink, tourRoute } from '@/lib/tours';
 
@@ -45,11 +46,13 @@ export default function TourScreen() {
   const qc = useQueryClient();
   const tour = useTour(id);
   const startDrive = useStartDrive();
+  const session = useSession();
   const t = tour.data;
   const [focus, setFocus] = useState<{ lng: number; lat: number; zoom: number } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [reporting, setReporting] = useState(false);
   // An armed delete disarms after a few seconds, so a later tap never deletes by surprise.
   useEffect(() => {
     if (!deleting) return;
@@ -89,6 +92,12 @@ export default function TourScreen() {
     run('share', async () => {
       const url = tourLink(t!.id, globalThis.location?.origin ?? '');
       if ((await shareLink({ title: t!.name, url }, navigator)) === 'copied') return 'Link copied. Paste it anywhere to share this tour.';
+    });
+  const report = (reason: string) =>
+    run('report', async () => {
+      await reportItem('tour', t!.id, reason);
+      setReporting(false);
+      return 'Thanks: we review reports within 24 hours.';
     });
   const remove = (stop: RouteStop) =>
     run(`remove-${stop.kind}-${stop.id}`, async () => {
@@ -185,6 +194,23 @@ export default function TourScreen() {
           title="See all lights on the map"
           onPress={() => router.push((t.stops.length ? `/?at=${formatAt({ lng: t.stops[0].lng, lat: t.stops[0].lat, zoom: 14 })}` : '/') as Href)}
         />
+        {!t.mine && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Report the tour ${t.name}`}
+            aria-expanded={reporting}
+            onPress={() => (hasEmail(session) ? setReporting((v) => !v) : router.push(loginHref(`/tour/${id}`) as Href))}
+            style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+            <Text style={[s.dim, { textDecorationLine: 'underline' }]}>Report</Text>
+          </Pressable>
+        )}
+        {reporting && (
+          <View style={s.card}>
+            {TOUR_REPORTS.map((r) => (
+              <Button key={r.key} title={r.label} ghost busy={busy === 'report'} onPress={() => report(r.key)} />
+            ))}
+          </View>
+        )}
         {t.mine && (
           <View style={{ gap: 8, marginTop: 8 }}>
             <Text style={s.dim}>Add displays from their page with Add to tour.</Text>
