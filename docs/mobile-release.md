@@ -30,7 +30,7 @@ Let Android builds find Java (Android Studio includes one):
 echo 'export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"' >> ~/.zshrc && source ~/.zshrc && java -version
 ```
 
-Log in to Expo:
+Log in to Expo. If pnpm first asks "Choose which packages to build" (`dtrace-provider`, `protobufjs`), press Enter with nothing selected; neither is needed:
 
 ```sh
 pnpm dlx eas-cli@latest login
