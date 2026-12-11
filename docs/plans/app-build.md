@@ -2419,8 +2419,15 @@ PART 3 COMPLETE
   at a treat.
 - DECISION: the apps share links to the public PROD site: an app has no page address, and DEV sits behind Cloudflare
   Access, so its links open only for the team anyway.
-- Next: Part 4 chunk 4, the add form's submit, owner claims and the owner panel, account deletion, trending and the
-  rest of `## Part 4 checks` on the Android emulator.
+- Emulator checks, continued: adding "A place I saw" (pin, form, lights-off time, Post display, the "Waiting for review"
+  page), comment Delete with its tap-again step, a claim (code, the phone's photo picker, upload, "Claim sent"), the
+  moderation screen (the claim photo, Approve on the new display, and the database refusing a moderator's own claim),
+  the owner panel after another moderator approved (On tonight showing "Lit tonight", hours saved, Reply and Delete on
+  comments), and account deletion (the account, its display, tour and comments gone, back on the map signed out). The
+  trending query answered with rows, but the "Trending tonight" section was not reached on screen.
+- Done: Part 4 chunk 4 on Android: every Part 2 and Night out feature has now been used in the Android development
+  build. iPhone stays NEEDS-HUMAN (Xcode, line above); the items under `## Part 4 checks` need real phones.
+- Next: Part 4 chunk 5, push notifications.
 
 ## Part 4 checks
 
@@ -2464,3 +2471,7 @@ PART 3 COMPLETE
 - `scrollTaps.test.ts` stops a tag at an arrow function's `>` inside a prop, so it could flag a scroll view that is fine.
 - Light hunt: "+ Add a player" does not move the typing into the new box; the hunt's content scrolls under the status bar.
 - On Android the route and tour pages offer "Apple Maps" links, which open in the browser there.
+- The add form closes on the phone's Back button without asking, losing what was typed.
+- After sending a claim, the display shows two notes saying nearly the same thing ("waiting for review" and "Claim sent").
+- Account deletion shows a raw error text when Storage answers in an unexpected shape (`src/lib/account.ts`); say
+  "Could not delete" instead.
