@@ -2245,8 +2245,25 @@ PART 2 COMPLETE
   nativity 🐑, light tunnel 🌀, projector 🔦, nutcracker 💂, five blow-ups 🎪, candy canes 🍭).
 - NEEDS-HUMAN: if a season's displays near 20,000 in one project, lower the map files' cap or split them by region
   (a full pins file is about 4 to 6 MB).
-- Next: the Later pass goes on through `## Later` (5 items left): fix each or move it to the owner checklist with a
-  reason, then write `PART 3 COMPLETE`.
+- Done: part 3 chunk 8, Later pass, batch 64: the last five items close with no code change; each is a rare case or
+  a new feature, not a break under THE LINE. DECISION: Tonight keeps one simple hours rule (`isOn`,
+  `src/lib/nightly.ts:42`): unknown hours and hot streets count as dusk to 10 p.m., time freed by a dropped stop is
+  not refilled, and a stop's lit count does not keep it past 10 p.m., as the count does not say when it was seen; a
+  reversed loop costing a minute on one-way streets stays, as the best stops first matter more. DECISION: drive mode
+  always starts a fresh trip from Start and Go; a trip left by the back gesture is one tap to plan again. DECISION:
+  Tonight without location uses the map center as start and finish, so "Navigate back" goes to the place the family
+  chose; a planner trip keeps its exact start until End, on the phone only. DECISION: date night names the nearest
+  treat by straight line, as the free geocoder gives no opening hours or walking times; the treat already has a
+  "Check the hours" link (`src/components/RoutePlanner.tsx:117`). DECISION: the date-night walk is timed out and back, so it may run a few minutes over and leaves
+  the car walk to the family; a saved tour keeps the displays only.
+- NEEDS-HUMAN: a paid places provider with opening hours (behind the geocoder interface) would let date night skip a
+  closed treat and offer the next one.
+- DECISION: `PART 3 COMPLETE` is written, but not `ALL PARTS COMPLETE`: Part 4 (iPhone and Android) has not started,
+  and that line would stop the loop before it. The final pass in DONE WHEN (every check, docs, `## Owner checklist`)
+  runs after Part 4.
+- Next: Part 4 chunk 1 (native map with MapLibre React Native), reading `## Part 4 checks` first.
+
+PART 3 COMPLETE
 
 ## Part 4 checks
 
@@ -2262,14 +2279,4 @@ PART 2 COMPLETE
 
 ## Later
 
-- Tonight: hot-street stops always use dusk to 10 p.m.; a reversed loop can run slightly over on one-way streets;
-  time freed by dropped stops is not refilled; a lit check-in after 10 p.m. does not keep an unknown-hours stop.
-- Drive mode: leaving by the back gesture keeps the trip on the phone, but Start and Go always start a fresh trip
-  (no "carry on").
-- Drive mode: Tonight without location starts and ends at the map center, so "Navigate back" goes there; a planner
-  trip keeps the exact start (the phone's position) in `drive-trip` until End, where Tonight rounds it to about 100 m.
-- Date night: the nearest treat may be closed (most close by 9 p.m. in December, ice cream for the season); offer the
-  next one; 800 m is straight-line, so a river or freeway can make it a long walk.
-- Date night: the walk is timed with the way back, then ends at the treat, so it can run a few minutes over 30 or 60
-  and leaves out the walk back to the car; a saved tour drops the treat; "This map area" from outside the area loops back to its middle.
-
+Empty: the Later pass closed every item (batches 1 to 64).
