@@ -70,7 +70,15 @@ review round on fixes; check each fix directly. Part 3 chunk 8 (accessibility au
 
 ORCHESTRATOR REQUESTS
 
-None right now.
+1. App sign-in links must use PKCE (blocks any store or test build reaching real people). Today
+   `useSignInLinks` (`src/lib/signin.ts:54-63`) passes any opened link's `#access_token` and
+   `#refresh_token` to `setSession`. So a planted `litandfound://#access_token=…` link silently signs a
+   family into a stranger's account, whose owner then sees the house they add. Another app that
+   registers the same scheme can also catch a real emailed link. Use `flowType: 'pkce'` in the apps
+   only (web stays as it is), and sign in with `exchangeCodeForSession(code)` from the opened link.
+   A link the phone did not ask for, or one opened on another phone, must sign no one in. Write a
+   unit test that a planted token link does not call `setSession`, and one that a `?code=` link
+   is exchanged.
 
 ### NIGHT OUT (build these first, before the rest of Part 3)
 
