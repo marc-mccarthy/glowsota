@@ -18,6 +18,7 @@ import { sendCheckIn } from '@/lib/checkin';
 import { errorText } from '@/lib/errorText';
 import { directionsUrl, displayLink, fmText, litLine, noteSpot, shareLink, toggleSave } from '@/lib/display';
 import { loginHref } from '@/lib/next';
+import { timesLine } from '@/lib/nightly';
 import { profileHref, reportItem, shownName, toggleFollowDisplay } from '@/lib/social';
 import { lightsText, originLine, seasonDates } from '@/lib/source';
 import { starLabel, starText, toggleStar, visitorSession } from '@/lib/stars';
@@ -180,6 +181,7 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
   const fm = fmText(d.fm_station);
   const dates = seasonDates(d.starts_on, d.ends_on);
   const lights = lightsText(d.light_count);
+  const nightly = timesLine({ on: d.lights_on, off: d.lights_off });
   const origin = originLine(d);
   const lit = d.lit_state === 'lit';
   const cityPage = d.on_city_page ? cityHref(d.state, d.city_slug) : null;
@@ -268,10 +270,11 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
             <ActionNote note={note} spot="follow" />
           </View>
         )}
-        {(d.hours || fm || dates || lights || d.cost || d.website) && (
+        {(d.hours || nightly || fm || dates || lights || d.cost || d.website) && (
           <View style={{ gap: 4 }}>
             {dates && <Text style={s.text}><Text style={s.dim}>Season  </Text>{dates}</Text>}
             {d.hours && <Text style={s.text}><Text style={s.dim}>Hours  </Text>{d.hours}</Text>}
+            {nightly && <Text style={s.text}><Text style={s.dim}>Lights on  </Text>{nightly}</Text>}
             {d.cost && <Text style={s.text}><Text style={s.dim}>Cost  </Text>{d.cost}</Text>}
             {lights && <Text style={s.text}>{lights}</Text>}
             {fm && <Text style={s.text}>{fm}</Text>}

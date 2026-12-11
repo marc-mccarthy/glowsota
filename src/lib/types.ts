@@ -26,6 +26,9 @@ export type DisplayDetail = {
   on_city_page: boolean;
   tags: string[];
   hours: string | null;
+  /** The nightly times as "17:30"; null when not set. */
+  lights_on: string | null;
+  lights_off: string | null;
   fm_station: string | null;
   status: 'pending' | 'live' | 'hidden' | 'removed';
   lng: number;

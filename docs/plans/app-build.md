@@ -2100,6 +2100,14 @@ PART 2 COMPLETE
   the new unit tests found none of the four choices with the old lists. Checks: typecheck, lint, nightly unit tests
   (9), end-to-end add form and owner (60 passed, the add form now posting 5:30 pm and All night), screenshot at
   390x844 with the chips wrapping onto two rows. A list change, so no verifier round.
+- Done: part 3 chunk 8, Later pass, batch 45: the display page shows the nightly times under Hours ("Lights on  5 pm
+  to midnight", "Dusk to 10 pm", "4 pm until morning"; nothing when neither is set): `display_detail` adds `lights_on`
+  and `lights_off` as "HH:MM" (`0054_detail_times.sql`, the same as 0048 plus the two keys, so the previous release
+  reads it unchanged), `timesLine` in `src/lib/nightly.ts`, `DisplayView.tsx`, README. Fail-first: test45 failed on
+  "a visitor reads the set times" before the migration, and the new unit tests failed with no `timesLine`. Checks:
+  typecheck, lint, test:db (exit 0, test45 2 PASS), nightly unit tests (11), end-to-end owner, add form and design (82
+  passed, 2 skipped as before; the owner test now sees the saved times on the page before and after Save times). One
+  small read-only addition, so no verifier round.
 - Next: the Later pass goes on through `## Later` (30 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
@@ -2135,7 +2143,7 @@ PART 2 COMPLETE
 - Tonight: "Best route here", "Plan a lights route" and Go all start routes on the same screen, two of them gold.
 - Tonight: hot-street stops always use dusk to 10 p.m.; a reversed loop can run slightly over on one-way streets;
   time freed by dropped stops is not refilled; a lit check-in after 10 p.m. does not keep an unknown-hours stop.
-- Tonight: the owner panel's free-text hours and the chip times sit apart, and the display page shows only the text.
+- Tonight: the owner panel's free-text hours and the chip times sit apart.
 - Drive mode: leaving by the back gesture keeps the trip on the phone, but Start and Go always start a fresh trip
   (no "carry on").
 - Drive mode: Tonight without location starts and ends at the map center, so "Navigate back" goes there; a planner
