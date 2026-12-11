@@ -15,23 +15,27 @@ type Props = {
   children: ReactNode;
 };
 
-/** The phone panel: drags between peek, half and full; the handle steps through them for taps and keyboards. */
+/**
+ * The phone panel: drags between peek, half and full; the handle steps through them for taps and keyboards. Below
+ * full its content drags it too, as in Apple and Google Maps; at full the content scrolls.
+ */
 export function Sheet({ snap, onSnap, windowHeight, peek, header, children }: Props) {
   const heights = useMemo(() => snapHeights(windowHeight, peek), [windowHeight, peek]);
   const [visible] = useState(() => new Animated.Value(heights[snap]));
   const reduced = useReducedMotion();
-  const drag = useRef({ y0: 0, h0: 0, y: 0, t: 0, vy: 0, endedAt: 0 });
+  const drag = useRef({ x0: 0, y0: 0, h0: 0, y: 0, t: 0, vy: 0, endedAt: 0 });
 
   useEffect(() => {
     Animated.timing(visible, { toValue: heights[snap], duration: reduced ? 0 : 200, useNativeDriver: false }).start();
   }, [snap, heights, reduced, visible]);
 
-  // On the web a drag from a header link starts the browser's link drag (which
+  // On the web a drag from a link starts the browser's link drag (which
   // react-native-web treats as a cancel) and ends in a click on that link; swallow both.
   const dragArea = useRef<ComponentRef<typeof View>>(null);
+  const content = useRef<ComponentRef<typeof View>>(null);
   useEffect(() => {
-    const node = dragArea.current as unknown as HTMLElement | null;
-    if (Platform.OS !== 'web' || !node) return;
+    if (Platform.OS !== 'web') return;
+    const nodes = [dragArea.current, content.current].filter(Boolean) as unknown as HTMLElement[];
     const stop = (e: Event) => {
       e.preventDefault();
       e.stopPropagation();
@@ -39,21 +43,41 @@ export function Sheet({ snap, onSnap, windowHeight, peek, header, children }: Pr
     const stopClickAfterDrag = (e: Event) => {
       if (Date.now() - drag.current.endedAt < 500) stop(e);
     };
-    node.addEventListener('dragstart', stop);
-    node.addEventListener('click', stopClickAfterDrag, true);
+    for (const node of nodes) {
+      node.addEventListener('dragstart', stop);
+      node.addEventListener('click', stopClickAfterDrag, true);
+    }
     return () => {
-      node.removeEventListener('dragstart', stop);
-      node.removeEventListener('click', stopClickAfterDrag, true);
+      for (const node of nodes) {
+        node.removeEventListener('dragstart', stop);
+        node.removeEventListener('click', stopClickAfterDrag, true);
+      }
     };
   }, []);
+
+  // Below full the content does not scroll, so a mouse wheel scrolling down raises the sheet instead.
+  useEffect(() => {
+    const node = content.current as unknown as HTMLElement | null;
+    if (Platform.OS !== 'web' || !node || snap === 'full') return;
+    const wheel = (e: WheelEvent) => {
+      if (e.deltaY > 0 && !e.ctrlKey && e.deltaY > Math.abs(e.deltaX)) onSnap('full');
+    };
+    node.addEventListener('wheel', wheel, { passive: true });
+    return () => node.removeEventListener('wheel', wheel);
+  }, [snap, onSnap]);
 
   const dragged = (pageY: number) => Math.min(heights.full, Math.max(heights.peek, drag.current.h0 - (pageY - drag.current.y0)));
   const handlers: ViewProps = {
     onStartShouldSetResponderCapture: (e) => {
+      drag.current.x0 = e.nativeEvent.pageX;
       drag.current.y0 = e.nativeEvent.pageY;
       return false;
     },
-    onMoveShouldSetResponderCapture: (e) => Math.abs(e.nativeEvent.pageY - drag.current.y0) > 6,
+    // Mostly up or down, so a sideways swipe still moves the photo carousel.
+    onMoveShouldSetResponderCapture: (e) => {
+      const dy = Math.abs(e.nativeEvent.pageY - drag.current.y0);
+      return dy > 6 && dy > Math.abs(e.nativeEvent.pageX - drag.current.x0);
+    },
     onResponderGrant: (e) => {
       visible.stopAnimation((v) => (drag.current.h0 = v));
       Object.assign(drag.current, { y: e.nativeEvent.pageY, t: e.nativeEvent.timestamp, vy: 0 });
@@ -97,7 +121,11 @@ export function Sheet({ snap, onSnap, windowHeight, peek, header, children }: Pr
         </Pressable>
         {header}
       </View>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32, gap: 12 }}>{children}</ScrollView>
+      <View ref={content} {...(snap === 'full' ? {} : handlers)} style={{ flex: 1 }}>
+        <ScrollView scrollEnabled={snap === 'full'} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32, gap: 12 }}>
+          {children}
+        </ScrollView>
+      </View>
     </Animated.View>
   );
 }

@@ -82,8 +82,10 @@ would cost load time for a family standing in the cold.
 
 - **Phone (under 768 px wide):** the map fills the screen. Search and the filter chips float at
   the top; a bottom sheet holds the lists and the open display. The sheet snaps to peek (148 px),
-  half (half the screen) and full (the screen less 120 px, so search stays visible). "Best route
-  here" sits 12 px above the sheet, never higher than the half stop.
+  half (half the screen) and full (the screen less 120 px, so search stays visible). Below full a
+  drag anywhere on it (or a mouse wheel scrolling down) moves the sheet; at full its content
+  scrolls and the handle drags it down. "Best route here" sits 12 px above the sheet, never higher
+  than the half stop.
 - **Desktop (768 px and wider):** a 400 px side panel on the left with search, chips and lists;
   the map fills the rest, with "Best route here" centered at its top.
 - **Pages** (profile, city, tour, add, sign-in) use `s.pad`: 16 px padding, 12 px gaps, at most

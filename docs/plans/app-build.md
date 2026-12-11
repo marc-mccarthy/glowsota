@@ -2202,6 +2202,15 @@ PART 2 COMPLETE
   `displays_in_bbox` keeps stopping at the first 2,000 in view (`0040_scale.sql:176`), so a wide view stays fast; the
   map clusters at that zoom, zooming in shows every pin, and Top rated returns the best. DECISION: address search
   stays unsorted by distance, as each suggestion names its city.
+- Done: part 3 chunk 8, Later pass, batch 60: below full, a mostly vertical drag on the phone sheet's content moves the
+  sheet, as in Apple and Google Maps (`Sheet.tsx`); at full the content scrolls and the handle drags it down. A
+  sideways swipe still moves the photo row, a tap still reaches its button, and on the web a mouse wheel scrolling down
+  over the content raises the sheet to full (pinch zoom and sideways swipes left alone), so a mouse can still read a
+  list at half. Fail-first: the new drag test stayed at 422 px with the old sheet, and the new wheel test stayed at
+  422 px with the listener disabled; both then reached 724. Verifier (senior mobile maps UX): PASS; its wheel guard and
+  test name points are done, and its scroll reset and two missing tests go under `## Later`. Checks: typecheck, lint,
+  build:web, all end-to-end tests (503 passed), then layout again after the wheel guard (30 passed). `docs/design.md`
+  updated.
 - Next: the Later pass goes on through `## Later` (13 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
@@ -2217,7 +2226,8 @@ PART 2 COMPLETE
 
 ## Later
 
-- With a display or route open, the phone sheet moves only by its handle; a drag on its content scrolls.
+- Sheet: content scrolled at full stays scrolled after a drag back to half (reset it to the top); no end-to-end test
+  taps a content button at half or swipes the photo row sideways there.
 - City and tour previews use the app icon, and a display preview gives no `og:image:width` or `height` (photo sizes
   are not stored).
 - Map files: at the 20,000-row cap a pins file is about 4 to 6 MB; lower the cap or split by region before a season
