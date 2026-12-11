@@ -1974,6 +1974,10 @@ PART 2 COMPLETE
   Cache API works only on a custom domain, so on workers.dev nothing changes until the app has one. Fail-first: the two
   new Worker tests failed with the old code (a second database call, nothing kept). Checks: typecheck, lint, Worker
   and script tests (20 passed). One small Worker change, so no verifier round.
+- Done: part 3 chunk 8, Later pass, batch 23: from 10 p.m. the Tonight card's empty night says "Nothing confirmed lit
+  near you tonight." without "yet" (`emptyLine` in `src/lib/tonight.ts`, from `DEFAULT_OFF`). Fail-first: the new unit
+  test failed with no `emptyLine`. Checks: typecheck, lint, tonight unit tests (9), end-to-end Tonight (20 passed).
+  A one-line wording change, so no verifier round.
 - Next: the Later pass goes on through `## Later` (41 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
@@ -2017,7 +2021,7 @@ PART 2 COMPLETE
 - Tonight: with location refused, Change (or any chip after Go) plans "around a place" without the way back; give
   `place` the return leg or say so. The card's start stays the first map center after the map pans.
 - Tonight: the card's "home by" is exact even when the times are the straight-line estimate; its cached plan
-  (5 minutes) uses the time it was planned, and the planner's "Leave at" stays until the panel redraws; "home by" assumes the start is home; "yet" reads oddly after 10 p.m.
+  (5 minutes) uses the time it was planned, and the planner's "Leave at" stays until the panel redraws; "home by" assumes the start is home.
 - Tonight: "Best route here", "Plan a lights route" and Go all start routes on the same screen, two of them gold.
 - Tonight: owner times are compared with the device clock, so a phone in another time zone is off by the difference.
 - Tonight: hot-street stops always use dusk to 10 p.m.; a reversed loop can run slightly over on one-way streets;
