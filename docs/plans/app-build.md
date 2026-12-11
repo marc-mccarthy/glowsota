@@ -1999,7 +1999,17 @@ PART 2 COMPLETE
   The guide hours text stays in Later. Fail-first: test41 failed with the 0040 function; a first try dropped every
   display with no dates (a null check), which test29 caught, fixed with `coalesce`. Checks: `test:db` (694 passes, no
   failures). One filter line in SQL, so no verifier round.
-- Next: the Later pass goes on through `## Later` (39 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 28: the guide import turns each place's hours text into `lights_on` and
+  `lights_off` (`guideTimes` in `scripts/load-places.mjs`, README): the latest start and the earliest end of its
+  evening ranges, so a Tonight route never counts on Friday's later hours on a Tuesday; morning ranges are skipped,
+  and dusk, dawn and "24 hours" stay unknown. A reload sets times only on places with no owner, so an owner's own
+  times stay. Checked against all 107 distinct hours texts in the guide file. DECISION: days of the week are not
+  stored (the table has no column for them); the three guide places open only some nights count as open every night,
+  and lit and dark check-ins cover the rest. Fail-first: the new unit test failed with no `guideTimes`; places-reload
+  failed on "a reload keeps the times an owner set" with the first version, which overwrote them. Checks: lint,
+  script tests (65), `test:db` (696 passes, no failures). A parser and one SQL statement, so no verifier round.
+- NEEDS-HUMAN: rerun `scripts/load-places.mjs` on DEV and PROD so the guide places get their nightly times.
+- Next: the Later pass goes on through `## Later` (38 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Later
@@ -2035,8 +2045,6 @@ PART 2 COMPLETE
 - Moderation: the photo bucket takes files under the person's folder without an `add_photo` row (expert M4, chunk 14),
   and an upload closed mid-way (or whose `add_photo` reply is lost) leaves its files.
 - Moderation: weighting or clearing idle anonymous accounts waits for a later pass.
-- Tonight: `route_stops` ignores guide hours text ("Fri–Sun", "5–9 pm"); parse the common forms into `lights_on` and
-  `lights_off` at import.
 - Tonight: with location refused, Change (or any chip after Go) plans "around a place" without the way back; give
   `place` the return leg or say so. The card's start stays the first map center after the map pans.
 - Tonight: the card's "home by" is exact even when the times are the straight-line estimate; its cached plan

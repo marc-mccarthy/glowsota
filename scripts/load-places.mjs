@@ -24,6 +24,45 @@ function cityOf(p) {
   return p.state && p.state !== 'MN' ? `${city}, ${p.state}` : city;
 }
 
+const CLOCK = String.raw`(dusk|sunset|dawn|midnight|\d{1,2}(?::\d{2})?(?:\s*[ap][.,]?\s?m\.?)?)`;
+const RANGE = new RegExp(`${CLOCK}\\s*(?:-|–|—|to)\\s*${CLOCK}`, 'gi');
+const DAY = 1440;
+
+/** Minutes after midnight; null for dusk, sunset or dawn. A bare hour takes `meridiem` ('a' or 'p'). */
+function clockOf(text, meridiem) {
+  const t = text.toLowerCase();
+  if (t === 'midnight') return DAY;
+  const m = /^(\d{1,2})(?::(\d{2}))?\s*(?:([ap])[.,]?\s?m\.?)?$/.exec(t);
+  if (!m) return null;
+  return (Number(m[1]) % 12) * 60 + Number(m[2] ?? 0) + ((m[3] ?? meridiem) === 'p' ? 720 : 0);
+}
+
+const hhmm = (minutes) => {
+  const m = minutes % DAY;
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+};
+
+/**
+ * The guide's hours text ("5-9 p.m. Sundays-Thursdays, 5-10 p.m. Fridays-Saturdays") as the nightly times
+ * every evening range shares: the latest start and the earliest end, so a route never counts on a later
+ * night's hours. Morning ranges are skipped; dusk, dawn and "24 hours" leave a time unknown.
+ */
+export function guideTimes(hours) {
+  let on = null;
+  let off = null;
+  for (const [, from, to] of (hours ?? '').matchAll(RANGE)) {
+    const meridiem = /([ap])[.,]?\s?m/i.exec(to)?.[1]?.toLowerCase() ?? 'p';
+    const start = clockOf(from, meridiem);
+    let end = clockOf(to, meridiem);
+    if (start !== null && start < 720) continue;
+    if (start !== null) on = Math.max(on ?? 0, start);
+    if (end === null) continue;
+    if (end <= (start ?? 720)) end += DAY;
+    off = Math.min(off ?? Infinity, end);
+  }
+  return { lights_on: on === null ? null : hhmm(on), lights_off: off === null ? null : hhmm(off) };
+}
+
 /** One guide place as a displays row; null when it cannot be a valid row. */
 export function toDisplay(p) {
   const title = p.title.trim().slice(0, 80);
@@ -50,6 +89,7 @@ export function toDisplay(p) {
     ends_on: p.ends_on,
     light_count: p.light_count,
     cost: p.cost ? p.cost.slice(0, 80) : null,
+    ...guideTimes(p.hours),
   };
 }
 
@@ -69,9 +109,10 @@ export function selectPlaces(places, target) {
 
 const COLS = [
   'source', 'source_id', 'slug', 'confirmed_year', 'title', 'location', 'address', 'city', 'zip', 'tags',
-  'fm_station', 'hours', 'website', 'starts_on', 'ends_on', 'light_count', 'cost',
+  'fm_station', 'hours', 'website', 'starts_on', 'ends_on', 'light_count', 'cost', 'lights_on', 'lights_off',
 ];
-const UPDATED = COLS.filter((c) => !['source', 'source_id', 'slug'].includes(c));
+// The nightly times are set below, only where no owner has set their own.
+const UPDATED = COLS.filter((c) => !['source', 'source_id', 'slug', 'lights_on', 'lights_off'].includes(c));
 
 export function toSql(rows) {
   const a = GUIDE_ACCOUNT;
@@ -93,6 +134,9 @@ export function toSql(rows) {
       where not exists (select 1 from location_optouts o where st_dwithin(o.location, p.location, 30))
      on conflict (source, source_id) do update
        set ${UPDATED.map((c) => `${c} = excluded.${c}`).join(', ')}, updated_at = now();`,
+    `update displays d set lights_on = p.lights_on, lights_off = p.lights_off from places p
+      where d.source = p.source and d.source_id = p.source_id and d.owner_id is null
+        and (d.lights_on, d.lights_off) is distinct from (p.lights_on, p.lights_off);`,
     // A place that left the guide or stopped being public goes off the map; a moderator's choice stays.
     `update displays set status = 'removed', updated_at = now()
       where source = '${SOURCE}' and status = 'live' and source_id not in (select source_id from places);`,
