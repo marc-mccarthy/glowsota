@@ -2082,7 +2082,12 @@ PART 2 COMPLETE
   (`minutesOf` in `src/lib/nightly.ts:51`, used at `src/lib/route.ts:221`). Tonight plans within 25 miles of the phone
   or the map, so the family is almost always in the display's time zone; a time zone per display would need a lookup
   by place for a rare case (planning another state's night from home). No code change.
-- Next: the Later pass goes on through `## Later` (33 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 42: when the road times fall back to the straight-line estimate, the Tonight
+  card says "about a 52-minute drive" and "home by about 8:15 pm" (`tonightLine` in `src/lib/tonight.ts`, README).
+  DECISION: "home by" stays for a located start, as the design's card says; the time is counted from each redraw.
+  Fail-first: the new unit test got the exact line with the old code. Checks: typecheck, lint, tonight unit tests
+  (12), end-to-end Tonight (26 passed). One line of text, so no verifier round.
+- Next: the Later pass goes on through `## Later` (32 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Later
@@ -2112,8 +2117,8 @@ PART 2 COMPLETE
 - Moderation: the photo bucket takes files under the person's folder without an `add_photo` row (expert M4, chunk 14),
   and an upload closed mid-way (or whose `add_photo` reply is lost) leaves its files.
 - Moderation: weighting or clearing idle anonymous accounts waits for a later pass.
-- Tonight: the card's "home by" is exact even when the times are the straight-line estimate; its cached plan
-  (5 minutes) uses the time it was planned, and the planner's "Leave at" stays until the panel redraws; "home by" assumes the start is home.
+- Tonight: the card's cached plan (5 minutes) uses the time it was planned, and the planner's "Leave at" stays until
+  the panel redraws.
 - Tonight: "Best route here", "Plan a lights route" and Go all start routes on the same screen, two of them gold.
 - Tonight: hot-street stops always use dusk to 10 p.m.; a reversed loop can run slightly over on one-way streets;
   time freed by dropped stops is not refilled; a lit check-in after 10 p.m. does not keep an unknown-hours stop.

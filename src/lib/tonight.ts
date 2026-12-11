@@ -54,14 +54,16 @@ export function clock(d: Date): string {
 // A plan kept from before dusk stops saying "Leave at" once that time has passed.
 const waitUntil = (route: PlannedRoute, now: Date) => (route.leave && route.leave > now.getTime() ? route.leave : null);
 
-/** "52-minute drive · 28 displays · home by 8:15 pm", led by "Leave at 5:05 pm" before dusk. */
+/** "52-minute drive · 28 displays · home by 8:15 pm", led by "Leave at 5:05 pm" before dusk; "about" when estimated. */
 export function tonightLine(route: PlannedRoute, now: Date, located: boolean): string {
   const minutes = Math.max(1, Math.round(route.seconds / 60));
   const wait = waitUntil(route, now);
   const back = clock(new Date((wait ?? now.getTime()) + route.seconds * 1000));
   const displays = `${route.displays} ${route.displays === 1 ? 'display' : 'displays'}`;
   const leave = wait ? [`Leave at ${clock(new Date(wait))}`] : [];
-  return [...leave, `${minutes}-minute drive`, displays, `${located ? 'home' : 'back'} by ${back}`].join(' · ');
+  const about = route.estimated ? 'about ' : '';
+  const line = [...leave, `${about && 'about a '}${minutes}-minute drive`, displays, `${located ? 'home' : 'back'} by ${about}${back}`].join(' · ');
+  return line[0].toUpperCase() + line.slice(1);
 }
 
 /** The card's line when nothing near is confirmed lit; after 10 p.m. more are unlikely to come on. */

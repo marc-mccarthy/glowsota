@@ -41,6 +41,15 @@ describe('tonight', () => {
     expect(tonightLine(route(30, 1), now, false)).toBe('1-minute drive · 1 display · back by 7:23 pm');
   });
 
+  it('says "about" when the times are the straight-line estimate', () => {
+    const now = new Date(2026, 11, 20, 19, 23);
+    expect(tonightLine({ ...route(52 * 60, 28), estimated: true }, now, true))
+      .toBe('About a 52-minute drive · 28 displays · home by about 8:15 pm');
+    const leave = new Date(2026, 11, 20, 20, 0).getTime();
+    expect(tonightLine({ ...route(52 * 60, 28), estimated: true, leave }, now, true))
+      .toBe('Leave at 8:00 pm · about a 52-minute drive · 28 displays · home by about 8:52 pm');
+  });
+
   it('before dusk, says when to leave and counts home from then', () => {
     const now = new Date(2026, 11, 20, 16, 20);
     const leave = new Date(2026, 11, 20, 17, 5).getTime();
