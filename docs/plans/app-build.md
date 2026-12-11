@@ -2357,6 +2357,13 @@ PART 3 COMPLETE
   form, a tap still drops the pin, and the home map still pans. The earlier `dragPan` try was likely judged after a
   hot reload, which keeps a removed prop set in the native view. Test: `mapLayers.test.ts` `MAP_GESTURES` failed before
   the constant existed and passes after (16 passed). Checks: typecheck, lint.
+- Done: part 4 chunk 4, slice (c), icons in the apps: the native `Icon` was a placeholder that drew nothing, so the
+  photo viewer's close and arrow buttons, the search box and the panel's Directions, Save and Share showed no icon. It
+  now draws the web's line icons with `react-native-svg` 15.16.0 (`pnpm expo install`), from one path list
+  (`src/components/iconPaths.ts`) that the web's `Icon.web.tsx` also reads. Test: `Icon.test.tsx` (11, one per icon)
+  failed 11 of 11 against the placeholder and passes with the real file. Android emulator (a new development build,
+  fake backend): Directions, Save, Share, the viewer's close and arrows all drawn. Checks: typecheck, lint,
+  `build:web`, `display` and `search` end-to-end specs (26 passed).
 - Next: Part 4 chunk 4, the rest of `## Part 4 checks` and every Part 2 feature on the Android emulator.
 
 ## Part 4 checks
