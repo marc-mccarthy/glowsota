@@ -2134,6 +2134,12 @@ PART 2 COMPLETE
   route" was already outline. Fail-first: the new `tonight.spec.ts` test failed on both projects (gold received), then
   passed. Screenshots at 390x844 and 1440x900 checked. Checks: typecheck, lint, build:web, test:e2e tonight, route,
   drive, a11y and design (168 passed).
+- Done: part 3 chunk 8, Later pass, batch 51: the Date night treat is the walk's own finish: a ring in the route colour
+  at the end of the line on the map (`end` in `Map.types.ts`, `Map.web.tsx`, `src/app/index.tsx`) and the same ring
+  beside "Finish: warm up at" in the stop list, set apart from the last stop (`TreatRow` in `RoutePlanner.tsx`, README,
+  `docs/design.md`). Fail-first: the extended `date.spec.ts` tests found no `data-route-end` and no "Finish" with the
+  old code (4 failed), then passed. Screenshots at 390x844 and 1440x900 checked. Checks: typecheck, lint, end-to-end
+  date and route (34 passed). A small screen change, so no verifier round.
 - Next: the Later pass goes on through `## Later` (23 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
@@ -2182,8 +2188,7 @@ PART 2 COMPLETE
 - Date night: the nearest treat may be closed (most close by 9 p.m. in December, ice cream for the season); offer the
   next one; 800 m is straight-line, so a river or freeway can make it a long walk.
 - Date night: the walk is timed with the way back, then ends at the treat, so it can run a few minutes over 30 or 60
-  and leaves out the walk back to the car; the treat has no marker on the map and its row reads as part of the last
-  stop; a saved tour drops the treat; "This map area" from outside the area loops back to its middle.
+  and leaves out the walk back to the car; a saved tour drops the treat; "This map area" from outside the area loops back to its middle.
 - Scale: the heat map over a metro or state view (120 to 180 ms) and routes over 25 miles (about 300 ms) sum every
   display; a cron-refreshed heat grid and per-street totals would bring them under 50 ms.
 - Scale: rare filters the timing script skips miss 50 ms: a top-rated metro map with `ticketed` (81 ms) or newly added

@@ -102,17 +102,22 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-/** Date night's finish. Photon rarely knows opening hours, so the person checks them before walking there. */
+/** Date night's finish, ringed as on the map so it does not read as part of the last stop. Photon rarely knows opening hours, so the person checks them before walking there. */
 function TreatRow({ treat }: { treat: Treat }) {
   return (
-    <View style={{ paddingLeft: 42, gap: 2 }} testID="route-treat">
-      <Text style={s.dim}>Then warm up at</Text>
-      <Text style={[s.text, { fontWeight: '600' }]}>{treat.name}</Text>
-      {treat.address ? <Text style={s.dim}>{treat.address}</Text> : null}
-      <Pressable accessibilityRole="link" accessibilityLabel={`Check the hours for ${treat.name}`} onPress={() => Linking.openURL(treat.hoursUrl)}
-        style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
-        <Text style={[s.text, { color: c.glow, textDecorationLine: 'underline' }]}>Check hours</Text>
-      </Pressable>
+    <View style={{ flexDirection: 'row', gap: 12, marginTop: 8 }} testID="route-treat">
+      <View style={{ width: 30, alignItems: 'center', paddingTop: 2 }}>
+        <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 4, borderColor: c.route }} />
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={s.dim}>Finish: warm up at</Text>
+        <Text style={[s.text, { fontWeight: '600' }]}>{treat.name}</Text>
+        {treat.address ? <Text style={s.dim}>{treat.address}</Text> : null}
+        <Pressable accessibilityRole="link" accessibilityLabel={`Check the hours for ${treat.name}`} onPress={() => Linking.openURL(treat.hoursUrl)}
+          style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+          <Text style={[s.text, { color: c.glow, textDecorationLine: 'underline' }]}>Check hours</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }

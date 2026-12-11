@@ -356,7 +356,7 @@ export default function MapScreen() {
           locate={!start && !slug}
           focus={picked ?? linked}
           marker={searched}
-          route={planning && route?.stops.length ? { line: route.line, stops: route.stops } : null}
+          route={planning && route?.stops.length ? { line: route.line, stops: route.stops, end: route.treat } : null}
           bottomInset={phone ? Math.min(heights[snap], heights.half) : 0}
           selectedId={display.data?.id ?? null}
           hoveredId={hovered}

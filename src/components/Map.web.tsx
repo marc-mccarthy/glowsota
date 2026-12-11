@@ -241,12 +241,15 @@ function routeGeoJSON(route: MapProps['route']): { line: FeatureCollection; stop
     line: { type: 'FeatureCollection', features: route ? [{ type: 'Feature', geometry: route.line, properties: {} }] : [] },
     stops: {
       type: 'FeatureCollection',
-      features: (route?.stops ?? []).map((p, i) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lng, p.lat] }, properties: { n: String(i + 1) } })),
+      features: [
+        ...(route?.stops ?? []).map((p, i) => ({ type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [p.lng, p.lat] }, properties: { n: String(i + 1), end: false } })),
+        ...(route?.end ? [{ type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [route.end.lng, route.end.lat] }, properties: { n: '', end: true } }] : []),
+      ],
     },
   };
 }
 
-/** The route runs over the glowing streets and under the pins; its numbered stops sit on top of everything. */
+/** The route runs over the glowing streets and under the pins; its numbered stops, and a ring for a treat it ends at, sit on top of everything. */
 function addRouteLine(map: maplibregl.Map, route: MapProps['route']) {
   const data = routeGeoJSON(route);
   map.addSource('route', { type: 'geojson', data: data.line });
@@ -258,7 +261,12 @@ function addRouteLine(map: maplibregl.Map, route: MapProps['route']) {
 function addRouteStops(map: maplibregl.Map) {
   map.addLayer({
     id: 'route-stop', type: 'circle', source: 'route-stops',
-    paint: { 'circle-radius': 12, 'circle-color': c.route, 'circle-stroke-color': c.bg, 'circle-stroke-width': 2 },
+    paint: {
+      'circle-radius': ['case', ['get', 'end'], 9, 12],
+      'circle-color': ['case', ['get', 'end'], c.bg, c.route],
+      'circle-stroke-color': ['case', ['get', 'end'], c.route, c.bg],
+      'circle-stroke-width': ['case', ['get', 'end'], 4, 2],
+    },
   });
   map.addLayer({
     id: 'route-stop-n', type: 'symbol', source: 'route-stops',
@@ -495,7 +503,10 @@ export default function Map({ pins, route, streets, neighborhoods, heat, onToggl
 
   useEffect(() => {
     const map = mapRef.current;
-    if (el.current) el.current.dataset.routeStops = String(route?.stops.length ?? 0);
+    if (el.current) {
+      el.current.dataset.routeStops = String(route?.stops.length ?? 0);
+      el.current.dataset.routeEnd = route?.end ? 'treat' : 'none';
+    }
     if (!map || !ready.current) return;
     const data = routeGeoJSON(route);
     (map.getSource('route') as maplibregl.GeoJSONSource | undefined)?.setData(data.line);

@@ -34,8 +34,8 @@ export type MapProps = {
   hoveredId?: string | null;
   /** Reports the pin under the mouse, or null when it leaves. */
   onPinHover?: (id: string | null) => void;
-  /** A planned lights route: its road path and numbered stops; the map fits it into view when it changes. */
-  route?: { line: LineString; stops: { lng: number; lat: number }[] } | null;
+  /** A planned lights route: its road path, numbered stops and, for Date night, the treat it ends at; the map fits it into view when it changes. */
+  route?: { line: LineString; stops: { lng: number; lat: number }[]; end?: { lng: number; lat: number } | null } | null;
   /** Height in pixels of what covers the bottom of the map (the phone's sheet). */
   bottomInset?: number;
 };

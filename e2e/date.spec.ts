@@ -50,6 +50,9 @@ test('date night is a short walk past favored displays that ends at a nearby caf
 
   await expect(page.getByTestId('route-treat')).toContainText('Cocoa Corner');
   await expect(page.getByTestId('route-treat')).toContainText('12 Main St, Minneapolis');
+  // The treat is the walk's own finish: marked on the map apart from the numbered stops, and its row says so.
+  await expect(page.locator(`[data-route-stops="${STOPS.length}"][data-route-end="treat"]`)).toHaveCount(1);
+  await expect(page.getByTestId('route-treat')).toContainText('Finish');
   await page.getByTestId('route-treat').scrollIntoViewIfNeeded();
   await page.screenshot({ path: `test-results/screens/${info.project.name}-date-night.png` });
   expect(asked.at(-1)).toMatchObject({ p_goal: 'date' });
@@ -76,6 +79,7 @@ test('with no cafe or dessert place near the last stop, the walk loops back to t
   await page.getByRole('button', { name: /^Plan route$/ }).click();
   await expect(page.getByText('Then back to the start: no cafe or dessert place is a short walk from the last stop.')).toBeVisible();
   await expect(page.getByTestId('route-treat')).toHaveCount(0);
+  await expect(page.locator(`[data-route-stops="${STOPS.length}"][data-route-end="none"]`)).toHaveCount(1);
 });
 
 test('a place search that never answers still gives the walk, looping back', async ({ page }) => {

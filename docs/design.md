@@ -42,7 +42,7 @@ The palette lives in `src/lib/colors.ts`. The map's colors are baked into `publi
 | `danger` | `#ff6b6b` | Errors, delete buttons, a "dark tonight" border. |
 | `ok` | `#4ade80` | Success messages. |
 | `onGlow` | `#1a1300` | Text and icons drawn on the glow gold. |
-| `route` | `#8fb8ff` | The planned route line and its numbered stops, on the map and in the stop list. |
+| `route` | `#8fb8ff` | The planned route line and its numbered stops, on the map and in the stop list; a Date night treat is a ring of it, so it never reads as a stop. |
 | `unsure` | `#f4a261` | A pin with no lit or dark check-in yet. |
 | `mapLand` | `#10172b` | The map's land fill. |
 | `mapPark` | `#0d1a22` | The map's park, wood and grass fill. |
