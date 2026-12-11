@@ -120,7 +120,7 @@ export default function ProfileScreen() {
   const name = p.mine ? 'Your profile' : shownName(p.handle);
   const joined = new Date(p.joined).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   return (
-    <ScrollView style={s.screen} contentContainerStyle={[s.pad, { gap: 20 }]} testID="profile-page">
+    <ScrollView keyboardShouldPersistTaps="handled" style={s.screen} contentContainerStyle={[s.pad, { gap: 20 }]} testID="profile-page">
       <Stack.Screen options={{ title: name }} />
       <View style={{ gap: 4 }}>
         <Text role="heading" style={s.h1}>{p.mine ? shownName(p.handle) : name}</Text>

@@ -343,7 +343,7 @@ export default function MapScreen() {
             <FilterBar filters={filters} onChange={changeFilters} />
             {header}
           </View>
-          <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>{body}</ScrollView>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 12 }}>{body}</ScrollView>
         </View>
       )}
       {/* The map stays at the same place in the tree in both layouts, so resizing never rebuilds it. */}

@@ -16,7 +16,7 @@ import { PhotoViewer } from '@/components/PhotoViewer';
 import { cityHref, cityName } from '@/lib/city';
 import { sendCheckIn } from '@/lib/checkin';
 import { errorText } from '@/lib/errorText';
-import { directionsUrl, displayLink, fmText, litLine, noteSpot, shareLink, toggleSave } from '@/lib/display';
+import { directionsUrl, displayLink, fmText, litLine, noteSpot, shareLink, shareNav, siteOrigin, toggleSave } from '@/lib/display';
 import { loginHref } from '@/lib/next';
 import { timesLine } from '@/lib/nightly';
 import { profileHref, reportItem, shownName, toggleFollowDisplay } from '@/lib/social';
@@ -125,8 +125,8 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
   async function share() {
     setNote(null);
     try {
-      const url = displayLink(d!.slug, globalThis.location?.origin ?? '');
-      if ((await shareLink({ title: d!.title, url }, navigator)) === 'copied') setNote({ text: 'Link copied. Paste it anywhere to share these lights.', spot: 'actions', error: false });
+      const url = displayLink(d!.slug, siteOrigin());
+      if ((await shareLink({ title: d!.title, url }, shareNav())) === 'copied') setNote({ text: 'Link copied. Paste it anywhere to share these lights.', spot: 'actions', error: false });
     } catch (e) {
       setNote({ text: (e as Error).message, spot: 'actions', error: true });
     }

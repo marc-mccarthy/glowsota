@@ -1,5 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { Platform, Share } from 'react-native';
 
+import { SITE } from '@/lib/outside';
 import { supabase } from '@/lib/supabase';
 import type { LitState } from '@/lib/types';
 
@@ -46,6 +48,15 @@ type ShareNav = {
   share?: (data: { title: string; url: string }) => Promise<void>;
   clipboard?: { writeText: (text: string) => Promise<void> };
 };
+
+/** Where shared links open: the page's own site on the web, the public site in the apps. */
+export const siteOrigin = (os = Platform.OS) => (os === 'web' ? globalThis.location.origin : SITE);
+
+/** The share sheet: the browser's on the web, the phone's in the apps. */
+export function shareNav(os = Platform.OS): ShareNav {
+  if (os === 'web') return navigator;
+  return { share: async ({ title, url }) => void (await Share.share({ title, message: url, url })) };
+}
 
 /** Opens the share sheet, or copies the link where the browser has none. */
 export async function shareLink(item: { title: string; url: string }, nav: ShareNav): Promise<'shared' | 'copied' | 'cancelled'> {

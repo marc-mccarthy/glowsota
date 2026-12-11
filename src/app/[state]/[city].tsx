@@ -107,7 +107,7 @@ export default function CityScreen() {
   const open = (pin: Pin) => router.push(`/d/${encodeURIComponent(pin.slug)}` as Href);
   const best = award.data;
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 24 }}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={s.screen} contentContainerStyle={{ paddingBottom: 24 }}>
       <Stack.Screen options={{ title: cityTitle(p.name, p.state) }} />
       <View style={{ height: Math.max(220, Math.min(380, height * 0.35)) }} testID="city-map">
         <Map pins={p.top} center={[view.lng, view.lat]} zoom={view.zoom} onPinPress={open} />

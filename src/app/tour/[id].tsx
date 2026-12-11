@@ -7,7 +7,7 @@ import { Button } from '@/components/Button';
 import { useStartDrive } from '@/components/DriveMode';
 import Map from '@/components/Map';
 import { RouteActions, StopRow } from '@/components/RouteParts';
-import { shareLink } from '@/lib/display';
+import { shareLink, shareNav, siteOrigin } from '@/lib/display';
 import { newTrip } from '@/lib/drive';
 import { formatAt } from '@/lib/mapView';
 import { loginHref } from '@/lib/next';
@@ -90,8 +90,8 @@ export default function TourScreen() {
     });
   const share = () =>
     run('share', async () => {
-      const url = tourLink(t!.id, globalThis.location?.origin ?? '');
-      if ((await shareLink({ title: t!.name, url }, navigator)) === 'copied') return 'Link copied. Paste it anywhere to share this tour.';
+      const url = tourLink(t!.id, siteOrigin());
+      if ((await shareLink({ title: t!.name, url }, shareNav())) === 'copied') return 'Link copied. Paste it anywhere to share this tour.';
     });
   const report = (reason: string) =>
     run('report', async () => {
@@ -144,7 +144,7 @@ export default function TourScreen() {
 
   const route = path.data;
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 24 }}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={s.screen} contentContainerStyle={{ paddingBottom: 24 }}>
       <Stack.Screen options={{ title: t.name }} />
       {t.stops.length ? (
         <View style={{ height: Math.max(240, Math.min(420, height * 0.4)) }} testID="tour-map">

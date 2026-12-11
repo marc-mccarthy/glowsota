@@ -85,7 +85,7 @@ export function LightHunt() {
 
   return (
     <View style={{ flex: 1, backgroundColor: night.bg }} testID="light-hunt">
-      <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 16 + insets.top, paddingBottom: 16 + insets.bottom, gap: 14, maxWidth: 560, width: '100%', alignSelf: 'center' }}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingTop: 16 + insets.top, paddingBottom: 16 + insets.bottom, gap: 14, maxWidth: 560, width: '100%', alignSelf: 'center' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <Text role="heading" aria-level={1} style={h1}>Light hunt</Text>
           <NightButton title="Back" label="Back: leave the light hunt" onPress={leave} />

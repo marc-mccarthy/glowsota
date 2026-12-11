@@ -2398,9 +2398,29 @@ PART 3 COMPLETE
 - Verifier on slices (c) to (f): PASS; its checks reran green (typecheck, lint, 37 unit tests, `app.config.test.mjs`).
   Spot-checked: SDK 58 expects `react-native-svg` 15.16.0 (`bundledNativeModules.json:115`), and only the native
   `Icon.tsx` imports it. Its non-blocking notes go to `## Later`.
-- Next: Part 4 chunk 4, the rest of `## Part 4 checks` and the remaining Part 2 features on the Android emulator (tours,
-  social and profile, owner claims, the add form's submit, city pages, trending, account deletion, light hunt, date
-  night, filters).
+- Done: part 4 chunk 4, slice (g), taps while typing: in the apps a vertical `ScrollView` without
+  `keyboardShouldPersistTaps` spends the first tap on a button only closing the keyboard, so a comment's Post sent
+  nothing until tapped again (seen on the emulator). Every vertical scroll view in `src` now passes taps through
+  (`"handled"`, as `add.tsx` and `SearchBox.tsx` already did), and `src/components/scrollTaps.test.ts` scans `src` for
+  one without it. Fail-first: 10 failed before the change; 13 pass after. Emulator: one tap posts a comment, saves a tour
+  from the sheet with its name box open, and adds a light hunt player.
+- Done: part 4 chunk 4, slice (h), Share in the apps: the display and tour Share buttons passed the browser's
+  `navigator` and `location.origin`, so in the apps they always said "Could not share" with a dev-server link.
+  `shareNav()` uses React Native's `Share` in the apps and `siteOrigin()` links to the public site (`SITE` in
+  `src/lib/outside.ts`, also the apps' agent); the web is unchanged. Tests: `display.test.ts` "sharing from the apps" (3),
+  failing before and passing after. Emulator: the tour's Share opened Android's share sheet with the public tour link.
+  Checks: typecheck, lint, the three unit files (42 passed), `build:web`, end-to-end display, social, tours, city,
+  drive, hunt, moderation and account specs (140 passed). Verifier: PASS; its notes go to `## Later`.
+- Emulator checks this session (development build reinstalled, so the native SVG module is present; a throwaway local
+  stand-in for Supabase over a migrated, demo-seeded copy of the test database, `glowsota_emu`, outside the repo; sign-in
+  through the app's own link): profile and name change, star, Save, Follow, comment and its Delete, "Best route here"
+  (15 stops on OSRM roads), saving and starring a tour and its page, the city page and its contest filter on the map,
+  the near lists, the light hunt from players to a first-line win and the favorite step, and a date-night route ending
+  at a treat.
+- DECISION: the apps share links to the public PROD site: an app has no page address, and DEV sits behind Cloudflare
+  Access, so its links open only for the team anyway.
+- Next: Part 4 chunk 4, the add form's submit, owner claims and the owner panel, account deletion, trending and the
+  rest of `## Part 4 checks` on the Android emulator.
 
 ## Part 4 checks
 
@@ -2436,3 +2456,11 @@ PART 3 COMPLETE
 - Native map: a fitted route can put numbered stops under the search box and filter chips; the fit's top padding leaves
   out the floating search and chips (seen on Android with "Best route here").
 - No test checks that `geocoder.ts`, `router.ts` and `weather.ts` default to `outsideFetch` (their tests inject a fetcher); only the emulator check covers the wiring.
+- After a save or follow on a display, your profile's Saved and Follow lists keep their old copy until the profile is
+  opened afresh (the apps keep the profile screen under the display; nothing refreshes `my-social`).
+- A DEV app shares PROD-site links, so a DEV-only display opens as not found (`siteOrigin`, `src/lib/display.ts`); choose
+  the site per variant once DEV has a public address.
+- iPhone: `Share.share` gets both `message` and `url`, which some share targets show twice; check on an iPhone build.
+- `scrollTaps.test.ts` stops a tag at an arrow function's `>` inside a prop, so it could flag a scroll view that is fine.
+- Light hunt: "+ Add a player" does not move the typing into the new box; the hunt's content scrolls under the status bar.
+- On Android the route and tour pages offer "Apple Maps" links, which open in the browser there.

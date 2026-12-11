@@ -165,7 +165,7 @@ export function DriveMode() {
 
   const screen = (body: React.ReactNode) => (
     <View style={{ flex: 1, backgroundColor: night.bg }} testID="drive-mode">
-      <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 16 + insets.top, paddingBottom: 16 + insets.bottom, gap: 14, maxWidth: 560, width: '100%', alignSelf: 'center' }}>{body}</ScrollView>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingTop: 16 + insets.top, paddingBottom: 16 + insets.bottom, gap: 14, maxWidth: 560, width: '100%', alignSelf: 'center' }}>{body}</ScrollView>
     </View>
   );
 

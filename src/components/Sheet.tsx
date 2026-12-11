@@ -128,7 +128,7 @@ export function Sheet({ snap, onSnap, windowHeight, peek, header, children }: Pr
         {header}
       </View>
       <View ref={content} {...(snap === 'full' ? {} : handlers)} style={{ flex: 1 }}>
-        <ScrollView ref={scroller} scrollEnabled={snap === 'full'} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32, gap: 12 }}>
+        <ScrollView keyboardShouldPersistTaps="handled" ref={scroller} scrollEnabled={snap === 'full'} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32, gap: 12 }}>
           {children}
         </ScrollView>
       </View>

@@ -106,7 +106,7 @@ export default function Admin() {
   if (q.isError) return <View style={[s.screen, s.pad]}><Text style={s.error} role="alert">{(q.error as { message?: string }).message ?? 'Moderators only'}</Text></View>;
 
   return (
-    <ScrollView style={s.screen} contentContainerStyle={s.pad}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={s.screen} contentContainerStyle={s.pad}>
       <Text style={s.h1}>Queue ({q.data?.length ?? 0})</Text>
       {error && <Text style={s.error} role="alert">{error}</Text>}
       {q.data?.length === 0 && <Text style={s.dim}>Nothing waiting.</Text>}
