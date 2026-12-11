@@ -2066,7 +2066,13 @@ PART 2 COMPLETE
   staying the first map center stays in Later. Fail-first: the new unit test failed with no `asTonight`, and the new
   end-to-end test found no "Then back to the start" with the old planner line. Checks: typecheck, lint, tonight and
   route unit tests (48), end-to-end Tonight and route (50 passed). One small change, so no verifier round.
-- Next: the Later pass goes on through `## Later` (37 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 39: two Later items need the owner, so they move to the checklist below.
+- NEEDS-HUMAN: once the site has its own domain, check in Google Search Console which page titles Google keeps; the app
+  sets its own tab titles after it loads (`_layout.tsx`, `d/[slug].tsx`), and if they differ from the Worker's, the
+  two should share one title builder.
+- NEEDS-HUMAN: choose whether the sitemap lists user-posted homes as well as public places (now, as the design says:
+  "every public display") or public places only (`home_of is null` in the Worker's sitemap query).
+- Next: the Later pass goes on through `## Later` (35 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Later
@@ -2075,12 +2081,8 @@ PART 2 COMPLETE
 - A delete or block message is read only from the comment's card, which the refresh removes at once; check on
   VoiceOver (Part 4 chunk 4) that it is still read, else let the Post row's copy announce instead.
 - The "‹ Map" header link's 16 px padding adds to the header's margin on native (check in Part 4 chunk 4).
-- The app sets its own tab titles after it loads (`_layout.tsx`, `d/[slug].tsx`), which may differ from the Worker's
-  title; check what Google indexes in Search Console and use one title builder if they differ.
 - City and tour previews use the app icon, and a display preview gives no `og:image:width` or `height` (photo sizes
   are not stored).
-- The sitemap lists user-posted homes as well as public places, as the design says ("every public display"); the
-  owner may prefer public places only (`home_of is null`).
 - Map files: the browser clock (a display's fresh state) is compared with the server's file time
   (`mapFiles.ts` `livePins`), so a phone clock off by minutes shifts when a pin takes the file's news.
 - Map files: at the 20,000-row cap a pins file is about 4 to 6 MB; lower the cap or split by region before a season
