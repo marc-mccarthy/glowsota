@@ -2356,6 +2356,14 @@ PART 3 COMPLETE
   turning the form's scrolling off on touch start (the state change lands after Android's scroll view takes the
   drag) and claiming the touch with `onStartShouldSetResponder` on the map's wrapper. Next to try: a map-only step
   outside the `ScrollView`, or gesture-handler's native gesture around the map; check the pin drag on a real phone.
+  2026-12-11 (emulator, `adb shell input swipe`, measured by screenshot pixel difference): the home map pans with the
+  same drag, but the add form's map neither pans nor scrolls the form, and each drag logs MapLibre's
+  `MultiFingerGesture: Some MotionEvents were not passed to the library`, which the home map never logs. It stays the
+  same with the form's `scrollEnabled={false}`, so the scroll view is not the cause. Also tried and backed out:
+  `dragPan` set on the map (`MLRNMapView.kt:617` asks parents not to take the drag only when it is set), the touch
+  claim with `onResponderGrant` returning true (also stops the map), and the map's rounded clipping removed. Next to
+  try: whether the home screen's map, still mounted under `/add` in the stack, takes part of the touch stream (open
+  `/add` with no map below it, or unmount the home map while covered).
 - Native location was not seen on the emulator: the headless emulator gave Google's location service no fix
   (`ERR_CURRENT_LOCATION_IS_UNAVAILABLE`, even with `geo fix`), so Near me fell back to the map center as designed.
   Check on a real phone that Near me and Tonight use the phone's location.
