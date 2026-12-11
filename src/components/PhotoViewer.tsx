@@ -1,10 +1,11 @@
 import { Image } from 'expo-image';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Modal, Platform, Pressable, Text, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import type { IconProps } from '@/components/Icon.types';
 import { stepPhoto } from '@/lib/display';
+import { PHOTO_REPORTS } from '@/lib/social';
 import { photoUrl } from '@/lib/supabase';
 import { c } from '@/lib/theme';
 
@@ -16,8 +17,8 @@ type Props = {
   /** The open photo, or null when the viewer is closed. */
   index: number | null;
   onIndex: (index: number | null) => void;
-  /** Reports the open photo to the moderators. */
-  onReport?: (photo: Photo) => void;
+  /** Reports the open photo to the moderators with one of `PHOTO_REPORTS`. */
+  onReport?: (photo: Photo, reason: string) => void;
 };
 
 function RoundButton({ icon, label, onPress }: { icon: IconProps['name']; label: string; onPress: () => void }) {
@@ -38,6 +39,13 @@ export function PhotoViewer({ photos, title, index, onIndex, onReport }: Props) 
   // The list can shrink while open, when a refetch drops a removed photo.
   const open = index !== null && index < count;
   const step = (delta: number) => index !== null && onIndex(stepPhoto(index, delta, count));
+  // Kept by photo, so moving to another photo or closing the viewer hides the reasons.
+  const [reportingAt, setReportingAt] = useState<number | null>(null);
+  const reporting = reportingAt !== null && reportingAt === index;
+  const close = () => {
+    setReportingAt(null);
+    onIndex(null);
+  };
 
   useEffect(() => {
     if (!open || Platform.OS !== 'web' || count < 2) return;
@@ -54,7 +62,7 @@ export function PhotoViewer({ photos, title, index, onIndex, onReport }: Props) 
   // On the web the Modal is itself the dialog, so it takes the name; on phones the inner view is the dialog.
   const dialog = { 'aria-label': `Photos of ${title}` };
   return (
-    <Modal visible transparent animationType="none" onRequestClose={() => onIndex(null)} {...(Platform.OS === 'web' ? dialog : {})}>
+    <Modal visible transparent animationType="none" onRequestClose={close} {...(Platform.OS === 'web' ? dialog : {})}>
       <View {...(Platform.OS === 'web' ? {} : { role: 'dialog' as const, 'aria-modal': true, ...dialog })} style={{ flex: 1, backgroundColor: '#000' }}>
         <Image
           source={{ uri: photoUrl(p.full) }}
@@ -72,14 +80,31 @@ export function PhotoViewer({ photos, title, index, onIndex, onReport }: Props) 
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Report photo ${index + 1}`}
-                onPress={() => onReport(p)}
+                aria-expanded={reporting}
+                onPress={() => setReportingAt(reporting ? null : index)}
                 style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 24, backgroundColor: 'rgba(11,16,32,0.75)' }}>
                 <Text style={{ color: c.text, fontSize: 15, fontWeight: '600' }}>Report</Text>
               </Pressable>
             )}
-            <RoundButton icon="close" label="Close photos" onPress={() => onIndex(null)} />
+            <RoundButton icon="close" label="Close photos" onPress={close} />
           </View>
         </View>
+        {onReport && reporting && (
+          <View style={{ position: 'absolute', top: 72, right: 12, left: 12, alignItems: 'flex-end', gap: 8 }}>
+            {PHOTO_REPORTS.map((r) => (
+              <Pressable
+                key={r.key}
+                accessibilityRole="button"
+                onPress={() => {
+                  setReportingAt(null);
+                  onReport(p, r.key);
+                }}
+                style={{ minHeight: 48, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 24, backgroundColor: 'rgba(11,16,32,0.9)' }}>
+                <Text style={{ color: c.text, fontSize: 15, fontWeight: '600' }}>{r.label}</Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
         {count > 1 && (
           <View style={{ position: 'absolute', bottom: 24, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 24 }}>
             <RoundButton icon="back" label="Previous photo" onPress={() => step(-1)} />

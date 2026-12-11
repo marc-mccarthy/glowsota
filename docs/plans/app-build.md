@@ -1829,10 +1829,16 @@ PART 2 COMPLETE
   test got `undefined`; the drive end-to-end test saw the hunt button and a screen lock with the old code; the design
   test found the gold status block. Checks: typecheck, lint, drive unit tests (8), end-to-end drive, hunt, design and
   display (60 passed, 2 skipped).
-- Next: the Later pass goes on through `## Later` (61 items left): fix each or move it to the owner checklist with a
-  reason, then write `PART 3 COMPLETE`. Start with the photo and comment report reasons: both always send
-  "offensive" (`DisplayView.tsx:100`, `Comments.tsx:80`), so a photo showing people or a home's inside cannot be
-  flagged as "safety"; the display report's reason list (`DisplayView.tsx:30`) is the pattern.
+- Done: part 3 chunk 8, Later pass, batch 4: photo and comment reports ask for a reason instead of always sending
+  "offensive" (`PHOTO_REPORTS`, `COMMENT_REPORTS` in `src/lib/social.ts`): the photo viewer's Report opens "Shows
+  people, a car plate or a home's inside" (safety), Offensive and Spam; a comment's Report opens Offensive, Spam and
+  Safety concern. The Report and Claim toggles say `aria-expanded` (React Native Web drops `accessibilityState`, so
+  the listing and profile Report buttons never said whether their choices were open). Fail-first: the moderation
+  end-to-end test failed on `aria-expanded` with the old code. Checks: typecheck, lint, end-to-end moderation,
+  display, social, owner and a11y (140 passed), screenshot of the photo reasons at 390x844.
+- Next: the Later pass goes on through `## Later` (60 items left): fix each or move it to the owner checklist with a
+  reason, then write `PART 3 COMPLETE`. Next up: a held comment shows to its writer with no "waiting for review"
+  note (Moderation line in `## Later`).
 
 ## Later
 
@@ -1878,7 +1884,7 @@ PART 2 COMPLETE
 - Moderation: address, hours, the owner's hours edit and profile names are not checked against the word list;
   `spam.com` without `www.` is not held, and words match whole only (`crypto`, not `cryptocurrency`).
 - Moderation: a held comment shows to its writer with no "waiting for review" note, and `comment_count` counts held
-  and rejected comments; photo and comment reports always send "offensive" (no "safety" or "my home" choice).
+  and rejected comments.
 - Moderation: the screen holds a cover photo without moving the cover to another approved photo; a trusted poster's
   post is in the map files until the screen answers; more than 50 new posts a minute wait for later runs.
 - Moderation: a refused `add_photo` leaves its two files behind, and the photo bucket takes files under the person's

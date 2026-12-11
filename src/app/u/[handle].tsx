@@ -160,7 +160,7 @@ export default function ProfileScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Report ${name}`}
-          accessibilityState={{ expanded: reporting }}
+          aria-expanded={reporting}
           onPress={() => (userId ? setReporting((v) => !v) : router.push(loginHref(returnTo) as Href))}
           style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
           <Text style={[s.dim, { textDecorationLine: 'underline' }]}>Report</Text>

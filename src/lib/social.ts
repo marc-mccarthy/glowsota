@@ -59,6 +59,18 @@ export const PERSON_REPORTS = [
   { key: 'safety', label: 'Safety concern' },
 ];
 
+export const PHOTO_REPORTS = [
+  { key: 'safety', label: "Shows people, a car plate or a home's inside" },
+  { key: 'offensive', label: 'Offensive' },
+  { key: 'spam', label: 'Spam' },
+];
+
+export const COMMENT_REPORTS = [
+  { key: 'offensive', label: 'Offensive' },
+  { key: 'spam', label: 'Spam' },
+  { key: 'safety', label: 'Safety concern' },
+];
+
 /** Reports a photo, a comment or a person to the moderators. */
 export async function reportItem(type: 'photo' | 'comment' | 'user', id: string, reason: string, client: SupabaseClient = supabase) {
   const { error } = await client.rpc('report', { p_target_type: type, p_target_id: id, p_reason: reason });

@@ -93,11 +93,11 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
     }
   }
 
-  const reportPhoto = (photo: { id: string }) => {
+  const reportPhoto = (photo: { id: string }, reason: string) => {
     setViewing(null);
     if (needEmail()) return;
     void run('photo-report', async () => {
-      await reportItem('photo', photo.id, 'offensive');
+      await reportItem('photo', photo.id, reason);
       return 'Thanks: we review reports within 24 hours.';
     });
   };
@@ -298,7 +298,7 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
         <View>
           <Pressable
             accessibilityRole="button"
-            accessibilityState={{ expanded: reporting }}
+            aria-expanded={reporting}
             onPress={() => !needEmail() && setReporting((v) => !v)}
             style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
             <Text style={[s.dim, { textDecorationLine: 'underline' }]}>Report this listing</Text></Pressable>

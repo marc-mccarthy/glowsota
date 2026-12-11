@@ -24,17 +24,24 @@ test('a comment and a photo are reported from the display page', async ({ page }
     },
   }, () => [], photoFiles);
   await page.goto('/d/maple-street-lights');
-  await page.getByRole('button', { name: 'Report the comment from jingle_jo' }).click();
+  const reportComment = page.getByRole('button', { name: 'Report the comment from jingle_jo' });
+  await reportComment.click();
+  await expect(reportComment).toHaveAttribute('aria-expanded', 'true');
+  expect(reports).toEqual([]);
+  await page.getByRole('button', { name: 'Spam', exact: true }).click();
   await expect(page.getByText('Thanks: we review reports within 24 hours.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Spam', exact: true })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Open photo 1 of 1 full screen' }).click();
   const viewer = page.getByRole('dialog', { name: 'Photos of Maple Street Lights' });
   await viewer.getByRole('button', { name: 'Report photo 1' }).click();
+  expect(reports).toHaveLength(1);
+  await viewer.getByRole('button', { name: "Shows people, a car plate or a home's inside" }).click();
   await expect(viewer).toBeHidden();
   await expect(page.getByText('Thanks: we review reports within 24 hours.')).toBeVisible();
   expect(reports).toEqual([
-    { p_target_type: 'comment', p_target_id: 'c1', p_reason: 'offensive' },
-    { p_target_type: 'photo', p_target_id: 'p1', p_reason: 'offensive' },
+    { p_target_type: 'comment', p_target_id: 'c1', p_reason: 'spam' },
+    { p_target_type: 'photo', p_target_id: 'p1', p_reason: 'safety' },
   ]);
 });
 
