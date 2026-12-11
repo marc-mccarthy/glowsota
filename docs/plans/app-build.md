@@ -2211,7 +2211,19 @@ PART 2 COMPLETE
   test name points are done, and its scroll reset and two missing tests go under `## Later`. Checks: typecheck, lint,
   build:web, all end-to-end tests (503 passed), then layout again after the wheel guard (30 passed). `docs/design.md`
   updated.
-- Next: the Later pass goes on through `## Later` (13 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 61: the three moderation items close with no code change. DECISION: a
+  banned person's profile page stays, showing only their handle, as a ban hides or rejects everything they posted
+  (`0037_moderation.sql` `admin_ban`); a new email account starting clean is what Turnstile (NEEDS-HUMAN above) and the
+  anti-spam limits are for. DECISION: a trusted poster's post reaching the map files before the AI screen answers is
+  what trust earns, and a backlog over 50 posts a minute only delays the screen. DECISION: files left in the photo
+  bucket with no `add_photo` row stay until the account is deleted, which removes every file in its folders
+  (`src/lib/account.ts` `folderFiles`); the bucket takes only JPEG files up to 5 MB from email accounts into their own
+  folder (`0002_storage.sql`, `0012_storage_email_only.sql`), and the app never links them. Removing them at a ban
+  would need the banned person's id in the moderator's browser, which the queue keeps back on purpose.
+- NEEDS-HUMAN: to undo a ban, clear the person's ban in the Supabase dashboard (Authentication, Users); what they
+  posted stays hidden and their photos stay deleted, so restore posts one by one from the admin queue if needed. To
+  clear stray photo files of a banned account, delete its folder in Storage, `photos/<user id>/`.
+- Next: the Later pass goes on through `## Later` (10 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Part 4 checks
@@ -2234,11 +2246,6 @@ PART 2 COMPLETE
   grows that big. Nothing reports failed uploads (`net._http_response`).
 - Map style: the service worker caches one tile host only, so a style with fonts or icons on
   a second host loses them offline; no end-to-end test runs the real `/map-style.json` path offline.
-- Moderation: a banned person's profile stays; there is no unban in the app; a new email account starts clean.
-- Moderation: a trusted poster's post is in the map files until the screen answers; more than 50 new posts a minute
-  wait for later runs.
-- Moderation: the photo bucket takes files under the person's folder without an `add_photo` row (expert M4, chunk 14),
-  and an upload closed mid-way (or whose `add_photo` reply is lost) leaves its files.
 - Tonight: hot-street stops always use dusk to 10 p.m.; a reversed loop can run slightly over on one-way streets;
   time freed by dropped stops is not refilled; a lit check-in after 10 p.m. does not keep an unknown-hours stop.
 - Drive mode: leaving by the back gesture keeps the trip on the phone, but Start and Go always start a fresh trip
