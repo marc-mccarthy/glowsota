@@ -2,6 +2,9 @@ import { defineConfig, devices } from '@playwright/test';
 
 import { APP_PORT as PORT, MOCK_GEOCODER, MOCK_SUPABASE, MOCK_TILES } from './e2e/mock';
 
+// The tests read times as a Minnesota phone does; CI machines run on UTC.
+process.env.TZ = 'America/Chicago';
+
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
@@ -15,6 +18,7 @@ export default defineConfig({
   reporter: process.env.CI ? 'github' : 'list',
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,
+    timezoneId: 'America/Chicago',
     trace: 'retain-on-failure',
     // page.route cannot see requests a service worker answers, so only the offline tests let it run.
     serviceWorkers: 'block',
