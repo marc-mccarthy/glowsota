@@ -9,16 +9,16 @@ export const HUNT_KEY = 'light-hunt';
 export const MAX_PLAYERS = 4;
 export const MAX_NAME = 20;
 
-export type HuntItem = { id: string; name: string; picture: string };
+export type HuntItem = { id: string; name: string; picture: string; rare?: true };
 
 /** Things to spot, each with a picture for kids who can't read yet. */
 export const ITEMS: HuntItem[] = [
   { id: 'snowman', name: 'Blow-up snowman', picture: '⛄' },
-  { id: 'nativity', name: 'Nativity scene', picture: '🐑' },
-  { id: 'music', name: 'Lights dancing to music', picture: '🎵' },
+  { id: 'nativity', name: 'Nativity scene', picture: '🐑', rare: true },
+  { id: 'music', name: 'Lights dancing to music', picture: '🎵', rare: true },
   { id: 'blue', name: 'All blue lights', picture: '💙' },
   { id: 'grinch', name: 'A Grinch', picture: '💚' },
-  { id: 'tunnel', name: 'Light tunnel', picture: '🌀' },
+  { id: 'tunnel', name: 'Light tunnel', picture: '🌀', rare: true },
   { id: 'roof-star', name: 'Star on a roof', picture: '⭐' },
   { id: 'santa', name: 'Santa', picture: '🎅' },
   { id: 'reindeer', name: 'Reindeer', picture: '🦌' },
@@ -30,7 +30,7 @@ export const ITEMS: HuntItem[] = [
   { id: 'angel', name: 'Angel', picture: '👼' },
   { id: 'gingerbread', name: 'Gingerbread person', picture: '🍪' },
   { id: 'penguin', name: 'Penguin', picture: '🐧' },
-  { id: 'train', name: 'Toy train', picture: '🚂' },
+  { id: 'train', name: 'Toy train', picture: '🚂', rare: true },
   { id: 'elf', name: 'Elf', picture: '🧝' },
   { id: 'candles', name: 'Candles in windows', picture: '🕯️' },
   { id: 'rainbow', name: 'Rainbow lights', picture: '🌈' },
@@ -39,20 +39,20 @@ export const ITEMS: HuntItem[] = [
   { id: 'twinkle', name: 'Twinkling lights', picture: '✨' },
   { id: 'trunk', name: 'Tree trunk wrapped in lights', picture: '🌳' },
   { id: 'icicles', name: 'Icicle lights', picture: '🧊' },
-  { id: 'projector', name: 'Light projector', picture: '🔦' },
-  { id: 'nutcracker', name: 'Nutcracker', picture: '💂' },
-  { id: 'teddy', name: 'Teddy bear', picture: '🧸' },
+  { id: 'projector', name: 'Light projector', picture: '🔦', rare: true },
+  { id: 'nutcracker', name: 'Nutcracker', picture: '💂', rare: true },
+  { id: 'teddy', name: 'Teddy bear', picture: '🧸', rare: true },
   { id: 'mailbox', name: 'Mailbox with lights', picture: '📫' },
   { id: 'car', name: 'Car with lights', picture: '🚗' },
   { id: 'peppermint', name: 'Peppermint candy', picture: '🍬' },
-  { id: 'menorah', name: 'Menorah', picture: '🕎' },
-  { id: 'sleigh', name: 'Sleigh', picture: '🛷' },
+  { id: 'menorah', name: 'Menorah', picture: '🕎', rare: true },
+  { id: 'sleigh', name: 'Sleigh', picture: '🛷', rare: true },
   { id: 'stockings', name: 'Stockings', picture: '🧦' },
   { id: 'roofline', name: 'Roof outlined in lights', picture: '🏠' },
-  { id: 'five-blowups', name: 'Five blow-ups in one yard', picture: '🎪' },
-  { id: 'castle', name: 'Castle of lights', picture: '🏰' },
+  { id: 'five-blowups', name: 'Five blow-ups in one yard', picture: '🎪', rare: true },
+  { id: 'castle', name: 'Castle of lights', picture: '🏰', rare: true },
   { id: 'path', name: 'Lit-up path', picture: '🚶' },
-  { id: 'dinosaur', name: 'Dinosaur in a Santa hat', picture: '🦖' },
+  { id: 'dinosaur', name: 'Dinosaur in a Santa hat', picture: '🦖', rare: true },
 ];
 
 const BY_ID = new Map(ITEMS.map((i) => [i.id, i]));
@@ -64,7 +64,7 @@ export type Size = 3 | 4;
 export const MODES: { mode: Mode; name: string; about: string }[] = [
   { mode: 'together', name: 'Together', about: 'Everyone shares one card.' },
   { mode: 'race', name: 'Race', about: 'Each player gets a card. First to a line wins.' },
-  { mode: 'car', name: 'Race another car', about: 'Share a 4-letter code so both cars play the same cards.' },
+  { mode: 'car', name: 'Race another car', about: 'One car reads its code to the other, so both cars play the same cards.' },
   { mode: 'house', name: "That's my house", about: 'Take turns claiming the next house.' },
 ];
 
@@ -94,12 +94,25 @@ export type Choice = { id: string; name: string };
 // No I or O, so a code read aloud between cars is never mistaken for 1 or 0.
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 
+/** A game code's 4 letters; the card size follows them (see `carCode`). */
 export const newCode = (random: () => number = Math.random) =>
   Array.from({ length: 4 }, () => LETTERS[Math.floor(random() * LETTERS.length)]).join('');
 
-/** What was typed as a code, kept to the code's letters; a full code has 4. */
-export const cleanCode = (input: string) => input.toUpperCase().replace(/[^A-Z]/g, '').replace(/[IO]/g, '').slice(0, 4);
-export const isCode = (code: string) => code.length === 4 && [...code].every((ch) => LETTERS.includes(ch));
+/** The code one car reads to the other: the letters and the card size, so both cars always get the same cards. */
+export const carCode = (letters: string, size: Size) => `${letters}${size}`;
+
+/** What was typed as a code: up to 4 of the code's letters, then the card size. */
+export function cleanCode(input: string) {
+  let out = '';
+  for (const ch of input.toUpperCase()) {
+    if (out.length < 4 && LETTERS.includes(ch)) out += ch;
+    else if (out.length === 4 && (ch === '3' || ch === '4')) return out + ch;
+  }
+  return out;
+}
+
+export const isCode = (code: string) => code.length === 5 && [...code.slice(0, 4)].every((ch) => LETTERS.includes(ch)) && (code[4] === '3' || code[4] === '4');
+export const codeSize = (code: string): Size => (code[4] === '4' ? 4 : 3);
 
 /** A random number generator that gives the same numbers for the same seed on every phone. */
 function seeded(seed: string) {
@@ -115,14 +128,23 @@ function seeded(seed: string) {
   };
 }
 
+function shuffle<T>(list: T[], random: () => number): T[] {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/** Every card holds the same few rare things (one fewer than a row), so no sibling gets a much harder card. */
+export const rareCount = (size: Size) => size - 1;
+
 function drawCard(seed: string, size: Size): string[] {
   const random = seeded(seed);
-  const ids = ITEMS.map((i) => i.id);
-  for (let i = ids.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [ids[i], ids[j]] = [ids[j], ids[i]];
-  }
-  return ids.slice(0, size * size);
+  const rare = shuffle(ITEMS.filter((i) => i.rare).map((i) => i.id), random).slice(0, rareCount(size));
+  const common = shuffle(ITEMS.filter((i) => !i.rare).map((i) => i.id), random).slice(0, size * size - rare.length);
+  return shuffle([...rare, ...common], random);
 }
 
 const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id));
@@ -187,6 +209,19 @@ export function mark(hunt: Hunt, card: number, square: number): Hunt {
 export function claimHouse(hunt: Hunt): Hunt {
   const houses = hunt.houses.map((n, i) => (i === hunt.turn ? n + 1 : n));
   return { ...hunt, houses, turn: (hunt.turn + 1) % hunt.names.length };
+}
+
+/** The player whose claim Undo takes back: the one before the turn, or null when they have no house to give back. */
+export function lastClaimer(hunt: Hunt): number | null {
+  const last = (hunt.turn - 1 + hunt.names.length) % hunt.names.length;
+  return hunt.houses[last] > 0 ? last : null;
+}
+
+/** Takes back the last claim, and the turn with it. */
+export function undoHouse(hunt: Hunt): Hunt {
+  const last = lastClaimer(hunt);
+  if (last === null) return hunt;
+  return { ...hunt, houses: hunt.houses.map((n, i) => (i === last ? n - 1 : n)), turn: last };
 }
 
 export const pickFavorite = (hunt: Hunt, player: number, displayId: string | null): Hunt => ({

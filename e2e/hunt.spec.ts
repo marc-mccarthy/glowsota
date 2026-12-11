@@ -78,10 +78,12 @@ test('opens from the map, deals each player a different card, and the first line
   expect(calls.slice(before).filter((call) => !call.endsWith('/rpc/displays_in_bbox'))).toEqual([]);
 });
 
-test('race another car: the same code gives both cars the same cards', async ({ page, browser }) => {
+test('race another car: the code carries the card size, so the same code gives both cars the same cards', async ({ page, browser }) => {
   await openHunt(page);
   await setUp(page, ['Ava'], 'Race another car', '4 × 4 · Harder');
-  const code = (await page.getByTestId('hunt-code').getByText(/^[A-Z]{4}$/).textContent())!;
+  const code = (await page.getByTestId('hunt-code').getByText(/^[A-Z]{4}[34]$/).textContent())!;
+  expect(code.endsWith('4')).toBe(true);
+  await expect(page.getByTestId('hunt-code-used')).toHaveText('Playing on your code. The other car types it.');
   await page.getByRole('button', { name: 'Start the hunt' }).click();
   await expect(page.getByTestId('hunt-car-code')).toHaveText(`Racing the other car · code ${code}`);
   await expect(squares(page)).toHaveCount(16);
@@ -90,8 +92,11 @@ test('race another car: the same code gives both cars the same cards', async ({ 
   const other = await browser.newPage();
   const otherUnmocked = await mockBackend(other);
   await other.goto('/hunt');
-  await setUp(other, ['Cy'], 'Race another car', '4 × 4 · Harder');
+  // The other car left the size at 3 × 3: the typed code sets it.
+  await setUp(other, ['Cy'], 'Race another car');
   await other.getByLabel("The other car's code").fill(code.toLowerCase());
+  await expect(other.getByTestId('hunt-code-used')).toHaveText("Playing on their code, 4 × 4. They don't type yours.");
+  await expect(other.getByRole('button', { name: '3 × 3 · Easier' })).toHaveCount(0);
   await other.getByRole('button', { name: 'Start the hunt' }).click();
   await expect(other.getByTestId('hunt-car-code')).toHaveText(`Racing the other car · code ${code}`);
   expect(await cardNames(other)).toEqual(mine);
@@ -110,6 +115,10 @@ test("that's my house: shows whose turn it is and counts each claim", async ({ p
   await page.getByRole('button', { name: 'Ava claims the next house' }).click();
   await expect(page.getByText('Ava: 2 houses')).toBeVisible();
   await expect(page.getByText('Ben: 1 house')).toBeVisible();
+  // A claim made by mistake is taken back, turn and all.
+  await page.getByRole('button', { name: "Undo Ava's last claim" }).click();
+  await expect(page.getByText('Ava: 1 house')).toBeVisible();
+  await expect(page.getByTestId('hunt-turn')).toHaveText("Ava's turn");
 });
 
 test('opens from drive mode; at the end each player picks a favorite and the signed-in adult stars them in one tap', async ({ page }) => {
@@ -141,6 +150,11 @@ test('opens from drive mode; at the end each player picks a favorite and the sig
   await page.getByRole('button', { name: 'Star the 2 picked displays on your account' }).click();
   await expect(page.getByText('Starred all 2 favorites.')).toBeVisible();
   expect(likes).toEqual([{ display_id: PIN.id, user_id: USER_ID }, { display_id: 'd3', user_id: USER_ID }]);
+  await expect(page.getByRole('button', { name: 'Star the 2 picked displays on your account' })).toBeDisabled();
+  // A changed pick makes the button ready again, and the old message goes.
+  await page.getByRole('radiogroup', { name: "Cy's favorite" }).getByRole('radio', { name: 'Oak Avenue Glow' }).click();
+  await expect(page.getByText('Starred all 2 favorites.')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Star the picked display on your account' })).toBeEnabled();
 
   // Back returns to the drive, which still holds the route.
   await page.getByRole('button', { name: 'Back: leave the light hunt' }).click();
@@ -156,4 +170,22 @@ test('every square, even on a 4 × 4 card, is at least 56 points', async ({ page
     expect(box.width).toBeGreaterThanOrEqual(56);
     expect(box.height).toBeGreaterThanOrEqual(56);
   }
+});
+
+test('with reduced motion the cheer never pops, not even on the first line', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openHunt(page);
+  await setUp(page, ['Ava'], 'Together');
+  await page.getByRole('button', { name: 'Start the hunt' }).click();
+  // Records every scale the cheer is drawn at, from the moment it is added.
+  await page.getByTestId('hunt-cheers').evaluate((region) => {
+    const seen: string[] = ((window as unknown as { scales: string[] }).scales = []);
+    new MutationObserver(() => region.querySelectorAll<HTMLElement>('*').forEach((el) => el.style.transform && seen.push(el.style.transform)))
+      .observe(region, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+  });
+  for (const i of [0, 1, 2]) await squares(page).nth(i).click();
+  await expect(page.getByTestId('hunt-cheer')).toHaveText('A line!');
+  const scales = await page.evaluate(() => (window as unknown as { scales: string[] }).scales);
+  expect(scales.length).toBeGreaterThan(0);
+  expect(scales.filter((t) => !t.includes('scale(1)'))).toEqual([]);
 });

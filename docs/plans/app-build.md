@@ -1932,6 +1932,15 @@ PART 2 COMPLETE
   display unit tests (49), end-to-end social, route, layout, owner, display, a11y and moderation (198 passed).
   Verifier: FAIL on a flaky swipe test (the photo's images swap while it loads); it now swipes on the viewer's
   `photo-swipe` area and passed 20 of 20 runs. Its VoiceOver timing note went to Later.
+- Done: part 3 chunk 8, Later pass, batch 17 (light hunt): every card in a game holds the same number of rare things
+  (12 items marked `rare`, `size - 1` per card); the Race another car code carries the card size (`BCDE4`), a typed
+  code sets the size and hides the size buttons, and the setup says whose code is in use and that only one car types
+  one; That's my house gets Undo (`undoHouse`); the cheer reads the reduced-motion setting from the card screen, so it
+  never pops first; the Star button turns back on, and its message goes, when a pick changes (`hunt.ts`,
+  `LightHunt.tsx`, README, `docs/design.md`). Fail-first: 3 of the 13 unit tests and 4 of 6 end-to-end hunt tests
+  failed with the old code (no size in the code, no Undo, the button stayed off, the cheer drawn at 85%). Checks:
+  typecheck, lint, hunt unit tests (13), end-to-end hunt (12 passed), phone screenshots of the car setup and That's my
+  house. Verifier: PASS; its rollout note went to Later.
 - Next: the Later pass goes on through `## Later` (45 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
@@ -1997,12 +2006,9 @@ PART 2 COMPLETE
   trip keeps the exact start (the phone's position) in `drive-trip` until End, where Tonight rounds it to about 100 m.
 - Light hunt: replace the emoji with Antigravity art (one picture per item, no text); several emoji only hint at
   their item (Grinch 💚, nativity 🐑, light tunnel 🌀, projector 🔦, nutcracker 💂, five blow-ups 🎪, candy canes 🍭).
-- Light hunt: cards are drawn at random, so one card can hold several rare items (music show, castle, dinosaur) and a
-  sibling's many easy ones; weight the draw by how common each item is.
-- Light hunt: Race another car silently gives different cards when both cars type each other's code, or pick
-  different sizes; put the size in the code and say which car's code is in use.
-- Light hunt: no undo in That's my house; the cheer can start its 200 ms pop before the reduced-motion setting loads;
-  the Star button stays off after starring even when picks change; the emoji are small on a 1440-wide 3 × 3 card.
+- Light hunt: the emoji are small on a 1440-wide 3 × 3 card.
+- Light hunt: during a release, a phone still on the previous version cuts a typed `BCDE4` to `BCDE` and deals other
+  cards until it updates.
 - Date night: the nearest treat may be closed (most close by 9 p.m. in December, ice cream for the season); offer the
   next one, and add bakeries (`shop:bakery`); 800 m is straight-line, so a river or freeway can make it a long walk.
 - Date night: the walk is timed with the way back, then ends at the treat, so it can run a few minutes over 30 or 60

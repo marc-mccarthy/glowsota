@@ -8,8 +8,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NightButton } from '@/components/NightButton';
 import { readTrip, TRIP_KEY } from '@/lib/drive';
 import {
-  claimHouse, cleanCode, cleanNames, favoriteChoices, finish, type Hunt, HUNT_KEY, isCode, item, lineCount, mark, MAX_NAME, MAX_PLAYERS,
-  type Mode, MODES, newCode, newHunt, pickedIds, pickFavorite, readHunt, type Size, starFavorites,
+  carCode, claimHouse, cleanCode, cleanNames, codeSize, favoriteChoices, finish, type Hunt, HUNT_KEY, isCode, item, lastClaimer, lineCount,
+  mark, MAX_NAME, MAX_PLAYERS, type Mode, MODES, newCode, newHunt, pickedIds, pickFavorite, readHunt, type Size, starFavorites, undoHouse,
 } from '@/lib/hunt';
 import { useReducedMotion } from '@/lib/motion';
 import { loginHref } from '@/lib/next';
@@ -103,12 +103,14 @@ function Setup({ stops, onStart }: { stops: RouteStop[]; onStart: (hunt: Hunt) =
   const [theirs, setTheirs] = useState('');
   const [error, setError] = useState<string | null>(null);
   const players = cleanNames(names);
-  const code = mode === 'car' && isCode(theirs) ? theirs : mine;
+  const onTheirs = mode === 'car' && isCode(theirs);
+  const code = onTheirs ? theirs : carCode(mine, size);
+  const mineShown = carCode(mine, size);
 
   const start = () => {
     if (!players.length) return setError('Add at least one player.');
-    if (mode === 'car' && theirs && !isCode(theirs)) return setError('A code has 4 letters.');
-    onStart(newHunt(mode, size, code, players, favoriteChoices(stops)));
+    if (mode === 'car' && theirs && !isCode(theirs)) return setError('A code has 4 letters and a 3 or 4, like ABCD3.');
+    onStart(newHunt(mode, onTheirs ? codeSize(theirs) : size, code, players, favoriteChoices(stops)));
   };
   const setName = (i: number, value: string) => setNames((now) => now.map((n, j) => (j === i ? value : n)));
 
@@ -159,8 +161,8 @@ function Setup({ stops, onStart }: { stops: RouteStop[]; onStart: (hunt: Hunt) =
       {mode === 'car' ? (
         <View style={card} testID="hunt-code">
           <Text style={dim}>Your code</Text>
-          <Text style={{ color: night.glow, fontSize: 36, fontWeight: '700', letterSpacing: 6 }} accessibilityLabel={`Your code: ${[...mine].join(' ')}`}>{mine}</Text>
-          <Text style={dim}>Read it to the other car, or type theirs. Both cars pick the same card size, and player 1 in each car gets the same card.</Text>
+          <Text style={{ color: night.glow, fontSize: 36, fontWeight: '700', letterSpacing: 6 }} accessibilityLabel={`Your code: ${[...mineShown].join(' ')}`}>{mineShown}</Text>
+          <Text style={dim}>Read it to the other car, or type theirs. Only one car types a code. Player 1 in each car gets the same card.</Text>
           <TextInput
             value={theirs}
             onChangeText={(v) => setTheirs(cleanCode(v))}
@@ -172,10 +174,13 @@ function Setup({ stops, onStart }: { stops: RouteStop[]; onStart: (hunt: Hunt) =
             autoCorrect={false}
             style={{ minHeight: 56, borderRadius: 14, borderWidth: 1, borderColor: night.line, backgroundColor: night.bg, color: night.text, fontSize: 22, letterSpacing: 4, paddingHorizontal: 14 }}
           />
+          <Text style={text} testID="hunt-code-used">
+            {onTheirs ? `Playing on their code, ${codeSize(theirs)} × ${codeSize(theirs)}. They don't type yours.` : 'Playing on your code. The other car types it.'}
+          </Text>
         </View>
       ) : null}
 
-      {mode !== 'house' ? (
+      {mode !== 'house' && !onTheirs ? (
         <View style={[wrap, { flexWrap: 'nowrap' }]} role="group" aria-label="Card size">
           <NightButton title="3 × 3 · Easier" selected={size === 3} style={{ flex: 1 }} onPress={() => setSize(3)} />
           <NightButton title="4 × 4 · Harder" selected={size === 4} style={{ flex: 1 }} onPress={() => setSize(4)} />
@@ -189,8 +194,7 @@ function Setup({ stops, onStart }: { stops: RouteStop[]; onStart: (hunt: Hunt) =
 }
 
 /** A short pop when a line is made; still with reduced motion. Read out by the live region around it. */
-function Cheer({ message }: { message: string }) {
-  const reduced = useReducedMotion();
+function Cheer({ message, reduced }: { message: string; reduced: boolean }) {
   const [scale] = useState(() => new Animated.Value(reduced ? 1 : 0.85));
   useEffect(() => {
     if (reduced) return scale.setValue(1);
@@ -204,6 +208,8 @@ function Cheer({ message }: { message: string }) {
 }
 
 function Play({ hunt, stops, onChange }: { hunt: Hunt; stops: RouteStop[]; onChange: (hunt: Hunt) => void }) {
+  // Read here, long before the first cheer, so a cheer never starts its pop before the setting is known.
+  const reduced = useReducedMotion();
   const [shown, setShown] = useState(0);
   // Counted, so a second line in a row pops again.
   const [cheer, setCheer] = useState<{ message: string; n: number } | null>(null);
@@ -211,6 +217,7 @@ function Play({ hunt, stops, onChange }: { hunt: Hunt; stops: RouteStop[]; onCha
 
   if (hunt.mode === 'house') {
     const who = hunt.names[hunt.turn];
+    const last = lastClaimer(hunt);
     return (
       <>
         <View style={card}>
@@ -219,6 +226,7 @@ function Play({ hunt, stops, onChange }: { hunt: Hunt; stops: RouteStop[]; onCha
           <Text style={text}>{who} claims the next lit house.</Text>
         </View>
         <NightButton title={`${who} claims it`} primary label={`${who} claims the next house`} onPress={() => onChange(claimHouse(hunt))} />
+        {last !== null ? <NightButton title="Undo" label={`Undo ${hunt.names[last]}'s last claim`} onPress={() => onChange(undoHouse(hunt))} /> : null}
         <View style={card} role="list" aria-label="Houses claimed">
           {hunt.names.map((n, i) => (
             <Text key={i} role="listitem" style={text}>{n}: {hunt.houses[i]} {hunt.houses[i] === 1 ? 'house' : 'houses'}</Text>
@@ -285,7 +293,7 @@ function Play({ hunt, stops, onChange }: { hunt: Hunt; stops: RouteStop[]; onCha
         ))}
       </View>
       {/* One live region that stays on the page, so each new cheer put inside it is read out. */}
-      <View role="status" accessibilityLiveRegion="polite" testID="hunt-cheers">{cheer ? <Cheer key={cheer.n} message={cheer.message} /> : null}</View>
+      <View role="status" accessibilityLiveRegion="polite" testID="hunt-cheers">{cheer ? <Cheer key={cheer.n} message={cheer.message} reduced={reduced} /> : null}</View>
       {done}
     </>
   );
@@ -295,7 +303,10 @@ function End({ hunt, onChange }: { hunt: Hunt; onChange: (hunt: Hunt | null) => 
   const choices = hunt.choices;
   const picked = pickedIds(hunt);
   const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState<{ text: string; error: boolean } | null>(null);
+  const [note, setNote] = useState<{ text: string; error: boolean; picks: string } | null>(null);
+  const picks = picked.join();
+  // A changed pick makes the button ready again for the new set.
+  const starred = note !== null && !note.error && note.picks === picks;
 
   const star = async () => {
     setBusy(true);
@@ -304,9 +315,9 @@ function End({ hunt, onChange }: { hunt: Hunt; onChange: (hunt: Hunt | null) => 
       const session = await visitorSession();
       if (!session) return void router.push(loginHref('/hunt') as Href);
       await starFavorites(picked, session.user.id);
-      setNote({ text: `Starred ${picked.length === 1 ? 'your favorite' : `all ${picked.length} favorites`}.`, error: false });
+      setNote({ text: `Starred ${picked.length === 1 ? 'your favorite' : `all ${picked.length} favorites`}.`, error: false, picks });
     } catch (e) {
-      setNote({ text: e instanceof Error ? e.message : String(e), error: true });
+      setNote({ text: e instanceof Error ? e.message : String(e), error: true, picks });
     } finally {
       setBusy(false);
     }
@@ -350,11 +361,11 @@ function End({ hunt, onChange }: { hunt: Hunt; onChange: (hunt: Hunt | null) => 
           <NightButton
             title={`Star ${picked.length === 1 ? 'the favorite' : `${picked.length} favorites`}`}
             label={`Star ${picked.length === 1 ? 'the picked display' : `the ${picked.length} picked displays`} on your account`}
-            primary busy={busy} disabled={note !== null && !note.error} onPress={() => void star()}
+            primary busy={busy} disabled={starred} onPress={() => void star()}
           />
         </View>
       ) : null}
-      {note ? <Text role={note.error ? 'alert' : 'status'} style={note.error ? { color: night.danger, fontSize: 15 } : text}>{note.text}</Text> : null}
+      {note && (note.error || starred) ? <Text role={note.error ? 'alert' : 'status'} style={note.error ? { color: night.danger, fontSize: 15 } : text}>{note.text}</Text> : null}
 
       <View style={[wrap, { flexWrap: 'nowrap' }]}>
         <NightButton title="Keep playing" style={{ flex: 1 }} onPress={() => onChange({ ...hunt, ended: false })} />

@@ -1,8 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import {
-  claimHouse, cleanCode, cleanNames, dealCards, favoriteChoices, finish, isCode, ITEMS, lineCount, lines, mark, newCode, newHunt,
-  pickedIds, pickFavorite, readHunt, starFavorites,
+  carCode, claimHouse, cleanCode, cleanNames, codeSize, dealCards, favoriteChoices, finish, isCode, ITEMS, lastClaimer, lineCount, lines,
+  mark, newCode, newHunt, pickedIds, pickFavorite, rareCount, readHunt, starFavorites, undoHouse,
 } from '@/lib/hunt';
 import type { RouteStop } from '@/lib/route';
 
@@ -31,14 +31,30 @@ describe('light hunt', () => {
     expect(dealCards('BCDE', 'house', 3, 4)).toEqual([]);
   });
 
-  it('makes 4-letter codes without I or O, and cleans a typed one', () => {
-    const code = newCode(() => 0.99);
-    expect(code).toBe('ZZZZ');
-    expect(isCode(newCode())).toBe(true);
-    expect(cleanCode(' ab-c d9e ')).toBe('ABCD');
+  it('makes codes of 4 letters without I or O and the card size, and cleans a typed one', () => {
+    const letters = newCode(() => 0.99);
+    expect(letters).toBe('ZZZZ');
+    expect(carCode(letters, 4)).toBe('ZZZZ4');
+    expect(isCode(carCode(newCode(), 3))).toBe(true);
+    expect(cleanCode(' ab-c d9e3 ')).toBe('ABCD3');
+    expect(cleanCode('abc4d')).toBe('ABCD');
     expect(cleanCode('oil')).toBe('L');
-    expect(isCode('ABCI')).toBe(false);
-    expect(isCode('ABC')).toBe(false);
+    expect(isCode('ABCD')).toBe(false);
+    expect(isCode('ABCI3')).toBe(false);
+    expect(isCode('ABCD5')).toBe(false);
+    expect(codeSize('ABCD4')).toBe(4);
+    expect(codeSize('ABCD3')).toBe(3);
+  });
+
+  it('gives every card in a game the same small number of rare things', () => {
+    const rare = new Set(ITEMS.filter((i) => i.rare).map((i) => i.id));
+    expect(rare.size).toBeGreaterThanOrEqual(8);
+    for (const code of ['BCDE3', 'ZZZZ4', 'KMPQ3', 'AAAA4']) {
+      const size = codeSize(code);
+      for (const card of dealCards(code, 'race', size, 4)) {
+        expect(card.filter((id) => rare.has(id))).toHaveLength(rareCount(size));
+      }
+    }
   });
 
   it('keeps 1 to 4 first names, trimmed', () => {
@@ -90,6 +106,14 @@ describe('light hunt', () => {
     h = claimHouse(claimHouse(claimHouse(claimHouse(h))));
     expect(h.houses).toEqual([2, 1, 1]);
     expect(h.turn).toBe(1);
+    // Undo takes back Ava's last claim and gives her the turn again.
+    expect(lastClaimer(h)).toBe(0);
+    h = undoHouse(h);
+    expect(h.houses).toEqual([1, 1, 1]);
+    expect(h.turn).toBe(0);
+    const fresh = newHunt('house', 3, 'BCDE', ['Ava', 'Ben']);
+    expect(lastClaimer(fresh)).toBeNull();
+    expect(undoHouse(fresh)).toBe(fresh);
   });
 
   it('players pick favorites from the route displays, each display starred once', () => {
