@@ -2440,7 +2440,41 @@ PART 3 COMPLETE
   `linkCode`, `signInFromLink` or `authFlow`; now 22 pass (a planted token link calls neither `setSession` nor the
   exchange; a `?code=` link is exchanged; a refused code gives a message). Checks: typecheck, lint on the four files.
   Not seen on a phone: no email reaches the emulator, so the full emailed-link sign-in is under `## Part 4 checks`.
-- Next: Part 4 chunk 5, push notifications.
+- Done: Part 4 chunk 5, push notifications (`0058_push.sql`, `test51.sql`, `src/lib/push.ts`, `src/lib/pushDevice.ts`
+  and `.web.ts`, `src/components/Alerts.tsx`, the profile, sign-in page and root layout, `app.json`, README). Your own
+  profile in the apps has "Alerts on this phone" with two switches, both off by default. `set_push` and `my_push` keep a
+  phone's row in 0001's `push_tokens` (now reachable only through them); `due_pushes()` picks one alert per person for
+  each followed display, or saved or starred tour, that lit up in the last 30 minutes, at most once in 12 hours;
+  `send_pushes()` (pg_cron, each minute) posts them to Expo through pg_net, 100 a request, and forgets phones whose
+  ticket says `DeviceNotRegistered`. A tapped alert opens only `/d/<slug>` or `/tour/<id>`. Sign-out switches the phone's
+  alerts off first, giving up after 5 seconds so it never hangs. Fail-first: test51 against a broken `due_pushes` (no
+  owner rule, no 12-hour rule) failed on "an owner is not told about their own listing"; the tour-author block test
+  was added with its fix and not run against the old function. Unit tests were written with the code (14 in
+  `push.test.ts`). Checks: typecheck, lint, `test:db` (752 passes, no failures), `build:web`, end-to-end account,
+  social and beta specs (72 passed). Android: the development build compiled with the notifications module, launched
+  and showed the map with no crash; the alerts screen itself was not reached (no stand-in backend this session, and no
+  push token is possible yet, see NEEDS-HUMAN).
+- Verifier: PASS (its own runs: typecheck, lint, 34 unit tests, `test:db`). Fixed from its notes: the dead 0001 and
+  0011 policies on `push_tokens` are dropped, `dead_push_tokens` catches only JSON errors, a starred tour by a person
+  you blocked no longer alerts you (new test). Outside view (senior mobile notifications engineer): nothing blocking
+  once sign-out had its time limit (`src/lib/push.ts`, unit-tested with a token call that never answers). Also fixed:
+  the project id is checked before the permission question, the launch tap opens its page once, problems are read
+  out (`useAnnounce`, live region), a saving row dims, the tour alert says "A stop on this tour is lit tonight."
+- DECISION: the website has no alerts: `expo-notifications` supports Android and iOS only, so the section shows only in
+  the apps.
+- DECISION: the switches are kept per phone, not per account, and a phone with both off has no row: off by default
+  needs no stored setting, and a phone moves to the account that last switched alerts on there.
+- DECISION: "saved tours" means tours you saved or starred. "Lit up" means a lit check-in or the owner's On tonight,
+  the same signal as the map's lit state.
+- DECISION: alerts are sent from the database (pg_cron and pg_net), as the map files are, not from an Edge Function:
+  one less thing to deploy. Expo's push API needs no key unless enhanced security is switched on.
+- NEEDS-HUMAN: push `0058_push.sql` to DEV, then PROD (the deploy job does it on push).
+- NEEDS-HUMAN: alerts cannot be switched on until the app config carries the Expo project id (`eas init`) and EAS
+  holds the Android FCM V1 key (with `google-services.json`) and the iOS APNs key; until then a switch says "Could not
+  change your alerts". Rebuild the apps after adding the `expo-notifications` plugin (a native module).
+- NEEDS-HUMAN: reseeding DEV demo data sets recent lit times in bulk (`scripts/seed-demo.mjs`), which alerts every
+  registered follower once; expect that, or unschedule `send-pushes` while seeding.
+- Next: Part 4 is done; write `PART 4 COMPLETE`, then the final pass (every check once, docs, the owner checklist).
 
 ## Part 4 checks
 
@@ -2457,6 +2491,10 @@ PART 3 COMPLETE
 - iPhone keyboard: the keyboard covers the app on iOS too (Expo's keyboard guide), and pan is Android only. Check on
   iOS that the add form's lower fields and the comment box stay in view while typing; if not, use
   `react-native-keyboard-controller`'s `KeyboardAwareScrollView` there.
+- Alerts (chunk 5), once push credentials exist: switch each alert on (the phone's permission question, then the
+  switch on), mark a followed display lit from another account and check one alert arrives and its tap opens the
+  display, from a closed app and a running one; refuse permission and check the settings card; sign out in airplane
+  mode with alerts on and check it finishes within about 5 seconds; check the Android status-bar icon is not a blob.
 - Sign-in in the apps (PKCE, orchestrator request 1): ask for a link in the app, open the email on the same phone and
   check it signs in on the page you started from; open the same link on another phone and check it signs no one in.
 - Accessibility: on iPhone the Tonight card reads its line again each time it comes back after a display or the
@@ -2488,3 +2526,13 @@ PART 3 COMPLETE
 - After sending a claim, the display shows two notes saying nearly the same thing ("waiting for review" and "Claim sent").
 - Account deletion shows a raw error text when Storage answers in an unexpected shape (`src/lib/account.ts`); say
   "Could not delete" instead.
+- Alerts: no quiet hours, so a 2 am check-in alerts at 2 am; send only in the evening once displays carry a time zone.
+- Alerts: a display that is followed and also on a saved tour sends two alerts for one check-in; no cap per person per night.
+- Alerts: an alert is marked sent before Expo answers, so a failed request loses that night's alert; push receipts are
+  not read (only tickets), so some removed phones are forgotten late.
+- Alerts: after an offline sign-out or an expired session the phone keeps the old account's alerts until an account
+  switches alerts on there (`src/lib/push.ts`, `signOut`).
+- Alerts: the refused card stays after allowing alerts in Settings until the switch is tapped again; a first "Don't
+  allow" gets the settings card straight away; a tap on an alert for the page already open stacks a second copy.
+- Alerts: `Alerts.tsx` and `pushDevice.ts` have no unit tests; no notification icon is set for Android (`app.json`).
+- Alerts fire only on a lit check-in or the owner's switch, not on a display's nightly hours.

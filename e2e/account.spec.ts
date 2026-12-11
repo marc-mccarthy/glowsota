@@ -132,3 +132,13 @@ test('moderators delete the files a deleted account left on its displays', async
   await expect(page.getByText('Nothing waiting.')).toBeVisible();
   expect(steps).toEqual(['take photos', 'DELETE photos d9/j/b.jpg,d9/j/b_t.jpg']);
 });
+
+test('the website shows no phone alerts, and Sign out still signs you out', async ({ page }) => {
+  const steps: string[] = [];
+  await openProfile(page, steps);
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  await expect(page.getByText('Alerts on this phone')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/(\?.*)?$/);
+  expect(steps).toEqual(['logout']);
+});

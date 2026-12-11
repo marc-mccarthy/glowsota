@@ -1,12 +1,13 @@
 import '@/global.css';
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { DarkTheme, Link, Stack, ThemeProvider, useCanGoBack } from 'expo-router';
+import { DarkTheme, type Href, Link, router, Stack, ThemeProvider, useCanGoBack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
 import { Crash } from '@/components/Crash';
+import { onAlertTap } from '@/lib/pushDevice';
 import { registerServiceWorker } from '@/lib/pwa';
 import { useSignInLinks } from '@/lib/signin';
 import { installErrorHandlers } from '@/lib/telemetry';
@@ -36,6 +37,7 @@ export default function RootLayout() {
     installErrorHandlers();
     if (Platform.OS === 'web') void registerServiceWorker();
   }, []);
+  useEffect(() => onAlertTap((url) => router.push(url as Href)), []);
   return (
     <QueryClientProvider client={client}>
       <ThemeProvider value={theme}>

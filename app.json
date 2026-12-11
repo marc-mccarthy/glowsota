@@ -50,7 +50,14 @@
           "locationWhenInUsePermission": "Lit & Found uses your location to show holiday lights near you."
         }
       ],
-      "@maplibre/maplibre-react-native"
+      "@maplibre/maplibre-react-native",
+      [
+        "expo-notifications",
+        {
+          "color": "#ffd166",
+          "defaultChannel": "lights"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

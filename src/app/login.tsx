@@ -4,8 +4,10 @@ import { Text, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { safeNext } from '@/lib/next';
+import { signOut } from '@/lib/push';
+import { pushDevice } from '@/lib/pushDevice';
 import { sendSignInLink, signInRedirect } from '@/lib/signin';
-import { hasEmail, supabase, useSession } from '@/lib/supabase';
+import { hasEmail, useSession } from '@/lib/supabase';
 import { c, s } from '@/lib/theme';
 
 export default function Login() {
@@ -36,7 +38,7 @@ export default function Login() {
       <View style={[s.screen, s.pad]}>
         <Text style={s.text}>Signed in as {session.user.email}</Text>
         <Button title="Add a display" onPress={() => router.replace('/add')} />
-        <Button title="Sign out" ghost onPress={() => supabase.auth.signOut()} />
+        <Button title="Sign out" ghost onPress={() => signOut(pushDevice)} />
       </View>
     );
   }

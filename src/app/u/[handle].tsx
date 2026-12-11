@@ -3,10 +3,13 @@ import { type Href, Link, router, Stack, useLocalSearchParams } from 'expo-route
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { Alerts } from '@/components/Alerts';
 import { Button } from '@/components/Button';
 import { DeleteAccount } from '@/components/DeleteAccount';
 import { DisplayRow, MyLists } from '@/components/MyLists';
 import { loginHref } from '@/lib/next';
+import { signOut } from '@/lib/push';
+import { pushDevice, pushSupported } from '@/lib/pushDevice';
 import {
   handleError, handleProblem, isMadeUpHandle, normalizeHandle, PERSON_REPORTS, profileHref, Refused, reportItem, setBlocked,
   shownName, toggleFollowPerson,
@@ -202,7 +205,8 @@ export default function ProfileScreen() {
       )}
 
       {p.mine && userId && <MyLists userId={userId} />}
-      {p.mine && <Button title="Sign out" ghost onPress={() => supabase.auth.signOut().then(() => router.replace('/'))} />}
+      {p.mine && userId && pushSupported && <Alerts userId={userId} />}
+      {p.mine && <Button title="Sign out" ghost onPress={() => signOut(pushDevice).then(() => router.replace('/'))} />}
       {p.mine && userId && <DeleteAccount userId={userId} />}
     </ScrollView>
   );
