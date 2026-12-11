@@ -6,7 +6,9 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
+import { Crash } from '@/components/Crash';
 import { registerServiceWorker } from '@/lib/pwa';
+import { installErrorHandlers } from '@/lib/telemetry';
 import { c, s } from '@/lib/theme';
 
 const theme = { ...DarkTheme, colors: { ...DarkTheme.colors, primary: c.glow, background: c.bg, card: c.bg, text: c.text, border: c.line } };
@@ -20,9 +22,12 @@ function MapLink() {
   );
 }
 
+export { Crash as ErrorBoundary };
+
 export default function RootLayout() {
   const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1 } } }));
   useEffect(() => {
+    installErrorHandlers();
     if (Platform.OS === 'web') void registerServiceWorker();
   }, []);
   return (

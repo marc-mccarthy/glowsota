@@ -1757,6 +1757,24 @@ PART 2 COMPLETE
   plpgsql; it suggested `security_invoker` on the view as a second lock, done.
 - Done: the chunk's OPEN items: poster ids are withheld from the API since `0030_hide_posters.sql`; `recent_people`
   takes 0.5 to 3.2 s as a 5-minute job; heat at state zoom is in the 200 ms limit above (a cron grid is under Later).
+- DECISION: PostHog and Sentry go through their plain web APIs (`src/lib/telemetry.ts`) instead of their SDKs: no
+  package, nothing loaded while off, and the same code on web, iPhone and Android. Native crash symbols wait for
+  `@sentry/react-native` with the store builds.
+- DECISION: analytics count only the design's five events under a random id that lasts one visit, with no person
+  profile, no IP place lookup and no display, account or location, so nothing can tie a family to a home.
+- Done: part 3 chunk 7 (analytics and errors): `src/lib/telemetry.ts` (`track`, `reportError`, `installErrorHandlers`
+  for uncaught errors and rejected promises on the web and the global handler on phones), events at the map, display
+  panel, post, check-in and drive start, and `src/components/Crash.tsx` as the root error screen (Try again, Back to
+  the map) instead of a blank page. Fail-first: `telemetry.test.ts` failed with no module and passes 10 of 10;
+  `e2e/crash.spec.ts` failed with the error screen unexported and passes on phone and desktop. Checks: typecheck,
+  lint, 44 unit tests, 72 end-to-end tests (crash, check-in, display, drive, beta). The jest preset is web-only and
+  cannot render components, so the error screen is tested end to end. Verifier: PASS; its IP and mistyped-DSN notes
+  were fixed with tests.
+- NEEDS-HUMAN: to turn on analytics and error reports, make PostHog and Sentry projects, add `POSTHOG_KEY`,
+  `SENTRY_DSN` and `ENVIRONMENT` (`dev` or `production`) to both 1Password items with their
+  `EXPO_PUBLIC_POSTHOG_KEY`, `EXPO_PUBLIC_SENTRY_DSN` and `EXPO_PUBLIC_ENVIRONMENT` lines in `app.dev.env` and
+  `app.prod.env`, turn on "Discard client IP data" in PostHog and "Prevent storing of IP addresses" in Sentry, and
+  set a PostHog billing cap.
 
 ## Later
 
@@ -1888,3 +1906,6 @@ PART 2 COMPLETE
 - Scale: `test:db` never fills the shortcut paths in `0040_scale.sql` (a full nearest-first walk, a full top-rated
   2,000, the hot-street floor); add test31 cases that compare each with the full query. `displays_live_id` repeats the
   primary key; show an EXPLAIN that uses it or drop it.
+- Analytics: Sentry gets the raw stack text, not parsed frames, so it cannot group by line or map web code back to
+  source; send frames and upload source maps with the builds. A mistyped DSN is only caught at run time; check it in
+  `scripts/check-bundle.mjs`.
