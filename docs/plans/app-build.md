@@ -2156,7 +2156,16 @@ PART 2 COMPLETE
   passed). Checks: typecheck, lint. Small and test-proved, so no verifier round.
 - NEEDS-HUMAN: to map web code back to source in Sentry, upload source maps with each build (a Sentry auth token in
   the deploy job); there is no token yet.
-- Next: the Later pass goes on through `## Later` (20 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 55: near me runs as `security definer` over `shown_displays`, like the map
+  (`0055_near_shown.sql`, same arguments and rows), so row security no longer keeps its filters off the indexes. At
+  100,000 displays, top rated with `ticketed` went from 257 to 340 ms to 27 ms; the timing script now times near me
+  with `ticketed`, plain (24.5 ms) and top rated (27.0 ms), and every query passes. Fail-first: the new `test48.sql`
+  failed on the old migrations (not security definer), then passed with its checks that a visitor sees only live
+  displays with approved covers, and that someone who blocked a home's owner keeps the home but not their other post.
+  `test46.sql` still finds the same rows as the full query. Verifier: PASS; its coverage note (a held cover) was added
+  to `test48.sql`. DECISION: a moderator or claimed owner who blocked a poster no longer sees that poster's place in
+  near me, as on the map (batch 52). Checks: test:db (exit 0, 719 PASS, no FAIL), scale-check `--reuse` (exit 0).
+- Next: the Later pass goes on through `## Later` (19 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Part 4 checks
@@ -2207,8 +2216,7 @@ PART 2 COMPLETE
 - Scale: the heat map over a metro or state view (120 to 180 ms) and routes over 25 miles (about 300 ms) sum every
   display; a cron-refreshed heat grid and per-street totals would bring them under 50 ms.
 - Scale: rare filters the timing script skips miss 50 ms: a top-rated metro map with `ticketed` (81 ms) or newly added
-  (52 ms), near me with a rare tag (up to 59 ms, `nearby_displays` still runs as the caller), trending far from any
-  busy display (55 ms). Moving `nearby_displays` onto `shown_displays` would fix the near-me case.
+  (52 ms), trending far from any busy display (55 ms).
 - Scale: the app code is 2.7 MB before compression; check the Worker compresses it and split the map and route
   planner out of the first load. `displays_in_bbox` returns any 2,000 of a metro view, not the best; address search
   is not sorted by distance (it takes 0.3 ms on 1.1 million addresses).
