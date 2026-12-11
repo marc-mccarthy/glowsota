@@ -2042,6 +2042,13 @@ PART 2 COMPLETE
   often returns later with no event, and the native app has no such event wired. Fail-first: the new end-to-end test
   (stations refused until the client gives up, then served) never showed the station with the old code. Checks:
   typecheck, lint, end-to-end drive (24 passed). One query option, so no verifier round.
+- Done: part 3 chunk 8, Later pass, batch 35: "Not tonight" leaves "Hidden until tomorrow." with an Undo that takes
+  focus, in the card's place until the page is left; Undo brings the card back and forgets the night on the device
+  (`TonightHidden` and `show` in `TonightCard.tsx`, `src/app/index.tsx`, README, `docs/design.md`). DECISION: a row
+  that stays until the page is left, not a timed snackbar, so nobody has to beat a timer (WCAG 2.2.1), and nothing
+  shows on a later visit, so the map stays clear. Fail-first: the new end-to-end test found no "Hidden until
+  tomorrow." with the old code. Checks: typecheck, lint, end-to-end Tonight (22 passed), screenshots at 390x844 and
+  1440x900. A small screen change, so no verifier round.
 - Next: the Later pass goes on through `## Later` (38 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
@@ -2084,7 +2091,7 @@ PART 2 COMPLETE
 - Tonight: owner times are compared with the device clock, so a phone in another time zone is off by the difference.
 - Tonight: hot-street stops always use dusk to 10 p.m.; a reversed loop can run slightly over on one-way streets;
   time freed by dropped stops is not refilled; a lit check-in after 10 p.m. does not keep an unknown-hours stop.
-- Tonight: "Not tonight" has no undo until the next evening; the owner panel's free-text hours and the chip times sit
+- Tonight: the owner panel's free-text hours and the chip times sit
   apart, the display page shows only the text, and the chips cannot say 5:30, 7 or 8 pm, or all night.
 - Drive mode: leaving by the back gesture keeps the trip on the phone, but Start and Go always start a fresh trip
   (no "carry on").

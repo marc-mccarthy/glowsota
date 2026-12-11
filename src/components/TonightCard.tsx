@@ -1,13 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, type HostInstance, Pressable, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { useStartDrive } from '@/components/DriveMode';
 import { type Opening, usePlan } from '@/components/RoutePlanner';
 import { useAnnounce } from '@/lib/announce';
 import { newTrip } from '@/lib/drive';
+import { moveFocus } from '@/lib/focus';
 import type { Season } from '@/lib/filters';
 import type { LngLat } from '@/lib/geocoder';
 import { c, s } from '@/lib/theme';
@@ -24,17 +25,39 @@ type Props = {
   onHide: () => void;
 };
 
-/** Whether "Not tonight" hid the card for this night; undefined until the device answers. */
+/** Whether "Not tonight" hid the card for this night (undefined until the device answers), and whether it was just now. */
 export function useTonightHidden() {
   const client = useQueryClient();
   const night = nightOf(new Date());
   const saved = useQuery({ queryKey: [HIDDEN_KEY], staleTime: Infinity, queryFn: () => AsyncStorage.getItem(HIDDEN_KEY) });
+  const [justHidden, setJustHidden] = useState(false);
   const hide = () => {
     client.setQueryData([HIDDEN_KEY], night);
+    setJustHidden(true);
     AsyncStorage.setItem(HIDDEN_KEY, night).catch((e) => console.error('Could not keep the Tonight card hidden', e));
   };
+  const show = () => {
+    client.setQueryData([HIDDEN_KEY], null);
+    setJustHidden(false);
+    AsyncStorage.removeItem(HIDDEN_KEY).catch((e) => console.error('Could not show the Tonight card again', e));
+  };
   // A device that cannot answer shows the card.
-  return { hidden: saved.isPending ? undefined : saved.data === night, hide };
+  return { hidden: saved.isPending ? undefined : saved.data === night, justHidden, hide, show };
+}
+
+/** Takes the place of the card just hidden, with focus on Undo, until the page is left. */
+export function TonightHidden({ onUndo }: { onUndo: () => void }) {
+  const undo = useRef<HostInstance>(null);
+  useEffect(() => moveFocus(undo.current), []);
+  return (
+    <View style={[s.row, { flexWrap: 'nowrap', justifyContent: 'space-between' }]} testID="tonight-hidden">
+      <Text style={s.dim}>Hidden until tomorrow.</Text>
+      <Pressable ref={undo} accessibilityRole="button" accessibilityLabel="Undo: show Tonight again" onPress={onUndo}
+        style={{ minHeight: 44, minWidth: 44, justifyContent: 'center', alignItems: 'flex-end' }}>
+        <Text style={[s.dim, { textDecorationLine: 'underline' }]}>Undo</Text>
+      </Pressable>
+    </View>
+  );
 }
 
 /** "Tonight in one tap": a 60-minute drive past the lights that are on, back home by bedtime. */

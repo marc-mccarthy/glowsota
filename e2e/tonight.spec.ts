@@ -141,6 +141,19 @@ test.describe('around me', () => {
     expect(await page.evaluate(() => window.localStorage.getItem('tonight-hidden'))).toBe('2026-12-20');
   });
 
+  test('Undo after Not tonight brings the card back and forgets the night', async ({ page }, info) => {
+    await start(page, { route_stops: STOPS });
+    await page.getByRole('button', { name: 'Not tonight: hide this until tomorrow' }).click();
+    await expect(page.getByText('Hidden until tomorrow.')).toBeVisible();
+    await page.screenshot({ path: info.outputPath('tonight-hidden.png') });
+    const undo = page.getByRole('button', { name: 'Undo: show Tonight again' });
+    await expect(undo).toBeFocused();
+    await undo.click();
+    await expect(page.getByTestId('tonight-line')).toBeVisible();
+    await expect(page.getByText('Hidden until tomorrow.')).toHaveCount(0);
+    expect(await page.evaluate(() => window.localStorage.getItem('tonight-hidden'))).toBeNull();
+  });
+
   test('before 4 p.m. there is no card', async ({ page }) => {
     await start(page, { route_stops: STOPS }, { at: new Date(2026, 11, 20, 15, 0) });
     await expect(page.getByRole('button', { name: 'Best route here' })).toBeVisible();

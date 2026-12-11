@@ -13,7 +13,7 @@ import { NearList, useHome } from '@/components/NearList';
 import { type Opening, RoutePlanner } from '@/components/RoutePlanner';
 import { SearchBox } from '@/components/SearchBox';
 import { Sheet } from '@/components/Sheet';
-import { TonightCard, useTonightHidden } from '@/components/TonightCard';
+import { TonightCard, TonightHidden, useTonightHidden } from '@/components/TonightCard';
 import { activeCount, filterArgs, type Filters, formatFilters, NO_FILTERS, parseFilters } from '@/lib/filters';
 import type { LngLat } from '@/lib/geocoder';
 import { moveFocus } from '@/lib/focus';
@@ -218,6 +218,7 @@ export default function MapScreen() {
       </View>
       {loadError}
       {tonightStart ? <TonightCard start={tonightStart} located={!!located.point} season={filters.season} onOpen={openTonight} onHide={tonight.hide} /> : null}
+      {tonight.hidden && tonight.justHidden && !slug && !planning ? <TonightHidden onUndo={tonight.show} /> : null}
     </View>
   );
 
