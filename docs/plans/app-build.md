@@ -1873,7 +1873,18 @@ PART 2 COMPLETE
   the connection message; the six new end-to-end tests (tour Report, sign-in from Report, Remove tour) failed with the
   screen changes taken out. Checks: typecheck, lint, tours unit tests (19), `test:db` (686 passes), end-to-end tours
   and moderation (38 passed), a11y tour and admin scans (6 passed), screenshot of the tour Report at 390x844.
-- Next: the Later pass goes on through `## Later` (59 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 10 (drive mode): Previous stop (from stop 2; focus moves to Next stop when
+  it goes); Navigate leaves out Apple Maps on Android and Waze on a computer (`deviceKind`, from the platform or the
+  browser); a double tap on Go or Start opens one drive screen; with location allowed and no fix within 50 m yet it
+  says "Waiting for a closer location to check in…"; when the card has moved past a display the family is still at,
+  its station shows as "Maple Street Lights: Tune to 106.7 FM". Dropped from Later: End's brief "No route is loaded"
+  (a page watcher never saw it on the web, from the map or a fresh load; check on native in Part 4 chunk 4), and a
+  confirm on End (Previous stop now undoes a wrong tap, and the trip ends only from the top corner). Fail-first: the
+  three new unit tests failed with the old `drive.ts`; five end-to-end tests (device apps, Previous stop, the waiting
+  line, the station in front, the double Start with two drive screens) failed with the old code; the focus check
+  failed with its line switched off. Checks: typecheck, lint, drive unit tests (11), end-to-end drive, Tonight, route
+  and a11y (132 passed), screenshot at 390x844. Verifier: PASS; its focus note fixed above.
+- Next: the Later pass goes on through `## Later` (55 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Later
@@ -1942,18 +1953,11 @@ PART 2 COMPLETE
 - Tonight: a trusted poster reviving their own dropped listing through the add form loses the times they picked,
   with no message (`0038_tonight.sql:40`); the owner panel reads times from `displays`, so an owner who did not post
   a listing cannot load them while it is not live or its poster is blocked (`OwnerPanel.tsx:29`).
-- Drive mode: no "Previous stop", so a double tap on Next stop or a skipped stop can only be undone by End and
-  planning again; End has no confirm and briefly shows "No route is loaded" before going back.
 - Drive mode: leaving by the back gesture keeps the trip on the phone, but Start and Go always start a fresh trip
-  (no "carry on"); a double tap on Go or Start opens two drive screens.
+  (no "carry on").
 - Drive mode: stations do not load when drive mode first opens without signal.
-- Drive mode: a device that never gets a fix within 50 m (a laptop on Wi-Fi) never shows Lit and Dark there and
-  never moves the card on by itself; say "Waiting for a closer location" (verifier, batch 1).
-- Drive mode: the FM line follows the card, so it switches to the next stop's station as the family pulls up to a
-  display; show the station of the display in front of them too.
 - Drive mode: errors use the bright `danger` red on black (4.5:1, but glare); the robot check can appear in its light
   theme.
-- Drive mode: Apple Maps shows on Android and Waze on desktop.
 - Drive mode: Tonight without location starts and ends at the map center, so "Navigate back" goes there; a planner
   trip keeps the exact start (the phone's position) in `drive-trip` until End, where Tonight rounds it to about 100 m.
 - Light hunt: replace the emoji with Antigravity art (one picture per item, no text); several emoji only hint at

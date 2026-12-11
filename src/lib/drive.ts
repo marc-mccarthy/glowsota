@@ -49,6 +49,9 @@ export function arrive(trip: Trip, here: LngLat): Trip {
 /** "Next stop" by hand. */
 export const skip = (trip: Trip): Trip => ({ ...trip, at: Math.min(trip.at + 1, trip.stops.length) });
 
+/** "Previous stop": undoes a skipped stop or a double tap on Next stop. */
+export const back = (trip: Trip): Trip => (trip.at > 0 ? { ...trip, at: trip.at - 1 } : trip);
+
 /**
  * The display Lit and Dark check in to: the one nearest the phone within 150 m, wherever the card
  * has got to, so a report never lands on a neighbor. None without a location (a check-in needs one)
@@ -92,12 +95,25 @@ const at = (p: LngLat) => `${p.lat.toFixed(6)},${p.lng.toFixed(6)}`;
 
 export type NavApp = { name: string; url: string };
 
-/** Directions to one point in the family's maps app; Waze only drives. */
-export function navApps(p: LngLat, travel: Travel): NavApp[] {
+/** Which maps apps the device can open: Android has no Apple Maps, and a computer has no Waze. */
+export type Device = 'apple' | 'android' | 'computer';
+
+/** The device from the platform, and on the web from the browser's user agent (an iPad says Macintosh with touch). */
+export function deviceKind(os: string, userAgent = '', touchPoints = 0): Device {
+  if (os === 'ios') return 'apple';
+  if (os === 'android' || /Android/i.test(userAgent)) return 'android';
+  if (/iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && touchPoints > 1)) return 'apple';
+  return /Mobi/i.test(userAgent) ? 'android' : 'computer';
+}
+
+/** Directions to one point in the family's maps app; Waze only drives, and only on a phone. */
+export function navApps(p: LngLat, travel: Travel, device: Device): NavApp[] {
   const google = new URL('https://www.google.com/maps/dir/');
   google.searchParams.set('api', '1');
   google.searchParams.set('destination', at(p));
   google.searchParams.set('travelmode', travel === 'walk' ? 'walking' : 'driving');
-  const apps = [{ name: 'Google Maps', url: google.toString() }, { name: 'Apple Maps', url: appleUrl(p, travel) }];
-  return travel === 'drive' ? [...apps, { name: 'Waze', url: `https://waze.com/ul?ll=${at(p)}&navigate=yes` }] : apps;
+  const apps = [{ name: 'Google Maps', url: google.toString() }];
+  if (device !== 'android') apps.push({ name: 'Apple Maps', url: appleUrl(p, travel) });
+  if (travel === 'drive' && device !== 'computer') apps.push({ name: 'Waze', url: `https://waze.com/ul?ll=${at(p)}&navigate=yes` });
+  return apps;
 }
