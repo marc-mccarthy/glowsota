@@ -1836,9 +1836,14 @@ PART 2 COMPLETE
   the listing and profile Report buttons never said whether their choices were open). Fail-first: the moderation
   end-to-end test failed on `aria-expanded` with the old code. Checks: typecheck, lint, end-to-end moderation,
   display, social, owner and a11y (140 passed), screenshot of the photo reasons at 390x844.
-- Next: the Later pass goes on through `## Later` (60 items left): fix each or move it to the owner checklist with a
-  reason, then write `PART 3 COMPLETE`. Next up: a held comment shows to its writer with no "waiting for review"
-  note (Moderation line in `## Later`).
+- Done: part 3 chunk 8, Later pass, batch 5: a held comment says "Waiting for review" to its writer (and the
+  moderators): `0042_held_comments.sql` adds `pending` to each comment in `display_detail` (only a key is added, so
+  the previous release reads it the same). Dropped from Later: `comment_count` counting held comments, as nothing
+  shows or ranks by it (`src/lib/types.ts` only). Fail-first: test33 failed on "the writer sees their held comment
+  marked pending" before 0042; the new moderation end-to-end test failed with no note. Checks: typecheck, lint,
+  `test:db` (659 passes), end-to-end moderation, social and display (48 passed).
+- Next: the Later pass goes on through `## Later` (59 items left): fix each or move it to the owner checklist with a
+  reason, then write `PART 3 COMPLETE`. Next up: the Moderation lines (word list on address, hours and names).
 
 ## Later
 
@@ -1883,8 +1888,6 @@ PART 2 COMPLETE
   and pending claims stay; there is no unban in the app; a new email account starts clean.
 - Moderation: address, hours, the owner's hours edit and profile names are not checked against the word list;
   `spam.com` without `www.` is not held, and words match whole only (`crypto`, not `cryptocurrency`).
-- Moderation: a held comment shows to its writer with no "waiting for review" note, and `comment_count` counts held
-  and rejected comments.
 - Moderation: the screen holds a cover photo without moving the cover to another approved photo; a trusted poster's
   post is in the map files until the screen answers; more than 50 new posts a minute wait for later runs.
 - Moderation: a refused `add_photo` leaves its two files behind, and the photo bucket takes files under the person's

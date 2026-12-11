@@ -132,6 +132,7 @@ export function Comments({ display: d, needEmail, run, busy, note: panelNote }: 
         <Link href={profileHref(cm.handle) as Href} style={[s.dim, { textDecorationLine: 'underline', paddingVertical: 14, lineHeight: 16 }]}>{commentAuthor(cm)}</Link>
       )}
       <Text style={s.dim}>· {new Date(cm.created_at).toLocaleDateString()}</Text>
+      {cm.pending && <Text style={s.dim}>· Waiting for review</Text>}
     </View>
   );
 

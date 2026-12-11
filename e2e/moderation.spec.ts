@@ -53,6 +53,16 @@ test('your own comment has no Report link', async ({ page }) => {
   await expect(page.getByRole('button', { name: /^Report the comment/ })).toHaveCount(0);
 });
 
+test('your held comment says it is waiting for review', async ({ page }) => {
+  await signIn(page);
+  unmocked = await mockBackend(page, {
+    display_detail: { ...DETAIL, comments: [{ ...COMMENT, mine: true, pending: true }, { ...COMMENT, id: 'c2', body: 'Shown to all', pending: false }] },
+  });
+  await page.goto('/d/maple-street-lights');
+  await expect(page.getByText('Buy cheap lights here')).toBeVisible();
+  await expect(page.getByText('Waiting for review')).toHaveCount(1);
+});
+
 test('moderators approve a held comment, remove a reported photo, ban with a second tap, and edit the words', async ({ page }, info) => {
   await signIn(page);
   const calls: string[] = [];

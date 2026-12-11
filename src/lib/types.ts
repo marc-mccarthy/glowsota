@@ -67,6 +67,8 @@ export type DisplayComment = {
   reply_to: string | null;
   /** The caller wrote it, even when it carries no name. */
   mine: boolean;
+  /** Held for review: only its writer and the moderators see it. */
+  pending?: boolean;
   by_owner: boolean;
 };
 
