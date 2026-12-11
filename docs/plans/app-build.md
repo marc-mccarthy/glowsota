@@ -2265,18 +2265,63 @@ PART 2 COMPLETE
 
 PART 3 COMPLETE
 
+## Part 4
+
+- Done: part 4 chunk 1, native map: `src/components/Map.tsx` draws the map with MapLibre React Native 11.5.2
+  (`pnpm expo install`, with its config plugin and the `expo-location` plugin in `app.json`). The sources, layers and
+  GeoJSON builders moved from `Map.web.tsx` into `src/lib/mapLayers.ts`, so the web and the apps draw the same
+  layers in the same order. The apps: pin groups that zoom in on a tap, single pins with the lit glow and star counts
+  (a gold star PNG drawn like the web's canvas star), the heat layer, glowing streets, halos that zoom in on a tap,
+  the route line with numbered stops, fitting the route above the sheet, the searched-place marker, a draggable pin in
+  pick mode, and the location, heat map and Map key buttons. New unit tests (14): layer order, group visibility,
+  selected and hovered rings, route stops and bounds, nearest pin under a finger, style choice. Fail-first: a broken
+  copy (no latitude correction, any style string taken, route stops drawn first) failed 3 tests; the real code passes
+  all 14. Checks: typecheck, lint, `mapLayers` and `mapView` unit tests (40 passed), web end-to-end map specs (154
+  passed, 10 screenshot-only skipped). An Android development build (`expo run:android`, Android Studio's Java) ran on
+  the emulator against a throwaway fake backend: night style, lit and dark groups, group and halo taps zooming in, the
+  glowing street, every pin state with stars, and a pin tap opening the display. Verifier round 1: PASS; its four
+  notes were fixed (a swallowed camera error now logged, polygons left out of the nearest pin, tap errors logged, the
+  first view padded for the sheet).
+- Outside view (senior mobile maps UX designer) and verifier round 2: PASS, nothing blocking. Fixed from the UX notes:
+  the dropped pin moves the map only when it is off screen or zoomed out past 15, as on the web; a short route fits no
+  closer than about zoom 16 (`routeBounds` grows it to 0.004 degrees; fail-first: the old box failed the new test); the
+  search marker and the draggable pin are `accessible`, so TalkBack reads their labels. The rest go to Part 4 checks
+  and `## Later`.
+- DECISION: the apps carry a copy of `public/map-style.json` and load `EXPO_PUBLIC_MAP_STYLE` only when it is a full
+  URL: MapLibre Native cannot read the web's relative URL, and DEV sits behind Cloudflare Access. A style change then
+  reaches the apps with a release, or at once by setting the full URL.
+- DECISION: on the phone apps the map buttons (heat map, Map key, location) sit at thumb height on the right, just
+  above the sheet, as in the phone map apps, with no zoom buttons (fingers pinch) and the map credits bottom left;
+  rotating and tilting are off, as on the web.
+- DECISION: the map asks for location with `expo-location` when it opens on the home screen, as the web does, and
+  shows the person's dot once allowed.
+- NEEDS-HUMAN: an iPhone development build needs Xcode, which this Mac does not have (`xcode-select` points at the
+  Command Line Tools); install Xcode, or build with EAS, to check the native map on iOS.
+- Next: Part 4 chunk 2 (`app.config.ts` with `APP_VARIANT`). `expo prebuild` writes a placeholder
+  `com.anonymous.litandfound` package into `app.json`; chunk 2 sets the real ids per variant.
+
 ## Part 4 checks
 
+- Near me, Tonight's start and "around me" read `navigator.geolocation` (`src/lib/location.ts:44`), which the native
+  apps lack, so they fall back to the map center; read the location through `expo-location` on native (Part 4
+  chunk 4). The map's own location button already uses it.
+- In the add form, check on both phones that a one-finger pan or pin drag moves the map, not the scrolling form
+  (the web uses two fingers there, `cooperativeGestures`).
+- The home screen's floating search and chips sit under the phone's status bar on native (seen on Android); give them
+  the safe-area top inset (Part 4 chunk 4).
+- Expo Router warns in the native dev build that `navigation.canGoBack()` is called during render; use `useCanGoBack`
+  (Part 4 chunk 4).
 - At half, a sideways swipe on the display's photo row moves the photos, not the sheet (`Sheet.tsx` drags only on
   mostly vertical moves); check on both phones.
 - A delete or block message is read only from the comment's card, which the refresh removes at once; check on
   VoiceOver (Part 4 chunk 4) that it is still read, else let the Post row's copy announce instead.
 - The "‹ Map" header link's 16 px padding adds to the header's margin on native (check in Part 4 chunk 4).
-- Map style: Part 4 chunk 1 needs a full URL (`https://<site>/map-style.json`), as MapLibre React Native cannot read
-  the relative default; a DEV native build would also meet Cloudflare Access.
 - Accessibility: on iPhone the Tonight card reads its line again each time it comes back after a display or the
   planner closes (`useAnnounce` speaks on mount); check with VoiceOver in Part 4 chunk 4.
 
 ## Later
 
-Empty: the Later pass closed every item (batches 1 to 64).
+- Native map: "Show my location" gives no message when location is refused or off (`Map.tsx`, `goToMe`).
+- Native map: no zoom buttons; pinch and double-tap only (the web has + and −).
+- Map groups under 10 displays are 32 px across, under the 44 px target (web and native, `mapLayers.ts`).
+- Native heat map button reports `selected` where the web reports pressed.

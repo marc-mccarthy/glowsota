@@ -148,7 +148,7 @@ followed neighbors) is bold `text` with no underline.
 Every page but the map has a `bg` header with the page title and a `line` divider under it. A page
 opened from a shared link has no back history, so its header shows "‹ Map" instead of a back arrow.
 
-### Map buttons (`Map.web.tsx`)
+### Map buttons (`Map.web.tsx`, `Map.tsx`)
 
 Zoom (one group of two), location, heat map and Map key stack top right as four 44 px groups on `card`
 with a `line` border, 10 px corners and the `low` shadow, lightening a little on hover. MapLibre's
@@ -157,6 +157,10 @@ blocked, and in its own blue and red location states. The heat map button turns 
 on, as a chosen chip does. Map key opens a 220 px `card` panel to its left that shows each pin, group
 and glowing-street mark with its meaning; Escape closes it and returns focus. A button reached by keyboard shows a 2 px `text` focus ring drawn inside it, since
 the rounded group clips anything outside.
+
+In the apps (`Map.tsx`) there is no zoom group, as fingers pinch: heat map, Map key and location
+stack in one 44 px group on `card` at thumb height on the right, 12 px above the sheet, and Map key
+opens its panel above them. The map credits sit bottom left, above the sheet.
 
 ### Display panel (`DisplayView.tsx`)
 
