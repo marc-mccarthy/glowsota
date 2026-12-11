@@ -2230,7 +2230,22 @@ PART 2 COMPLETE
   scrolled with the old sheet, and the tap test failed with the content capturing every touch; both then passed.
   Checks: typecheck, lint, layout end-to-end (32 passed). A sideways photo swipe at half needs a real touch screen, so
   it moves to Part 4 checks.
-- Next: the Later pass goes on through `## Later` (9 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 63: four items close with no code change. DECISION: city and tour previews
+  keep the app icon until the Antigravity share images exist (Part 3 chunk 1 art, BLOCKED), and a display preview
+  leaves out `og:image:width` and `height`, as photo sizes are not stored and the tags are optional. DECISION: map
+  files stay one file per kind: PROD starts with a few hundred guide places, far below the 20,000-row cap, and a file
+  whose upload failed goes out of date after 10 minutes, when the map stops trusting it and asks the database
+  (`src/lib/mapFiles.ts:38`), so a failed upload slows the map but never shows old news. DECISION: the service worker
+  keeps one tile host, as the night style takes its tiles, fonts and sprite all from `tiles.openfreemap.org`
+  (`public/map-style.json`); a style with a second host is a change to `scripts/build-map-style.mjs`, made with the
+  provider swap. The light hunt keeps its emoji until the art can be made (owner checklist).
+- NEEDS-HUMAN: when Antigravity's image backend works again (it failed with HTTP 500), make the Part 3 chunk 1 art
+  (app icon, pin and cluster sprites, empty-state and onboarding pictures, share images for city and tour previews)
+  and one picture per light hunt item, no text, in place of the emoji (several only hint at their item: Grinch 💚,
+  nativity 🐑, light tunnel 🌀, projector 🔦, nutcracker 💂, five blow-ups 🎪, candy canes 🍭).
+- NEEDS-HUMAN: if a season's displays near 20,000 in one project, lower the map files' cap or split them by region
+  (a full pins file is about 4 to 6 MB).
+- Next: the Later pass goes on through `## Later` (5 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Part 4 checks
@@ -2247,20 +2262,12 @@ PART 2 COMPLETE
 
 ## Later
 
-- City and tour previews use the app icon, and a display preview gives no `og:image:width` or `height` (photo sizes
-  are not stored).
-- Map files: at the 20,000-row cap a pins file is about 4 to 6 MB; lower the cap or split by region before a season
-  grows that big. Nothing reports failed uploads (`net._http_response`).
-- Map style: the service worker caches one tile host only, so a style with fonts or icons on
-  a second host loses them offline; no end-to-end test runs the real `/map-style.json` path offline.
 - Tonight: hot-street stops always use dusk to 10 p.m.; a reversed loop can run slightly over on one-way streets;
   time freed by dropped stops is not refilled; a lit check-in after 10 p.m. does not keep an unknown-hours stop.
 - Drive mode: leaving by the back gesture keeps the trip on the phone, but Start and Go always start a fresh trip
   (no "carry on").
 - Drive mode: Tonight without location starts and ends at the map center, so "Navigate back" goes there; a planner
   trip keeps the exact start (the phone's position) in `drive-trip` until End, where Tonight rounds it to about 100 m.
-- Light hunt: replace the emoji with Antigravity art (one picture per item, no text); several emoji only hint at
-  their item (Grinch 💚, nativity 🐑, light tunnel 🌀, projector 🔦, nutcracker 💂, five blow-ups 🎪, candy canes 🍭).
 - Date night: the nearest treat may be closed (most close by 9 p.m. in December, ice cream for the season); offer the
   next one; 800 m is straight-line, so a river or freeway can make it a long walk.
 - Date night: the walk is timed with the way back, then ends at the treat, so it can run a few minutes over 30 or 60
