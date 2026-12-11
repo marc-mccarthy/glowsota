@@ -2618,7 +2618,7 @@ already have done it.
 
 - Confirm the bundle ids `com.litandfound.app[.dev|.preview]` before the first store build; they cannot change once an
   app is in a store. After a variant change, rerun `pnpm expo prebuild --clean`.
-- Create the Expo project (`pnpm dlx eas-cli@latest init`, which adds the project id to the app config), run
+- The Expo project exists: `@mccarthy-labs/lit-and-found`. Run
   `pnpm eas:env`, then `pnpm dlx eas-cli@latest build --profile development|preview|production`; fill
   `submit.production` in `eas.json` once the Apple and Google developer accounts exist under the LLC.
 - Alerts: give EAS the Android FCM V1 key (with `google-services.json`) and the iOS APNs key, and rebuild the apps

@@ -12,8 +12,9 @@ Placeholders used below. Replace them with your own values:
 |---|---|---|
 | `<LLC>` | The LLC's exact legal name, as registered with the state | `McCarthy Labs LLC` |
 | `<domain>` | The LLC's own website domain | `mccarthylabs.com` |
-| `<org>` | The Expo organization's short name (lowercase, dashes) | `mccarthy-labs` |
 | `<app>` | One app's short name (lowercase, dashes) | `lit-and-found` |
+
+The Expo organization is set: `mccarthy-labs` (https://expo.dev/accounts/mccarthy-labs). Lit & Found's project is `@mccarthy-labs/lit-and-found`.
 
 ---
 
@@ -156,7 +157,7 @@ An **organization** account skips the rule that makes new personal accounts run 
 
 This lets Expo upload Android builds to Play.
 
-1. Open https://console.cloud.google.com/projectcreate and create a project named `<org>-play`.
+1. Open https://console.cloud.google.com/projectcreate and create a project named `mccarthy-labs-play`.
 2. Open https://console.cloud.google.com/apis/library/androidpublisher.googleapis.com and click **Enable** (the Google Play Android Developer API).
 3. Open https://console.cloud.google.com/iam-admin/serviceaccounts, click **Create Service Account**, name it `expo-submit`, and finish without adding roles.
 4. Click the new account > **Keys** > **Add key** > **Create new key** > **JSON** > **Create**. A `.json` file downloads. Store it in 1Password right away.
@@ -204,7 +205,7 @@ Each app's vault (for example `Lit and Found`) keeps that app's own secrets, plu
 
 1. Open https://expo.dev and sign in.
 2. Click your username at the top > **Create Organization**.
-3. Enter the name (for example `McCarthy Labs`) and set the slug to `<org>`. The slug appears in every project's address, so pick it once.
+3. Enter the name (for example `McCarthy Labs`) and set the slug to `mccarthy-labs`. The slug appears in every project's address, so pick it once.
 4. Click **Create**. You are the **Owner**.
 
 Expo's free plan is enough to start. Check https://expo.dev/pricing for the current build limits before you rely on it for frequent builds.
@@ -215,7 +216,7 @@ The first app's setup (Phase 6.3) uploads them through `eas credentials`. After 
 
 ### 5.3 Robot token for scripts and CI
 
-1. Open https://expo.dev/accounts/<org>/settings/access-tokens
+1. Open https://expo.dev/accounts/mccarthy-labs/settings/access-tokens
 2. Under **Robot users**, add a robot named `ci` with the **Developer** role, then create a token for it.
 3. Copy the token into the `Expo` item in 1Password as `robot token`.
 
@@ -247,15 +248,21 @@ The usual pattern is `com.<brand or company>.<app>`.
 
 ### 6.2 Point the app at the organization and create the Expo project
 
-Set `owner` to `<org>` in the app config (`app.config.ts` or `app.json`), then:
+Set `owner` to `mccarthy-labs` in the app config (`app.config.ts` or `app.json`), then:
 
 ```sh
 pnpm dlx eas-cli@latest init
 ```
 
-It creates the project under `<org>` and writes `extra.eas.projectId` into the config. Commit that change.
+It creates the project under `mccarthy-labs` and writes `extra.eas.projectId` into `app.json`. It may also copy settings that plugins already add (such as `extra.router`); delete those and keep only `owner` and `extra.eas.projectId`. Check where it landed (it prints `@mccarthy-labs/<app>`):
 
-To move a project that already lives in your personal Expo account: Project settings > **Advanced** > **Transfer project**, choose `<org>`, then change `owner` in the config.
+```sh
+pnpm dlx eas-cli@latest project:info
+```
+
+Commit the change.
+
+To move a project that already lives in your personal Expo account: Project settings > **Advanced** > **Transfer project**, choose `mccarthy-labs`, then change `owner` in the config.
 
 ### 6.3 Connect the shared Apple key
 
@@ -390,13 +397,13 @@ Lit & Found's web app keeps its own pipeline (GitHub Actions to Cloudflare); see
 
 ## Lit & Found: the exact steps left
 
-Already done: this Mac (Phase 0), the three variant ids in `app.config.ts`, the build profiles in `eas.json`.
+Already done: this Mac (Phase 0), the Expo organization `mccarthy-labs` (Phase 5.1), the project `@mccarthy-labs/lit-and-found` (Phase 6.2), the three variant ids in `app.config.ts`, the build profiles in `eas.json`.
 
 1. Phase 1: D-U-N-S number, website and `<domain>` email for the LLC.
 2. Phases 2 and 3: Apple and Google organization accounts, the Team API key, the push key, the Play service account key.
 3. Phase 4: the company vault in 1Password.
-4. Phase 5: the Expo organization and robot token.
-5. Phase 6 in this repository: set `owner`, then `eas init`, `eas credentials` for both platforms, then the Firebase project with `com.litandfound.app`. Then push the app's public settings to Expo:
+4. Phase 5.3: the robot token.
+5. Phase 6 in this repository: `eas credentials` for both platforms, then the Firebase project with `com.litandfound.app`. Then push the app's public settings to Expo:
 
 ```sh
 pnpm eas:env

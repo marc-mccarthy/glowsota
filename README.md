@@ -99,8 +99,9 @@ Android) and `production` (the store app on PROD, its build number counted up by
 reach the builds as EAS environment variables: `pnpm eas:env` reads every `EXPO_PUBLIC_*` line of `app.dev.env`
 (for `development` and `preview`) and `app.prod.env` (for `production`) from 1Password and sets each as a plain-text
 EAS variable (`scripts/eas-env.mjs`), refusing before it sets anything if a file points at the wrong project. Run it
-again after changing a value in 1Password. It needs `op` signed in and the project linked to an Expo account
-(`pnpm dlx eas-cli@latest init`). Then build with `pnpm dlx eas-cli@latest build --profile <profile>`. Store
+again after changing a value in 1Password. It needs `op` signed in. The Expo project is
+`@mccarthy-labs/lit-and-found` (the `owner` and `extra.eas.projectId` in `app.json`); `docs/mobile-release.md` walks
+through the accounts, keys and store steps. Then build with `pnpm dlx eas-cli@latest build --profile <profile>`. Store
 submission (`submit.production`) gets its Apple and Google details once the developer accounts exist.
 
 ## Unattended build
