@@ -1852,9 +1852,15 @@ PART 2 COMPLETE
   (54 passed).
 - DECISION: blocked words keep matching whole words only: a prefix match would hold "escorted" or "telegrams", and
   moderators can add other forms (`cryptocurrency`) as their own entries on `/admin` (README says so).
-- Next: the Later pass goes on through `## Later` (58 items left): fix each or move it to the owner checklist with a
-  reason, then write `PART 3 COMPLETE`. Next up: the other Moderation lines (cover photo on a held screen, refused
-  `add_photo` files).
+- Done: part 3 chunk 8, Later pass, batch 7: when the screen holds a display's cover photo, the cover moves to the
+  oldest other approved photo, or stays when there is none so an approval brings it back (`0044_held_cover.sql`,
+  `test35.sql`); a photo upload whose thumb upload fails, or that the database refuses, deletes the files it uploaded
+  (`src/lib/upload.ts`). A lost reply (no error code, `PostgrestBuilder.ts:299` in postgrest-js) keeps the files, as
+  the photo may be saved (verifier note, fixed with a fail-first test). Fail-first: test35 failed on "a held cover
+  moves to the other approved photo" before 0044; the three clean-up unit tests failed with the old code. Checks:
+  typecheck, lint, upload unit tests (9), `test:db` (674 passes).
+- Next: the Later pass goes on through `## Later` (57 items left): fix each or move it to the owner checklist with a
+  reason, then write `PART 3 COMPLETE`. Next up: the rest of the Moderation lines (bans, tour reports).
 
 ## Later
 
@@ -1897,10 +1903,10 @@ PART 2 COMPLETE
   each season; on DEV an expired Access login redirects the style and leaves the base map blank.
 - Moderation: a banned person's current session works until it expires (about an hour), and their profile, tours
   and pending claims stay; there is no unban in the app; a new email account starts clean.
-- Moderation: the screen holds a cover photo without moving the cover to another approved photo; a trusted poster's
-  post is in the map files until the screen answers; more than 50 new posts a minute wait for later runs.
-- Moderation: a refused `add_photo` leaves its two files behind, and the photo bucket takes files under the person's
-  folder without an `add_photo` row (expert M4, chunk 14).
+- Moderation: a trusted poster's post is in the map files until the screen answers; more than 50 new posts a minute
+  wait for later runs.
+- Moderation: the photo bucket takes files under the person's folder without an `add_photo` row (expert M4, chunk 14),
+  and an upload closed mid-way (or whose `add_photo` reply is lost) leaves its files.
 - Moderation: reporting tours, and weighting or clearing idle anonymous accounts, wait for a later pass.
 - Moderation: a ban closes open reports on a display its owner claimed, which stays up (`0037_moderation.sql:328`;
   limit it to the displays the ban hid); a home the banned person claimed from another's post stays theirs.
