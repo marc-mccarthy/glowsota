@@ -140,6 +140,13 @@ function shuffle<T>(list: T[], random: () => number): T[] {
 /** Every card holds the same few rare things (one fewer than a row), so no sibling gets a much harder card. */
 export const rareCount = (size: Size) => size - 1;
 
+const GAP = 6;
+/** A square's picture is 30% of its width, never smaller than the phone size, so a wide card does not dwarf it. */
+export function pictureSize(cardWidth: number, size: Size) {
+  const square = (cardWidth - GAP * (size - 1)) / size;
+  return Math.max(size === 3 ? 34 : 26, Math.floor(square * 0.3));
+}
+
 function drawCard(seed: string, size: Size): string[] {
   const random = seeded(seed);
   const rare = shuffle(ITEMS.filter((i) => i.rare).map((i) => i.id), random).slice(0, rareCount(size));

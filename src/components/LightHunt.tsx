@@ -10,7 +10,7 @@ import { useAnnounce } from '@/lib/announce';
 import { readTrip, TRIP_KEY } from '@/lib/drive';
 import {
   carCode, claimHouse, cleanCode, cleanNames, codeSize, favoriteChoices, finish, type Hunt, HUNT_KEY, isCode, item, lastClaimer, lineCount,
-  mark, MAX_NAME, MAX_PLAYERS, type Mode, MODES, newCode, newHunt, pickedIds, pickFavorite, readHunt, type Size, starFavorites, undoHouse,
+  mark, MAX_NAME, MAX_PLAYERS, type Mode, MODES, newCode, newHunt, pickedIds, pickFavorite, pictureSize, readHunt, type Size, starFavorites, undoHouse,
 } from '@/lib/hunt';
 import { useReducedMotion } from '@/lib/motion';
 import { loginHref } from '@/lib/next';
@@ -212,6 +212,7 @@ function Play({ hunt, stops, onChange }: { hunt: Hunt; stops: RouteStop[]; onCha
   // Read here, long before the first cheer, so a cheer never starts its pop before the setting is known.
   const reduced = useReducedMotion();
   const [shown, setShown] = useState(0);
+  const [cardWidth, setCardWidth] = useState(0);
   // Counted, so a second line in a row pops again.
   const [cheer, setCheer] = useState<{ message: string; n: number } | null>(null);
   useAnnounce(cheer?.message ?? null, cheer?.n);
@@ -252,6 +253,7 @@ function Play({ hunt, stops, onChange }: { hunt: Hunt; stops: RouteStop[]; onCha
     onChange(next);
   };
   const rows = [...Array(hunt.size).keys()];
+  const picture = pictureSize(cardWidth, hunt.size);
 
   return (
     <>
@@ -265,7 +267,7 @@ function Play({ hunt, stops, onChange }: { hunt: Hunt; stops: RouteStop[]; onCha
       ) : null}
       {hunt.winner !== null ? <Text style={[text, { color: night.glow, fontWeight: '700' }]} testID="hunt-winner">🏆 {hunt.names[hunt.winner]} got the first line</Text> : null}
       <Text role="heading" aria-level={2} style={[text, { fontWeight: '700' }]}>{owner === 'Everyone' ? "Everyone's card" : `${owner}'s card`}</Text>
-      <View style={{ gap: 6 }} testID="hunt-card">
+      <View style={{ gap: 6 }} testID="hunt-card" onLayout={(e) => setCardWidth(e.nativeEvent.layout.width)}>
         {rows.map((r) => (
           <View key={r} style={{ flexDirection: 'row', gap: 6 }}>
             {rows.map((col) => {
@@ -284,7 +286,7 @@ function Play({ hunt, stops, onChange }: { hunt: Hunt; stops: RouteStop[]; onCha
                     alignItems: 'center', justifyContent: 'center',
                     borderColor: on ? night.glow : night.line, backgroundColor: on ? 'rgba(201,154,58,0.22)' : night.card,
                   }}>
-                  <Text style={{ fontSize: hunt.size === 3 ? 34 : 26, opacity: on ? 0.55 : 1 }} aria-hidden>{thing?.picture}</Text>
+                  <Text style={{ fontSize: picture, lineHeight: Math.round(picture * 1.2), opacity: on ? 0.55 : 1 }} aria-hidden>{thing?.picture}</Text>
                   <Text numberOfLines={2} style={{ color: night.text, fontSize: hunt.size === 3 ? 13 : 12, lineHeight: hunt.size === 3 ? 16 : 15, textAlign: 'center' }} aria-hidden>
                     {on ? '✓ ' : ''}{thing?.name}
                   </Text>

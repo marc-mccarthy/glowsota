@@ -189,3 +189,14 @@ test('with reduced motion the cheer never pops, not even on the first line', asy
   expect(scales.length).toBeGreaterThan(0);
   expect(scales.filter((t) => !t.includes('scale(1)'))).toEqual([]);
 });
+
+test('the pictures grow with the squares on a wide card and keep the phone size on a phone', async ({ page }, info) => {
+  await openHunt(page);
+  await setUp(page, ['Ava'], 'Together');
+  await page.getByRole('button', { name: 'Start the hunt' }).click();
+  await expect(squares(page)).toHaveCount(9);
+  const size = () => squares(page).first().locator('div[aria-hidden]').first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  if (info.project.name === 'desktop') await expect.poll(size).toBeGreaterThanOrEqual(48);
+  else await expect.poll(size).toBe(34);
+  await page.screenshot({ path: info.outputPath('hunt-card.png') });
+});

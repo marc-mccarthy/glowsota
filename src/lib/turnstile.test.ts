@@ -27,7 +27,7 @@ it('asks nothing when no site key is set', async () => {
 it('returns the token with the site key and cleans up its box', async () => {
   const t = fakeTurnstile((o) => o.callback('tok-1'));
   await expect(captchaToken('site-key')).resolves.toBe('tok-1');
-  expect(t.render.mock.calls[0][1]).toMatchObject({ sitekey: 'site-key', appearance: 'interaction-only' });
+  expect(t.render.mock.calls[0][1]).toMatchObject({ sitekey: 'site-key', appearance: 'interaction-only', theme: 'dark' });
   expect(t.remove).toHaveBeenCalledWith('w1');
   expect(document.body.children).toHaveLength(0);
 });

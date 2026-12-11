@@ -209,8 +209,8 @@ button, sits last. It uses its own
 The kids' game, in the same black screen, column and `night` palette as drive mode, with the shared
 `NightButton` (56 px, 18 px bold). Setup: player names (the only typing in the car), the four modes as
 outlined radio rows with a one-line rule each (the chosen one has a `night.glow` border), and the card
-size (hidden once the other car's code, which carries it, is typed). Play: player buttons, then the card as square tiles: a 26 to 34 px picture over a 11 to 13 px
-name; That's my house adds an outlined Undo under the claim button; a marked tile gets a 2 px `night.glow` border, a dim gold fill and a check. A line shows a gold
+size (hidden once the other car's code, which carries it, is typed). Play: player buttons, then the card as square tiles: a picture 30% of the tile's width (34 px on a
+phone's 3 × 3, 26 px on its 4 × 4, about 51 px on a wide card) over a 12 to 13 px name; That's my house adds an outlined Undo under the claim button; a marked tile gets a 2 px `night.glow` border, a dim gold fill and a check. A line shows a gold
 outlined banner that grows from 85% in 200 ms (still with reduced motion). The end: each player's
 favorite as rounded chips, then the grown-up's Star button, the one solid button.
 

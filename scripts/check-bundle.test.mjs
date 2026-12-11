@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 
-import { bundleProblem, checkBundle } from './check-bundle.mjs';
+import { bundleProblem, checkBundle, dsnProblem } from './check-bundle.mjs';
 
 test('bundleProblem accepts a bundle that names only the expected project', () => {
   assert.equal(bundleProblem(['a="https://aaaa.supabase.co"'], 'aaaa'), null);
@@ -34,4 +34,15 @@ test('checkBundle reads every .js file under the folder', () => {
   writeFileSync(join(dir, 'notes.txt'), 'https://cccc.supabase.co');
   assert.match(checkBundle(dir, 'aaaa'), /bbbb/);
   assert.doesNotMatch(checkBundle(dir, 'aaaa'), /cccc/);
+});
+
+test('dsnProblem accepts no DSN or a well-formed one', () => {
+  assert.equal(dsnProblem(undefined), null);
+  assert.equal(dsnProblem(''), null);
+  assert.equal(dsnProblem('https://abc123@o1.ingest.sentry.io/42'), null);
+});
+
+test('dsnProblem refuses a mistyped DSN', () => {
+  assert.match(dsnProblem('https://o1.ingest.sentry.io/42'), /EXPO_PUBLIC_SENTRY_DSN/);
+  assert.match(dsnProblem('abc123@o1.ingest.sentry.io/42 '), /EXPO_PUBLIC_SENTRY_DSN/);
 });

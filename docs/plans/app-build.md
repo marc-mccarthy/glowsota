@@ -1958,7 +1958,16 @@ PART 2 COMPLETE
   lint, announce unit tests (3), end-to-end Tonight, route, hunt, a11y and date night (132 passed), then Tonight and
   a11y again after the verifier's fixes (88 passed), phone screenshot of the cold card. Verifier: PASS; its notes on
   the buttons and the error sitting in the region are fixed above, its iPhone re-read note went to Later.
-- Next: the Later pass goes on through `## Later` (46 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 21: a daily `clear-cron-history` job keeps one week of pg_cron run records
+  (`0049_cron_history.sql`, `test40.sql` with a stand-in `cron` table, as the test database has no pg_cron);
+  `scripts/check-bundle.mjs` fails a build whose `EXPO_PUBLIC_SENTRY_DSN` is set but not a valid DSN; the robot check
+  always uses Turnstile's dark theme; the light hunt's pictures are 30% of a square's width, so they grow on a wide
+  card and keep the phone sizes (`pictureSize`, README, `docs/design.md`). Fail-first: test40 failed with no
+  `clear_cron_history()`; the `dsnProblem`, Turnstile theme and `pictureSize` unit tests failed before their code; the
+  new end-to-end hunt test failed on desktop with the pictures fixed at the phone size. Checks: typecheck, lint,
+  `test:db` (692 passes), hunt and Turnstile unit tests (22), script tests (8), end-to-end hunt (14 passed),
+  screenshots at 390x844 and 1440x900.
+- Next: the Later pass goes on through `## Later` (42 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Later
@@ -1981,8 +1990,7 @@ PART 2 COMPLETE
 - Map files: the browser clock (a display's fresh state) is compared with the server's file time
   (`mapFiles.ts` `livePins`), so a phone clock off by minutes shifts when a pin takes the file's news.
 - Map files: at the 20,000-row cap a pins file is about 4 to 6 MB; lower the cap or split by region before a season
-  grows that big. Nothing reports failed uploads (`net._http_response`), and `cron.job_run_details` grows 1,440 rows a
-  day with no clean-up job.
+  grows that big. Nothing reports failed uploads (`net._http_response`).
 - Map files: on the free plan an overwritten file is not purged from the CDN, so lit status can be 2 to 4 minutes old;
   the glowing streets, near lists and heat map still call the database for signed-out visitors; `map_files_key` is a
   full secret key where only one bucket needs writing.
@@ -2017,14 +2025,14 @@ PART 2 COMPLETE
 - Drive mode: leaving by the back gesture keeps the trip on the phone, but Start and Go always start a fresh trip
   (no "carry on").
 - Drive mode: stations do not load when drive mode first opens without signal.
-- Drive mode: the robot check can appear in its light theme.
 - Drive mode: Tonight without location starts and ends at the map center, so "Navigate back" goes there; a planner
   trip keeps the exact start (the phone's position) in `drive-trip` until End, where Tonight rounds it to about 100 m.
 - Light hunt: replace the emoji with Antigravity art (one picture per item, no text); several emoji only hint at
   their item (Grinch 💚, nativity 🐑, light tunnel 🌀, projector 🔦, nutcracker 💂, five blow-ups 🎪, candy canes 🍭).
-- Light hunt: the emoji are small on a 1440-wide 3 × 3 card.
 - Light hunt: during a release, a phone still on the previous version cuts a typed `BCDE4` to `BCDE` and deals other
   cards until it updates.
+- Light hunt: on a phone narrower than about 340 px, a 4 × 4 square (about 67 px) slightly overfills with the picture
+  and a two-line name.
 - Date night: the nearest treat may be closed (most close by 9 p.m. in December, ice cream for the season); offer the
   next one; 800 m is straight-line, so a river or freeway can make it a long walk.
 - Date night: the walk is timed with the way back, then ends at the treat, so it can run a few minutes over 30 or 60
@@ -2048,8 +2056,7 @@ PART 2 COMPLETE
   2,000, the hot-street floor); add test31 cases that compare each with the full query. `displays_live_id` repeats the
   primary key; show an EXPLAIN that uses it or drop it.
 - Analytics: Sentry gets the raw stack text, not parsed frames, so it cannot group by line or map web code back to
-  source; send frames and upload source maps with the builds. A mistyped DSN is only caught at run time; check it in
-  `scripts/check-bundle.mjs`.
+  source; send frames and upload source maps with the builds.
 - Accessibility: on desktop the filter row's scroll arrows half cover a focused chip (2.4.12, AAA) and come after every
   chip in Tab order (`ChipRow.tsx`).
 - Accessibility: on iPhone the Tonight card reads its line again each time it comes back after a display or the

@@ -55,6 +55,7 @@ export async function captchaToken(siteKey = process.env.EXPO_PUBLIC_TURNSTILE_S
       id = turnstile.render(box, {
         sitekey: siteKey,
         appearance: 'interaction-only',
+        theme: 'dark',
         callback: resolve,
         'error-callback': () => reject(new Error('The robot check failed. Please try again.')),
         'expired-callback': expired,

@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import {
   carCode, claimHouse, cleanCode, cleanNames, codeSize, dealCards, favoriteChoices, finish, isCode, ITEMS, lastClaimer, lineCount, lines,
-  mark, newCode, newHunt, pickedIds, pickFavorite, rareCount, readHunt, starFavorites, undoHouse,
+  mark, newCode, newHunt, pickedIds, pickFavorite, pictureSize, rareCount, readHunt, starFavorites, undoHouse,
 } from '@/lib/hunt';
 import type { RouteStop } from '@/lib/route';
 
@@ -156,5 +156,21 @@ describe('light hunt', () => {
     } as unknown as SupabaseClient;
     await starFavorites(['a', 'b'], 'u1', client);
     expect(rows).toEqual([{ display_id: 'a', user_id: 'u1' }, { display_id: 'b', user_id: 'u1' }]);
+  });
+});
+
+describe('pictureSize', () => {
+  it('keeps the phone sizes on a 390-wide screen', () => {
+    expect(pictureSize(358, 3)).toBe(34);
+    expect(pictureSize(358, 4)).toBe(26);
+  });
+
+  it('grows with the square on a wide card, so the pictures do not look lost', () => {
+    expect(pictureSize(528, 3)).toBe(51);
+    expect(pictureSize(528, 4)).toBe(38);
+  });
+
+  it('uses the phone size before the card is measured', () => {
+    expect(pictureSize(0, 3)).toBe(34);
   });
 });
