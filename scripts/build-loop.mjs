@@ -47,6 +47,11 @@ export const DISALLOWED_TOOLS = [
   'Bash(pnpm dlx wrangler*)',
   'Bash(pnpx supabase*)',
   'Bash(pnpm exec supabase*)',
+  'Bash(pnpm dlx eas-cli*)',
+  'Bash(pnpx eas-cli*)',
+  'Bash(pnpm eas:env*)',
+  'Bash(pnpm run eas:env*)',
+  'Bash(node scripts/eas-env*)',
   'Bash(rm -rf:*)',
 ];
 

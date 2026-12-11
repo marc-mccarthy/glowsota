@@ -2314,7 +2314,22 @@ PART 3 COMPLETE
 - NEEDS-HUMAN: confirm the bundle ids `com.litandfound.app[.dev|.preview]` before the first store build; they cannot
   change once an app is in the App Store or Play Store. After a variant change, rerun `pnpm expo prebuild --clean`
   (the local `android/` folder still holds the old placeholder package).
-- Next: Part 4 chunk 3 (`eas.json` profiles with their EAS environment variables).
+- Done: part 4 chunk 3, EAS profiles: `eas.json` has `development` (a development build, `expo-dev-client` added with
+  `pnpm expo install`), `preview` (an installable DEV test app, an APK on Android) and `production` (PROD, build number
+  counted up remotely), each setting `APP_VARIANT` and the EAS environment of the same name. `pnpm eas:env`
+  (`scripts/eas-env.mjs`) copies every `EXPO_PUBLIC_*` value of `app.dev.env` (development, preview) and `app.prod.env`
+  (production) from 1Password into EAS as plain-text variables, refusing before it sets anything when a file points at
+  the wrong project. The build loop's deny list now also blocks `pnpm dlx eas-cli`, `pnpx eas-cli` and the new script.
+  Tests: `scripts/eas-env.test.mjs` (5); a broken copy (no project check, preview reading the PROD file) failed 2; the
+  deny-list test failed before the new entries and passes after. Checks: `test:loop` (75 passed), typecheck, lint,
+  `expo-doctor` (20/20), `build:web`. Verifier: PASS; its missing `expo-dev-client` note was confirmed and fixed.
+- DECISION: EAS variables are copied from 1Password by a script rather than typed into the Expo dashboard, so
+  1Password stays the only home of each value; they are plain text because every `EXPO_PUBLIC_*` value ships inside the
+  app anyway, and plain text lets EAS CLI resolve `app.config.ts` locally.
+- NEEDS-HUMAN: create the Expo project (`pnpm dlx eas-cli@latest init`, which adds the project id to the app config),
+  run `pnpm eas:env`, then `pnpm dlx eas-cli@latest build --profile development|preview|production`; fill
+  `submit.production` in `eas.json` once the Apple and Google developer accounts exist under the LLC.
+- Next: Part 4 chunk 4 (every Part 2 feature checked on the simulators, with native fixes from `## Part 4 checks`).
 
 ## Part 4 checks
 
@@ -2342,4 +2357,5 @@ PART 3 COMPLETE
 - Map groups under 10 displays are 32 px across, under the 44 px target (web and native, `mapLayers.ts`).
 - Native heat map button reports `selected` where the web reports pressed.
 - `app.config.ts`: a set variant with no `EXPO_PUBLIC_SUPABASE_URL` passes the project check; consider refusing it once EAS env vars exist (chunk 3). A future PROD custom domain would slip past the ref match.
+- `scripts/eas-env.mjs`: a DEV file pointing at an unknown project (neither DEV nor PROD) passes the check.
 - Native sign-in links: `login.tsx` sends no `emailRedirectTo` on the apps; wire the per-variant scheme and add it to each project's Redirect URLs (Part 4 chunk 4).
