@@ -1,4 +1,4 @@
-import { clockMinutes, duskMinutes, isOn } from '@/lib/nightly';
+import { OFF_TIMES, ON_TIMES, clockMinutes, duskMinutes, isOn, timesLine } from '@/lib/nightly';
 
 const CST = -360;
 const minneapolis = { lng: -93.27, lat: 44.98 };
@@ -46,5 +46,36 @@ describe('isOn', () => {
 
   it('reads clock times', () => {
     expect(clockMinutes('07:05')).toBe(425);
+  });
+});
+
+describe('time choices', () => {
+  const labels = (list: typeof ON_TIMES) => list.map((t) => t.label);
+
+  it('offers the common on and off times', () => {
+    expect(labels(ON_TIMES)).toEqual(expect.arrayContaining(['5:30 pm', '7 pm']));
+    expect(labels(OFF_TIMES)).toEqual(expect.arrayContaining(['8 pm', 'All night']));
+  });
+
+  it('keeps all night lit until morning', () => {
+    const allNight = OFF_TIMES.find((t) => t.label === 'All night')!.value;
+    const times = { lights_on: '17:00', lights_off: allNight };
+    expect(isOn(times, 3 * 60, 17 * 60)).toBe(true);
+    expect(isOn(times, 5 * 60 + 30, 17 * 60)).toBe(true);
+    expect(isOn(times, 12 * 60, 17 * 60)).toBe(false);
+  });
+});
+
+describe('timesLine', () => {
+  it('says nothing when no time is set', () => {
+    expect(timesLine({ on: null, off: null })).toBeNull();
+  });
+
+  it('reads the set times in plain words', () => {
+    expect(timesLine({ on: '17:30', off: '00:00' })).toBe('5:30 pm to midnight');
+    expect(timesLine({ on: null, off: '22:00' })).toBe('Dusk to 10 pm');
+    expect(timesLine({ on: '17:00', off: null })).toBe('From 5 pm');
+    expect(timesLine({ on: '16:00', off: '07:00' })).toBe('4 pm until morning');
+    expect(timesLine({ on: '19:15', off: '01:00' })).toBe('7:15 pm to 1 am');
   });
 });

@@ -57,6 +57,14 @@ test('after one visit the app opens offline with the map area seen last', async 
   await context.setOffline(false);
 });
 
+test('the first visit keeps the app\'s own map style, so a map opens offline before any reload', async ({ page }) => {
+  unmocked = await mockBackend(page, { displays_in_bbox: [] });
+  await page.goto('/');
+  await expect
+    .poll(() => page.evaluate(async () => (await (await caches.open('shell-v1')).keys()).map((r) => new URL(r.url).pathname)), { timeout: 15_000 })
+    .toContain('/map-style.json');
+});
+
 test('each online visit puts back any screen file missing from the cache, as after a new release', async ({ page }) => {
   unmocked = await mockBackend(page, { displays_in_bbox: [] });
   await page.goto('/');
@@ -84,6 +92,18 @@ test('opening the manifest directly never replaces the kept app page', async ({ 
   await page.goto('/about');
   await expect(page.getByText('Lit & Found beta')).toBeVisible();
   await context.setOffline(false);
+});
+
+test('a visit to another page keeps the app page itself, not that page with its own head tags', async ({ page }) => {
+  unmocked = await mockBackend(page, { displays_in_bbox: [] });
+  await page.goto('/');
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller), { timeout: 15_000 }).toBe(true);
+  await page.goto('/about');
+  await expect(page.getByText('Lit & Found beta')).toBeVisible();
+  const keptFrom = () => page.evaluate(async () => new URL((await (await caches.open('shell-v1')).match('/'))?.url ?? 'http://x/none').pathname);
+  // Give the worker's background save time to run, then check which page it kept.
+  await page.waitForTimeout(1_000);
+  expect(await keptFrom()).toBe('/');
 });
 
 test('data calls never go through the worker cache', async ({ page, context }) => {

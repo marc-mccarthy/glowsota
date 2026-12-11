@@ -3,10 +3,13 @@ import { type Href, Link, router, Stack, useLocalSearchParams } from 'expo-route
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
+import { Alerts } from '@/components/Alerts';
 import { Button } from '@/components/Button';
 import { DeleteAccount } from '@/components/DeleteAccount';
 import { DisplayRow, MyLists } from '@/components/MyLists';
 import { loginHref } from '@/lib/next';
+import { signOut } from '@/lib/push';
+import { pushDevice, pushSupported } from '@/lib/pushDevice';
 import {
   handleError, handleProblem, isMadeUpHandle, normalizeHandle, PERSON_REPORTS, profileHref, Refused, reportItem, setBlocked,
   shownName, toggleFollowPerson,
@@ -120,7 +123,7 @@ export default function ProfileScreen() {
   const name = p.mine ? 'Your profile' : shownName(p.handle);
   const joined = new Date(p.joined).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
   return (
-    <ScrollView style={s.screen} contentContainerStyle={[s.pad, { gap: 20 }]} testID="profile-page">
+    <ScrollView keyboardShouldPersistTaps="handled" style={s.screen} contentContainerStyle={[s.pad, { gap: 20 }]} testID="profile-page">
       <Stack.Screen options={{ title: name }} />
       <View style={{ gap: 4 }}>
         <Text role="heading" style={s.h1}>{p.mine ? shownName(p.handle) : name}</Text>
@@ -160,7 +163,7 @@ export default function ProfileScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Report ${name}`}
-          accessibilityState={{ expanded: reporting }}
+          aria-expanded={reporting}
           onPress={() => (userId ? setReporting((v) => !v) : router.push(loginHref(returnTo) as Href))}
           style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
           <Text style={[s.dim, { textDecorationLine: 'underline' }]}>Report</Text>
@@ -177,7 +180,8 @@ export default function ProfileScreen() {
           ))}
         </View>
       )}
-      {note && <Text role="status" style={[s.card, s.text]}>{note}</Text>}
+      {/* Stays on the page, so a note put inside it is read out. */}
+      <View role="status">{note ? <Text style={[s.card, s.text]}>{note}</Text> : null}</View>
 
       {!p.blocked && (
         <View style={{ gap: 6 }}>
@@ -201,7 +205,8 @@ export default function ProfileScreen() {
       )}
 
       {p.mine && userId && <MyLists userId={userId} />}
-      {p.mine && <Button title="Sign out" ghost onPress={() => supabase.auth.signOut().then(() => router.replace('/'))} />}
+      {p.mine && userId && pushSupported && <Alerts userId={userId} />}
+      {p.mine && <Button title="Sign out" ghost onPress={() => signOut(pushDevice).then(() => router.replace('/'))} />}
       {p.mine && userId && <DeleteAccount userId={userId} />}
     </ScrollView>
   );

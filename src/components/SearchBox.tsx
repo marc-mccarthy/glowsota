@@ -6,7 +6,7 @@ import { Icon } from './Icon';
 import type { LngLat } from '@/lib/geocoder';
 import { MIN_QUERY, searchAll, type Suggestion } from '@/lib/search';
 import { configured } from '@/lib/supabase';
-import { c, s, shadow } from '@/lib/theme';
+import { c, s, screenReaderOnly, shadow } from '@/lib/theme';
 
 type Props = {
   /** Results are ranked near here: the map's center. */
@@ -27,7 +27,6 @@ const MAP_LABEL = 'Search the map';
 const idFor = (label: string) => (label === MAP_LABEL ? 'search' : label.toLowerCase().replace(/[^a-z0-9]+/g, '-'));
 // React Native's types lack these ARIA props and the listbox role; react-native-web passes them to the page.
 const aria = (props: Record<string, string | undefined>) => props as object;
-const SCREEN_READER_ONLY = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 } as const;
 
 function useDebounced<T>(value: T, ms: number) {
   const [settled, setSettled] = useState(value);
@@ -161,7 +160,7 @@ export function SearchBox({ near, onChoose, onClear, listHeight, floating, label
           autoCorrect={false}
           autoCapitalize="none"
           enterKeyHint="search"
-          style={{ flex: 1, minWidth: 0, height: 48, paddingHorizontal: 8, color: c.text, fontSize: 16, outlineStyle: 'none' } as object}
+          style={{ flex: 1, minWidth: 0, height: 48, paddingHorizontal: 8, color: c.text, fontSize: 16, outlineOffset: -3 } as object}
         />
         {waiting ? <ActivityIndicator color={c.dim} style={{ width: 44 }} accessibilityLabel="Searching" /> : null}
         {text && !waiting ? (
@@ -199,7 +198,7 @@ export function SearchBox({ near, onChoose, onClear, listHeight, floating, label
       {/* Always in the page, so screen readers announce each change in it. */}
       <Text
         aria-live="polite"
-        style={note ? [s.dim, { paddingHorizontal: 16, paddingVertical: 12, lineHeight: 18, borderTopWidth: 1, borderColor: c.line }] : SCREEN_READER_ONLY}>
+        style={note ? [s.dim, { paddingHorizontal: 16, paddingVertical: 12, lineHeight: 18, borderTopWidth: 1, borderColor: c.line }] : screenReaderOnly}>
         {note ?? count}
       </Text>
     </View>

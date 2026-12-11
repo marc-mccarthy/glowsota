@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { CENTER, MOCK_TILES, mockBackend, type Mocks, mockRouting, PIN, signIn } from './mock';
+import { CENTER, MOCK_TILES, mockBackend, type Mocks, mockRouting, type PathMock, PIN, signIn } from './mock';
 
 let unmocked: string[] = [];
 test.afterEach(() => expect(unmocked, 'requests without a mock').toEqual([]));
@@ -13,6 +13,9 @@ const STOPS = [
 ];
 const TRIP = { stops: STOPS, travel: 'drive', start: START, finish: START, at: 0, passenger: null };
 const STATIONS = [{ id: PIN.id, fm_station: '106.7' }, { id: 'd3', fm_station: null }];
+
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+const ANDROID = 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
 
 type Locks = { taken: number; released: number };
 
@@ -39,7 +42,7 @@ async function openDrive(page: Page, mocks: Mocks = {}, stations: unknown = STAT
   await page.addInitScript((trip) => window.localStorage.getItem('drive-trip') ?? window.localStorage.setItem('drive-trip', trip), JSON.stringify(TRIP));
   const asked: string[] = [];
   unmocked = await mockBackend(page, { displays_in_bbox: [PIN], ...mocks }, () => [], {
-    '/rest/v1/displays': () => ({ status: 200, json: stations }),
+    '/rest/v1/displays': typeof stations === 'function' ? (stations as PathMock) : () => ({ status: 200, json: stations }),
   });
   page.on('request', (r) => r.url().includes('/rest/v1/displays') && asked.push(new URL(r.url()).search));
   await page.goto('/drive');
@@ -69,41 +72,74 @@ test('shows the next stop in big type with its station and how far, and keeps th
   expect(await page.evaluate(() => window.localStorage.getItem('drive-trip'))).toBeNull();
 });
 
-test('Navigate opens this stop in Google Maps, Apple Maps or Waze; Next stop moves on to the way back', async ({ page }) => {
-  await openDrive(page);
-  const navigate = page.getByRole('button', { name: 'Navigate to Maple Street Lights' });
-  await expect(navigate).toHaveAttribute('aria-expanded', 'false');
-  await navigate.click();
-  await expect(navigate).toHaveAttribute('aria-expanded', 'true');
-  await page.getByRole('button', { name: 'Open directions in Google Maps' }).click();
-  await page.getByRole('button', { name: 'Open directions in Apple Maps' }).click();
-  await page.getByRole('button', { name: 'Open directions in Waze' }).click();
-  expect(await opened(page)).toEqual([
-    'https://www.google.com/maps/dir/?api=1&destination=44.970000%2C-93.200000&travelmode=driving',
-    'https://maps.apple.com/?daddr=44.970000,-93.200000&dirflg=d',
-    'https://waze.com/ul?ll=44.970000,-93.200000&navigate=yes',
-  ]);
+test('a computer gets no Waze, and an Android phone no Apple Maps', async ({ browser }) => {
+  for (const [userAgent, apps] of [[undefined, ['Google Maps', 'Apple Maps']], [ANDROID, ['Google Maps', 'Waze']]] as const) {
+    const page = await (await browser.newContext({ userAgent })).newPage();
+    await openDrive(page);
+    await page.getByRole('button', { name: 'Navigate to Maple Street Lights' }).click();
+    await expect(page.getByRole('group', { name: 'Open directions in' }).getByRole('button')).toHaveText([...apps]);
+    await page.context().close();
+  }
+});
 
-  await page.getByRole('button', { name: 'Skip to the next stop' }).click();
+test('Previous stop undoes a skipped stop, and is gone at stop 1', async ({ page }) => {
+  await openDrive(page);
+  const previous = page.getByRole('button', { name: 'Back to the previous stop' });
+  await expect(previous).toHaveCount(0);
+  await page.getByRole('button', { name: 'Skip to the next stop' }).dblclick();
+  await expect(page.getByTestId('drive-progress')).toHaveText('Stop 3 of 3');
+  await previous.click();
   await expect(page.getByTestId('drive-progress')).toHaveText('Stop 2 of 3');
   await expect(page.getByTestId('drive-stop')).toHaveText('Candy Ln');
-  // A street has no one display to check in to, and no station.
-  await expect(page.getByRole('button', { name: /^Lit:/ })).toHaveCount(0);
-  await expect(page.getByTestId('drive-fm')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Skip to the next stop' }).click();
-  await expect(page.getByTestId('drive-stop')).toHaveText('Oak Avenue Glow');
-  // Without the phone's location there is no display to check in to.
-  await expect(page.getByRole('button', { name: /^(Lit|Dark):/ })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Skip to the next stop' }).click();
-  await expect(page.getByTestId('drive-progress')).toHaveText('All 3 stops done');
-  await expect(page.getByText("That's every stop.")).toBeVisible();
-  await page.getByRole('button', { name: 'Navigate back to the start' }).click();
-  await page.getByRole('button', { name: 'Open directions in Waze' }).click();
-  expect((await opened(page)).at(-1)).toBe('https://waze.com/ul?ll=44.960000,-93.210000&navigate=yes');
-
-  // The place in the trip is kept on the phone.
   await page.reload();
-  await expect(page.getByTestId('drive-progress')).toHaveText('All 3 stops done');
+  await expect(page.getByTestId('drive-stop')).toHaveText('Candy Ln');
+  // By keyboard: the button goes at stop 1, and focus moves on to Next stop.
+  await previous.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('drive-stop')).toHaveText('Maple Street Lights');
+  await expect(previous).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Skip to the next stop' })).toBeFocused();
+});
+
+test.describe('on an iPhone', () => {
+  test.use({ userAgent: IPHONE });
+
+  test('Navigate opens this stop in Google Maps, Apple Maps or Waze; Next stop moves on to the way back', async ({ page }) => {
+    await openDrive(page);
+    const navigate = page.getByRole('button', { name: 'Navigate to Maple Street Lights' });
+    await expect(navigate).toHaveAttribute('aria-expanded', 'false');
+    await navigate.click();
+    await expect(navigate).toHaveAttribute('aria-expanded', 'true');
+    await page.getByRole('button', { name: 'Open directions in Google Maps' }).click();
+    await page.getByRole('button', { name: 'Open directions in Apple Maps' }).click();
+    await page.getByRole('button', { name: 'Open directions in Waze' }).click();
+    expect(await opened(page)).toEqual([
+      'https://www.google.com/maps/dir/?api=1&destination=44.970000%2C-93.200000&travelmode=driving',
+      'https://maps.apple.com/?daddr=44.970000,-93.200000&dirflg=d',
+      'https://waze.com/ul?ll=44.970000,-93.200000&navigate=yes',
+    ]);
+
+    await page.getByRole('button', { name: 'Skip to the next stop' }).click();
+    await expect(page.getByTestId('drive-progress')).toHaveText('Stop 2 of 3');
+    await expect(page.getByTestId('drive-stop')).toHaveText('Candy Ln');
+    // A street has no one display to check in to, and no station.
+    await expect(page.getByRole('button', { name: /^Lit:/ })).toHaveCount(0);
+    await expect(page.getByTestId('drive-fm')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Skip to the next stop' }).click();
+    await expect(page.getByTestId('drive-stop')).toHaveText('Oak Avenue Glow');
+    // Without the phone's location there is no display to check in to.
+    await expect(page.getByRole('button', { name: /^(Lit|Dark):/ })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Skip to the next stop' }).click();
+    await expect(page.getByTestId('drive-progress')).toHaveText('All 3 stops done');
+    await expect(page.getByText("That's every stop.")).toBeVisible();
+    await page.getByRole('button', { name: 'Navigate back to the start' }).click();
+    await page.getByRole('button', { name: 'Open directions in Waze' }).click();
+    expect((await opened(page)).at(-1)).toBe('https://waze.com/ul?ll=44.960000,-93.210000&navigate=yes');
+
+    // The place in the trip is kept on the phone.
+    await page.reload();
+    await expect(page.getByTestId('drive-progress')).toHaveText('All 3 stops done');
+  });
 });
 
 test.describe('with location allowed', () => {
@@ -119,6 +155,8 @@ test.describe('with location allowed', () => {
     await expect(page.getByTestId('drive-progress')).toHaveText('Stop 2 of 3');
     await expect(page.getByTestId('drive-stop')).toHaveText('Candy Ln');
     await expect(page.getByText('Is Maple Street Lights lit?')).toBeVisible();
+    // The card has moved on, but the station playing outside is the house in front of them.
+    await expect(page.getByTestId('drive-fm-here')).toHaveText('Maple Street Lights: Tune to 106.7 FM');
 
     await page.getByRole('button', { name: 'Lit: Maple Street Lights is lit tonight' }).click();
     await expect(page.getByText('Are you a passenger?')).toBeVisible();
@@ -140,13 +178,31 @@ test.describe('with location allowed', () => {
     await expect(page.getByRole('button', { name: /^(Lit|Dark):/ })).toHaveCount(0);
   });
 
+  test('a rough fix says it waits for a closer location, and moves nothing', async ({ page, context }) => {
+    await context.setGeolocation({ latitude: PIN.lat, longitude: PIN.lng, accuracy: 400 });
+    await openDrive(page);
+    await expect(page.getByText('Waiting for a closer location to check in…')).toBeVisible();
+    await expect(page.getByTestId('drive-progress')).toHaveText('Stop 1 of 3');
+    await expect(page.getByRole('button', { name: /^(Lit|Dark):/ })).toHaveCount(0);
+    await context.setGeolocation({ latitude: PIN.lat, longitude: PIN.lng, accuracy: 10 });
+    await expect(page.getByTestId('drive-progress')).toHaveText('Stop 2 of 3');
+    await expect(page.getByText('Waiting for a closer location to check in…')).toHaveCount(0);
+  });
+
   test('a driver who answers No never sees Lit or Dark again on this trip', async ({ page, context }) => {
     await context.setGeolocation({ latitude: PIN.lat, longitude: PIN.lng });
     await openDrive(page);
     await expect(page.getByTestId('drive-progress')).toHaveText('Stop 2 of 3');
-    await page.getByRole('button', { name: 'Dark: Maple Street Lights is dark tonight' }).click();
-    await page.getByRole('button', { name: 'No, I am driving' }).click();
+    // By keyboard: the question takes focus from the button it replaced, and the answer hands it on.
+    await page.getByRole('button', { name: 'Dark: Maple Street Lights is dark tonight' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: 'Yes, I am a passenger' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'No, I am driving' })).toBeFocused();
+    await page.keyboard.press('Enter');
     await expect(page.getByRole('button', { name: /^(Lit|Dark):/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Skip to the next stop' })).toBeFocused();
+    await expect(page.getByRole('button', { name: "Open the kids' light hunt" }), 'the hunt is for passengers').toHaveCount(0);
     await page.getByRole('button', { name: 'Skip to the next stop' }).click();
     await expect(page.getByTestId('drive-stop')).toHaveText('Oak Avenue Glow');
     await expect(page.getByRole('button', { name: /^(Lit|Dark):/ })).toHaveCount(0);
@@ -161,6 +217,7 @@ test('with no route kept on the phone, it says so and goes back to the map', asy
   unmocked = await mockBackend(page, { displays_in_bbox: [PIN] });
   await page.goto('/drive');
   await expect(page.getByText('No route is loaded. Plan one on the map, then tap Start.')).toBeVisible();
+  expect((await locks(page)).taken, 'no screen lock with no route').toBe(0);
   await page.getByRole('button', { name: 'Back to the map' }).click();
   await expect(page.getByRole('button', { name: 'Best route here' })).toBeVisible();
 });
@@ -174,7 +231,8 @@ test('Start on a planned route opens drive mode at its first stop', async ({ pag
   await page.goto('/?at=44.97000,-93.20000,14.00');
   await page.getByRole('button', { name: 'Best route here' }).click();
   const first = await page.getByTestId('route-stop-1').getAttribute('aria-label');
-  await page.getByRole('button', { name: 'Start: go stop by stop in drive mode' }).click();
+  // A double tap opens one drive screen, so one End is back at the route.
+  await page.getByRole('button', { name: 'Start: go stop by stop in drive mode' }).dblclick();
   await expect(page).toHaveURL(/\/drive$/);
   await expect(page.getByTestId('drive-progress')).toHaveText('Stop 1 of 3');
   expect(first).toContain(await page.getByTestId('drive-stop').textContent());
@@ -198,6 +256,19 @@ test('Start on a tour opens drive mode at stop 1, with no way back to a start it
   for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Skip to the next stop' }).click();
   await expect(page.getByRole('button', { name: 'End the drive' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Navigate/ })).toHaveCount(0);
+});
+
+// In a car the signal often returns with no "online" event, so the stations are asked for again on a timer.
+test('a drive that opens without signal shows the stations once the signal comes back', async ({ page }) => {
+  let signal = false;
+  let failed = 0;
+  await openDrive(page, {}, () => (signal ? { status: 200, json: STATIONS } : (failed++, { status: 503, json: { message: 'no signal' } })));
+  await expect(page.getByTestId('drive-stop')).toHaveText('Maple Street Lights');
+  // The database client tries 4 times over a few seconds before it gives up.
+  await expect.poll(() => failed, { timeout: 15_000 }).toBe(4);
+  await expect(page.getByTestId('drive-fm')).toHaveCount(0);
+  signal = true;
+  await expect(page.getByTestId('drive-fm')).toHaveText('Tune to 106.7 FM', { timeout: 20_000 });
 });
 
 test.describe('offline', () => {

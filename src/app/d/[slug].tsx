@@ -8,7 +8,7 @@ export default function DisplayScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const title = useDisplay(slug).data?.title;
   return (
-    <ScrollView style={s.screen} contentContainerStyle={s.pad}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={s.screen} contentContainerStyle={s.pad}>
       {title && <Stack.Screen options={{ title }} />}
       <DisplayView slug={slug} returnTo={`/d/${encodeURIComponent(slug)}`} />
     </ScrollView>

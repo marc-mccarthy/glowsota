@@ -86,18 +86,21 @@ describe('bottom sheet stops', () => {
   });
 });
 
+// A numbered stop is a 12 px circle with a 2 px ring, so its edge sits 14 px out from the fitted point.
+const STOP = 14;
+
 describe('routeFitPadding', () => {
   it('keeps a phone route clear of the floating search, chips and map buttons', () => {
     const p = routeFitPadding(true);
     expect(p.top).toBeGreaterThanOrEqual(116 + 20);
-    expect(p.right).toBeGreaterThanOrEqual(44 + 10 + 10);
+    expect(p.right).toBeGreaterThanOrEqual(10 + 44 + STOP + 10);
     expect(p.bottom).toBe(40);
   });
 
   it('keeps a desktop route clear of the map buttons', () => {
     const p = routeFitPadding(false);
     expect(p.top).toBeGreaterThanOrEqual(10 + 20);
-    expect(p.right).toBeGreaterThanOrEqual(44 + 10 + 10);
+    expect(p.right).toBeGreaterThanOrEqual(10 + 44 + STOP + 10);
     expect(p.bottom).toBe(40);
   });
 });

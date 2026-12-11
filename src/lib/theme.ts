@@ -9,6 +9,9 @@ export const shadow = {
   high: '0 4px 16px rgba(0, 0, 0, 0.45)',
 };
 
+/** Read by screen readers, not shown. */
+export const screenReaderOnly = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 } as const;
+
 export const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: c.bg },
   pad: { padding: 16, gap: 12, maxWidth: 720, width: '100%', alignSelf: 'center' },

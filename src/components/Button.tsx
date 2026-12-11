@@ -26,10 +26,12 @@ export function Button({ title, onPress, ghost, busy, disabled, style, label, pr
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      // While busy it ignores presses but is not disabled: a disabled web button drops keyboard and screen-reader focus.
+      accessibilityLabel={label ?? (busy ? (busyTitle ?? title) : undefined)}
       aria-pressed={pressed}
-      onPress={onPress}
-      disabled={disabled || busy}
+      aria-busy={busy}
+      onPress={busy ? undefined : onPress}
+      disabled={disabled}
       style={[s.btn, danger && s.btnDanger, ghost && s.btnGhost, ghost && pressed && s.btnGhostOn, (icon || (busy && busyTitle)) && { flexDirection: 'row', gap: 8 }, (disabled || busy) && { opacity: 0.5 }, style]}>
       {busy && busyTitle ? (
         <>

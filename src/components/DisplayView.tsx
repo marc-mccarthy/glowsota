@@ -15,8 +15,10 @@ import { OwnerPanel } from '@/components/OwnerPanel';
 import { PhotoViewer } from '@/components/PhotoViewer';
 import { cityHref, cityName } from '@/lib/city';
 import { sendCheckIn } from '@/lib/checkin';
-import { directionsUrl, displayLink, fmText, litLine, noteSpot, shareLink, toggleSave } from '@/lib/display';
+import { errorText } from '@/lib/errorText';
+import { directionsUrl, displayLink, fmText, litLine, noteSpot, shareLink, shareNav, siteOrigin, toggleSave } from '@/lib/display';
 import { loginHref } from '@/lib/next';
+import { timesLine } from '@/lib/nightly';
 import { profileHref, reportItem, shownName, toggleFollowDisplay } from '@/lib/social';
 import { lightsText, originLine, seasonDates } from '@/lib/source';
 import { starLabel, starText, toggleStar, visitorSession } from '@/lib/stars';
@@ -86,17 +88,17 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
       if (msg) setNote({ text: msg, spot: noteSpot(name), error: false });
       await refresh();
     } catch (e) {
-      setNote({ text: e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e), spot: noteSpot(name), error: true });
+      setNote({ text: errorText(e), spot: noteSpot(name), error: true });
     } finally {
       setBusy(null);
     }
   }
 
-  const reportPhoto = (photo: { id: string }) => {
+  const reportPhoto = (photo: { id: string }, reason: string) => {
     setViewing(null);
     if (needEmail()) return;
     void run('photo-report', async () => {
-      await reportItem('photo', photo.id, 'offensive');
+      await reportItem('photo', photo.id, reason);
       return 'Thanks: we review reports within 24 hours.';
     });
   };
@@ -123,8 +125,8 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
   async function share() {
     setNote(null);
     try {
-      const url = displayLink(d!.slug, globalThis.location?.origin ?? '');
-      if ((await shareLink({ title: d!.title, url }, navigator)) === 'copied') setNote({ text: 'Link copied. Paste it anywhere to share these lights.', spot: 'actions', error: false });
+      const url = displayLink(d!.slug, siteOrigin());
+      if ((await shareLink({ title: d!.title, url }, shareNav())) === 'copied') setNote({ text: 'Link copied. Paste it anywhere to share these lights.', spot: 'actions', error: false });
     } catch (e) {
       setNote({ text: (e as Error).message, spot: 'actions', error: true });
     }
@@ -179,6 +181,7 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
   const fm = fmText(d.fm_station);
   const dates = seasonDates(d.starts_on, d.ends_on);
   const lights = lightsText(d.light_count);
+  const nightly = timesLine({ on: d.lights_on, off: d.lights_off });
   const origin = originLine(d);
   const lit = d.lit_state === 'lit';
   const cityPage = d.on_city_page ? cityHref(d.state, d.city_slug) : null;
@@ -207,7 +210,7 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
           )}
         </View>
         <View style={s.row}>
-          <Text style={[s.chip, s.dim, lit && { backgroundColor: c.glow, color: c.onGlow, borderColor: c.glow }, d.lit_state === 'dark' && { color: c.text, borderColor: c.danger }]}>{litLine(d.lit_state, d.last_lit_at, undefined, d.confirmed)}</Text>
+          <Text style={[s.chip, s.dim, lit && { color: c.glow, borderColor: c.glow }, d.lit_state === 'dark' && { color: c.text, borderColor: c.danger }]}>{litLine(d.lit_state, d.last_lit_at, undefined, d.confirmed)}</Text>
           {d.owner_listed && <Text style={[s.chip, { color: c.text, fontSize: 13, fontWeight: '600' }]}>Listed by the owner</Text>}
         </View>
         <Button title="Directions" icon="directions" onPress={() => Linking.openURL(directionsUrl(d.lat, d.lng))} />
@@ -237,10 +240,6 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
           </ScrollView>
         )}
         <PhotoViewer photos={d.photos} title={d.title} index={viewing} onIndex={setViewing} onReport={reportPhoto} />
-        <View>
-          <Button title="Add photos" ghost style={{ alignSelf: 'flex-start' }} busy={busy === 'photo'} onPress={() => !needEmail() && addPhotos()} />
-          <ActionNote note={note} spot="photo" />
-        </View>
         {d.status === 'live' && !d.owner && (
           <View>
             <View style={s.card}>
@@ -253,6 +252,10 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
             <ActionNote note={note} spot="checkin" />
           </View>
         )}
+        <View>
+          <Button title="Add photos" ghost style={{ alignSelf: 'flex-start' }} busy={busy === 'photo'} onPress={() => !needEmail() && addPhotos()} />
+          <ActionNote note={note} spot="photo" />
+        </View>
         {d.status === 'live' && <AddToTour displayId={d.id} returnTo={returnTo} />}
         {d.status === 'live' && (
           <View>
@@ -267,10 +270,11 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
             <ActionNote note={note} spot="follow" />
           </View>
         )}
-        {(d.hours || fm || dates || lights || d.cost || d.website) && (
+        {(d.hours || nightly || fm || dates || lights || d.cost || d.website) && (
           <View style={{ gap: 4 }}>
             {dates && <Text style={s.text}><Text style={s.dim}>Season  </Text>{dates}</Text>}
             {d.hours && <Text style={s.text}><Text style={s.dim}>Hours  </Text>{d.hours}</Text>}
+            {nightly && <Text style={s.text}><Text style={s.dim}>Lights on  </Text>{nightly}</Text>}
             {d.cost && <Text style={s.text}><Text style={s.dim}>Cost  </Text>{d.cost}</Text>}
             {lights && <Text style={s.text}>{lights}</Text>}
             {fm && <Text style={s.text}>{fm}</Text>}
@@ -297,7 +301,7 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
         <View>
           <Pressable
             accessibilityRole="button"
-            accessibilityState={{ expanded: reporting }}
+            aria-expanded={reporting}
             onPress={() => !needEmail() && setReporting((v) => !v)}
             style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
             <Text style={[s.dim, { textDecorationLine: 'underline' }]}>Report this listing</Text></Pressable>

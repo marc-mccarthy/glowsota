@@ -99,8 +99,8 @@ test.describe('add a display', () => {
     await page.getByRole('button', { name: 'A place I saw' }).click();
     const post = page.getByRole('button', { name: 'Post display' });
     const name = page.getByPlaceholder(/^Name, for example/);
-    const address = page.getByPlaceholder('Street address');
-    const city = page.getByPlaceholder('City');
+    const address = page.getByLabel('Street address', { exact: true });
+    const city = page.getByLabel('City', { exact: true });
     const placePin = () =>
       expect(async () => {
         await clickMapCenter(page);
@@ -114,7 +114,7 @@ test.describe('add a display', () => {
     await expect(page.getByText('Place the pin on the house.'), 'the form says what it still needs').toBeVisible();
 
     await placePin();
-    await expect(page.getByPlaceholder('ZIP'), 'the nearest address fills the form').toHaveValue('55401');
+    await expect(page.getByLabel('ZIP', { exact: true }), 'the nearest address fills the form').toHaveValue('55401');
     await expect(post).toBeEnabled();
 
     await name.fill('Ma');
@@ -128,15 +128,15 @@ test.describe('add a display', () => {
     await placePin();
     await expect(post).toBeEnabled();
     await page.getByPlaceholder(/^Hours, for example/).fill(' 5 to 10 pm ');
-    await page.getByRole('button', { name: 'Lights on: 5 pm' }).click();
-    await page.getByRole('button', { name: 'Lights off: Midnight' }).click();
-    await expect(page.getByRole('button', { name: 'Lights on: 5 pm' })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'Lights on: 5:30 pm' }).click();
+    await page.getByRole('button', { name: 'Lights off: All night' }).click();
+    await expect(page.getByRole('button', { name: 'Lights on: 5:30 pm' })).toHaveAttribute('aria-pressed', 'true');
 
     await post.click();
     await expect(page.getByText('This display is already on the map.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Open it to add your photos' })).toHaveAttribute('href', '/d/maple-street-lights');
     expect(created).toHaveLength(1);
-    expect(created[0]).toMatchObject({ p_title: 'Maple Street Lights', p_address: '123 Maple St', p_city: 'Minneapolis', p_address_source: 'metrogis', p_hours: '5 to 10 pm', p_self: false, p_lights_on: '17:00', p_lights_off: '00:00' });
+    expect(created[0]).toMatchObject({ p_title: 'Maple Street Lights', p_address: '123 Maple St', p_city: 'Minneapolis', p_address_source: 'metrogis', p_hours: '5 to 10 pm', p_self: false, p_lights_on: '17:30', p_lights_off: '07:00' });
     expect(created[0], 'a post never claims to be the owner').not.toHaveProperty('p_is_owner');
   });
 
@@ -151,7 +151,7 @@ test.describe('add a display', () => {
     });
     await page.goto('/add');
     await page.getByRole('button', { name: 'A place I saw' }).click();
-    const address = page.getByPlaceholder('Street address');
+    const address = page.getByLabel('Street address', { exact: true });
     await address.fill('9 Our Own Rd');
     await expect(async () => {
       await clickMapCenter(page);
@@ -161,7 +161,7 @@ test.describe('add a display', () => {
     // Give the lookup's answer time to reach the form, since a typed address must survive it.
     await page.waitForTimeout(1_000);
     await expect(address).toHaveValue('9 Our Own Rd');
-    await expect(page.getByPlaceholder('ZIP')).toHaveValue('');
+    await expect(page.getByLabel('ZIP', { exact: true })).toHaveValue('');
   });
 
   test('the first search looks up Twin Cities addresses, and a street only moves the map', async ({ page }) => {
@@ -188,15 +188,15 @@ test.describe('add a display', () => {
     await search.fill('maple street');
     await page.getByRole('option', { name: 'Maple Street, Minneapolis, Minnesota' }).click();
     await expect(page.getByText('Place the pin on the house.'), 'a street places no pin').toBeVisible();
-    await expect(page.getByPlaceholder('Street address'), 'and fills no house').toHaveValue('');
+    await expect(page.getByLabel('Street address', { exact: true }), 'and fills no house').toHaveValue('');
     expect(lookups).toBe(0);
 
     await search.fill('123 maple');
     await page.getByRole('option', { name: '123 Maple St, Minneapolis 55401' }).click();
 
-    await expect(page.getByPlaceholder('Street address')).toHaveValue('123 Maple St');
-    await expect(page.getByPlaceholder('City'), 'the city has no ZIP in it').toHaveValue('Minneapolis');
-    await expect(page.getByPlaceholder('ZIP')).toHaveValue('55401');
+    await expect(page.getByLabel('Street address', { exact: true })).toHaveValue('123 Maple St');
+    await expect(page.getByLabel('City', { exact: true }), 'the city has no ZIP in it').toHaveValue('Minneapolis');
+    await expect(page.getByLabel('ZIP', { exact: true })).toHaveValue('55401');
     expect(metro[0], 'the search was ranked near the Twin Cities before any pin').toMatchObject({ p_query: '123 maple' });
     expect(metro[0].p_lng).toEqual(expect.any(Number));
   });
@@ -230,7 +230,7 @@ test.describe('add a display', () => {
       await expect(message).toBeVisible({ timeout: 1_000 });
     }).toPass({ timeout: 20_000 });
     await clickMapCenter(page);
-    await expect(page.getByPlaceholder('Street address'), 'the next lookup works').toHaveValue('123 Maple St');
+    await expect(page.getByLabel('Street address', { exact: true }), 'the next lookup works').toHaveValue('123 Maple St');
     await expect(message, 'and clears the message').toHaveCount(0);
   });
 

@@ -6,7 +6,7 @@ const CONTACT = process.env.EXPO_PUBLIC_CONTACT_EMAIL;
 
 export default function About() {
   return (
-    <ScrollView style={s.screen} contentContainerStyle={s.pad}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={s.screen} contentContainerStyle={s.pad}>
       <Text style={s.h1}>Lit & Found beta</Text>
       <Text style={s.text}>A shared map of holiday lights: find displays near you, plan a lights route, add the displays you know, and tap Lit tonight when you pass one.</Text>
       <Text style={s.h2}>Rules</Text>

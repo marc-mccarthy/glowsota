@@ -10,6 +10,7 @@ jest.mock('expo-image-manipulator', () => ({
 
 const resizes: object[] = [];
 const upload = jest.fn();
+const remove = jest.fn();
 const rpc = jest.fn();
 const bodies: Record<string, ArrayBuffer> = { 'blob:full': new ArrayBuffer(8), 'blob:thumb': new ArrayBuffer(2) };
 
@@ -31,8 +32,9 @@ beforeEach(() => {
   });
   globalThis.fetch = jest.fn(async (uri: string) => ({ arrayBuffer: async () => bodies[uri] })) as never;
   upload.mockReset().mockResolvedValue({ error: null });
+  remove.mockReset().mockResolvedValue({ error: null });
   rpc.mockReset().mockImplementation(async (fn: string) => (fn === 'photo_folder' ? { data: 'f1', error: null } : { error: null }));
-  jest.spyOn(supabase.storage, 'from').mockReturnValue({ upload } as never);
+  jest.spyOn(supabase.storage, 'from').mockReturnValue({ upload, remove } as never);
   jest.spyOn(supabase, 'rpc').mockImplementation(rpc);
 });
 
@@ -76,10 +78,31 @@ test('stops and throws when a storage upload fails', async () => {
   expect(rpc).not.toHaveBeenCalledWith('add_photo', expect.anything());
 });
 
-test('throws when registering the photo fails', async () => {
-  const failure = new Error('rate limited');
+test('keeps the files when the reply to registering is lost, as the photo may be saved', async () => {
+  const failure = { message: 'TypeError: Failed to fetch', code: '' };
   rpc.mockImplementation(async (fn: string) => (fn === 'photo_folder' ? { data: 'f1', error: null } : { error: failure }));
   await expect(uploadPhoto('d1', wide)).rejects.toBe(failure);
+  expect(remove).not.toHaveBeenCalled();
+});
+
+test('throws when registering the photo fails', async () => {
+  const failure = Object.assign(new Error('rate limited'), { code: 'P0001' });
+  rpc.mockImplementation(async (fn: string) => (fn === 'photo_folder' ? { data: 'f1', error: null } : { error: failure }));
+  await expect(uploadPhoto('d1', wide)).rejects.toBe(failure);
+  const paths = upload.mock.calls.map((c) => c[0]);
+  expect(remove).toHaveBeenCalledWith(paths);
+});
+
+test('removes the full size when the thumb upload fails', async () => {
+  const failure = new Error('quota');
+  upload.mockResolvedValueOnce({ error: null }).mockResolvedValueOnce({ error: failure });
+  await expect(uploadPhoto('d1', wide)).rejects.toBe(failure);
+  expect(remove).toHaveBeenCalledWith([upload.mock.calls[0][0]]);
+});
+
+test('keeps the files when the photo is registered', async () => {
+  await uploadPhoto('d1', wide);
+  expect(remove).not.toHaveBeenCalled();
 });
 
 test('uploads nothing when the photo folder cannot be fetched', async () => {

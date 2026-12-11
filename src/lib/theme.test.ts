@@ -75,14 +75,15 @@ test.each([
   ['dim on card', night.dim, night.card],
   ['gold on card', night.glow, night.card],
   ['button label on gold', night.onGlow, night.glow],
-  ['error on card', c.danger, night.card],
+  ['error on card', night.danger, night.card],
 ])('drive mode %s meets 4.5:1', (_name, fg, bg) => {
   expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
 });
 
-test('drive mode glares less than the map: dimmer text and gold', () => {
+test('drive mode glares less than the map: dimmer text, gold and error red', () => {
   expect(luminance(night.text)).toBeLessThan(luminance(c.text));
   expect(luminance(night.glow)).toBeLessThan(luminance(c.glow));
+  expect(luminance(night.danger)).toBeLessThan(luminance(c.danger));
   expect(luminance(night.bg)).toBeLessThanOrEqual(luminance(c.bg));
 });
 

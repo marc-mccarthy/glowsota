@@ -24,17 +24,24 @@ test('a comment and a photo are reported from the display page', async ({ page }
     },
   }, () => [], photoFiles);
   await page.goto('/d/maple-street-lights');
-  await page.getByRole('button', { name: 'Report the comment from jingle_jo' }).click();
+  const reportComment = page.getByRole('button', { name: 'Report the comment from jingle_jo' });
+  await reportComment.click();
+  await expect(reportComment).toHaveAttribute('aria-expanded', 'true');
+  expect(reports).toEqual([]);
+  await page.getByRole('button', { name: 'Spam', exact: true }).click();
   await expect(page.getByText('Thanks: we review reports within 24 hours.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Spam', exact: true })).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Open photo 1 of 1 full screen' }).click();
   const viewer = page.getByRole('dialog', { name: 'Photos of Maple Street Lights' });
   await viewer.getByRole('button', { name: 'Report photo 1' }).click();
+  expect(reports).toHaveLength(1);
+  await viewer.getByRole('button', { name: "Shows people, a car plate or a home's inside" }).click();
   await expect(viewer).toBeHidden();
   await expect(page.getByText('Thanks: we review reports within 24 hours.')).toBeVisible();
   expect(reports).toEqual([
-    { p_target_type: 'comment', p_target_id: 'c1', p_reason: 'offensive' },
-    { p_target_type: 'photo', p_target_id: 'p1', p_reason: 'offensive' },
+    { p_target_type: 'comment', p_target_id: 'c1', p_reason: 'spam' },
+    { p_target_type: 'photo', p_target_id: 'p1', p_reason: 'safety' },
   ]);
 });
 
@@ -44,6 +51,16 @@ test('your own comment has no Report link', async ({ page }) => {
   await page.goto('/d/maple-street-lights');
   await expect(page.getByText('Buy cheap lights here')).toBeVisible();
   await expect(page.getByRole('button', { name: /^Report the comment/ })).toHaveCount(0);
+});
+
+test('your held comment says it is waiting for review', async ({ page }) => {
+  await signIn(page);
+  unmocked = await mockBackend(page, {
+    display_detail: { ...DETAIL, comments: [{ ...COMMENT, mine: true, pending: true }, { ...COMMENT, id: 'c2', body: 'Shown to all', pending: false }] },
+  });
+  await page.goto('/d/maple-street-lights');
+  await expect(page.getByText('Buy cheap lights here')).toBeVisible();
+  await expect(page.getByText('Waiting for review')).toHaveCount(1);
 });
 
 test('moderators approve a held comment, remove a reported photo, ban with a second tap, and edit the words', async ({ page }, info) => {
@@ -107,4 +124,28 @@ test('moderators approve a held comment, remove a reported photo, ban with a sec
   await page.getByRole('button', { name: 'Remove casino' }).click();
   await expect(page.getByText('casino', { exact: true })).toHaveCount(0);
   expect(calls).toEqual(['comment c1 approved', 'photo p1 rejected', 'ban report 42', 'word grinch deals true', 'word casino false']);
+});
+
+test('moderators open and remove a reported tour', async ({ page }) => {
+  await signIn(page);
+  const calls: string[] = [];
+  let queue: object[] = [
+    { ...QUEUED, kind: 'report', id: '43', display_id: null, title: 'offensive', detail: 'tour: Bad loop', slug: null, thumb: null, target_type: 'tour', target_id: 'tour-1' },
+  ];
+  unmocked = await mockBackend(page, {
+    admin_queue: () => queue,
+    admin_words: () => [],
+    admin_remove_tour: (args) => {
+      calls.push(`remove ${args.p_tour}`);
+      queue = [];
+      return null;
+    },
+  });
+  await page.goto('/admin');
+  await expect(page.getByText('tour: Bad loop')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open tour' })).toHaveAttribute('href', '/tour/tour-1');
+  await expect(page.getByRole('button', { name: 'Ban jingle_jo' })).toBeVisible();
+  await page.getByRole('button', { name: 'Remove tour' }).click();
+  await expect(page.getByText('Nothing waiting.')).toBeVisible();
+  expect(calls).toEqual(['remove tour-1']);
 });

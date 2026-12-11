@@ -27,6 +27,8 @@ insert into scale_queries (label, q) values
   ('list: lit tonight, 25 miles', $q$select * from nearby_displays(-93.265, 44.977, 25, p_lit_only => true)$q$),
   ('list: top rated, 25 miles', $q$select * from nearby_displays(-93.265, 44.977, 25, p_top => true)$q$),
   ('list: newly added, 25 miles', $q$select * from nearby_displays(-93.265, 44.977, 25, p_new => true)$q$),
+  ('list: ticketed, 25 miles', $q$select * from nearby_displays(-93.265, 44.977, 25, p_tags => '{ticketed}')$q$),
+  ('list: top rated, ticketed, 25 miles', $q$select * from nearby_displays(-93.265, 44.977, 25, p_tags => '{ticketed}', p_top => true)$q$),
   ('list: trending, 25 miles', $q$select * from trending_near(-93.265, 44.977, 25)$q$),
   ('list: best streets, 25 miles', $q$select * from hot_streets_near(-93.265, 44.977, 25)$q$),
   ('list: popular tours, 25 miles', $q$select * from popular_tours(-93.265, 44.977)$q$),

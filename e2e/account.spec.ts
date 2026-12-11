@@ -79,7 +79,10 @@ test('deleting your account checks it, removes your files, then the account, and
 
   await page.getByRole('button', { name: 'Delete my account' }).click();
   await page.getByRole('button', { name: 'Delete everything' }).click();
-  await expect(page.getByRole('button', { name: 'Deleting…' })).toBeDisabled();
+  // Busy, not disabled, so focus stays on it; a second press sends nothing (the steps below hold one of each).
+  const deleting = page.getByRole('button', { name: 'Deleting…' });
+  await expect(deleting).toHaveAttribute('aria-busy', 'true');
+  await deleting.click();
   await expect(page.getByRole('button', { name: 'Cancel' })).toBeDisabled();
   release();
   await expect(page).toHaveURL(/\/(\?.*)?$/);
@@ -128,4 +131,14 @@ test('moderators delete the files a deleted account left on its displays', async
   await page.getByRole('button', { name: 'Delete files' }).click();
   await expect(page.getByText('Nothing waiting.')).toBeVisible();
   expect(steps).toEqual(['take photos', 'DELETE photos d9/j/b.jpg,d9/j/b_t.jpg']);
+});
+
+test('the website shows no phone alerts, and Sign out still signs you out', async ({ page }) => {
+  const steps: string[] = [];
+  await openProfile(page, steps);
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  await expect(page.getByText('Alerts on this phone')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL(/\/(\?.*)?$/);
+  expect(steps).toEqual(['logout']);
 });

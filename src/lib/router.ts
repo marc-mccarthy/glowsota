@@ -1,6 +1,7 @@
 import type { LineString } from 'geojson';
 
 import type { LngLat } from '@/lib/geocoder';
+import { outsideFetch } from '@/lib/outside';
 
 export type Travel = 'drive' | 'walk';
 
@@ -57,7 +58,7 @@ const coords = (points: LngLat[]) => points.map((p) => `${p.lng.toFixed(4)},${p.
  * OSRM (the public demo server is free, no key, fair use, and drives only), so walking routes
  * use the straight-line estimate. Durations it cannot find come back as the estimate.
  */
-export function osrmRouter(base: string, fetcher: Fetcher = (url, init) => fetch(url, init)): Router {
+export function osrmRouter(base: string, fetcher: Fetcher = outsideFetch): Router {
   const get = async (url: string, signal?: AbortSignal) => {
     const res = await fetcher(url, { signal });
     if (!res.ok) throw new Error(`Routing failed (${res.status})`);

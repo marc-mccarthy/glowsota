@@ -1,8 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import {
-  claimHouse, cleanCode, cleanNames, dealCards, favoriteChoices, finish, isCode, ITEMS, lineCount, lines, mark, newCode, newHunt,
-  pickedIds, pickFavorite, readHunt, starFavorites,
+  carCode, claimHouse, cleanCode, cleanNames, codeSize, dealCards, favoriteChoices, finish, isCode, ITEMS, lastClaimer, lineCount, lines,
+  mark, nameSize, newCode, newHunt, pickedIds, pickFavorite, pictureSize, rareCount, readHunt, starFavorites, undoHouse,
 } from '@/lib/hunt';
 import type { RouteStop } from '@/lib/route';
 
@@ -31,14 +31,30 @@ describe('light hunt', () => {
     expect(dealCards('BCDE', 'house', 3, 4)).toEqual([]);
   });
 
-  it('makes 4-letter codes without I or O, and cleans a typed one', () => {
-    const code = newCode(() => 0.99);
-    expect(code).toBe('ZZZZ');
-    expect(isCode(newCode())).toBe(true);
-    expect(cleanCode(' ab-c d9e ')).toBe('ABCD');
+  it('makes codes of 4 letters without I or O and the card size, and cleans a typed one', () => {
+    const letters = newCode(() => 0.99);
+    expect(letters).toBe('ZZZZ');
+    expect(carCode(letters, 4)).toBe('ZZZZ4');
+    expect(isCode(carCode(newCode(), 3))).toBe(true);
+    expect(cleanCode(' ab-c d9e3 ')).toBe('ABCD3');
+    expect(cleanCode('abc4d')).toBe('ABCD');
     expect(cleanCode('oil')).toBe('L');
-    expect(isCode('ABCI')).toBe(false);
-    expect(isCode('ABC')).toBe(false);
+    expect(isCode('ABCD')).toBe(false);
+    expect(isCode('ABCI3')).toBe(false);
+    expect(isCode('ABCD5')).toBe(false);
+    expect(codeSize('ABCD4')).toBe(4);
+    expect(codeSize('ABCD3')).toBe(3);
+  });
+
+  it('gives every card in a game the same small number of rare things', () => {
+    const rare = new Set(ITEMS.filter((i) => i.rare).map((i) => i.id));
+    expect(rare.size).toBeGreaterThanOrEqual(8);
+    for (const code of ['BCDE3', 'ZZZZ4', 'KMPQ3', 'AAAA4']) {
+      const size = codeSize(code);
+      for (const card of dealCards(code, 'race', size, 4)) {
+        expect(card.filter((id) => rare.has(id))).toHaveLength(rareCount(size));
+      }
+    }
   });
 
   it('keeps 1 to 4 first names, trimmed', () => {
@@ -90,6 +106,14 @@ describe('light hunt', () => {
     h = claimHouse(claimHouse(claimHouse(claimHouse(h))));
     expect(h.houses).toEqual([2, 1, 1]);
     expect(h.turn).toBe(1);
+    // Undo takes back Ava's last claim and gives her the turn again.
+    expect(lastClaimer(h)).toBe(0);
+    h = undoHouse(h);
+    expect(h.houses).toEqual([1, 1, 1]);
+    expect(h.turn).toBe(0);
+    const fresh = newHunt('house', 3, 'BCDE', ['Ava', 'Ben']);
+    expect(lastClaimer(fresh)).toBeNull();
+    expect(undoHouse(fresh)).toBe(fresh);
   });
 
   it('players pick favorites from the route displays, each display starred once', () => {
@@ -114,6 +138,10 @@ describe('light hunt', () => {
     expect(readHunt(JSON.stringify({ ...h, size: 5 }))).toBeNull();
     expect(readHunt(JSON.stringify({ ...h, names: [] }))).toBeNull();
     expect(readHunt(JSON.stringify({ ...h, marks: [] }))).toBeNull();
+    expect(readHunt(JSON.stringify({ ...h, cards: [['no-such-item', ...h.cards[0].slice(1)]] }))).toBeNull();
+    expect(readHunt(JSON.stringify({ ...h, cards: [h.cards[0].slice(1)] }))).toBeNull();
+    expect(readHunt(JSON.stringify({ ...h, winner: 'Ava' }))).toBeNull();
+    expect(readHunt(JSON.stringify({ ...h, houses: [] }))).toBeNull();
   });
 
   it('stars each favorite as the adult, counting a star already there as done', async () => {
@@ -128,5 +156,52 @@ describe('light hunt', () => {
     } as unknown as SupabaseClient;
     await starFavorites(['a', 'b'], 'u1', client);
     expect(rows).toEqual([{ display_id: 'a', user_id: 'u1' }, { display_id: 'b', user_id: 'u1' }]);
+  });
+});
+
+describe('nameSize', () => {
+  it('keeps the usual sizes when the longest word fits', () => {
+    expect(nameSize(358, 4, 'Gingerbread person')).toBe(12);
+    expect(nameSize(288, 3, 'Gingerbread person')).toBe(13);
+    expect(nameSize(288, 4, 'Toy train')).toBe(12);
+  });
+
+  it('shrinks a long word on a narrow 4 × 4 card so it fits one line, never below 10', () => {
+    expect(nameSize(288, 4, 'Peppermint candy')).toBe(10);
+    expect(nameSize(288, 4, 'Snowflake lights')).toBe(11);
+    expect(nameSize(200, 4, 'Gingerbread person')).toBe(10);
+  });
+
+  it('every item fits its longest word at 320 px, measured at 0.54 of the size per letter', () => {
+    const inner = (288 - 6 * 3) / 4 - 4 - 4;
+    for (const { name } of ITEMS) {
+      const longest = Math.max(...name.split(' ').map((w) => w.length));
+      expect(longest * 0.54 * nameSize(288, 4, name)).toBeLessThanOrEqual(inner);
+    }
+  });
+
+  it('uses the usual size before the card is measured', () => {
+    expect(nameSize(0, 4, 'Gingerbread person')).toBe(12);
+  });
+});
+
+describe('pictureSize', () => {
+  it('keeps the phone sizes on a 390-wide screen', () => {
+    expect(pictureSize(358, 3)).toBe(34);
+    expect(pictureSize(358, 4)).toBe(26);
+  });
+
+  it('grows with the square on a wide card, so the pictures do not look lost', () => {
+    expect(pictureSize(528, 3)).toBe(51);
+    expect(pictureSize(528, 4)).toBe(38);
+  });
+
+  it('shrinks the picture on a narrow phone, so it fits above a two-line name', () => {
+    expect(pictureSize(288, 4)).toBe(19);
+    expect(pictureSize(288, 3)).toBe(34);
+  });
+
+  it('uses the phone size before the card is measured', () => {
+    expect(pictureSize(0, 3)).toBe(34);
   });
 });

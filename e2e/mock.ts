@@ -35,6 +35,8 @@ export const DETAIL: DisplayDetail = {
   on_city_page: true,
   tags: ['drive_by', 'music_sync'],
   hours: null,
+  lights_on: null,
+  lights_off: null,
   fm_station: '99.1',
   status: 'live',
   comment_count: 0,

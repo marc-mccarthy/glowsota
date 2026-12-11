@@ -1,6 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { Share } from 'react-native';
 
-import { commentNoteSpot, directionsUrl, displayLink, fmText, litLine, noteSpot, shareLink, stepPhoto, toggleSave } from './display';
+import { commentNoteSpot, directionsUrl, displayLink, fmText, litLine, noteSpot, shareLink, shareNav, siteOrigin, stepPhoto, swipeStep, toggleSave } from './display';
+import { SITE } from './outside';
 
 const NOW = new Date('2026-12-09T21:00:00-06:00').getTime();
 const minutesAgo = (m: number) => new Date(NOW - m * 60_000).toISOString();
@@ -47,6 +49,18 @@ describe('links', () => {
   });
 });
 
+describe('swipeStep', () => {
+  it('moves to the next photo on a swipe left and back on a swipe right', () => {
+    expect(swipeStep(-80, 10)).toBe(1);
+    expect(swipeStep(80, -10)).toBe(-1);
+  });
+
+  it('ignores a short drag and a mostly up-and-down one', () => {
+    expect(swipeStep(-30, 0)).toBe(0);
+    expect(swipeStep(-80, 120)).toBe(0);
+  });
+});
+
 describe('stepPhoto', () => {
   it('moves through the photos and wraps at the ends', () => {
     expect(stepPhoto(0, 1, 3)).toBe(1);
@@ -79,6 +93,23 @@ describe('shareLink', () => {
   });
   it('says so when neither works', async () => {
     await expect(shareLink(item, {})).rejects.toThrow('Could not share. The link is https://glowsota.com/d/maple');
+  });
+});
+
+describe('sharing from the apps', () => {
+  afterEach(() => jest.restoreAllMocks());
+  it('links to the public site, since an app has no page address', () => {
+    expect(siteOrigin('android')).toBe(SITE);
+    expect(siteOrigin('ios')).toBe(SITE);
+  });
+  it('links to the page it is on in a browser', () => {
+    expect(siteOrigin('web')).toBe(globalThis.location.origin);
+  });
+  it('opens the phone share sheet with the link as the message', async () => {
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
+    const item = { title: 'Maple Street Lights', url: `${SITE}/d/maple` };
+    await expect(shareLink(item, shareNav('android'))).resolves.toBe('shared');
+    expect(share).toHaveBeenCalledWith({ title: item.title, message: item.url, url: item.url });
   });
 });
 

@@ -87,7 +87,7 @@ export function ClaimListing({ display: d, needEmail, run, busy, note }: Props) 
         {state.canClaim && !open && (
           <Pressable
             accessibilityRole="button"
-            accessibilityState={{ expanded: false }}
+            aria-expanded={false}
             onPress={() => !needEmail() && setOpen(true)}
             style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
             <Text style={[s.dim, { textDecorationLine: 'underline' }]}>Is this your home or place? Claim it</Text>

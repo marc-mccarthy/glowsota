@@ -8,12 +8,16 @@ const key = process.env.EXPO_PUBLIC_SUPABASE_KEY ?? '';
 
 export const configured = Boolean(url && key);
 
+/** The apps sign in with a one-time code only the phone that asked can redeem (PKCE); the web keeps its link. */
+export const authFlow = (os: string) => (os === 'web' ? 'implicit' : 'pkce');
+
 export const supabase = createClient(url || 'http://localhost:54321', key || 'missing-key', {
   auth: {
     storage: AsyncStorage,
     autoRefreshToken: true,
     persistSession: true,
     detectSessionInUrl: Platform.OS === 'web',
+    flowType: authFlow(Platform.OS),
   },
 });
 

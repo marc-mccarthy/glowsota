@@ -1,4 +1,4 @@
-import { arrive, awayText, checkStop, displayIds, navApps, newTrip, readTrip, skip, stationMap, stationText } from '@/lib/drive';
+import { arrive, awayText, back, checkStop, deviceKind, displayIds, navApps, newTrip, readTrip, skip, stationMap, stationText, usableFix } from '@/lib/drive';
 import type { RouteStop } from '@/lib/route';
 
 const stop = (id: string, kind: RouteStop['kind'], lng: number, lat: number): RouteStop => ({
@@ -65,12 +65,34 @@ describe('drive mode', () => {
   });
 
   it('links one stop in Google Maps, Apple Maps and Waze, and leaves Waze out on foot', () => {
-    expect(navApps(STOPS[0], 'drive')).toEqual([
+    expect(navApps(STOPS[0], 'drive', 'apple')).toEqual([
       { name: 'Google Maps', url: 'https://www.google.com/maps/dir/?api=1&destination=44.970000%2C-93.200000&travelmode=driving' },
       { name: 'Apple Maps', url: 'https://maps.apple.com/?daddr=44.970000,-93.200000&dirflg=d' },
       { name: 'Waze', url: 'https://waze.com/ul?ll=44.970000,-93.200000&navigate=yes' },
     ]);
-    expect(navApps(STOPS[0], 'walk').map((a) => a.name)).toEqual(['Google Maps', 'Apple Maps']);
+    expect(navApps(STOPS[0], 'walk', 'apple').map((a) => a.name)).toEqual(['Google Maps', 'Apple Maps']);
+  });
+
+  it('leaves Apple Maps out on Android and Waze out on a computer', () => {
+    expect(navApps(STOPS[0], 'drive', 'android').map((a) => a.name)).toEqual(['Google Maps', 'Waze']);
+    expect(navApps(STOPS[0], 'drive', 'computer').map((a) => a.name)).toEqual(['Google Maps', 'Apple Maps']);
+    expect(navApps(STOPS[0], 'walk', 'android').map((a) => a.name)).toEqual(['Google Maps']);
+  });
+
+  it('tells the device from the platform or the browser', () => {
+    expect(deviceKind('ios')).toBe('apple');
+    expect(deviceKind('android')).toBe('android');
+    expect(deviceKind('web', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148')).toBe('apple');
+    expect(deviceKind('web', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15', 5)).toBe('apple');
+    expect(deviceKind('web', 'Mozilla/5.0 (Linux; Android 15; Pixel 9) Chrome/131.0 Mobile Safari/537.36')).toBe('android');
+    expect(deviceKind('web', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/131.0 Safari/537.36')).toBe('computer');
+    expect(deviceKind('web', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0 Safari/537.36')).toBe('computer');
+  });
+
+  it('Previous stop goes back one stop, never before the first', () => {
+    const trip = newTrip(STOPS, 'drive', null, null);
+    expect(back(trip)).toBe(trip);
+    expect(back(skip(skip(trip))).at).toBe(1);
   });
 
   it('reads back a stored trip and refuses anything else', () => {
@@ -79,5 +101,15 @@ describe('drive mode', () => {
     expect(readTrip(null)).toBeNull();
     expect(readTrip('{"stops":3}')).toBeNull();
     expect(readTrip(JSON.stringify({ ...trip, travel: 'fly' }))).toBeNull();
+    const { passenger: _, ...unasked } = trip;
+    expect(readTrip(JSON.stringify(unasked))?.passenger).toBeNull();
+    expect(readTrip(JSON.stringify({ ...trip, passenger: 'yes' }))?.passenger).toBeNull();
   });
+});
+
+test('a rough location fix (over 50 m) never moves the card or picks a check-in display', () => {
+  expect(usableFix(12)).toBe(true);
+  expect(usableFix(50)).toBe(true);
+  expect(usableFix(400)).toBe(false);
+  expect(usableFix(null)).toBe(true);
 });

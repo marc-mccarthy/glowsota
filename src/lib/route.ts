@@ -59,6 +59,8 @@ export type PlannedRoute = {
   estimated: boolean;
   /** Date night: the cafe or dessert place the walk ends at, instead of going back to the start. */
   treat?: Treat;
+  /** Tonight before dusk: when to leave (ms since 1970), as the lights come on. */
+  leave?: number;
 };
 
 export const STOP_SECONDS = 180;
@@ -200,6 +202,15 @@ export function bestFirst(order: number[], stops: RouteStop[], goal: Goal): numb
   return head(back) > head(order) + 1e-9 ? back : order;
 }
 
+/** From noon until dusk the lights are not on yet, so the route leaves at dusk. */
+export function leaveAt(now: Date, dusk: number): Date {
+  const m = minutesOf(now);
+  if (m < 12 * 60 || m >= dusk) return now;
+  const at = new Date(now);
+  at.setHours(0, dusk, 0, 0);
+  return at;
+}
+
 /** Drops each stop the route would reach outside its nightly hours; later stops are then reached sooner. */
 export function keepOn(order: number[], stops: RouteStop[], matrix: Matrix, leave: Date, dusk: number): number[] {
   const kept: number[] = [];
@@ -232,9 +243,13 @@ export async function planRoute(req: RouteRequest, deps: Planner, signal?: Abort
     estimated = true;
   }
   let order = solve({ stops, matrix, goal: req.goal, budget: req.minutes === null ? null : req.minutes * 60, finish: !!req.finish });
+  let leave: Date | null = null;
   if (req.tonight) {
-    const leave = deps.now ?? new Date();
-    order = keepOn(isLoop(req) ? bestFirst(order, stops, req.goal) : order, stops, matrix, leave, duskMinutes(leave, req.start));
+    const now = deps.now ?? new Date();
+    const dusk = duskMinutes(now, req.start);
+    leave = leaveAt(now, dusk);
+    order = keepOn(isLoop(req) ? bestFirst(order, stops, req.goal) : order, stops, matrix, leave, dusk);
+    if (leave === now) leave = null;
   }
   const chosen = order.map((i) => stops[i]);
   if (!chosen.length) return { stops: [], seconds: 0, meters: 0, line: { type: 'LineString', coordinates: [] }, displays: 0, lit: 0, estimated };
@@ -258,6 +273,7 @@ export async function planRoute(req: RouteRequest, deps: Planner, signal?: Abort
     lit: chosen.reduce((n, s) => n + s.lit, 0),
     estimated: estimated || req.travel === 'walk',
     ...(treat ? { treat } : {}),
+    ...(leave ? { leave: leave.getTime() } : {}),
   };
 }
 
@@ -387,25 +403,40 @@ export function stopLabel(stop: RouteStop): string {
 
 const at = (p: LngLat) => `${p.lat.toFixed(6)},${p.lng.toFixed(6)}`;
 
+/** The stops in legs of 9 waypoints and a destination, the most Google Maps takes in one link. */
+function legs(points: LngLat[]): LngLat[][] {
+  const out: LngLat[][] = [];
+  for (let i = 0; i < points.length; i += GOOGLE_WAYPOINTS + 1) out.push(points.slice(i, i + GOOGLE_WAYPOINTS + 1));
+  return out;
+}
+
 /**
- * Google Maps directions in legs of 9 waypoints and a destination. The origin is left out, so
- * each leg starts wherever the phone is, which is where the family is when they open it.
+ * Google Maps directions, one link per leg. The origin is left out, so each leg starts
+ * wherever the phone is, which is where the family is when they open it.
  */
 export function googleLegs(points: LngLat[], travel: Travel): string[] {
-  const legs: string[] = [];
-  for (let i = 0; i < points.length; i += GOOGLE_WAYPOINTS + 1) {
-    const leg = points.slice(i, i + GOOGLE_WAYPOINTS + 1);
+  return legs(points).map((leg) => {
     const url = new URL('https://www.google.com/maps/dir/');
     url.searchParams.set('api', '1');
     url.searchParams.set('destination', at(leg[leg.length - 1]));
     if (leg.length > 1) url.searchParams.set('waypoints', leg.slice(0, -1).map(at).join('|'));
     url.searchParams.set('travelmode', travel === 'walk' ? 'walking' : 'driving');
-    legs.push(url.toString());
-  }
-  return legs;
+    return url.toString();
+  });
 }
 
-/** Apple Maps takes one destination, so the route opens there one stop at a time. */
+/** Apple Maps directions (iOS 18.4 and later), in the same legs as Google Maps, each starting where the phone is. */
+export function appleLegs(points: LngLat[], travel: Travel): string[] {
+  return legs(points).map((leg) => {
+    const url = new URL('https://maps.apple.com/directions');
+    url.searchParams.set('destination', at(leg[leg.length - 1]));
+    for (const p of leg.slice(0, -1)) url.searchParams.append('waypoint', at(p));
+    url.searchParams.set('mode', travel === 'walk' ? 'walking' : 'driving');
+    return url.toString();
+  });
+}
+
+/** One stop in Apple Maps (drive mode's Navigate); this older link opens on every iOS version. */
 export function appleUrl(p: LngLat, travel: Travel): string {
   return `https://maps.apple.com/?daddr=${at(p)}&dirflg=${travel === 'walk' ? 'w' : 'd'}`;
 }

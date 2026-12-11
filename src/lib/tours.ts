@@ -96,6 +96,7 @@ const PLAIN: [RegExp, string][] = [
   [/not on the map/, 'This display is not on the map yet, so it cannot join a tour.'],
   [/own tours/, 'You can only change your own tours.'],
   [/at least one stop/, 'A tour needs at least one stop. Delete the tour instead.'],
+  [/name is not allowed/, 'That name is not allowed. Choose another.'],
 ];
 
 export function tourError(message: string): string {

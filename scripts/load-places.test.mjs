@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { seasonYear } from './db.mjs';
-import { GUIDE_ACCOUNT, selectPlaces, toDisplay, toSql } from './load-places.mjs';
+import { GUIDE_ACCOUNT, guideTimes, selectPlaces, toDisplay, toSql } from './load-places.mjs';
 import { DEV_REF, PROD_REF, databaseUrl, projectRef, targetOf } from './projects.mjs';
 import { DATA_FILE, buildPlaces, isoDate, parseKml, parseViewer } from './pull-places.mjs';
 
@@ -103,6 +103,30 @@ test('the SQL keeps removed displays removed and never touches demo or user rows
   assert.match(sql, /update displays set status = 'removed'[\s\S]+where source = 'givemethemike-2026'/);
   assert.match(sql, new RegExp(`'${GUIDE_ACCOUNT.id}'`));
   assert.match(sql, /location_optouts/);
+});
+
+test('guide hours text becomes the nightly times every listed night shares', () => {
+  const t = (on, off) => ({ lights_on: on, lights_off: off });
+  assert.deepEqual(guideTimes('5-10 p.m.'), t('17:00', '22:00'));
+  assert.deepEqual(guideTimes('Approximately 4:45–10:30 p.m.'), t('16:45', '22:30'));
+  assert.deepEqual(guideTimes('5 p.m.–midnight'), t('17:00', '00:00'));
+  assert.deepEqual(guideTimes('5 p.m.-12 a.m.'), t('17:00', '00:00'));
+  assert.deepEqual(guideTimes('4 p.m.–1 a.m.'), t('16:00', '01:00'));
+  assert.deepEqual(guideTimes('5-10 p,m. Mondays-Thursdays, 5-11 p.m. Fridays-Sundays'), t('17:00', '22:00'));
+  assert.deepEqual(guideTimes('5–11 p.m. Sundays–Thursdays; 5 p.m.–midnight Fridays–Saturdays'), t('17:00', '23:00'));
+  assert.deepEqual(guideTimes('5–11 p.m. Mondays–Fridays; 4 p.m.–1 a.m. Saturdays–Sundays'), t('17:00', '23:00'));
+  assert.deepEqual(guideTimes('6-8 p.m. Fridays; 5-8 p.m. Saturdays-Sundays'), t('18:00', '20:00'));
+  assert.deepEqual(guideTimes('4:30-10:30 p.m. Mondays-Thursdays; 7 a.m.-11:30 p.m. Fridays'), t('16:30', '22:30'));
+  assert.deepEqual(guideTimes('5:30–7:30 a.m. and 5–10 p.m. daily'), t('17:00', '22:00'));
+  assert.deepEqual(guideTimes('Dusk-10 p.m.'), t(null, '22:00'));
+  assert.deepEqual(guideTimes('5–11 p.m.; dusk to dawn during Christmas week'), t('17:00', '23:00'));
+  for (const none of ['Dusk to dawn', '24 hours a day', 'On 24 hours daily', null, '']) {
+    assert.deepEqual(guideTimes(none), t(null, null), String(none));
+  }
+  assert.deepEqual(
+    { lights_on: toDisplay(places[2]).lights_on, lights_off: toDisplay(places[2]).lights_off },
+    t('17:00', '22:00'),
+  );
 });
 
 test('the season year runs July 1 to June 30, as season_year() in the database', () => {

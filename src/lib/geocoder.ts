@@ -1,4 +1,5 @@
 import { roundPoint } from '@/lib/near';
+import { outsideFetch } from '@/lib/outside';
 import { meters } from '@/lib/router';
 
 export type LngLat = { lng: number; lat: number };
@@ -60,7 +61,7 @@ export function photonPlace(f: PhotonFeature): Place | null {
 type Fetcher = (url: string, init: { signal?: AbortSignal }) => Promise<Pick<Response, 'ok' | 'status' | 'json'>>;
 
 /** Photon (photon.komoot.io): free, no key, fair use; callers debounce and cache. */
-export function photonGeocoder(base: string, fetcher: Fetcher = (url, init) => fetch(url, init)): Geocoder {
+export function photonGeocoder(base: string, fetcher: Fetcher = outsideFetch): Geocoder {
   return {
     async search(query, near, signal) {
       const url = new URL('/api/', base);
@@ -80,11 +81,11 @@ export function photonGeocoder(base: string, fetcher: Fetcher = (url, init) => f
   };
 }
 
-/** Where a date-night walk can end: a cafe, ice cream or dessert place, with a link to check its hours. */
+/** Where a date-night walk can end: a cafe, bakery, ice cream or dessert place, with a link to check its hours. */
 export type Treat = LngLat & { name: string; address: string; hoursUrl: string };
 
 export const TREAT_METERS = 800;
-const TREAT_TAGS = ['amenity:cafe', 'amenity:ice_cream', 'shop:pastry', 'shop:confectionery', 'shop:chocolate'];
+const TREAT_TAGS = ['amenity:cafe', 'amenity:ice_cream', 'shop:pastry', 'shop:bakery', 'shop:confectionery', 'shop:chocolate'];
 
 /** The nearest treat within `TREAT_METERS` of the point, or null; a paid provider can replace the free one. */
 export type TreatFinder = (at: LngLat, signal?: AbortSignal) => Promise<Treat | null>;
@@ -103,7 +104,7 @@ export function photonTreat(f: PhotonFeature): Treat | null {
 }
 
 /** Photon's reverse search filtered to treats, asked from about 100 m off the point, as the router is; the 800 m check uses the real point. */
-export function photonTreats(base: string, fetcher: Fetcher = (url, init) => fetch(url, init)): TreatFinder {
+export function photonTreats(base: string, fetcher: Fetcher = outsideFetch): TreatFinder {
   return async (at, signal) => {
     const asked = roundPoint(at);
     const url = new URL('/reverse', base);

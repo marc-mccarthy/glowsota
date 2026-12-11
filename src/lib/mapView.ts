@@ -65,8 +65,9 @@ export function nextSnap(current: Snap): Snap {
 
 /**
  * Room around a fitted route: below 768 px the search and chips cover the map's top 116 px; the 44 px map buttons sit
- * 10 px in from the right. The sheet is already in the map's own padding, which MapLibre adds to this.
+ * 10 px in from the right, and a numbered stop reaches 14 px past its point. The sheet is already in the map's own
+ * padding, which MapLibre adds to this.
  */
 export function routeFitPadding(phone: boolean) {
-  return { top: phone ? 136 : 60, left: 40, right: 64, bottom: 40 };
+  return { top: phone ? 136 : 60, left: 40, right: 78, bottom: 40 };
 }

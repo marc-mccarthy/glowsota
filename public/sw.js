@@ -8,6 +8,7 @@ const SLOW_MS = 3000;
 const TILE_ORIGIN = new URL(self.location.href).searchParams.get('tiles');
 // MapLibre loads this while the first visit is still uncontrolled, so the runtime cache would miss it.
 const MAP_WORKER = '/maplibre-gl-worker.mjs';
+const MAP_STYLE = '/map-style.json';
 
 function routeFor(request, scopeOrigin, tileOrigin) {
   if (request.method !== 'GET') return null;
@@ -99,7 +100,7 @@ async function keepShell(response) {
   const cache = await caches.open(SHELL);
   const first = shellAssets(await response.clone().text());
   await addMissing(cache, first);
-  const later = [MAP_WORKER];
+  const later = [MAP_WORKER, MAP_STYLE];
   for (const path of first.filter((p) => p.endsWith('.js'))) later.push(...bundleFiles(await (await cache.match(path)).text()));
   await addMissing(cache, later);
   // The page goes in last, so a download cut short never leaves a kept page whose files are missing.
@@ -114,10 +115,16 @@ async function precacheShell() {
   await keepShell(response);
 }
 
+/** Keeps the app page after a visit; another path's page carries its own head tags (title, preview), so `/` is fetched instead. */
+function refreshShell(url, response) {
+  // Opening the manifest or an icon directly is a page visit too; only the app page itself is kept.
+  if (!response.ok || !isHtml(response)) return undefined;
+  return new URL(url).pathname === '/' ? keepShell(response.clone()) : precacheShell();
+}
+
 function page(event) {
   const fetching = fetch(event.request);
-  // Opening the manifest or an icon directly is a page visit too; only the app page itself is kept.
-  event.waitUntil(fetching.then((response) => (response.ok && isHtml(response) ? keepShell(response.clone()) : undefined)));
+  event.waitUntil(fetching.then((response) => refreshShell(event.request.url, response)));
   return freshOrKept(fetching, caches.match('/', { cacheName: SHELL }), SLOW_MS);
 }
 

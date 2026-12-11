@@ -48,6 +48,21 @@ test('a photo opens full screen, steps through with buttons and arrow keys, and 
   await expect(viewer).toBeHidden();
   await page.getByRole('button', { name: 'Open photo 2 of 2 full screen' }).click();
   await expect(viewer.getByText('2 of 2')).toBeVisible();
+  // The images inside swap as the full photo loads, so the swipe area gives the box.
+  const photo = viewer.getByTestId('photo-swipe');
+  const box = (await photo.boundingBox())!;
+  const swipe = async (from: number, to: number) => {
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + from, y);
+    await page.mouse.down();
+    await page.mouse.move(box.x + (from + to) / 2, y, { steps: 4 });
+    await page.mouse.move(box.x + to, y, { steps: 4 });
+    await page.mouse.up();
+  };
+  await swipe(box.width * 0.8, box.width * 0.2);
+  await expect(viewer.getByText('1 of 2')).toBeVisible();
+  await swipe(box.width * 0.2, box.width * 0.8);
+  await expect(viewer.getByText('2 of 2')).toBeVisible();
   await viewer.getByRole('button', { name: 'Close photos' }).click();
   await expect(viewer).toBeHidden();
 });

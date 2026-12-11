@@ -81,7 +81,34 @@ test.describe('around me', () => {
     await expect(planner.getByRole('button', { name: '60 min' })).toHaveAttribute('aria-pressed', 'true');
     await expect(planner.getByRole('button', { name: 'Drive', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(planner.getByRole('button', { name: 'Walk', exact: true })).toHaveCount(0);
+    await expect(planner.getByRole('button', { name: 'Date night' })).toHaveCount(0);
+    await expect(planner.getByText('Too cold to walk tonight, so walking and Date night are off.')).toBeVisible();
     await expect(planner.getByText('Tonight: only lights seen this season')).toBeVisible();
+  });
+
+  test('before dusk, the planner opened by Change says when to leave', async ({ page }) => {
+    await start(page, { route_stops: STOPS }, { at: new Date(2026, 11, 20, 16, 20) });
+    const card = page.getByTestId('tonight-card');
+    await expect(card.getByTestId('tonight-line')).toContainText('Leave at 5:');
+    await card.getByRole('button', { name: "Change tonight's route" }).click();
+    await page.getByTestId('route-planner').getByRole('button', { name: 'Plan route' }).click();
+    const result = page.getByTestId('route-result');
+    await expect(result).toBeVisible();
+    await expect(result.getByTestId('route-leave')).toHaveText(/^Leave at 5:\d\d pm, as the lights come on\.$/);
+  });
+
+  test('once the time to leave has passed, the card and the planner stop saying "Leave at" without a reload', async ({ page }) => {
+    await start(page, { route_stops: STOPS }, { at: new Date(2026, 11, 20, 16, 20) });
+    const card = page.getByTestId('tonight-card');
+    await expect(card.getByTestId('tonight-line')).toContainText('Leave at 5:');
+    await card.getByRole('button', { name: "Change tonight's route" }).click();
+    await page.getByTestId('route-planner').getByRole('button', { name: 'Plan route' }).click();
+    const result = page.getByTestId('route-result');
+    await expect(result.getByTestId('route-leave')).toBeVisible();
+    await page.clock.fastForward('55:00');
+    await expect(result.getByTestId('route-leave')).toHaveCount(0);
+    await page.getByRole('button', { name: /back/i }).first().click();
+    await expect(page.getByTestId('tonight-line')).not.toContainText('Leave at');
   });
 
   test('a failed weather call shows no weather line', async ({ page }) => {
@@ -98,6 +125,19 @@ test.describe('around me', () => {
     await card.getByRole('button', { name: 'Look 10 miles out' }).click();
     await expect.poll(() => asked.at(-1)?.p_meters).toBeCloseTo(10 * METERS_PER_MILE, 3);
     await expect(card.getByRole('button', { name: 'Look 10 miles out' })).toHaveCount(0);
+  });
+
+  // 4.1.3: the empty night and the ready route are read from one status region that stays on the page.
+  test('the empty night and the route that follows are read from the same status region', async ({ page }) => {
+    const asked: Asked = [];
+    await start(page, { route_stops: (args) => (asked.push(args), asked.length > 1 ? STOPS : []) });
+    const card = page.getByTestId('tonight-card');
+    const region = card.getByRole('status');
+    await expect(region).toHaveText('Nothing confirmed lit near you yet tonight.');
+    const kept = await region.elementHandle();
+    await card.getByRole('button', { name: 'Look 10 miles out' }).click();
+    await expect(card.getByTestId('tonight-line')).toBeVisible();
+    expect(await kept!.evaluate((e) => (e.isConnected ? e.textContent : 'gone'))).toContain('31-minute drive');
   });
 
   test('a failed plan says so and can try again', async ({ page }) => {
@@ -117,6 +157,29 @@ test.describe('around me', () => {
     expect(await page.evaluate(() => window.localStorage.getItem('tonight-hidden'))).toBe('2026-12-20');
   });
 
+  test('Undo after Not tonight brings the card back and forgets the night', async ({ page }, info) => {
+    await start(page, { route_stops: STOPS });
+    await page.getByRole('button', { name: 'Not tonight: hide this until tomorrow' }).click();
+    await expect(page.getByText('Hidden until tomorrow.')).toBeVisible();
+    await page.screenshot({ path: info.outputPath('tonight-hidden.png') });
+    const undo = page.getByRole('button', { name: 'Undo: show Tonight again' });
+    await expect(undo).toBeFocused();
+    await undo.click();
+    await expect(page.getByTestId('tonight-line')).toBeVisible();
+    await expect(page.getByText('Hidden until tomorrow.')).toHaveCount(0);
+    expect(await page.evaluate(() => window.localStorage.getItem('tonight-hidden'))).toBeNull();
+  });
+
+  test('with the card up, Go is the one gold button; Best route here turns gold once the card is hidden', async ({ page }) => {
+    await start(page, { route_stops: STOPS });
+    const gold = 'rgb(255, 209, 102)';
+    const best = page.getByRole('button', { name: 'Best route here' });
+    await expect(page.getByRole('button', { name: "Go: start tonight's drive" })).toHaveCSS('background-color', gold);
+    await expect(best).not.toHaveCSS('background-color', gold);
+    await page.getByRole('button', { name: 'Not tonight: hide this until tomorrow' }).click();
+    await expect(best).toHaveCSS('background-color', gold);
+  });
+
   test('before 4 p.m. there is no card', async ({ page }) => {
     await start(page, { route_stops: STOPS }, { at: new Date(2026, 11, 20, 15, 0) });
     await expect(page.getByRole('button', { name: 'Best route here' })).toBeVisible();
@@ -129,4 +192,31 @@ test('with location refused, the card plans around the map center and says "back
   await start(page, { route_stops: stops(asked) });
   await expect(page.getByTestId('tonight-line')).toHaveText(/ · back by 7:31 pm$/);
   expect(asked.at(-1)).toMatchObject({ p_tonight: true, p_area: { type: 'Point', coordinates: [-93.2, 44.97] } });
+});
+
+test('with location refused, the card follows the map once it moves more than a mile', async ({ page }) => {
+  const asked: Asked = [];
+  await start(page, { route_stops: stops(asked) });
+  await expect(page.getByTestId('tonight-line')).toHaveText(/ · back by 7:31 pm$/);
+  const map = page.locator('canvas.maplibregl-canvas');
+  await map.focus();
+  // Each arrow pans 100 px, about 340 m at zoom 14: one press keeps the route, six move it.
+  await page.keyboard.press('ArrowRight');
+  await expect(page).toHaveURL(/at=44\.97000(,|%2C)-93\.19/);
+  expect(asked.at(-1)).toMatchObject({ p_area: { coordinates: [-93.2, 44.97] } });
+  for (let i = 0; i < 5; i++) {
+    const before = page.url();
+    await page.keyboard.press('ArrowRight');
+    await expect(page).not.toHaveURL(before);
+  }
+  await expect.poll(() => (asked.at(-1)!.p_area as { coordinates: number[] }).coordinates[0]).toBeGreaterThan(-93.18);
+});
+
+test('with location refused, the route planned from Change also comes back to the start', async ({ page }) => {
+  await start(page, { route_stops: STOPS });
+  await page.getByTestId('tonight-card').getByRole('button', { name: "Change tonight's route" }).click();
+  const planner = page.getByTestId('route-planner');
+  await expect(planner.getByRole('button', { name: 'Around a place' })).toHaveAttribute('aria-pressed', 'true');
+  await planner.getByRole('button', { name: 'Plan route' }).click();
+  await expect(page.getByTestId('route-result').getByText('Then back to the start')).toBeVisible();
 });

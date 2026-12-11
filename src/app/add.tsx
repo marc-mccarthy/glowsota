@@ -3,7 +3,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { type Href, Link, router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Image, Pressable, ScrollView, type StyleProp, Text, TextInput, type TextInputProps, View, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Image, Pressable, ScrollView, type StyleProp, Text, TextInput, type TextInputProps, View, type ViewStyle } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
@@ -144,7 +144,7 @@ export default function AddScreen() {
     }
   }
 
-  if (session === undefined) return <View style={s.screen} />;
+  if (session === undefined) return <View style={[s.screen, s.pad]}><ActivityIndicator color={c.glow} accessibilityLabel="Loading" /></View>;
   if (!hasEmail(session))
     return (
       <View style={[s.screen, s.pad]}>
@@ -164,7 +164,7 @@ export default function AddScreen() {
       </View>
       <Text style={s.h2}>1. Where is it?</Text>
       <SearchBox near={form.spot ?? center} onChoose={chooseSearched} listHeight={240} label="Search the address" placeholder="Find the address" />
-      {mine && <Button title="Use my location" onPress={useMyLocation} />}
+      {mine && <Button title="Use my location" ghost onPress={useMyLocation} />}
       <Text style={s.dim}>Then tap the map or drag the pin onto the house.</Text>
       <View style={{ height: 320, borderRadius: 12, overflow: 'hidden' }}>
         <Map onPick={(lng, lat) => place(lng, lat, false)} onMoveEnd={(v) => setCenter({ lng: v.lng, lat: v.lat })} picked={form.spot} focus={focus} zoom={10} />
@@ -173,10 +173,10 @@ export default function AddScreen() {
 
       <Text style={s.h2}>2. What is it?</Text>
       <Field label="Name" placeholder="Name, for example: The Johnson Family Light Show" maxLength={80} value={form.title} onChangeText={(title) => set({ title })} />
-      <Field label="Street address" placeholder="Street address" maxLength={200} value={form.address} onChangeText={(address) => set({ address, source: 'pin', typed: address.trim() !== '' })} />
+      <Field label="Street address" placeholder="For example: 123 Main St" maxLength={200} value={form.address} onChangeText={(address) => set({ address, source: 'pin', typed: address.trim() !== '' })} />
       <View style={[s.row, { alignItems: 'flex-end' }]}>
-        <Field box={{ flex: 2, minWidth: 160 }} label="City" placeholder="City" value={form.city} onChangeText={(city) => set({ city })} />
-        <Field box={{ flex: 1, minWidth: 100 }} label="ZIP" placeholder="ZIP" keyboardType="number-pad" maxLength={5} value={form.zip} onChangeText={(zip) => set({ zip })} />
+        <Field box={{ flex: 2, minWidth: 160 }} label="City" placeholder="For example: Minneapolis" value={form.city} onChangeText={(city) => set({ city })} />
+        <Field box={{ flex: 1, minWidth: 100 }} label="ZIP" placeholder="55401" keyboardType="number-pad" maxLength={5} value={form.zip} onChangeText={(zip) => set({ zip })} />
       </View>
       <Field
         label="Description"

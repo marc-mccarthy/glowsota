@@ -18,7 +18,7 @@ export const c = {
   mapWater: '#081428',
 };
 
-/** Drive mode's darkest colors: no white glare at the driver and a dimmer gold, still 4.5:1 for text. */
+/** Drive mode's darkest colors: no white glare at the driver and a dimmer gold and red, still 4.5:1 for text. */
 export const night = {
   bg: '#000000',
   card: '#080b14',
@@ -27,4 +27,5 @@ export const night = {
   dim: '#8b96b0',
   glow: '#c99a3a',
   onGlow: '#000000',
+  danger: '#d65a5a',
 };

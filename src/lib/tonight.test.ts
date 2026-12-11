@@ -1,5 +1,5 @@
-import type { PlannedRoute } from '@/lib/route';
-import { clock, coldLine, isCold, isEvening, nightOf, tonightLine, tonightRequest, tonightSettings } from '@/lib/tonight';
+import { routeRequest, type PlannedRoute, type RouteRequest } from '@/lib/route';
+import { asTonight, clock, coldLine, emptyLine, isCold, isEvening, leaveNote, followCenter, nightOf, tonightLine, tonightRequest, tonightSettings } from '@/lib/tonight';
 
 const route = (seconds: number, displays: number): PlannedRoute => ({
   stops: [], seconds, meters: 1, line: { type: 'LineString', coordinates: [] }, displays, lit: 0, estimated: false,
@@ -25,10 +25,49 @@ describe('tonight', () => {
     expect(tonightSettings(true, 5)).toEqual({ where: 'me', goal: 'lights', minutes: 60, travel: 'drive', miles: 5, detour: 1 });
   });
 
+  it('brings every plan opened from the card back to its start, as the card does', () => {
+    const at = { box: { minLng: -93.3, minLat: 44.9, maxLng: -93.2, maxLat: 45 }, me: null, home: null, place: { lng: -93.25, lat: 44.95 }, from: null, to: null };
+    const place = routeRequest({ ...tonightSettings(false, 5), where: 'place' }, at) as RouteRequest;
+    expect(asTonight(place)).toMatchObject({ tonight: true, finish: { lng: -93.25, lat: 44.95 } });
+    const area = routeRequest({ ...tonightSettings(false, 5), where: 'area' }, at) as RouteRequest;
+    expect(asTonight(area).finish).toEqual(area.start);
+    const trip = { ...place, where: 'trip' as const, finish: { lng: -93.1, lat: 45.1 } };
+    expect(asTonight(trip).finish).toEqual({ lng: -93.1, lat: 45.1 });
+  });
+
   it('says how long, how many displays and when the family is home', () => {
     const now = new Date(2026, 11, 20, 19, 23);
     expect(tonightLine(route(52 * 60, 28), now, true)).toBe('52-minute drive · 28 displays · home by 8:15 pm');
     expect(tonightLine(route(30, 1), now, false)).toBe('1-minute drive · 1 display · back by 7:23 pm');
+  });
+
+  it('says "about" when the times are the straight-line estimate', () => {
+    const now = new Date(2026, 11, 20, 19, 23);
+    expect(tonightLine({ ...route(52 * 60, 28), estimated: true }, now, true))
+      .toBe('About a 52-minute drive · 28 displays · home by about 8:15 pm');
+    const leave = new Date(2026, 11, 20, 20, 0).getTime();
+    expect(tonightLine({ ...route(52 * 60, 28), estimated: true, leave }, now, true))
+      .toBe('Leave at 8:00 pm · about a 52-minute drive · 28 displays · home by about 8:52 pm');
+  });
+
+  it('before dusk, says when to leave and counts home from then', () => {
+    const now = new Date(2026, 11, 20, 16, 20);
+    const leave = new Date(2026, 11, 20, 17, 5).getTime();
+    expect(tonightLine({ ...route(52 * 60, 28), leave }, now, true)).toBe('Leave at 5:05 pm · 52-minute drive · 28 displays · home by 5:57 pm');
+    const after = new Date(2026, 11, 20, 17, 30);
+    expect(tonightLine({ ...route(52 * 60, 28), leave }, after, true)).toBe('52-minute drive · 28 displays · home by 6:22 pm');
+  });
+
+  it('tells the planner when to leave until that time has passed', () => {
+    const leave = new Date(2026, 11, 20, 17, 5).getTime();
+    expect(leaveNote({ ...route(600, 3), leave }, new Date(2026, 11, 20, 16, 20))).toBe('Leave at 5:05 pm, as the lights come on.');
+    expect(leaveNote({ ...route(600, 3), leave }, new Date(2026, 11, 20, 17, 30))).toBeNull();
+    expect(leaveNote(route(600, 3), new Date(2026, 11, 20, 16, 20))).toBeNull();
+  });
+
+  it('says "yet" about an empty night only before 10 p.m.', () => {
+    expect(emptyLine(new Date(2026, 11, 20, 21, 59))).toBe('Nothing confirmed lit near you yet tonight.');
+    expect(emptyLine(new Date(2026, 11, 20, 22, 0))).toBe('Nothing confirmed lit near you tonight.');
   });
 
   it('names the night "Not tonight" hides the card for', () => {
@@ -45,5 +84,14 @@ describe('tonight', () => {
     expect(isCold(-10.5)).toBe(true);
     expect(isCold(null)).toBe(false);
     expect(coldLine(-14.2)).toBe('It feels like −14 °F out: a night to see the lights from the car.');
+  });
+
+  it('follows the map center once it settles more than a mile from the start', () => {
+    const start = { lng: -93.2, lat: 44.97 };
+    expect(followCenter(null, start)).toEqual(start);
+    // About 0.8 miles east: the same route.
+    expect(followCenter(start, { lng: -93.184, lat: 44.97 })).toBe(start);
+    // About 1.6 miles east: plan around the new center.
+    expect(followCenter(start, { lng: -93.167, lat: 44.97 })).toEqual({ lng: -93.167, lat: 44.97 });
   });
 });

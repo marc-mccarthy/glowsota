@@ -31,6 +31,23 @@ export function posthog(host: string, key: string, platform: string, fetcher: Fe
   };
 }
 
+type Frame = { filename: string; function: string; lineno: number; colno: number; in_app: true };
+
+const V8_LINE = /^\s*at (?:(.+?) \()?(?:address at )?(.+?):(\d+):(\d+)\)?$/;
+const GECKO_LINE = /^(.*?)@(.+?):(\d+):(\d+)$/;
+
+/** Sentry's frames from a stack's text, oldest call first; query strings are dropped and unread lines skipped. */
+export function frames(stack: string | undefined): Frame[] {
+  const out: Frame[] = [];
+  for (const line of (stack ?? '').split('\n')) {
+    const m = V8_LINE.exec(line) ?? GECKO_LINE.exec(line);
+    if (!m) continue;
+    const [, fn, file, lineno, colno] = m;
+    out.push({ filename: file.replace(/[?#].*$/, ''), function: fn || '?', lineno: Number(lineno), colno: Number(colno), in_app: true });
+  }
+  return out.reverse();
+}
+
 /** Sentry's envelope API from a DSN, with no user and only the first part of the page path. */
 export function sentry(dsn: string, platform: string, environment: string, fetcher: Fetcher = send): Errors {
   const m = /^(https?):\/\/([^@/]+)@([^/]+)\/(\d+)$/.exec(dsn);
@@ -48,7 +65,7 @@ export function sentry(dsn: string, platform: string, environment: string, fetch
         level: 'error',
         environment,
         sdk: { name: 'lit-and-found', version: '1', settings: { infer_ip: 'never' } },
-        exception: { values: [{ type: e.name, value: e.message }] },
+        exception: { values: [{ type: e.name, value: e.message, stacktrace: { frames: frames(e.stack) } }] },
         extra: { stack: e.stack },
         tags: { platform, ...(page ? { path: pathOf(page) } : {}) },
       };

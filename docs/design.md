@@ -42,7 +42,7 @@ The palette lives in `src/lib/colors.ts`. The map's colors are baked into `publi
 | `danger` | `#ff6b6b` | Errors, delete buttons, a "dark tonight" border. |
 | `ok` | `#4ade80` | Success messages. |
 | `onGlow` | `#1a1300` | Text and icons drawn on the glow gold. |
-| `route` | `#8fb8ff` | The planned route line and its numbered stops, on the map and in the stop list. |
+| `route` | `#8fb8ff` | The planned route line and its numbered stops, on the map and in the stop list; a Date night treat is a ring of it, so it never reads as a stop. |
 | `unsure` | `#f4a261` | A pin with no lit or dark check-in yet. |
 | `mapLand` | `#10172b` | The map's land fill. |
 | `mapPark` | `#0d1a22` | The map's park, wood and grass fill. |
@@ -82,8 +82,10 @@ would cost load time for a family standing in the cold.
 
 - **Phone (under 768 px wide):** the map fills the screen. Search and the filter chips float at
   the top; a bottom sheet holds the lists and the open display. The sheet snaps to peek (148 px),
-  half (half the screen) and full (the screen less 120 px, so search stays visible). "Best route
-  here" sits 12 px above the sheet, never higher than the half stop.
+  half (half the screen) and full (the screen less 120 px, so search stays visible). Below full a
+  drag anywhere on it (or a mouse wheel scrolling down) moves the sheet; at full its content
+  scrolls and the handle drags it down. "Best route here" sits 12 px above the sheet, never higher
+  than the half stop.
 - **Desktop (768 px and wider):** a 400 px side panel on the left with search, chips and lists;
   the map fills the rest, with "Best route here" centered at its top.
 - **Pages** (profile, city, tour, add, sign-in) use `s.pad`: 16 px padding, 12 px gaps, at most
@@ -109,8 +111,9 @@ pins. The glow is the app's only light effect.
 - 10 px corners on buttons and inputs, 12 px on cards and the side panel's search box (24 px
   when it floats over the map), 8 px on photos and thumbnails, 16 px on the top of the phone sheet.
 - Fully round (999) for chips, the "Best route here" button and photo-viewer labels.
-- Pins and clusters are circles: 8 px radius pins with a 1.5 px white ring, gold clusters that grow
-  at 10 and 50 displays, a 14 px gold ring on the chosen pin and a 13 px white ring on hover.
+- Pins and clusters are circles: 8 px radius pins with a 1.5 px white ring, clusters that grow
+  at 10 and 50 displays (gold with a dark count when a display in them is lit tonight, `dark` with a
+  `text` count, 5.0:1, when none is), a 14 px gold ring on the chosen pin and a 13 px white ring on hover.
   Each pin has an invisible 44 px tap circle; where circles overlap, the pin nearest the finger opens.
 
 ## Components
@@ -130,7 +133,8 @@ All shared components live in `src/components/`.
 
 Round, `line` border, 44 px tall. Chosen: solid gold with bold `onGlow` text. Over the map they
 float on `card` with the `low` shadow. A row of chips scrolls sideways; on a screen 768 px or wider,
-round 44 px `card` arrow buttons scroll it at an end with more chips past it. Filters already on
+round 44 px `card` arrow buttons scroll it at an end with more chips past it. The arrows are for the
+mouse: Tab skips them, and a chip that takes focus scrolls clear of them. Filters already on
 when the map opens (a shared link) come first in the row, and the order then stays put.
 
 ### Links (`s.link`)
@@ -144,28 +148,34 @@ followed neighbors) is bold `text` with no underline.
 Every page but the map has a `bg` header with the page title and a `line` divider under it. A page
 opened from a shared link has no back history, so its header shows "‹ Map" instead of a back arrow.
 
-### Map buttons (`Map.web.tsx`)
+### Map buttons (`Map.web.tsx`, `Map.tsx`)
 
-Zoom (one group of two), location and heat map stack top right as three 44 px groups on `card`
+Zoom (one group of two), location, heat map and Map key stack top right as four 44 px groups on `card`
 with a `line` border, 10 px corners and the `low` shadow, lightening a little on hover. MapLibre's
 dark icons are inverted to light, except in the system's high-contrast mode, while location is
 blocked, and in its own blue and red location states. The heat map button turns gold while it is
-on, as a chosen chip does. A button reached by keyboard shows a 2 px `text` focus ring drawn inside it, since
+on, as a chosen chip does. Map key opens a 220 px `card` panel to its left that shows each pin, group
+and glowing-street mark with its meaning; Escape closes it and returns focus. A button reached by keyboard shows a 2 px `text` focus ring drawn inside it, since
 the rounded group clips anything outside.
+
+In the apps (`Map.tsx`) there is no zoom group, as fingers pinch: heat map, Map key and location
+stack in one 44 px group on `card` at thumb height on the right, 12 px above the sheet, and Map key
+opens its panel above them. The map credits sit bottom left, above the sheet.
 
 ### Display panel (`DisplayView.tsx`)
 
 In order: a "waiting for review" or "sample listing" note when one applies, the title and address,
 the city and poster links on one line, the lit and owner chips, Directions, then star, save and
-share in one row. Then the owner's controls (owners only), the photos, "Add photos", the "Are you
-there now?" check-in (visitors only), Add to tour and Follow. Season, hours and the other details,
+share in one row. Then the owner's controls (owners only), the photos, the "Are you there now?"
+check-in (visitors only), "Add photos", Add to tour and Follow. Season, hours and the other details,
 the guide credit, tags, visiting manners, the description, comments, claiming and reporting follow
 below. An action's message shows right under the button that was tapped, as `noteSpot` in
 `src/lib/display.ts` places it (`ActionNote.tsx`): Post's under the Post row, a reply's under the reply
 box, a delete or block message in that comment's card, On or Off tonight under those buttons, and Save
 hours under Save hours. Success is a card in a `role="status"` region that stays on the page so screen
 readers announce the new text, also when a report or Remove hides the listing; an error is `s.error`
-with `role="alert"`.
+with `role="alert"`. When a delete or block removes the comment, its message moves under Post outside the status
+region, so it is not read a second time.
 
 ### Cards (`s.card`)
 
@@ -175,8 +185,10 @@ with `role="alert"`.
 
 A card under the title row, after 4 p.m.: "Tonight" with a quiet underlined "Not tonight" on the right,
 an optional cold-night line in `dim`, the one-line summary in `text`, then **Go** (solid, the card's one
-primary action) and **Change** (outline) side by side. Loading, error with Try again, and the empty
-line with "Look 10 miles out" take the summary's place. Owners and posters pick the nightly times with
+primary action) and **Change** (outline) side by side. While the card shows, "Best route here" turns outline
+(`card` fill), so Go is the screen's one gold button. Loading, error with Try again, and the empty
+line with "Look 10 miles out" take the summary's place. Not tonight leaves one `dim` row, "Hidden until
+tomorrow." with an underlined Undo on the right that takes focus, until the page is left. Owners and posters pick the nightly times with
 chips (`LightsTimes.tsx`), never by typing.
 
 ### Drive mode (`DriveMode.tsx`)
@@ -199,14 +211,15 @@ button, sits last. It uses its own
 | `night.dim` | `#8b96b0` | Secondary text. |
 | `night.glow` | `#c99a3a` | The solid button and the FM line: a dimmer gold. |
 | `night.onGlow` | `#000000` | Labels on `night.glow`. |
+| `night.danger` | `#d65a5a` | Error lines: a dimmer red (5.1:1 on the card). |
 
 ### Light hunt (`LightHunt.tsx`)
 
 The kids' game, in the same black screen, column and `night` palette as drive mode, with the shared
 `NightButton` (56 px, 18 px bold). Setup: player names (the only typing in the car), the four modes as
 outlined radio rows with a one-line rule each (the chosen one has a `night.glow` border), and the card
-size. Play: player buttons, then the card as square tiles: a 26 to 34 px picture over a 11 to 13 px
-name; a marked tile gets a 2 px `night.glow` border, a dim gold fill and a check. A line shows a gold
+size (hidden once the other car's code, which carries it, is typed). Play: player buttons, then the card as square tiles: a picture 30% of the tile's width (34 px on a
+phone's 3 × 3, 26 px on its 4 × 4, about 51 px on a wide card, smaller on a phone under 340 px so it fits) over a 12 to 13 px name (down to 10 px on a narrow phone, so its longest word stays whole); That's my house adds an outlined Undo under the claim button; a marked tile gets a 2 px `night.glow` border, a dim gold fill and a gold check in its top right corner. A line shows a gold
 outlined banner that grows from 85% in 200 ms (still with reduced motion). The end: each player's
 favorite as rounded chips, then the grown-up's Star button, the one solid button.
 
@@ -229,11 +242,12 @@ The phone panel. Its handle is a 40x5 bar inside a 88x44 tap area; tapping it st
 snap points, dragging moves it, and a fast flick moves one stop. While a display or a route is open
 it drops the map screen's title row, as Google Maps does, but keeps a line for a load error, loading
 or a heat map note; Back brings the row back. Its peek is 148 px, or 300 px while it holds the Tonight
-card.
+card. Below full its content goes back to the top, as it cannot scroll there.
 
 ### Photo viewer (`PhotoViewer.tsx`)
 
-Full screen on black, with round 48 px close and arrow buttons on translucent `bg`.
+Full screen on black, with round 48 px close and arrow buttons on translucent `bg`. A sideways swipe of at least
+50 px moves to the next or previous photo (`swipeStep`).
 
 ## States
 
@@ -259,6 +273,15 @@ device asks for reduced motion.
 - **Do** take colors, text styles and shadows from `src/lib/theme.ts`; add a token there (and a
   row here) before using a new color twice.
 - **Do** give every tap target at least 44x44 and every icon button an accessibility label.
+- **Do** start a control's accessibility label with its visible words (WCAG 2.5.3), so voice control can say
+  them: a chip reading "3 miles" is "Within 3 miles", never "Within 3 mi" or a different phrase.
+- **Do** move focus to whatever replaces the control just pressed (`moveFocus` in `src/lib/focus.ts`), and put
+  messages that appear later inside a live region already on the screen. iPhone VoiceOver ignores live regions,
+  so a ready route, the Tonight card's state and a light hunt cheer also go through `useAnnounce`
+  (`src/lib/announce.ts`).
+- **Do** keep the browser's focus ring; where a rounded card clips it, draw it inside (`outlineOffset`).
+- **Do** show a busy button as `aria-busy` that ignores presses (`Button`, `NightButton`); never disable it while
+  it works, since a disabled web button drops focus.
 - **Do** keep pins the brightest, warmest thing on the map.
 
 ### Don't

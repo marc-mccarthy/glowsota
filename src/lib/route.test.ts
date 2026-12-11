@@ -1,7 +1,8 @@
 import type { Matrix, Router } from '@/lib/router';
 import { estimateTable } from '@/lib/router';
+import { duskMinutes } from '@/lib/nightly';
 import {
-  appleUrl, bestFirst, boxTooBig, forGoal, keepOn, type Places, routeRequest, formatMinutes, googleLegs, MAX_STOPS, planRoute, type RouteRequest, routeSeconds,
+  appleLegs, appleUrl, bestFirst, boxTooBig, forGoal, keepOn, type Places, routeRequest, formatMinutes, googleLegs, MAX_STOPS, planRoute, type RouteRequest, routeSeconds,
   type RouteStop, routeSummary, solve, STOP_SECONDS, stopLabel, stopName, twoOpt,
 } from '@/lib/route';
 
@@ -236,7 +237,23 @@ describe('hand-off links', () => {
     expect(new URL(googleLegs(points.slice(0, 1), 'walk')[0]).searchParams.has('waypoints')).toBe(false);
   });
 
-  it('opens Apple Maps one stop at a time', () => {
+  it('splits Apple Maps into the same legs, each with its stops as waypoints', () => {
+    const legs = appleLegs(points, 'drive').map((u) => new URL(u));
+    expect(legs).toHaveLength(2);
+    expect(legs[0].origin + legs[0].pathname).toBe('https://maps.apple.com/directions');
+    expect(legs[0].searchParams.get('source')).toBeNull();
+    expect(legs[0].searchParams.getAll('waypoint')).toHaveLength(9);
+    expect(legs[0].searchParams.getAll('waypoint')[0]).toBe('45.000000,-93.000000');
+    expect(legs[0].searchParams.get('destination')).toBe('45.000000,-92.910000');
+    expect(legs[1].searchParams.getAll('waypoint')).toEqual(['45.000000,-92.900000']);
+    expect(legs[1].searchParams.get('destination')).toBe('45.000000,-92.890000');
+    expect(legs[0].searchParams.get('mode')).toBe('driving');
+    const walk = new URL(appleLegs(points.slice(0, 1), 'walk')[0]);
+    expect(walk.searchParams.get('mode')).toBe('walking');
+    expect(walk.searchParams.has('waypoint')).toBe(false);
+  });
+
+  it('opens one stop in Apple Maps', () => {
     expect(appleUrl({ lng: -93.1, lat: 44.9 }, 'walk')).toBe('https://maps.apple.com/?daddr=44.900000,-93.100000&dirflg=w');
   });
 });
@@ -307,6 +324,21 @@ describe('tonight', () => {
     const plain = await planRoute({ ...req, tonight: false }, { candidates: async (...a) => (asked.push(a[3]), off), router, now: at(18, 30) });
     expect(asked).toEqual([true, false]);
     expect(plain.stops).toHaveLength(3);
+  });
+
+  it('before dusk on an evening, leaves at dusk rather than dropping every unknown-hours stop', async () => {
+    const router: Router = {
+      table: async (points) => points.map((_, i) => points.map((__, j) => (i === j ? 0 : 600))),
+      path: async (points) => ({ seconds: 600 * (points.length - 1), meters: 1, line: { type: 'LineString', coordinates: points.map((p) => [p.lng, p.lat]) } }),
+    };
+    const req = { ...REQ, finish: REQ.start, tonight: true, minutes: null };
+    const plan = (now: Date) => planRoute(req, { candidates: async () => [stop('a'), stop('b')], router, now });
+    const dusk = duskMinutes(at(16, 20), REQ.start);
+    const early = await plan(at(16, 20));
+    expect(early.stops).toHaveLength(2);
+    expect(early.leave).toBe(at(Math.floor(dusk / 60), dusk % 60).getTime());
+    const late = await plan(at(18, 30));
+    expect(late.leave).toBeUndefined();
   });
 });
 

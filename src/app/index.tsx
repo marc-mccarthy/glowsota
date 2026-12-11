@@ -1,7 +1,8 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { type Href, Link, router, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { type HostInstance, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useMapStreets } from '@/components/BestStreets';
 import { Button } from '@/components/Button';
@@ -13,9 +14,10 @@ import { NearList, useHome } from '@/components/NearList';
 import { type Opening, RoutePlanner } from '@/components/RoutePlanner';
 import { SearchBox } from '@/components/SearchBox';
 import { Sheet } from '@/components/Sheet';
-import { TonightCard, useTonightHidden } from '@/components/TonightCard';
+import { TonightCard, TonightHidden, useTonightHidden } from '@/components/TonightCard';
 import { activeCount, filterArgs, type Filters, formatFilters, NO_FILTERS, parseFilters } from '@/lib/filters';
 import type { LngLat } from '@/lib/geocoder';
+import { moveFocus } from '@/lib/focus';
 import { HEAT_MAX_ZOOM, type HeatCell, heatCell, heatTooWide } from '@/lib/heat';
 import { useLocation } from '@/lib/location';
 import { useMapPins } from '@/lib/useMapPins';
@@ -27,7 +29,7 @@ import type { PlannedRoute, RouteStop } from '@/lib/route';
 import { configured, hasEmail, supabase, useSession } from '@/lib/supabase';
 import { c, s, shadow } from '@/lib/theme';
 import { track } from '@/lib/telemetry';
-import { isEvening } from '@/lib/tonight';
+import { followCenter, isEvening } from '@/lib/tonight';
 import type { Pin } from '@/lib/types';
 
 const PANEL_WIDTH = 400;
@@ -43,7 +45,10 @@ function summary(pins: Pin[], filtered: boolean) {
 export default function MapScreen() {
   const session = useSession();
   const params = useLocalSearchParams<{ at?: string; d?: string; f?: string }>();
-  const { width, height } = useWindowDimensions();
+  const { width, height: windowHeight } = useWindowDimensions();
+  // On the phone apps the map runs under the status bar; the floating search and the sheet's full stop sit below it.
+  const { top: topInset } = useSafeAreaInsets();
+  const height = windowHeight - topInset;
   const phone = width < 768;
   const slug = typeof params.d === 'string' && params.d ? params.d : undefined;
   useEffect(() => track('map_opened'), []);
@@ -66,12 +71,23 @@ export default function MapScreen() {
   const [quick, setQuick] = useState(0);
   const [route, setRoute] = useState<PlannedRoute | null>(null);
   const [opening, setOpening] = useState<Opening | undefined>(undefined);
-  // Where the map first settled: Tonight's start when location is refused, kept so panning never plans again.
-  const [firstCenter, setFirstCenter] = useState<LngLat | null>(null);
+  // Tonight's start when location is refused: the map center, moved only once the map settles a mile away.
+  const [tonightCenter, setTonightCenter] = useState<LngLat | null>(null);
   const [heatOn, setHeatOn] = useState(false);
   const { located, ask } = useLocation(!slug);
   const home = useHome(hasEmail(session) ? session.user.id : null);
   const pushedEntry = useRef(false);
+  // Opening or closing a display or the planner swaps the panel, so focus goes to the top of what replaced it.
+  const panel = slug ? 'display' : planning ? 'planner' : 'map';
+  const shownPanel = useRef(panel);
+  const displayBack = useRef<HostInstance>(null);
+  const plannerBack = useRef<HostInstance>(null);
+  const planButton = useRef<HostInstance>(null);
+  useEffect(() => {
+    if (shownPanel.current === panel) return;
+    shownPanel.current = panel;
+    moveFocus({ display: displayBack, planner: plannerBack, map: planButton }[panel].current);
+  }, [panel]);
   const lastView = useRef<string | null>(null);
   // The map stays mounted under other pages; only the page on top may write its URL.
   const focused = useIsFocused();
@@ -158,7 +174,7 @@ export default function MapScreen() {
   // Commas are safe in a query value; keeping them makes the return link match the shared one.
   const returnTo = `/${query ? `?${query.replaceAll('%2C', ',')}` : ''}`;
 
-  const heatNote = !heatOn ? '' : heatWide ? 'Zoom in to see the heat map' : heat.isError ? 'Could not load the heat map' : 'The heat map glows where displays crowd together';
+  const heatNote = !heatOn ? '' : heatWide ? 'Zoom in to see the heat map' : heat.isError ? 'Could not load the heat map' : 'Heat map on';
   const failed = configured && pins.isError;
   const loadNote = !configured ? 'Not connected: set the Supabase keys in .env' : !failed && !pins.data ? 'Loading displays' : '';
   // Everything but the counts, for the phone's open display or route, which hide the title row.
@@ -175,7 +191,7 @@ export default function MapScreen() {
   const tonight = useTonightHidden();
   // After 4 p.m., from the family's location, or the map center once location is refused.
   const tonightStart = configured && isEvening(new Date()) && tonight.hidden === false && !slug && !planning
-    ? located.point ?? (located.state === 'asking' ? null : firstCenter)
+    ? located.point ?? (located.state === 'asking' ? null : tonightCenter)
     : null;
   const openTonight = (next: Opening) => {
     setOpening(next);
@@ -206,6 +222,7 @@ export default function MapScreen() {
       </View>
       {loadError}
       {tonightStart ? <TonightCard start={tonightStart} located={!!located.point} season={filters.season} onOpen={openTonight} onHide={tonight.hide} /> : null}
+      {tonight.hidden && tonight.justHidden && !slug && !planning ? <TonightHidden onUndo={tonight.show} /> : null}
     </View>
   );
 
@@ -248,6 +265,7 @@ export default function MapScreen() {
         onClose={closePlanner}
         returnTo={returnTo}
         opening={opening}
+        backRef={plannerBack}
       />
     </View>
   ) : null;
@@ -255,6 +273,7 @@ export default function MapScreen() {
   const body = slug ? (
     <>
       <Pressable
+        ref={displayBack}
         accessibilityRole="button"
         onPress={close}
         style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
@@ -268,6 +287,7 @@ export default function MapScreen() {
       <Text style={s.dim}>Tap a glowing pin to see the lights. Bright pins: someone saw them lit tonight.</Text>
       <View style={s.row}>
         <Pressable
+          ref={planButton}
           accessibilityRole="button"
           onPress={() => setPlanning(true)}
           style={[s.btn, s.btnGhost, { flexDirection: 'row', gap: 8 }]}>
@@ -304,6 +324,28 @@ export default function MapScreen() {
   const heights = snapHeights(height, tonightStart ? TONIGHT_PEEK : PEEK);
   return (
     <View style={s.screen}>
+      {/* Search comes first in Tab and swipe order, as it is first on screen. On phones it sits above the sheet's full
+          height, which stops 120 px short of the top so the search and filter chips stay in view. */}
+      {phone ? (
+        <View style={{ position: 'absolute', top: 8 + topInset, left: 12, right: 12, zIndex: 2 }}>
+          {/* About five rows, so the list stays above a phone keyboard. */}
+          <SearchBox near={center} onChoose={choose} onClear={clearSearch} listHeight={Math.min(290, height * 0.4)} floating />
+          <View style={{ marginTop: 8 }}>
+            <FilterBar filters={filters} onChange={changeFilters} floating />
+          </View>
+        </View>
+      ) : (
+        <View
+          testID="side-panel"
+          style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: PANEL_WIDTH, borderRightWidth: 1, borderColor: c.line, backgroundColor: c.bg }}>
+          <View style={{ padding: 16, gap: 12, borderBottomWidth: 1, borderColor: c.line }}>
+            <SearchBox near={center} onChoose={choose} onClear={clearSearch} listHeight={height - 200} />
+            <FilterBar filters={filters} onChange={changeFilters} />
+            {header}
+          </View>
+          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, gap: 12 }}>{body}</ScrollView>
+        </View>
+      )}
       {/* The map stays at the same place in the tree in both layouts, so resizing never rebuilds it. */}
       <View style={phone ? StyleSheet.absoluteFill : [StyleSheet.absoluteFill, { left: PANEL_WIDTH }]}>
         <Map
@@ -318,7 +360,7 @@ export default function MapScreen() {
           locate={!start && !slug}
           focus={picked ?? linked}
           marker={searched}
-          route={planning && route?.stops.length ? { line: route.line, stops: route.stops } : null}
+          route={planning && route?.stops.length ? { line: route.line, stops: route.stops, end: route.treat } : null}
           bottomInset={phone ? Math.min(heights[snap], heights.half) : 0}
           selectedId={display.data?.id ?? null}
           hoveredId={hovered}
@@ -330,7 +372,7 @@ export default function MapScreen() {
             setBounds(bounds);
             setZoom(view.zoom);
             setCenter({ lng: view.lng, lat: view.lat });
-            setFirstCenter((first) => first ?? { lng: view.lng, lat: view.lat });
+            setTonightCenter((start) => followCenter(start, { lng: view.lng, lat: view.lat }));
           }}
         />
       </View>
@@ -342,36 +384,16 @@ export default function MapScreen() {
           <Pressable
             accessibilityRole="button"
             onPress={planHere}
-            style={[s.btn, { borderRadius: 999, paddingHorizontal: 18, boxShadow: shadow.low }]}>
-            <Text style={s.btnText}>Best route here</Text>
+            style={[s.btn, tonightStart && [s.btnGhost, { backgroundColor: c.card }], { borderRadius: 999, paddingHorizontal: 18, boxShadow: shadow.low }]}>
+            {/* With the Tonight card up, its Go stays the one gold action. */}
+            <Text style={tonightStart ? s.btnGhostText : s.btnText}>Best route here</Text>
           </Pressable>
         </View>
       ) : null}
+      {/* An open display or route gets the whole sheet, as in Google Maps, keeping only load and heat map notes; Back returns to the title row. */}
       {phone ? (
-        <>
-          {/* An open display or route gets the whole sheet, as in Google Maps, keeping only load and heat map notes; Back returns to the title row. */}
-          <Sheet snap={snap} onSnap={setSnap} windowHeight={height} peek={heights.peek} header={slug || planning ? (notes || loadError ? <View style={{ gap: 8 }}>{notes ? <Text style={s.dim}>{notes}</Text> : null}{loadError}</View> : null) : header}>{body}</Sheet>
-          {/* Above the sheet's full height, which stops 120 px short of the top so the search and filter chips stay in view. */}
-          <View style={{ position: 'absolute', top: 8, left: 12, right: 12 }}>
-            {/* About five rows, so the list stays above a phone keyboard. */}
-            <SearchBox near={center} onChoose={choose} onClear={clearSearch} listHeight={Math.min(290, height * 0.4)} floating />
-            <View style={{ marginTop: 8 }}>
-              <FilterBar filters={filters} onChange={changeFilters} floating />
-            </View>
-          </View>
-        </>
-      ) : (
-        <View
-          testID="side-panel"
-          style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: PANEL_WIDTH, borderRightWidth: 1, borderColor: c.line, backgroundColor: c.bg }}>
-          <View style={{ padding: 16, gap: 12, borderBottomWidth: 1, borderColor: c.line }}>
-            <SearchBox near={center} onChoose={choose} onClear={clearSearch} listHeight={height - 200} />
-            <FilterBar filters={filters} onChange={changeFilters} />
-            {header}
-          </View>
-          <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>{body}</ScrollView>
-        </View>
-      )}
+        <Sheet snap={snap} onSnap={setSnap} windowHeight={height} peek={heights.peek} header={slug || planning ? (notes || loadError ? <View style={{ gap: 8 }}>{notes ? <Text style={s.dim}>{notes}</Text> : null}{loadError}</View> : null) : header}>{body}</Sheet>
+      ) : null}
     </View>
   );
 }

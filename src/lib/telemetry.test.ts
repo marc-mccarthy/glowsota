@@ -1,4 +1,4 @@
-import { pathOf, posthog, sentry, telemetry } from '@/lib/telemetry';
+import { frames, pathOf, posthog, sentry, telemetry } from '@/lib/telemetry';
 
 type Sent = { url: string; body: string; headers?: Record<string, string> };
 
@@ -75,6 +75,18 @@ describe('sentry', () => {
     expect(sent[0].body).not.toContain('-93');
   });
 
+  it('sends the stack as frames, oldest call first, so reports group by line', async () => {
+    const { sent, fetcher } = recorder();
+    const e = new TypeError('pins is undefined');
+    e.stack = 'TypeError: pins is undefined\n    at drawPins (https://lit.test/_expo/static/js/web/entry-ab12.js:3:1405)\n    at https://lit.test/_expo/static/js/web/entry-ab12.js:9:77';
+    await sentry(dsn, 'web', 'prod', fetcher).report(e);
+    const event = JSON.parse(sent[0].body.split('\n')[2]);
+    expect(event.exception.values[0].stacktrace.frames).toEqual([
+      { filename: 'https://lit.test/_expo/static/js/web/entry-ab12.js', function: '?', lineno: 9, colno: 77, in_app: true },
+      { filename: 'https://lit.test/_expo/static/js/web/entry-ab12.js', function: 'drawPins', lineno: 3, colno: 1405, in_app: true },
+    ]);
+  });
+
   it('reports a thrown value that is not an Error', async () => {
     const { sent, fetcher } = recorder();
     await sentry(dsn, 'web', 'prod', fetcher).report('quota exceeded');
@@ -116,5 +128,25 @@ describe('telemetry', () => {
     await t.analytics.capture('tour_started');
     await t.errors.report(new Error('x'));
     expect(sent.map((s) => new URL(s.url).host)).toEqual(['ph.test', 's.test']);
+  });
+});
+
+describe('frames', () => {
+  it('reads the Chrome, Firefox, Safari and Hermes stack shapes, dropping query strings and lines it cannot read', () => {
+    const stack = [
+      'Error: boom',
+      '    at a (https://lit.test/app.js?v=3#x:1:2)',
+      'b@https://lit.test/app.js:3:4',
+      '@https://lit.test/app.js:5:6',
+      '    at c (address at index.android.bundle:7:8)',
+      '    at d (native)',
+    ].join('\n');
+    expect(frames(stack)).toEqual([
+      { filename: 'index.android.bundle', function: 'c', lineno: 7, colno: 8, in_app: true },
+      { filename: 'https://lit.test/app.js', function: '?', lineno: 5, colno: 6, in_app: true },
+      { filename: 'https://lit.test/app.js', function: 'b', lineno: 3, colno: 4, in_app: true },
+      { filename: 'https://lit.test/app.js', function: 'a', lineno: 1, colno: 2, in_app: true },
+    ]);
+    expect(frames(undefined)).toEqual([]);
   });
 });

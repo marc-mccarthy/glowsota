@@ -1,20 +1,21 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type Href, router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { useStartDrive } from '@/components/DriveMode';
 import Map from '@/components/Map';
 import { RouteActions, StopRow } from '@/components/RouteParts';
-import { shareLink } from '@/lib/display';
+import { shareLink, shareNav, siteOrigin } from '@/lib/display';
 import { newTrip } from '@/lib/drive';
 import { formatAt } from '@/lib/mapView';
 import { loginHref } from '@/lib/next';
 import { routeSummary, type RouteStop } from '@/lib/route';
 import { router as routing, withTimeout } from '@/lib/router';
+import { reportItem, TOUR_REPORTS } from '@/lib/social';
 import { starLabel, starText, visitorSession } from '@/lib/stars';
-import { configured, supabase } from '@/lib/supabase';
+import { configured, hasEmail, supabase, useSession } from '@/lib/supabase';
 import { c, s } from '@/lib/theme';
 import { byLine, deleteTour, estimateNote, isTourId, removeStop, toggleTourStar, type Tour, tourLink, tourRoute } from '@/lib/tours';
 
@@ -45,11 +46,13 @@ export default function TourScreen() {
   const qc = useQueryClient();
   const tour = useTour(id);
   const startDrive = useStartDrive();
+  const session = useSession();
   const t = tour.data;
   const [focus, setFocus] = useState<{ lng: number; lat: number; zoom: number } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [reporting, setReporting] = useState(false);
   // An armed delete disarms after a few seconds, so a later tap never deletes by surprise.
   useEffect(() => {
     if (!deleting) return;
@@ -87,8 +90,14 @@ export default function TourScreen() {
     });
   const share = () =>
     run('share', async () => {
-      const url = tourLink(t!.id, globalThis.location?.origin ?? '');
-      if ((await shareLink({ title: t!.name, url }, navigator)) === 'copied') return 'Link copied. Paste it anywhere to share this tour.';
+      const url = tourLink(t!.id, siteOrigin());
+      if ((await shareLink({ title: t!.name, url }, shareNav())) === 'copied') return 'Link copied. Paste it anywhere to share this tour.';
+    });
+  const report = (reason: string) =>
+    run('report', async () => {
+      await reportItem('tour', t!.id, reason);
+      setReporting(false);
+      return 'Thanks: we review reports within 24 hours.';
     });
   const remove = (stop: RouteStop) =>
     run(`remove-${stop.kind}-${stop.id}`, async () => {
@@ -135,7 +144,7 @@ export default function TourScreen() {
 
   const route = path.data;
   return (
-    <ScrollView style={s.screen} contentContainerStyle={{ paddingBottom: 24 }}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={s.screen} contentContainerStyle={{ paddingBottom: 24 }}>
       <Stack.Screen options={{ title: t.name }} />
       {t.stops.length ? (
         <View style={{ height: Math.max(240, Math.min(420, height * 0.4)) }} testID="tour-map">
@@ -157,7 +166,8 @@ export default function TourScreen() {
           <Button title={starText(t.star_count)} label={starLabel(t.star_count)} pressed={t.starred} ghost style={{ flex: 1 }} busy={busy === 'star'} onPress={star} />
           <Button title="Share" icon="share" ghost style={{ flex: 1 }} onPress={share} />
         </View>
-        {note && <Text role="status" style={[s.card, s.text]}>{note}</Text>}
+        {/* Stays on the page, so a note put inside it is read out. */}
+        <View role="status">{note ? <Text style={[s.card, s.text]}>{note}</Text> : null}</View>
         {t.stops.length ? (
           <>
             <Button title="Start" label="Start: go stop by stop in drive mode" onPress={() => startDrive(newTrip(t.stops, t.travel, null, null))} />
@@ -184,6 +194,23 @@ export default function TourScreen() {
           title="See all lights on the map"
           onPress={() => router.push((t.stops.length ? `/?at=${formatAt({ lng: t.stops[0].lng, lat: t.stops[0].lat, zoom: 14 })}` : '/') as Href)}
         />
+        {!t.mine && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Report the tour ${t.name}`}
+            aria-expanded={reporting}
+            onPress={() => (hasEmail(session) ? setReporting((v) => !v) : router.push(loginHref(`/tour/${id}`) as Href))}
+            style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+            <Text style={[s.dim, { textDecorationLine: 'underline' }]}>Report</Text>
+          </Pressable>
+        )}
+        {reporting && (
+          <View style={s.card}>
+            {TOUR_REPORTS.map((r) => (
+              <Button key={r.key} title={r.label} ghost busy={busy === 'report'} onPress={() => report(r.key)} />
+            ))}
+          </View>
+        )}
         {t.mine && (
           <View style={{ gap: 8, marginTop: 8 }}>
             <Text style={s.dim}>Add displays from their page with Add to tour.</Text>

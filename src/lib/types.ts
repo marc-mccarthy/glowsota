@@ -13,6 +13,8 @@ export type Pin = {
 };
 
 export type DisplayDetail = {
+  /** The server's time when it answered, in epoch milliseconds; missing only from an older database. */
+  as_of?: number;
   id: string;
   slug: string;
   title: string;
@@ -26,6 +28,9 @@ export type DisplayDetail = {
   on_city_page: boolean;
   tags: string[];
   hours: string | null;
+  /** The nightly times as "17:30"; null when not set. */
+  lights_on: string | null;
+  lights_off: string | null;
   fm_station: string | null;
   status: 'pending' | 'live' | 'hidden' | 'removed';
   lng: number;
@@ -67,6 +72,8 @@ export type DisplayComment = {
   reply_to: string | null;
   /** The caller wrote it, even when it carries no name. */
   mine: boolean;
+  /** Held for review: only its writer and the moderators see it. */
+  pending?: boolean;
   by_owner: boolean;
 };
 
@@ -98,7 +105,7 @@ export type QueueItem = {
   thumb: string | null;
   reporter: string;
   /** What a report is about, and its id; null for other items. */
-  target_type: 'display' | 'photo' | 'comment' | 'user' | null;
+  target_type: 'display' | 'photo' | 'comment' | 'user' | 'tour' | null;
   target_id: string | null;
   /** Who a ban on this item would hit. */
   ban_name: string | null;

@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, Text, View } from 'react-native';
+import { type Ref, useEffect, useState } from 'react';
+import { ActivityIndicator, type HostInstance, Linking, Pressable, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
@@ -9,20 +9,23 @@ import { PopularTours, YourTours } from '@/components/PopularTours';
 import { RouteActions, StopRow } from '@/components/RouteParts';
 import { SaveTour } from '@/components/SaveTour';
 import { SearchBox } from '@/components/SearchBox';
+import { useAnnounce } from '@/lib/announce';
+import { useNow } from '@/lib/clock';
 import { newTrip } from '@/lib/drive';
 import type { Season } from '@/lib/filters';
 import { findTreat, type LngLat, type Treat } from '@/lib/geocoder';
 import type { Located } from '@/lib/location';
 import type { Box } from '@/lib/mapView';
-import { DISTANCES, type Miles } from '@/lib/near';
+import { DISTANCES, type Miles, milesText } from '@/lib/near';
 import {
   boxCenter, DATE_TIMES, type Detour, DETOURS, forGoal, type Goal, MAX_CANDIDATES, type Minutes, type PlannedRoute, planRoute,
   type RouteRequest, routeRequest, type RouteStop, routeSummary, type Settings, TIMES, type Where,
 } from '@/lib/route';
 import { router, type Travel, withTimeout } from '@/lib/router';
+import { asTonight, leaveNote } from '@/lib/tonight';
 import { estimateNote } from '@/lib/tours';
 import { configured, supabase } from '@/lib/supabase';
-import { c, s } from '@/lib/theme';
+import { c, s, screenReaderOnly } from '@/lib/theme';
 
 const WHERE: { key: Where; label: string }[] = [
   { key: 'area', label: 'This map area' },
@@ -36,6 +39,7 @@ const GOALS: { key: Goal; label: string; hint: string }[] = [
   { key: 'lights', label: 'Most lights', hint: 'The most lit houses per minute, so bright streets win.' },
   { key: 'date', label: 'Date night', hint: 'A walk past walk-throughs and photo spots, ending at a cafe or dessert place nearby.' },
 ];
+const TRIP_DATE_HINT = 'A walk past walk-throughs and photo spots, ending at your finish.';
 
 const TREAT_TIMEOUT_MS = 5000;
 
@@ -61,6 +65,8 @@ type Props = {
   /** The page sign-in returns to. */
   returnTo: string;
   opening?: Opening;
+  /** The Back control, which takes focus when the planner opens. */
+  backRef?: Ref<HostInstance>;
 };
 
 /** Plans a route, cached by its request, so the Tonight card and the planner share one answer. */
@@ -97,17 +103,22 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-/** Date night's finish. Photon rarely knows opening hours, so the person checks them before walking there. */
+/** Date night's finish, ringed as on the map so it does not read as part of the last stop. Photon rarely knows opening hours, so the person checks them before walking there. */
 function TreatRow({ treat }: { treat: Treat }) {
   return (
-    <View style={{ paddingLeft: 42, gap: 2 }} testID="route-treat">
-      <Text style={s.dim}>Then warm up at</Text>
-      <Text style={[s.text, { fontWeight: '600' }]}>{treat.name}</Text>
-      {treat.address ? <Text style={s.dim}>{treat.address}</Text> : null}
-      <Pressable accessibilityRole="link" accessibilityLabel={`Check the hours for ${treat.name}`} onPress={() => Linking.openURL(treat.hoursUrl)}
-        style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
-        <Text style={[s.text, { color: c.glow, textDecorationLine: 'underline' }]}>Check hours</Text>
-      </Pressable>
+    <View style={{ flexDirection: 'row', gap: 12, marginTop: 8 }} testID="route-treat">
+      <View style={{ width: 30, alignItems: 'center', paddingTop: 2 }}>
+        <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 4, borderColor: c.route }} />
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={s.dim}>Finish: warm up at</Text>
+        <Text style={[s.text, { fontWeight: '600' }]}>{treat.name}</Text>
+        {treat.address ? <Text style={s.dim}>{treat.address}</Text> : null}
+        <Pressable accessibilityRole="link" accessibilityLabel={`Check the hours for ${treat.name}`} onPress={() => Linking.openURL(treat.hoursUrl)}
+          style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+          <Text style={[s.text, { color: c.glow, textDecorationLine: 'underline' }]}>Check hours</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -119,11 +130,14 @@ function Result({ route, req, season, returnTo, onOpen }: { route: PlannedRoute;
   const startDrive = useStartDrive();
   const back = req.where === 'home' ? 'Then back home' : loop ? 'Then back to the start' : 'Then on to your finish';
   const then = req.goal === 'date' && loop && !route.treat ? `${back}: no cafe or dessert place is a short walk from the last stop.` : back;
+  const now = useNow();
+  const leave = leaveNote(route, now);
   return (
     <View style={{ gap: 12 }} testID="route-result">
       <View style={{ gap: 4 }}>
         <Text role="heading" style={s.h2}>Your lights route</Text>
         <Text style={s.text} testID="route-summary">{routeSummary(route)}</Text>
+        {leave ? <Text style={s.text} testID="route-leave">{leave}</Text> : null}
         {route.estimated ? <Text style={s.dim}>{estimateNote(req.travel)}</Text> : null}
       </View>
       <View>
@@ -137,7 +151,7 @@ function Result({ route, req, season, returnTo, onOpen }: { route: PlannedRoute;
   );
 }
 
-export function RoutePlanner({ box, located, onAskLocation, home, searched, season, quick, onRoute, onOpenStop, onClose, returnTo, opening }: Props) {
+export function RoutePlanner({ box, located, onAskLocation, home, searched, season, quick, onRoute, onOpenStop, onClose, returnTo, opening, backRef }: Props) {
   const [set, setSet] = useState<Settings>(opening?.settings ?? { where: 'area', goal: 'popular', minutes: 60, travel: 'drive', miles: 5, detour: 1 });
   const [place, setPlace] = useState<Place | null>(opening?.place ?? searched);
   const [from, setFrom] = useState<Place | null>(null);
@@ -157,9 +171,14 @@ export function RoutePlanner({ box, located, onAskLocation, home, searched, seas
   }
 
   const wanted = routeRequest(set, { box: area, me: located.point, home, place, from, to });
-  const req = asked && !('problem' in wanted) ? (tonight ? { ...wanted, tonight } : wanted) : null;
+  const req = asked && !('problem' in wanted) ? (tonight ? asTonight(wanted) : wanted) : null;
   const plan = usePlan(req, season);
   const route = req ? plan.data ?? null : null;
+  const emptyText = req?.finish && req.where === 'trip'
+    ? 'No time to stop on the way. Try more time or more miles off the way.'
+    : 'No displays within reach here. Try more time, a wider distance or another area.';
+  const ready = route && !plan.isPending ? route : null;
+  useAnnounce(ready ? (ready.stops.length ? `Your lights route: ${routeSummary(ready)}` : emptyText) : null, ready);
 
   useEffect(() => {
     onRoute(route);
@@ -194,13 +213,13 @@ export function RoutePlanner({ box, located, onAskLocation, home, searched, seas
       {set.where === 'trip' ? (
         <Group title="How far off the way">
           {DETOURS.map((d: Detour) => (
-            <Chip key={d} label={`${d} mi`} a11y={`Up to ${d} ${d === 1 ? 'mile' : 'miles'} off the way`} on={set.detour === d} onPress={() => change({ detour: d })} />
+            <Chip key={d} label={milesText(d)} a11y={`Up to ${milesText(d)} off the way`} on={set.detour === d} onPress={() => change({ detour: d })} />
           ))}
         </Group>
       ) : set.where !== 'area' ? (
         <Group title="Distance">
           {DISTANCES.map((d: Miles) => (
-            <Chip key={d} label={`${d} mi`} a11y={`Within ${d} ${d === 1 ? 'mile' : 'miles'}`} on={set.miles === d} onPress={() => change({ miles: d })} />
+            <Chip key={d} label={milesText(d)} a11y={`Within ${milesText(d)}`} on={set.miles === d} onPress={() => change({ miles: d })} />
           ))}
         </Group>
       ) : null}
@@ -208,7 +227,7 @@ export function RoutePlanner({ box, located, onAskLocation, home, searched, seas
       <Group title="Goal">
         {GOALS.filter((g) => g.key !== 'date' || !opening?.driveOnly).map((g) => <Chip key={g.key} label={g.label} on={set.goal === g.key} onPress={() => change({ goal: g.key })} />)}
       </Group>
-      <Text style={s.dim}>{GOALS.find((g) => g.key === set.goal)!.hint}</Text>
+      <Text style={s.dim}>{set.goal === 'date' && set.where === 'trip' ? TRIP_DATE_HINT : GOALS.find((g) => g.key === set.goal)!.hint}</Text>
       <Group title="Time">
         {(set.goal === 'date' ? DATE_TIMES : TIMES).map((m: Minutes) => (
           <Chip key={String(m)} label={m ? `${m} min` : 'No limit'} on={set.minutes === m} onPress={() => change({ minutes: m })} />
@@ -220,6 +239,7 @@ export function RoutePlanner({ box, located, onAskLocation, home, searched, seas
           <Chip key={t} label={t === 'drive' ? 'Drive' : 'Walk'} on={set.travel === t} onPress={() => change({ travel: t })} />
         ))}
       </Group>
+      {opening?.driveOnly ? <Text style={s.dim}>Too cold to walk tonight, so walking and Date night are off.</Text> : null}
 
       <Button title={set.where === 'area' && route ? 'Plan for this map area again' : 'Plan route'} onPress={go} busy={plan.isFetching} />
     </View>
@@ -235,25 +255,25 @@ export function RoutePlanner({ box, located, onAskLocation, home, searched, seas
           ) : null}
         </View>
       ) : null}
-      {req && plan.isPending ? (
-        <View style={s.row} aria-live="polite">
-          <ActivityIndicator color={c.glow} />
-          <Text style={s.dim}>Planning your route…</Text>
-        </View>
-      ) : null}
+      {/* One status region that stays on the page, so planning, an empty plan and a ready route are each read out. */}
+      <View role="status" accessibilityLiveRegion="polite" style={{ gap: 14 }}>
+        {req && plan.isPending ? (
+          <View style={s.row}>
+            <ActivityIndicator color={c.glow} />
+            <Text style={s.dim}>Planning your route…</Text>
+          </View>
+        ) : null}
+        {req && route && !route.stops.length ? (
+          <View style={s.card}>
+            <Text style={s.text}>{emptyText}</Text>
+          </View>
+        ) : null}
+        {req && !!route?.stops.length && !plan.isPending ? <Text style={screenReaderOnly}>Your lights route: {routeSummary(route)}</Text> : null}
+      </View>
       {req && plan.isError ? (
         <View style={s.card}>
           <Text style={s.error} role="alert">Could not plan a route. Check your connection and try again.</Text>
           <Button ghost title="Try again" onPress={() => plan.refetch()} />
-        </View>
-      ) : null}
-      {req && route && !route.stops.length ? (
-        <View style={s.card}>
-          <Text style={s.text} role="status">
-            {req.finish && req.where === 'trip'
-              ? 'No time to stop on the way. Try more time or more miles off the way.'
-              : 'No displays within reach here. Try more time, a wider distance or another area.'}
-          </Text>
         </View>
       ) : null}
       {req && route && route.stops.length ? <Result key={JSON.stringify(req)} route={route} req={req} season={season} returnTo={returnTo} onOpen={onOpenStop} /> : null}
@@ -263,7 +283,7 @@ export function RoutePlanner({ box, located, onAskLocation, home, searched, seas
   // Once there is a route it comes first, so a phone shows it without scrolling past the choices.
   return (
     <View style={{ gap: 14 }} testID="route-planner">
-      <Pressable accessibilityRole="button" onPress={onClose} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+      <Pressable ref={backRef} accessibilityRole="button" onPress={onClose} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
         <Text style={s.text}>‹ Back to the map</Text>
       </Pressable>
       {route?.stops.length ? <>{outcome}{form}</> : <>{form}{outcome}<YourTours /><PopularTours near={located.point ?? boxCenter(box)} season={season} /></>}

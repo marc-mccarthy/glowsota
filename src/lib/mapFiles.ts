@@ -2,7 +2,7 @@ import type { Session } from '@supabase/supabase-js';
 
 import type { Filters } from './filters';
 import type { Box } from './mapView';
-import type { LitState, Pin } from './types';
+import type { DisplayDetail, LitState, Pin } from './types';
 
 /** The map draws at most this many pins in view, as `displays_in_bbox` does. */
 export const MAX_PINS = 2000;
@@ -15,6 +15,11 @@ export type PinsFile = { at: number; rows: PinRow[] | null };
 export type StatusFile = { at: number; lit: string[]; dark: string[] };
 /** A display's own freshest state, from opening it, such as after the visitor checks in or stars it. */
 export type Fresh = { id: string; lit_state: LitState; like_count: number; at: number };
+
+/** Dated by the server's clock, which also dates the files, so a phone clock that is off cannot reorder the news. */
+export function freshOf(d: DisplayDetail, fetchedAt: number): Fresh {
+  return { id: d.id, lit_state: d.lit_state, like_count: d.like_count, at: d.as_of ?? fetchedAt };
+}
 
 export function mapFileUrl(name: string, base: string = process.env.EXPO_PUBLIC_SUPABASE_URL ?? ''): string {
   return `${base}/storage/v1/object/public/map/${name}`;

@@ -1,6 +1,6 @@
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 
-import { sendSignInLink } from './signin';
+import { linkCode, sendSignInLink, signInFromLink } from './signin';
 
 const GUEST = { user: { id: 'guest', is_anonymous: true } } as unknown as Session;
 const MEMBER = { user: { id: 'me', is_anonymous: false } } as unknown as Session;
@@ -59,4 +59,68 @@ it('an email account just gets a new link', async () => {
   await sendSignInLink('a@b.co', undefined, MEMBER, m.c, async () => undefined);
   expect(m.auth.updateUser).not.toHaveBeenCalled();
   expect(m.auth.signInWithOtp).toHaveBeenCalled();
+});
+
+describe('linkCode', () => {
+  it('reads the one-time code a sign-in link carries after ?', () => {
+    expect(linkCode('litandfound-dev:///d/1?code=abc-123')).toEqual({ code: 'abc-123' });
+    expect(linkCode('litandfound:///?next=1&code=abc#photos')).toEqual({ code: 'abc' });
+  });
+
+  it('reads the error of an expired link, after ? or after #', () => {
+    const error = { error: 'Email link is invalid or has expired' };
+    expect(linkCode('litandfound:///?error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired')).toEqual(error);
+    expect(linkCode('litandfound:///#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired')).toEqual(error);
+  });
+
+  it('ignores ordinary links and session tokens', () => {
+    expect(linkCode('litandfound:///d/porch-lights')).toBeNull();
+    expect(linkCode('litandfound:///d/1#photos')).toBeNull();
+    expect(linkCode('litandfound:///#access_token=a&refresh_token=r&type=magiclink')).toBeNull();
+    expect(linkCode('litandfound:///#code=abc')).toBeNull();
+  });
+});
+
+describe('signInFromLink', () => {
+  function auth(exchangeError: { message: string } | null = null) {
+    const a = {
+      setSession: jest.fn().mockResolvedValue({ error: null }),
+      exchangeCodeForSession: jest.fn().mockResolvedValue({ data: {}, error: exchangeError }),
+    };
+    return { a, c: { auth: a } as unknown as SupabaseClient };
+  }
+
+  it('a planted link with session tokens signs no one in', async () => {
+    const { a, c } = auth();
+    expect(await signInFromLink('litandfound://#access_token=theirs&refresh_token=theirs', c)).toBeNull();
+    expect(await signInFromLink('litandfound:///d/1?access_token=theirs&refresh_token=theirs', c)).toBeNull();
+    expect(a.setSession).not.toHaveBeenCalled();
+    expect(a.exchangeCodeForSession).not.toHaveBeenCalled();
+  });
+
+  it('a link with a code is exchanged for the session', async () => {
+    const { a, c } = auth();
+    expect(await signInFromLink('litandfound:///d/1?code=abc-123', c)).toBeNull();
+    expect(a.exchangeCodeForSession).toHaveBeenCalledWith('abc-123');
+    expect(a.setSession).not.toHaveBeenCalled();
+  });
+
+  it('the same link is not exchanged twice', async () => {
+    const { a, c } = auth();
+    await signInFromLink('litandfound:///?code=once', c);
+    expect(await signInFromLink('litandfound:///?code=once', c)).toBeNull();
+    expect(a.exchangeCodeForSession).toHaveBeenCalledTimes(1);
+  });
+
+  it('a code this phone did not ask for gives a message and no session', async () => {
+    const { a, c } = auth({ message: 'code verifier missing' });
+    expect(await signInFromLink('litandfound:///?code=planted', c)).toMatch(/phone that asked for it/);
+    expect(a.setSession).not.toHaveBeenCalled();
+  });
+
+  it('an expired link gives its reason', async () => {
+    const { a, c } = auth();
+    expect(await signInFromLink('litandfound:///?error=access_denied&error_description=Email+link+is+invalid+or+has+expired', c)).toMatch(/Email link is invalid or has expired/);
+    expect(a.exchangeCodeForSession).not.toHaveBeenCalled();
+  });
 });

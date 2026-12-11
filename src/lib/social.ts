@@ -27,6 +27,7 @@ export function handleProblem(input: string): string | null {
 /** A database error on saving a handle, as the person should read it. */
 export function handleError(error: { code?: string; message: string }) {
   if (/reserved/.test(error.message)) return 'That name is reserved. Choose another.';
+  if (/not allowed/.test(error.message)) return 'That name is not allowed. Choose another.';
   if (error.code === '23505') return 'That name is taken. Try another.';
   if (error.code === '23514') return 'Use 3 to 24 letters, numbers or _ (no spaces).';
   return 'Could not save your name. Check your connection and try again.';
@@ -59,10 +60,33 @@ export const PERSON_REPORTS = [
   { key: 'safety', label: 'Safety concern' },
 ];
 
-/** Reports a photo, a comment or a person to the moderators. */
-export async function reportItem(type: 'photo' | 'comment' | 'user', id: string, reason: string, client: SupabaseClient = supabase) {
+export const PHOTO_REPORTS = [
+  { key: 'safety', label: "Shows people, a car plate or a home's inside" },
+  { key: 'offensive', label: 'Offensive' },
+  { key: 'spam', label: 'Spam' },
+];
+
+export const COMMENT_REPORTS = [
+  { key: 'offensive', label: 'Offensive' },
+  { key: 'spam', label: 'Spam' },
+  { key: 'safety', label: 'Safety concern' },
+];
+
+export const TOUR_REPORTS = [
+  { key: 'offensive', label: 'Offensive name' },
+  { key: 'spam', label: 'Spam' },
+];
+
+/** Reports a photo, a comment, a person or a tour to the moderators. */
+export async function reportItem(type: 'photo' | 'comment' | 'user' | 'tour', id: string, reason: string, client: SupabaseClient = supabase) {
   const { error } = await client.rpc('report', { p_target_type: type, p_target_id: id, p_reason: reason });
-  if (error) throw error;
+  if (error) throw new Error(reportProblem(error));
+}
+
+function reportProblem(error: { code?: string; message: string }) {
+  if (/report limit/.test(error.message)) return 'You have sent 20 reports today. Try again tomorrow.';
+  if (error.code === '42501' || /login required/.test(error.message)) return 'Sign in with your email to report.';
+  return 'Could not send the report. Check your connection and try again.';
 }
 
 /** Follows the display, or stops following it. A follow already there counts as done. */

@@ -2,17 +2,9 @@
 
 Created: 2026-12-09 · Last updated: 2026-12-11
 
-The progress log for `npm run build-loop`. The brief, with the parts and rules, is
+The progress log for `pnpm build-loop`. The brief, with the parts and rules, is
 `docs/build-prompt.md`. Sessions append below; the loop stops at the line `ALL PARTS COMPLETE`.
-
-## Owner steps (interactive, not the loop)
-
-1. Done: Supabase login; project `Glowsota` (ref `jmsosrmkkvepxkytlzbk`) linked; migrations
-   0001-0005 pushed; settings in the 1Password item `Glowsota` (vault `Glowsota`) via `app.env`.
-2. Set Site URL and redirect URLs, then make the owner a moderator.
-3. Smoke-test against the live project: sign-in, add a display, photo, approve, check-in, report.
-4. Connect an email sender (Resend, Postmark or SES) before inviting the public.
-5. Deploy with `npm run build:prod` and `npx eas-cli@latest deploy --prod`.
+What is left for the owner is in `## Owner checklist` at the end.
 
 ## Log
 
@@ -1776,136 +1768,888 @@ PART 2 COMPLETE
   `app.prod.env`, turn on "Discard client IP data" in PostHog and "Prevent storing of IP addresses" in Sentry, and
   set a PostHog billing cap.
 
+- DECISION: a busy button (spinner while it saves) ignores presses and says `aria-busy` instead of being disabled:
+  React Native Web renders a real `<button disabled>`, which drops keyboard and screen-reader focus to the page.
+- DECISION: axe joins the text of a button's inner blocks with no space, so a row named "Maple Street Lights, Lit
+  tonight" fails label-in-name against "Maple Street LightsLit tonight"; `e2e/a11y.spec.ts` checks each such find
+  again against `innerText` and keeps it only when the visible words are not in the name in order.
+- Dropped: the blocked location button's dark icon (verifier, Later): MapLibre disables the button and names it
+  "Location not available" (`maplibre-gl-dev.mjs:64463`), and WCAG 1.4.11 exempts inactive controls.
+- Done: part 3 chunk 8 (accessibility audit, WCAG 2.2 AA): `e2e/a11y.spec.ts` (`@axe-core/playwright`) scans 19
+  screens and states at both sizes (the phone sheet opened fully, since axe skips what sits below it), tabs through
+  five screens checking a focus ring on every stop, checks no sideways scroll at 320 px, and checks focus and
+  announcements. Fixed: label-in-name on the distance chips (now "1 mile", "3 miles"; `milesText`), Add to tour,
+  Apple Maps and the hunt's Back; the search box's focus ring (it was turned off); focus moves to the top of the
+  panel when a display or the planner opens or closes (`moveFocus`, `src/lib/focus.ts`), to the passenger question
+  in drive mode and on after its answer; busy buttons keep focus; a ready route, the hunt's cheers and the tour and
+  profile notes are read from status regions already on the page; search and filters come first in Tab order on
+  both layouts; the photo viewer is one dialog, not two. Fail-first: the scan failed 15 of 36 on label-in-name; the
+  focus-ring test failed on the search box; the busy, panel-focus, route-announcement, Tab-order and passenger tests
+  each failed with their fix switched off. Checks: typecheck, lint, 45 unit tests (near, theme), 198 end-to-end
+  tests (a11y, account, drive, check-in, stars, beta, social, owner) and 232 earlier in the chunk (layout, search,
+  route, tours, display, hunt among them), screenshots at 390x844 and 1440x900. Verifier: FAIL on the Later list
+  (now updated) and the location button (dropped above). The outside expert (WCAG auditor) found the panel focus
+  loss, busy buttons, the silent route and the phone Tab order, all fixed with tests above.
+
+- Done: part 3 chunk 8, Later pass, batch 1: comments and stars take only the app's columns, so `created_at` and
+  `status` are the server's (`0041_insert_columns.sql`; a backdated comment skipped the 30-an-hour limit and a
+  future-dated star lifted trending); list rows show the not-checked dot in the map's color; the add screen shows a
+  spinner while the session loads, "Use my location" is secondary, and its address placeholders give examples
+  (end-to-end locators moved to the field labels); drive mode ignores location fixes rougher than 50 m
+  (`usableFix`), sends one check-in at a time, and each drive screen keeps its own wake-lock tag; a failed action
+  with no signal says "No signal here" instead of "Failed to fetch" (`src/lib/errorText.ts`, display panel and drive
+  mode); `readHunt` checks item ids, card sizes, the winner and per-player lists; the service worker keeps
+  `/map-style.json` from the first visit. Fail-first: test32 failed on the backdated comment; the `usableFix`,
+  `errorText` and `readHunt` unit tests failed before their code; the new pwa test failed with the old `sw.js`.
+  Checks: typecheck, lint, 441 unit tests, `test:db` (657 passes), end-to-end pwa, beta, drive, hunt, check-in and
+  near (95 passed, 1 skipped).
+- Done: part 3 chunk 8, Later pass, batch 2: Tonight before dusk leaves at dusk instead of dropping every
+  unknown-hours stop, and the card leads with "Leave at 5:05 pm" and counts "home by" from then (`leaveAt`,
+  `PlannedRoute.leave`); a missing or unlisted display, city or tour page answers 404 with the app page in the body
+  (`worker/index.mjs`); the heat map's status note is "Heat map on". A plan kept from before dusk drops "Leave at" once
+  that time passes (verifier note, fixed with a fail-first test). Dropped from Later: the location button's
+  blocked state (MapLibre disables it and names it "Location not available", and WCAG 1.4.11 exempts inactive
+  controls, as logged in chunk 8); the heat button's label (it already has `aria-label` and `aria-pressed`,
+  `Map.web.tsx:143`); the sitemap's `<lastmod>` (optional in the sitemap protocol, and only a true edit time helps).
+  Fail-first: the route test kept 0 of 2 stops at 4:20 pm, the line test lacked "Leave at", the Worker test got 200.
+  Checks: typecheck, lint, route and tonight unit tests (44), Worker tests (12), end-to-end Tonight, trending and
+  design (48 passed, 2 skipped).
+- Done: part 3 chunk 8, Later pass, batch 3: drive mode takes no screen lock and asks for no location on the "No
+  route is loaded" screen; a driver who answers No no longer sees Light hunt (focus then falls back to End when there
+  is no Next stop); `readTrip` turns a missing or wrong `passenger` into "not asked"; the display panel's lit status
+  is a gold outline, not a solid gold block like a button; the 4 × 4 hunt names are 12 px. Fail-first: the readTrip
+  test got `undefined`; the drive end-to-end test saw the hunt button and a screen lock with the old code; the design
+  test found the gold status block. Checks: typecheck, lint, drive unit tests (8), end-to-end drive, hunt, design and
+  display (60 passed, 2 skipped).
+- Done: part 3 chunk 8, Later pass, batch 4: photo and comment reports ask for a reason instead of always sending
+  "offensive" (`PHOTO_REPORTS`, `COMMENT_REPORTS` in `src/lib/social.ts`): the photo viewer's Report opens "Shows
+  people, a car plate or a home's inside" (safety), Offensive and Spam; a comment's Report opens Offensive, Spam and
+  Safety concern. The Report and Claim toggles say `aria-expanded` (React Native Web drops `accessibilityState`, so
+  the listing and profile Report buttons never said whether their choices were open). Fail-first: the moderation
+  end-to-end test failed on `aria-expanded` with the old code. Checks: typecheck, lint, end-to-end moderation,
+  display, social, owner and a11y (140 passed), screenshot of the photo reasons at 390x844.
+- Done: part 3 chunk 8, Later pass, batch 5: a held comment says "Waiting for review" to its writer (and the
+  moderators): `0042_held_comments.sql` adds `pending` to each comment in `display_detail` (only a key is added, so
+  the previous release reads it the same). Dropped from Later: `comment_count` counting held comments, as nothing
+  shows or ranks by it (`src/lib/types.ts` only). Fail-first: test33 failed on "the writer sees their held comment
+  marked pending" before 0042; the new moderation end-to-end test failed with no note. Checks: typecheck, lint,
+  `test:db` (659 passes), end-to-end moderation, social and display (48 passed).
+- Done: part 3 chunk 8, Later pass, batch 6: the word list covers more (`0043_word_checks.sql`, `test34.sql`): a bare
+  domain (`spamdeals.com`, `bit.ly`) counts as a link; a trusted post with a listed word or link in its address or
+  hours waits for review like its title; the owner's hours edit and a profile handle or name with one are refused
+  ("That name is not allowed. Choose another." in `handleError`). The profile check is `security definer` (the API
+  roles cannot run `held_text`) and reads the `role` setting, so data scripts may still name the guide's account.
+  Fail-first: test34 failed on "a bare domain is held" before 0043; the `handleError` unit test failed before its
+  line. Checks: typecheck, lint, `test:db` (670 passes), social and claims unit tests (31), end-to-end social and owner
+  (54 passed).
+- DECISION: blocked words keep matching whole words only: a prefix match would hold "escorted" or "telegrams", and
+  moderators can add other forms (`cryptocurrency`) as their own entries on `/admin` (README says so).
+- Done: part 3 chunk 8, Later pass, batch 7: when the screen holds a display's cover photo, the cover moves to the
+  oldest other approved photo, or stays when there is none so an approval brings it back (`0044_held_cover.sql`,
+  `test35.sql`); a photo upload whose thumb upload fails, or that the database refuses, deletes the files it uploaded
+  (`src/lib/upload.ts`). A lost reply (no error code, `PostgrestBuilder.ts:299` in postgrest-js) keeps the files, as
+  the photo may be saved (verifier note, fixed with a fail-first test). Fail-first: test35 failed on "a held cover
+  moves to the other approved photo" before 0044; the three clean-up unit tests failed with the old code. Checks:
+  typecheck, lint, upload unit tests (9), `test:db` (674 passes).
+- Done: part 3 chunk 8, Later pass, batch 8: a ban closes reports only on displays the banned person still controls,
+  so a home its owner claimed stays up with its open reports in the queue (`0045_ban_reports.sql`, `test36.sql`).
+  Fail-first: test36 failed on "a claimed home stays up and keeps its open report" before 0045. Checks: `test:db`
+  (676 passes).
+- Done: part 3 chunk 8, Later pass, batch 9: tours can be reported (Offensive name, Spam; `0046_tour_reports.sql`,
+  `test37.sql`): the queue shows "tour: <name>" with its maker to ban, and a moderator opens or removes the tour
+  (`admin_remove_tour` closes its reports); a tour name with a listed word or a link is refused ("That name is not
+  allowed. Choose another."); a ban also deletes the person's tours and turns down their waiting claims (each claim
+  photo then waits in the queue for deletion). Dropped from Later: a home the banned person claimed staying theirs, as
+  a banned account cannot sign in to use it, and clearing the owner would let someone else claim the home.
+  Fail-first: test37 failed on "a tour name with a listed word is refused" before 0046; the tour error unit test got
+  the connection message; the six new end-to-end tests (tour Report, sign-in from Report, Remove tour) failed with the
+  screen changes taken out. Checks: typecheck, lint, tours unit tests (19), `test:db` (686 passes), end-to-end tours
+  and moderation (38 passed), a11y tour and admin scans (6 passed), screenshot of the tour Report at 390x844.
+- Done: part 3 chunk 8, Later pass, batch 10 (drive mode): Previous stop (from stop 2; focus moves to Next stop when
+  it goes); Navigate leaves out Apple Maps on Android and Waze on a computer (`deviceKind`, from the platform or the
+  browser); a double tap on Go or Start opens one drive screen; with location allowed and no fix within 50 m yet it
+  says "Waiting for a closer location to check in…"; when the card has moved past a display the family is still at,
+  its station shows as "Maple Street Lights: Tune to 106.7 FM". Dropped from Later: End's brief "No route is loaded"
+  (a page watcher never saw it on the web, from the map or a fresh load; check on native in Part 4 chunk 4), and a
+  confirm on End (Previous stop now undoes a wrong tap, and the trip ends only from the top corner). Fail-first: the
+  three new unit tests failed with the old `drive.ts`; five end-to-end tests (device apps, Previous stop, the waiting
+  line, the station in front, the double Start with two drive screens) failed with the old code; the focus check
+  failed with its line switched off. Checks: typecheck, lint, drive unit tests (11), end-to-end drive, Tonight, route
+  and a11y (132 passed), screenshot at 390x844. Verifier: PASS; its focus note fixed above.
+- Done: part 3 chunk 8, Later pass, batch 11 (link previews): the home page gets its own description and preview
+  (`wrangler.jsonc` sends `/` to the Worker with `run_worker_first`, and `e2e/serve.mjs` does the same); the
+  canonical link and `og:url` are built from the row (`/d/<slug>`, `/<state>/<city slug>`, `/tour/<id>`) on
+  `SITE_ORIGIN` when set, else the request's host; every preview image has `og:image:alt`, and the icon gives its
+  512 px size; the page file and the database call start together; the sitemap and robots.txt use `SITE_ORIGIN` too, and a trailing slash on it is dropped (verifier notes). Fail-first: the five new Worker tests failed with
+  the old code (no home tags, canonical as typed, no alt, no wrangler rule, the file fetched before the call); the
+  `pageFor` test now lists `/` as the home page. Checks: typecheck, lint, Worker and script tests (59), end-to-end pwa,
+  first-paint, beta and map-style (54 passed). Verifier: PASS; its two notes fixed with a fail-first test.
+- Done: part 3 chunk 8, Later pass, batch 12 (moderation): a refused report of a tour, photo, comment or person says
+  "You have sent 20 reports today. Try again tomorrow.", "Sign in with your email to report." or a connection message
+  instead of the database's text (`reportItem` in `src/lib/social.ts`); in `/admin` a claim photo left by a ban says
+  "Claim turned down when its sender was banned." (`0047_claim_queue_wording.sql`, `test38.sql`, which also checks
+  both claims reach the queue). Fail-first: the new unit test got the raw "report limit reached"; test38 failed on
+  "a claim a ban turned down … says its sender was banned" before 0047. Checks: typecheck, lint, social unit tests
+  (15), `test:db` (688 passes), end-to-end tours, owner, social and moderation (92 passed). Verifier: PASS.
+- Done: part 3 chunk 8, Later pass, batch 13: the "Are you there now?" check-in comes right after the photos, and
+  "Add photos" (email accounts only, and rarer) moves under it (`DisplayView.tsx`, `docs/design.md`). At the phone's
+  half stop the check-in still needs a scroll, as the photos-first DECISION (Google Maps' place sheet) stands.
+  Fail-first: the new order check in `e2e/design.spec.ts` failed with the old order. Checks: end-to-end design,
+  display, check-in and owner (68 passed), a11y display scans (12 passed), screenshot at 390x844.
+- Done: part 3 chunk 8, Later pass, batch 14: the planner opened by the Tonight card's Change before dusk says
+  "Leave at 5:05 pm, as the lights come on." (`leaveNote` in `src/lib/tonight.ts`, sharing `tonightLine`'s check that
+  the time has not passed); a Worker test covers the 404 and `noindex` for a missing city and tour page; drive mode and
+  the light hunt show errors in a dimmer `night.danger` red (`#d65a5a`, 5.1:1 on the card, `docs/design.md`). Folded
+  into the Tonight cached-plan item: a result left open past the leave time keeps its line until the panel redraws.
+  Fail-first: the `leaveNote` unit test and the new end-to-end test failed with no line; the Worker test failed with
+  the row check taken out of `headFor`; the two theme tests failed with `c.danger`. Checks: typecheck, lint, theme and
+  tonight unit tests (37), Worker tests (18), end-to-end drive, hunt, Tonight, route and a11y (144 passed). Verifier:
+  PASS; its notes were this log's Later lines, fixed here.
+- Done: part 3 chunk 8, Later pass, batch 15 (map marks): a "Map key" button under the heat map button opens a
+  panel that shows each mark and its meaning (Lit tonight, Not checked tonight, Dark tonight, Faded: not seen this
+  season, the two group colors, Glowing street); Escape anywhere or a tap elsewhere closes it, and Escape returns focus
+  to the button. A group (cluster) is gold only when a display in it is lit tonight, otherwise `dark` with a `text`
+  count (5.0:1), from a `lit` cluster count (`Map.web.tsx`, `docs/design.md`). Fail-first: the new layout end-to-end
+  test failed with the old map code (no `data-cluster-lit`, no key), and its outside-tap step failed with the tap
+  listener taken out. Checks: typecheck, lint, end-to-end layout, trending, map-style, a11y, design and streets (146
+  passed, 8 skipped), screenshots of the open key at 390x844 and 1440x900. Verifier: PASS; its Escape and faded-row
+  notes fixed above.
+- Done: part 3 chunk 8, Later pass, batch 16: a fitted route keeps 78 px clear on the right, so a numbered stop
+  (14 px out from its point) stays off the map buttons (`routeFitPadding`); a delete or block message that moves under
+  Post once the comment is gone shows outside the status region, so a screen reader reads it once (`ActionNote`
+  `quiet`); the photo viewer moves on a sideways swipe of 50 px or more (`swipeStep`, a `PanResponder` on the photo).
+  Kept in Later: Apple Maps one stop at a time, as Apple documents no link with several stops. Fail-first: the
+  `routeFitPadding` and `swipeStep` unit tests failed before their code; the end-to-end delete test found the message
+  in a status region and the swipe test stayed on 2 of 2 with the old code. Checks: typecheck, lint, mapView and
+  display unit tests (49), end-to-end social, route, layout, owner, display, a11y and moderation (198 passed).
+  Verifier: FAIL on a flaky swipe test (the photo's images swap while it loads); it now swipes on the viewer's
+  `photo-swipe` area and passed 20 of 20 runs. Its VoiceOver timing note went to Later.
+- Done: part 3 chunk 8, Later pass, batch 17 (light hunt): every card in a game holds the same number of rare things
+  (12 items marked `rare`, `size - 1` per card); the Race another car code carries the card size (`BCDE4`), a typed
+  code sets the size and hides the size buttons, and the setup says whose code is in use and that only one car types
+  one; That's my house gets Undo (`undoHouse`); the cheer reads the reduced-motion setting from the card screen, so it
+  never pops first; the Star button turns back on, and its message goes, when a pick changes (`hunt.ts`,
+  `LightHunt.tsx`, README, `docs/design.md`). Fail-first: 3 of the 13 unit tests and 4 of 6 end-to-end hunt tests
+  failed with the old code (no size in the code, no Undo, the button stayed off, the cheer drawn at 85%). Checks:
+  typecheck, lint, hunt unit tests (13), end-to-end hunt (12 passed), phone screenshots of the car setup and That's my
+  house. Verifier: PASS; its rollout note went to Later.
+- Done: part 3 chunk 8, Later pass, batch 18 (date night): the walk can also end at a bakery (`shop:bakery` in
+  `TREAT_TAGS`, `geocoder.ts`, README). Fail-first: the geocoder unit test failed without the tag. Checks: typecheck,
+  lint, geocoder unit tests (11). A one-line search filter, so no verifier round.
+- Done: part 3 chunk 8, Later pass, batch 19: a display's link preview, and its photo carousel, open on its cover
+  photo (`display_detail` lists the cover first, then the rest oldest first: `0048_cover_first.sql`, `test39.sql`,
+  README). Fail-first: test39 failed on "the cover photo comes first" with the 0042 function and passed with 0048.
+  Checks: `test:db` (690 passes, no failures). One ordering change in SQL, so no verifier round.
+- Done: part 3 chunk 8, Later pass, batch 20 (announcements): the Tonight card keeps one status region on the page
+  that holds only its message (finding, the empty night, or the route line), with the error and the buttons outside
+  it, so each state is read once; iPhone VoiceOver, which ignores live regions, now hears a ready route, the Tonight
+  card's state and each light hunt cheer through `useAnnounce` (`src/lib/announce.ts`, `AccessibilityInfo
+  .announceForAccessibility`, keyed so a redraw stays silent and a second line in a row is read again;
+  `docs/design.md`). Fail-first: the announce unit tests failed with no hook; the new Tonight end-to-end test failed
+  with the old card (its status region held only the empty line and went when the route came). Checks: typecheck,
+  lint, announce unit tests (3), end-to-end Tonight, route, hunt, a11y and date night (132 passed), then Tonight and
+  a11y again after the verifier's fixes (88 passed), phone screenshot of the cold card. Verifier: PASS; its notes on
+  the buttons and the error sitting in the region are fixed above, its iPhone re-read note went to Later.
+- Done: part 3 chunk 8, Later pass, batch 21: a daily `clear-cron-history` job keeps one week of pg_cron run records
+  (`0049_cron_history.sql`, `test40.sql` with a stand-in `cron` table, as the test database has no pg_cron);
+  `scripts/check-bundle.mjs` fails a build whose `EXPO_PUBLIC_SENTRY_DSN` is set but not a valid DSN; the robot check
+  always uses Turnstile's dark theme; the light hunt's pictures are 30% of a square's width, so they grow on a wide
+  card and keep the phone sizes (`pictureSize`, README, `docs/design.md`). Fail-first: test40 failed with no
+  `clear_cron_history()`; the `dsnProblem`, Turnstile theme and `pictureSize` unit tests failed before their code; the
+  new end-to-end hunt test failed on desktop with the pictures fixed at the phone size. Checks: typecheck, lint,
+  `test:db` (692 passes), hunt and Turnstile unit tests (22), script tests (8), end-to-end hunt (14 passed),
+  screenshots at 390x844 and 1440x900.
+- Done: part 3 chunk 8, Later pass, batch 22: the site's Worker keeps each display, city and tour page head in
+  `caches.default` for 5 minutes, keyed by host, database call and its arguments; a failed call is not kept, and the
+  home page (no database call) skips the cache (`worker/index.mjs`, README). DECISION: keep the built head, not the
+  row, as it is small and holds only public text; a newly approved or hidden display's preview can lag 5 minutes. The
+  Cache API works only on a custom domain, so on workers.dev nothing changes until the app has one. Fail-first: the two
+  new Worker tests failed with the old code (a second database call, nothing kept). Checks: typecheck, lint, Worker
+  and script tests (20 passed). One small Worker change, so no verifier round.
+- Done: part 3 chunk 8, Later pass, batch 23: from 10 p.m. the Tonight card's empty night says "Nothing confirmed lit
+  near you tonight." without "yet" (`emptyLine` in `src/lib/tonight.ts`, from `DEFAULT_OFF`). Fail-first: the new unit
+  test failed with no `emptyLine`. Checks: typecheck, lint, tonight unit tests (9), end-to-end Tonight (20 passed).
+  A one-line wording change, so no verifier round.
+- Done: part 3 chunk 8, Later pass, batch 24: DECISION: keep `displays_live_id` (`0040_scale.sql:192`). With
+  `auto_explain` over `supabase/tests/scale.sql` on the 100,235-display scale database, every map view, the near-me
+  lists and trending use it (trending as an index-only scan, 12 times a call), and one timing run added 491 scans; all
+  timings passed as before. No code change.
+- Done: part 3 chunk 8, Later pass, batch 25: the service worker keeps `/` itself as its offline page; a visit to
+  another path fetches `/` to keep, so the offline copy never carries a display's title and preview tags
+  (`refreshShell` in `public/sw.js`, README). Fail-first: the new end-to-end PWA test found the kept copy came from
+  `/about` with the old worker. Checks: typecheck, lint, end-to-end PWA (14 passed). One small worker change, so no
+  verifier round.
+- Done: part 3 chunk 8, Later pass, batch 26: on desktop the chip rows' scroll arrows leave the Tab order (`tabIndex
+  -1`; they stay buttons for the mouse and screen readers), and a chip that takes focus scrolls clear of them
+  (`scrollPaddingInline` 52 and `scrollIntoView` on focus, as Chrome leaves a half-shown chip where it is;
+  `ChipRow.tsx`, `docs/design.md`). Fail-first: the new end-to-end filters test found the right arrow over "Drive-by"
+  and, after the scroll fix, the left arrow taking focus. Checks: typecheck, lint, end-to-end filters (10 passed),
+  a11y and near me (83 passed). A small component change, so no verifier round.
+- Done: part 3 chunk 8, Later pass, batch 27: a tonight route drops displays whose season dates leave tonight out
+  (`starts_on` after it or `ends_on` before it; tonight is the date of the last Minnesota noon, from `trend_since()`, so
+  a show's last night stays on after midnight; `0050_season_dates.sql`, same arguments as 0040; `test41.sql`, README).
+  The guide hours text stays in Later. Fail-first: test41 failed with the 0040 function; a first try dropped every
+  display with no dates (a null check), which test29 caught, fixed with `coalesce`. Checks: `test:db` (694 passes, no
+  failures). One filter line in SQL, so no verifier round.
+- Done: part 3 chunk 8, Later pass, batch 28: the guide import turns each place's hours text into `lights_on` and
+  `lights_off` (`guideTimes` in `scripts/load-places.mjs`, README): the latest start and the earliest end of its
+  evening ranges, so a Tonight route never counts on Friday's later hours on a Tuesday; morning ranges are skipped,
+  and dusk, dawn and "24 hours" stay unknown. A reload sets times only on places with no owner, so an owner's own
+  times stay. Checked against all 107 distinct hours texts in the guide file. DECISION: days of the week are not
+  stored (the table has no column for them); the three guide places open only some nights count as open every night,
+  and lit and dark check-ins cover the rest. Fail-first: the new unit test failed with no `guideTimes`; places-reload
+  failed on "a reload keeps the times an owner set" with the first version, which overwrote them. Checks: lint,
+  script tests (65), `test:db` (696 passes, no failures). A parser and one SQL statement, so no verifier round.
+- NEEDS-HUMAN: rerun `scripts/load-places.mjs` on DEV and PROD so the guide places get their nightly times.
+- Done: part 3 chunk 8, Later pass, batch 29: a ban refuses the person's writes at once, though their sign-in stays
+  valid for up to an hour: `is_anonymous()`, which every refused-to-anonymous write checks, is also true for a banned
+  person (`0051_ban_now.sql`, same arguments as 0011; `test42.sql`, README). DECISION: in that hour they may still star
+  and check in, as anonymous accounts may, and their dark check-ins count as anonymous. Fail-first: test42 failed on
+  "a banned person cannot comment" with the 0011 function. Checks: `test:db` (700 passes, no failures). One SQL
+  function, so no verifier round.
+- Done: part 3 chunk 8, Later pass, batch 30: a route or tour opens in Apple Maps as whole legs, like Google Maps
+  (9 waypoints and a finish per link, starting where the phone is), through Apple's `/directions` link with repeated
+  `waypoint`s (`appleLegs` in `src/lib/route.ts`, `RouteActions`, README). DECISION: the multi-stop link needs iOS 18.4
+  (March 2025) or later; drive mode's Navigate keeps the older one-stop link, which opens on every version. Fail-first:
+  the new unit test failed with no `appleLegs`. Checks: typecheck, lint, route and drive unit tests (49), end-to-end
+  route, drive and tours (76 passed). A link builder, so no verifier round.
+- Done: part 3 chunk 8, Later pass, batch 31: a poster or owner bringing back their own dropped listing through the
+  add form sets the nightly times they picked; empty times keep the old ones, and someone else's revival still never
+  changes them (`0052_revive_times.sql`, same arguments as 0038; `test43.sql`, README). Fail-first: test43 failed on
+  "the poster bringing back their own listing sets the times they picked" with the 0038 function. Checks: `test:db`
+  (702 passes, no failures). One SQL function, so no verifier round.
+- Done: part 3 chunk 8, Later pass, batch 32: a listing's owner reads its row in any state, as its poster does, so
+  the owner panel loads the nightly times while the listing waits for review or after the owner blocked its poster
+  (`0053_owner_reads.sql`, the 0030 select policy plus `owner_id = auth.uid()`; `test44.sql`, README). Fail-first:
+  test44 failed on "the owner reads their listing while it waits for review" with the 0030 policy. Checks: `test:db`
+  (705 passes, no failures). One policy line, so no verifier round.
+- Done: part 3 chunk 8, Later pass, batch 33: on a phone under about 340 px a 4 × 4 square's picture shrinks so it
+  and a two-line name fit inside the square's padding (`pictureSize` in `src/lib/hunt.ts`, `docs/design.md`); a wider
+  phone and a wide card keep their sizes. Fail-first: the new unit test got 26 for 19, and the new 320 px end-to-end
+  test found every square's content pushed into its padding. Checks: typecheck, lint, hunt unit tests (17), end-to-end
+  hunt (16 passed), screenshot at 320x640. One sizing rule, so no verifier round.
+- Done: part 3 chunk 8, Later pass, batch 34: a drive opened without signal asks for its stations again every 10
+  seconds until they load (`refetchInterval` while the query has failed, in `DriveMode.tsx`; README). The browser's
+  "online" event already reloaded them, and the database client tries 4 times over a few seconds, but a car's signal
+  often returns later with no event, and the native app has no such event wired. Fail-first: the new end-to-end test
+  (stations refused until the client gives up, then served) never showed the station with the old code. Checks:
+  typecheck, lint, end-to-end drive (24 passed). One query option, so no verifier round.
+- Done: part 3 chunk 8, Later pass, batch 35: "Not tonight" leaves "Hidden until tomorrow." with an Undo that takes
+  focus, in the card's place until the page is left; Undo brings the card back and forgets the night on the device
+  (`TonightHidden` and `show` in `TonightCard.tsx`, `src/app/index.tsx`, README, `docs/design.md`). DECISION: a row
+  that stays until the page is left, not a timed snackbar, so nobody has to beat a timer (WCAG 2.2.1), and nothing
+  shows on a later visit, so the map stays clear. Fail-first: the new end-to-end test found no "Hidden until
+  tomorrow." with the old code. Checks: typecheck, lint, end-to-end Tonight (22 passed), screenshots at 390x844 and
+  1440x900. A small screen change, so no verifier round.
+- Done: part 3 chunk 8, Later pass, batch 36: on a cold night the planner opened from Tonight says "Too cold to walk
+  tonight, so walking and Date night are off." under Travel (`RoutePlanner.tsx`, README). Fail-first: the extended
+  end-to-end cold-night test found no such line with the old code. Checks: typecheck, lint, end-to-end Tonight and
+  route (48 passed). One line of text, so no verifier round.
+- Done: part 3 chunk 8, Later pass, batch 37: on a narrow phone a light hunt name shrinks (down to 10 px) so its
+  longest word stays whole, the square's side padding is 2 px, and a marked square's check moves to its top right
+  corner so it takes no room from the name (`nameSize` in `src/lib/hunt.ts`, `LightHunt.tsx`, `docs/design.md`).
+  Names longer than two lines still end in "…", as before; the full name stays the square's label. Fail-first: the new
+  320 px end-to-end test found Gingerbread, Peppermint, Nutcracker and Snowflake split across lines, and the new unit
+  tests failed with no `nameSize`. Checks: typecheck, lint, hunt unit tests (21), end-to-end hunt (18 passed),
+  screenshot at 320x640. One sizing rule, so no verifier round.
+- Done: part 3 chunk 8, Later pass, batch 38: every route planned from the Tonight card's Change comes back to its
+  start, as the card's own does, so with location refused "Around a place" (and any other Where but start to finish)
+  no longer ends at the last stop (`asTonight` in `src/lib/tonight.ts`, `RoutePlanner.tsx`, README). The card's start
+  staying the first map center stays in Later. Fail-first: the new unit test failed with no `asTonight`, and the new
+  end-to-end test found no "Then back to the start" with the old planner line. Checks: typecheck, lint, tonight and
+  route unit tests (48), end-to-end Tonight and route (50 passed). One small change, so no verifier round.
+- Done: part 3 chunk 8, Later pass, batch 39: two Later items need the owner, so they move to the checklist below.
+- NEEDS-HUMAN: once the site has its own domain, check in Google Search Console which page titles Google keeps; the app
+  sets its own tab titles after it loads (`_layout.tsx`, `d/[slug].tsx`), and if they differ from the Worker's, the
+  two should share one title builder.
+- NEEDS-HUMAN: choose whether the sitemap lists user-posted homes as well as public places (now, as the design says:
+  "every public display") or public places only (`home_of is null` in `sitemap_entries()`, `0035_sitemap.sql`).
+- Done: part 3 chunk 8, Later pass, batch 40: with location refused, the Tonight card plans again around the map
+  center once the map settles more than a mile from its start; smaller moves keep the route, so panning never asks
+  for a new one each time (`followCenter` in `src/lib/tonight.ts`, `src/app/index.tsx`, README). Fail-first: the new
+  unit test failed with no `followCenter`, and the new end-to-end test (six arrow-key pans, about 2 km) found the card
+  still planning around the first center with the old rule. Checks: typecheck, lint, tonight unit tests (11),
+  end-to-end Tonight, route and drive (76 passed). One small rule, so no verifier round.
+- Done: part 3 chunk 8, Later pass, batch 41: DECISION: owner times stay compared with the device's clock
+  (`minutesOf` in `src/lib/nightly.ts:51`, used at `src/lib/route.ts:221`). Tonight plans within 25 miles of the phone
+  or the map, so the family is almost always in the display's time zone; a time zone per display would need a lookup
+  by place for a rare case (planning another state's night from home). No code change.
+- Done: part 3 chunk 8, Later pass, batch 42: when the road times fall back to the straight-line estimate, the Tonight
+  card says "about a 52-minute drive" and "home by about 8:15 pm" (`tonightLine` in `src/lib/tonight.ts`, README).
+  DECISION: "home by" stays for a located start, as the design's card says; the time is counted from each redraw.
+  Fail-first: the new unit test got the exact line with the old code. Checks: typecheck, lint, tonight unit tests
+  (12), end-to-end Tonight (26 passed). One line of text, so no verifier round.
+- Done: part 3 chunk 8, Later pass, batch 43: two Later items close without code. DECISION: a phone still on the
+  release before the 5-character game code cannot be changed by new code; it updates when the page reloads, and the
+  offline service worker holds it on the old release for one session at most (AGENTS.md), so both cars reload and
+  play the same cards. The other item needs the live databases, so it moves to the owner below.
+- NEEDS-HUMAN: check the Postgres major version DEV and PROD run (`select version()`); the timings in
+  `scripts/scale-check.sh` were measured on Postgres 18, so if either runs an older major, rerun the script on a local
+  database of that version and add any index it needs.
+- Done: part 3 chunk 8, Later pass, batch 44: the lights-on chips add 5:30 pm and 7 pm, and the lights-off chips add
+  8 pm and All night (`ON_TIMES` and `OFF_TIMES` in `src/lib/nightly.ts`). DECISION: All night is stored as 7 am, so
+  the existing after-midnight rule keeps the display lit until morning with no new column or migration. Fail-first:
+  the new unit tests found none of the four choices with the old lists. Checks: typecheck, lint, nightly unit tests
+  (9), end-to-end add form and owner (60 passed, the add form now posting 5:30 pm and All night), screenshot at
+  390x844 with the chips wrapping onto two rows. A list change, so no verifier round.
+- Done: part 3 chunk 8, Later pass, batch 45: the display page shows the nightly times under Hours ("Lights on  5 pm
+  to midnight", "Dusk to 10 pm", "4 pm until morning"; nothing when neither is set): `display_detail` adds `lights_on`
+  and `lights_off` as "HH:MM" (`0054_detail_times.sql`, the same as 0048 plus the two keys, so the previous release
+  reads it unchanged), `timesLine` in `src/lib/nightly.ts`, `DisplayView.tsx`, README. Fail-first: test45 failed on
+  "a visitor reads the set times" before the migration, and the new unit tests failed with no `timesLine`. Checks:
+  typecheck, lint, test:db (exit 0, test45 2 PASS), nightly unit tests (11), end-to-end owner, add form and design (82
+  passed, 2 skipped as before; the owner test now sees the saved times on the page before and after Save times). One
+  small read-only addition, so no verifier round.
+- Done: part 3 chunk 8, Later pass, batch 46: four Later items can only be checked in the native apps, so they move
+  to `## Part 4 checks` below. DECISION: Part 4 chunk 1 and chunk 4 own them; they do not hold back `PART 3 COMPLETE`.
+  No code change.
+- Done: part 3 chunk 8, Later pass, batch 47: `test46.sql` fills each shortcut in `0040_scale.sql` and compares it with
+  the full query: the nearest-first walk (20 and 50 nearest, lit only, a small radius), top rated over a full 2,000
+  scores (`nearby_displays` and `displays_in_bbox`), and the hot-street floor (60 blocks on 28 names) and its fallback
+  (55 blocks on 3 names). A new file, not test31, as each test file cleans up its own rows. Fail-first: broken copies
+  of the functions (the walk farthest first, top rated lowest first in each, no one-block-per-street in the floor
+  branch and in the fallback) each failed their tests, and the real ones pass. Checks: test:db (exit 0, 715 PASS, no
+  FAIL, test46 8 PASS). Tests only, so no verifier round.
+- Done: part 3 chunk 8, Later pass, batch 48: two Later items are the owner's choice, so they move to the checklist
+  below. No code change.
+- NEEDS-HUMAN: choose whether idle anonymous accounts (star and check-in only) are cleared after a time, which also
+  removes their stars and check-ins, or counted for less in the score; today they stay and count like any account.
+- NEEDS-HUMAN: choose whether some guide places get the "Photo spot" tag at import (`scripts/load-places.mjs`); today
+  none do, so on PROD Date night favors walk-throughs until people tag their own posts.
+- Done: part 3 chunk 8, Later pass, batch 49: on start to finish, the Date night hint reads "ending at your finish",
+  as only a walk that loops looks for a cafe or dessert place (`route.ts` `isLoop`). Fail-first: the new `date.spec.ts`
+  test failed on both projects (hint not found), then passed. Checks: typecheck, lint, build:web, test:e2e date and
+  route (34 passed).
+- Done: part 3 chunk 8, Later pass, batch 50: while the Tonight card shows, "Best route here" is an outline pill on the
+  card colour, so Go is the one gold button; it turns gold again once the card is hidden. DECISION: the three ways to
+  start a route stay, as each answers a different ask (tonight's drive, this view, a custom plan), and "Plan a lights
+  route" was already outline. Fail-first: the new `tonight.spec.ts` test failed on both projects (gold received), then
+  passed. Screenshots at 390x844 and 1440x900 checked. Checks: typecheck, lint, build:web, test:e2e tonight, route,
+  drive, a11y and design (168 passed).
+- Done: part 3 chunk 8, Later pass, batch 51: the Date night treat is the walk's own finish: a ring in the route colour
+  at the end of the line on the map (`end` in `Map.types.ts`, `Map.web.tsx`, `src/app/index.tsx`) and the same ring
+  beside "Finish: warm up at" in the stop list, set apart from the last stop (`TreatRow` in `RoutePlanner.tsx`, README,
+  `docs/design.md`). Fail-first: the extended `date.spec.ts` tests found no `data-route-end` and no "Finish" with the
+  old code (4 failed), then passed. Screenshots at 390x844 and 1440x900 checked. Checks: typecheck, lint, end-to-end
+  date and route (34 passed). A small screen change, so no verifier round.
+- Done: part 3 chunk 8, Later pass, batch 52: `test47.sql` checks that someone who blocked a home's owner still sees
+  the home and the owner's cover photo on the map, heat, search and city page, while the owner's post of a place stays
+  hidden (`shown_displays` in `0040_scale.sql`). Fail-first: a broken copy of the view without the home exceptions
+  failed it, and the real one passes. DECISION: moderators keep the map's block, as the block promises; reports on a
+  blocked person's posts still reach them through `admin_queue`, which does not read `shown_displays`. Checks:
+  test:db (exit 0, 716 PASS, no FAIL). Tests only, so no verifier round.
+- Done: part 3 chunk 8, Later pass, batch 53: DECISION: the owner panel keeps the free-text hours and the lights-on
+  and lights-off chips as two fields with their own Save (`OwnerPanel.tsx`), as the add form does. The text holds what
+  the chips cannot (days, dates, "weekends only"), the chips are what Tonight's routes use, and the display page
+  already shows both together under Hours (batch 45). No code change.
+- Done: part 3 chunk 8, Later pass, batch 54: Sentry reports carry the stack as frames, oldest call first, read from
+  the Chrome, Firefox, Safari and Hermes stack shapes with query strings dropped (`frames` in `telemetry.ts`), so
+  reports group by line. Fail-first: the two new `telemetry.test.ts` tests failed (no `frames`), then passed (12
+  passed). Checks: typecheck, lint. Small and test-proved, so no verifier round.
+- NEEDS-HUMAN: to map web code back to source in Sentry, upload source maps with each build (a Sentry auth token in
+  the deploy job); there is no token yet.
+- Done: part 3 chunk 8, Later pass, batch 55: near me runs as `security definer` over `shown_displays`, like the map
+  (`0055_near_shown.sql`, same arguments and rows), so row security no longer keeps its filters off the indexes. At
+  100,000 displays, top rated with `ticketed` went from 257 to 340 ms to 27 ms; the timing script now times near me
+  with `ticketed`, plain (24.5 ms) and top rated (27.0 ms), and every query passes. Fail-first: the new `test48.sql`
+  failed on the old migrations (not security definer), then passed with its checks that a visitor sees only live
+  displays with approved covers, and that someone who blocked a home's owner keeps the home but not their other post.
+  `test46.sql` still finds the same rows as the full query. Verifier: PASS; its coverage note (a held cover) was added
+  to `test48.sql`. DECISION: a moderator or claimed owner who blocked a poster no longer sees that poster's place in
+  near me, as on the map (batch 52). Checks: test:db (exit 0, 719 PASS, no FAIL), scale-check `--reuse` (exit 0).
+- Done: part 3 chunk 8, Later pass, batch 56: the Tonight card's line and the planner's "Leave at" note are redrawn at
+  the start of each minute (`useNow` in `src/lib/clock.ts`, `TonightCard.tsx`, `RoutePlanner.tsx`), so "Leave at" goes
+  once its time passes and "home by" stays current with no reload. DECISION: the plan itself stays cached for 5
+  minutes, as the nightly times move in 30-minute steps, so a cached plan can be wrong only at an on or off time for
+  under 5 minutes; Drive mode's Lit and Dark taps cover that. Fail-first: the new `clock.test.ts` failed against a stub
+  (16 h received, 17 expected), and the new `tonight.spec.ts` test failed on both projects with the old components
+  ("Leave at" still shown), then both passed. Checks: typecheck, lint, clock and tonight unit tests (13), build:web,
+  end-to-end tonight, route, drive and date (88 passed). Small and test-proved, so no verifier round.
+- BLOCKED: Antigravity art retry (Part 3 chunk 1 slice (d), Light hunt pictures): `baton run` with `kind: asset`
+  (one test night-house image) ended `stalled` after 355 s with no file; `baton show art-retry-2 --stderr` says
+  `Error: interrupted` and no report was written. The emoji and the drawn art stay.
+- Done: part 3 chunk 8, Later pass, batch 57: two Later items need the owner, a paid plan or a seasonal step, so they
+  move to the checklist below. DECISION: the glowing streets, near lists and heat map stay database calls for
+  signed-out visitors, as batch 55's timings keep them under 50 ms at 100,000 displays; an expired Cloudflare Access
+  login blanking DEV's base map is DEV only, and signing in again fixes it. No code change.
+- NEEDS-HUMAN: choose whether to pay for CDN purging of overwritten map files (on the free plan lit status can be 2 to
+  4 minutes old), and whether a Supabase key narrower than the full secret `map_files_key` (`0036_map_files.sql:69`)
+  can write the one map-files bucket.
+- NEEDS-HUMAN: each season, rerun `scripts/build-map-style.mjs` and commit the style, as it pins OpenFreeMap's
+  versioned sprite (`sprites/ofm_f384`), which may be retired.
+- Done: part 3 chunk 8, Later pass, batch 58: the display panel carries the server's time (`as_of`,
+  `0056_detail_as_of.sql`), the clock that also dates the map files, and the map dates a display's own state by it
+  (`freshOf` in `mapFiles.ts`), so a phone clock off by minutes no longer decides when a pin takes the file's news.
+  Fail-first: the new `test49.sql` failed on the old migrations, and the new `freshOf` unit test failed against a stub
+  that used the fetch time; both then passed. Checks: test:db (exit 0, 720 PASS, no FAIL), typecheck, lint, map files
+  unit tests (15), build:web, end-to-end map files (16 passed). Small and test-proved, so no verifier round.
+- Done: part 3 chunk 8, Later pass, batch 59: the three scale items close with no code change. PROD's Worker
+  compresses the app code: the 1.7 MB common bundle arrives as 483 KB brotli or 469 KB gzip with
+  `cache-control: public, max-age=31536000, immutable` (curl of the live site, 2026-12-11), and the offline service
+  worker keeps it after the first visit. DECISION: no route splitting now; about 470 KB once per release is a 1 to 2
+  second first load on a phone, and splitting Expo Router's web build is a larger change than that is worth before the
+  store apps. DECISION: the heat map (120 to 180 ms over a metro view), routes over 25 miles (about 300 ms) and the
+  rare filters (52 to 81 ms) stay as they are: each is one call per pan or per plan, measured at 100,000 synthetic
+  displays, many times a real season; a heat grid refreshed by cron cannot serve every filter mix. DECISION:
+  `displays_in_bbox` keeps stopping at the first 2,000 in view (`0040_scale.sql:176`), so a wide view stays fast; the
+  map clusters at that zoom, zooming in shows every pin, and Top rated returns the best. DECISION: address search
+  stays unsorted by distance, as each suggestion names its city.
+- Done: part 3 chunk 8, Later pass, batch 60: below full, a mostly vertical drag on the phone sheet's content moves the
+  sheet, as in Apple and Google Maps (`Sheet.tsx`); at full the content scrolls and the handle drags it down. A
+  sideways swipe still moves the photo row, a tap still reaches its button, and on the web a mouse wheel scrolling down
+  over the content raises the sheet to full (pinch zoom and sideways swipes left alone), so a mouse can still read a
+  list at half. Fail-first: the new drag test stayed at 422 px with the old sheet, and the new wheel test stayed at
+  422 px with the listener disabled; both then reached 724. Verifier (senior mobile maps UX): PASS; its wheel guard and
+  test name points are done, and its scroll reset and two missing tests go under `## Later`. Checks: typecheck, lint,
+  build:web, all end-to-end tests (503 passed), then layout again after the wheel guard (30 passed). `docs/design.md`
+  updated.
+- Done: part 3 chunk 8, Later pass, batch 61: the three moderation items close with no code change. DECISION: a
+  banned person's profile page stays, showing only their handle, as a ban hides or rejects everything they posted
+  (`0037_moderation.sql` `admin_ban`); a new email account starting clean is what Turnstile (NEEDS-HUMAN above) and the
+  anti-spam limits are for. DECISION: a trusted poster's post reaching the map files before the AI screen answers is
+  what trust earns, and a backlog over 50 posts a minute only delays the screen. DECISION: files left in the photo
+  bucket with no `add_photo` row stay until the account is deleted, which removes every file in its folders
+  (`src/lib/account.ts` `folderFiles`); the bucket takes only JPEG files up to 5 MB from email accounts into their own
+  folder (`0002_storage.sql`, `0012_storage_email_only.sql`), and the app never links them. Removing them at a ban
+  would need the banned person's id in the moderator's browser, which the queue keeps back on purpose.
+- NEEDS-HUMAN: to undo a ban, clear the person's ban in the Supabase dashboard (Authentication, Users); what they
+  posted stays hidden and their photos stay deleted (the admin queue lists only pending posts, so set a display back
+  to `live` in the Table Editor if it should return). To
+  clear stray photo files of a banned account, delete its folder in Storage, `photos/<user id>/`.
+- Done: part 3 chunk 8, Later pass, batch 62: below full the phone sheet's content goes back to the top
+  (`Sheet.tsx`), so a list scrolled at full no longer opens mid-way at half, where it cannot scroll. New end-to-end
+  tests: the scroll reset, and a tap on Share at half still sharing. Fail-first: the reset test stayed at 330 px
+  scrolled with the old sheet, and the tap test failed with the content capturing every touch; both then passed.
+  Checks: typecheck, lint, layout end-to-end (32 passed). A sideways photo swipe at half needs a real touch screen, so
+  it moves to Part 4 checks.
+- Done: part 3 chunk 8, Later pass, batch 63: four items close with no code change. DECISION: city and tour previews
+  keep the app icon until the Antigravity share images exist (Part 3 chunk 1 art, BLOCKED), and a display preview
+  leaves out `og:image:width` and `height`, as photo sizes are not stored and the tags are optional. DECISION: map
+  files stay one file per kind: PROD starts with a few hundred guide places, far below the 20,000-row cap, and a file
+  whose upload failed goes out of date after 10 minutes, when the map stops trusting it and asks the database
+  (`src/lib/mapFiles.ts:38`), so a failed upload slows the map but never shows old news. DECISION: the service worker
+  keeps one tile host, as the night style takes its tiles, fonts and sprite all from `tiles.openfreemap.org`
+  (`public/map-style.json`); a style with a second host is a change to `scripts/build-map-style.mjs`, made with the
+  provider swap. The light hunt keeps its emoji until the art can be made (owner checklist).
+- NEEDS-HUMAN: when Antigravity's image backend works again (it failed with HTTP 500), make the Part 3 chunk 1 art
+  (app icon, pin and cluster sprites, empty-state and onboarding pictures, share images for city and tour previews)
+  and one picture per light hunt item, no text, in place of the emoji (several only hint at their item: Grinch 💚,
+  nativity 🐑, light tunnel 🌀, projector 🔦, nutcracker 💂, five blow-ups 🎪, candy canes 🍭).
+- NEEDS-HUMAN: if a season's displays near 20,000 in one project, lower the map files' cap or split them by region
+  (a full pins file is about 4 to 6 MB).
+- Done: part 3 chunk 8, Later pass, batch 64: the last five items close with no code change; each is a rare case or
+  a new feature, not a break under THE LINE. DECISION: Tonight keeps one simple hours rule (`isOn`,
+  `src/lib/nightly.ts:42`): unknown hours and hot streets count as dusk to 10 p.m., time freed by a dropped stop is
+  not refilled, and a stop's lit count does not keep it past 10 p.m., as the count does not say when it was seen; a
+  reversed loop costing a minute on one-way streets stays, as the best stops first matter more. DECISION: drive mode
+  always starts a fresh trip from Start and Go; a trip left by the back gesture is one tap to plan again. DECISION:
+  Tonight without location uses the map center as start and finish, so "Navigate back" goes to the place the family
+  chose; a planner trip keeps its exact start until End, on the phone only. DECISION: date night names the nearest
+  treat by straight line, as the free geocoder gives no opening hours or walking times; the treat already has a
+  "Check the hours" link (`src/components/RoutePlanner.tsx:117`). DECISION: the date-night walk is timed out and back, so it may run a few minutes over and leaves
+  the car walk to the family; a saved tour keeps the displays only.
+- NEEDS-HUMAN: a paid places provider with opening hours (behind the geocoder interface) would let date night skip a
+  closed treat and offer the next one.
+- DECISION: `PART 3 COMPLETE` is written, but not `ALL PARTS COMPLETE`: Part 4 (iPhone and Android) has not started,
+  and that line would stop the loop before it. The final pass in DONE WHEN (every check, docs, `## Owner checklist`)
+  runs after Part 4.
+- Next: Part 4 chunk 1 (native map with MapLibre React Native), reading `## Part 4 checks` first.
+
+PART 3 COMPLETE
+
+## Part 4
+
+- Done: part 4 chunk 1, native map: `src/components/Map.tsx` draws the map with MapLibre React Native 11.5.2
+  (`pnpm expo install`, with its config plugin and the `expo-location` plugin in `app.json`). The sources, layers and
+  GeoJSON builders moved from `Map.web.tsx` into `src/lib/mapLayers.ts`, so the web and the apps draw the same
+  layers in the same order. The apps: pin groups that zoom in on a tap, single pins with the lit glow and star counts
+  (a gold star PNG drawn like the web's canvas star), the heat layer, glowing streets, halos that zoom in on a tap,
+  the route line with numbered stops, fitting the route above the sheet, the searched-place marker, a draggable pin in
+  pick mode, and the location, heat map and Map key buttons. New unit tests (14): layer order, group visibility,
+  selected and hovered rings, route stops and bounds, nearest pin under a finger, style choice. Fail-first: a broken
+  copy (no latitude correction, any style string taken, route stops drawn first) failed 3 tests; the real code passes
+  all 14. Checks: typecheck, lint, `mapLayers` and `mapView` unit tests (40 passed), web end-to-end map specs (154
+  passed, 10 screenshot-only skipped). An Android development build (`expo run:android`, Android Studio's Java) ran on
+  the emulator against a throwaway fake backend: night style, lit and dark groups, group and halo taps zooming in, the
+  glowing street, every pin state with stars, and a pin tap opening the display. Verifier round 1: PASS; its four
+  notes were fixed (a swallowed camera error now logged, polygons left out of the nearest pin, tap errors logged, the
+  first view padded for the sheet).
+- Outside view (senior mobile maps UX designer) and verifier round 2: PASS, nothing blocking. Fixed from the UX notes:
+  the dropped pin moves the map only when it is off screen or zoomed out past 15, as on the web; a short route fits no
+  closer than about zoom 16 (`routeBounds` grows it to 0.004 degrees; fail-first: the old box failed the new test); the
+  search marker and the draggable pin are `accessible`, so TalkBack reads their labels. The rest go to Part 4 checks
+  and `## Later`.
+- DECISION: the apps carry a copy of `public/map-style.json` and load `EXPO_PUBLIC_MAP_STYLE` only when it is a full
+  URL: MapLibre Native cannot read the web's relative URL, and DEV sits behind Cloudflare Access. A style change then
+  reaches the apps with a release, or at once by setting the full URL.
+- DECISION: on the phone apps the map buttons (heat map, Map key, location) sit at thumb height on the right, just
+  above the sheet, as in the phone map apps, with no zoom buttons (fingers pinch) and the map credits bottom left;
+  rotating and tilting are off, as on the web.
+- DECISION: the map asks for location with `expo-location` when it opens on the home screen, as the web does, and
+  shows the person's dot once allowed.
+- NEEDS-HUMAN: an iPhone development build needs Xcode, which this Mac does not have (`xcode-select` points at the
+  Command Line Tools); install Xcode, or build with EAS, to check the native map on iOS.
+- Done: part 4 chunk 2, app variants: `app.config.ts` reads `APP_VARIANT` (`development`, `preview`, `production`) on
+  top of `app.json` and sets the app name, iOS bundle id, Android package and link scheme per variant, so the three
+  install side by side. Supabase settings stay `EXPO_PUBLIC_*` values (1Password locally, EAS env vars in chunk 3); the
+  config refuses a variant pointing at the wrong project (only `production` may use the PROD ref from
+  `scripts/projects.mjs`) and an unknown variant. `pnpm start`, `ios` and `android` set `development`; `scheme` moved
+  out of `app.json`. Tests: `app.config.test.mjs` (5, in `test:loop`). Fail-first: a broken copy (no project check, the
+  dev id equal to production's) failed 2; the real code passes 5. `expo config` printed the right name, scheme and ids
+  for each variant and refused production with the DEV URL. Checks: `test:loop` (70 passed), typecheck, lint. Verifier:
+  PASS; its stale README build command was fixed, the rest go to `## Later` and chunk 3.
+- DECISION: bundle ids `com.litandfound.app`, `.dev` and `.preview`; names "Lit & Found", "Lit & Found Dev" and "Lit &
+  Found Test"; schemes `litandfound`, `litandfound-dev`, `litandfound-preview`. Distinct schemes stop a sign-in or
+  shared link opening the wrong app when two are installed.
+- DECISION: an unset `APP_VARIANT` is the web build: named as production and not project-checked by the config,
+  because `scripts/check-bundle.mjs` already checks the web bundle. Every EAS profile sets the variant (chunk 3).
+- NEEDS-HUMAN: confirm the bundle ids `com.litandfound.app[.dev|.preview]` before the first store build; they cannot
+  change once an app is in the App Store or Play Store. After a variant change, rerun `pnpm expo prebuild --clean`
+  (the local `android/` folder still holds the old placeholder package).
+- Done: part 4 chunk 3, EAS profiles: `eas.json` has `development` (a development build, `expo-dev-client` added with
+  `pnpm expo install`), `preview` (an installable DEV test app, an APK on Android) and `production` (PROD, build number
+  counted up remotely), each setting `APP_VARIANT` and the EAS environment of the same name. `pnpm eas:env`
+  (`scripts/eas-env.mjs`) copies every `EXPO_PUBLIC_*` value of `app.dev.env` (development, preview) and `app.prod.env`
+  (production) from 1Password into EAS as plain-text variables, refusing before it sets anything when a file points at
+  the wrong project. The build loop's deny list now also blocks `pnpm dlx eas-cli`, `pnpx eas-cli` and the new script.
+  Tests: `scripts/eas-env.test.mjs` (5); a broken copy (no project check, preview reading the PROD file) failed 2; the
+  deny-list test failed before the new entries and passes after. Checks: `test:loop` (75 passed), typecheck, lint,
+  `expo-doctor` (20/20), `build:web`. Verifier: PASS; its missing `expo-dev-client` note was confirmed and fixed.
+- DECISION: EAS variables are copied from 1Password by a script rather than typed into the Expo dashboard, so
+  1Password stays the only home of each value; they are plain text because every `EXPO_PUBLIC_*` value ships inside the
+  app anyway, and plain text lets EAS CLI resolve `app.config.ts` locally.
+- NEEDS-HUMAN: create the Expo project (`pnpm dlx eas-cli@latest init`, which adds the project id to the app config),
+  run `pnpm eas:env`, then `pnpm dlx eas-cli@latest build --profile development|preview|production`; fill
+  `submit.production` in `eas.json` once the Apple and Google developer accounts exist under the LLC.
+- Done: part 4 chunk 4, slice (a), native fixes from `## Part 4 checks`: `useLocation` (`src/lib/location.ts`) reads the
+  phone's location through `expo-location` in the apps (`phonePoint`, which the native map now reuses), so Near me,
+  Tonight's start and "around me" use it; the home screen's floating search and chips sit below the status bar, and
+  the sheet's stops leave the same room (safe-area top inset); the root layout uses `useCanGoBack` instead of calling
+  `canGoBack()` during render; the "‹ Map" link drops its left padding in the apps; sign-in links in the apps return to
+  the app's own scheme (`signInRedirect`) and `useSignInLinks` signs in from the opened link (implicit flow tokens after
+  `#`), or alerts when the link expired. README setup step 3 lists the schemes for Supabase's Redirect URLs. Tests:
+  `location.test.ts` (2 new) and `signin.test.ts` (3 new). Fail-first: the old `location.ts` failed the phone test; a
+  parser that took a token without its refresh token and ignored `error_description` failed 1. Android emulator
+  (development build, a throwaway fake backend): search and chips below the status bar, the full sheet stopping below
+  the chips, a `litandfound-dev:///d/<slug>#error=...` link opening the display with the expired-link alert and "‹ Map"
+  (then 32 dp from the edge against 16 dp for the page text, so its app padding was dropped; not seen again since),
+  and a link with tokens signing in (`GET /auth/v1/user`, the profile then loading as signed in). Checks: typecheck, lint, unit tests (`location`, `signin`, `mapLayers`: 30 passed), `build:web`, `test:e2e` (505 passed, 15 skipped). Verifier round 1: FAIL on the missing Redirect URLs step and
+  the stale log lines, both fixed here; its other notes go to `## Later`.
+- NEEDS-HUMAN: add `litandfound://**` to PROD's Redirect URLs and `litandfound-dev://**` and `litandfound-preview://**`
+  to DEV's (Authentication > URL Configuration), or the apps' emailed sign-in links open the website.
+- DECISION: the apps take the session from the sign-in link the same way the web's Supabase client does (implicit
+  flow, tokens after `#`), so one email template serves both; PKCE for the apps is under `## Later`.
+- Done: part 4 chunk 4, slice (b), the add form's map pans on Android: the native map sets MapLibre's `dragPan`
+  (`MAP_GESTURES` in `src/lib/mapLayers.ts`), so `MLRNMapView.onTouchEvent` asks its parents not to take the drag and
+  the form's scroll view leaves it to the map. Found by elimination on the emulator (`adb shell input swipe`, map shift
+  measured by matching screenshots): unmounting the home map under `/add` changed nothing; swapping the form's
+  `ScrollView` for a plain `View` let the map pan. After a full app restart each time: without `dragPan` the map moved
+  0 px with 6 `MultiFingerGesture` warnings; with it, the map moved the whole drag (352, 176 px of a 400, 200 swipe),
+  no warnings, a vertical drag on the map moved the map and not the form, a drag outside the map still scrolls the
+  form, a tap still drops the pin, and the home map still pans. The earlier `dragPan` try was likely judged after a
+  hot reload, which keeps a removed prop set in the native view. Test: `mapLayers.test.ts` `MAP_GESTURES` failed before
+  the constant existed and passes after (16 passed). Checks: typecheck, lint.
+- Done: part 4 chunk 4, slice (c), icons in the apps: the native `Icon` was a placeholder that drew nothing, so the
+  photo viewer's close and arrow buttons, the search box and the panel's Directions, Save and Share showed no icon. It
+  now draws the web's line icons with `react-native-svg` 15.16.0 (`pnpm expo install`), from one path list
+  (`src/components/iconPaths.ts`) that the web's `Icon.web.tsx` also reads. Test: `Icon.test.tsx` (11, one per icon)
+  failed 11 of 11 against the placeholder and passes with the real file. Android emulator (a new development build,
+  fake backend): Directions, Save, Share, the viewer's close and arrows all drawn. Checks: typecheck, lint,
+  `build:web`, `display` and `search` end-to-end specs (26 passed).
+- Done: part 4 chunk 4, slice (d), the photo viewer clears the phone's bars: its count, Report and close buttons sat
+  under the Android status bar and its arrows near the gesture bar; they now add the safe-area insets. Emulator: the top
+  row moved from 12 dp to 65 dp from the top, below the clock, and next and close work. No unit test: the repo's web
+  test preset cannot render react-native-web views (`textComponentTypes` error in `test-renderer`), so the emulator
+  check stands. Checks: typecheck, lint, `build:web`, `display` end-to-end spec.
+- Done: part 4 chunk 4, slice (e), typing on Android: the keyboard covered the text box being typed in (the add form's
+  City and Description, a display's comment box on its page and in the sheet), because Android apps are edge to edge
+  and the window no longer shrinks for the keyboard (Expo's keyboard guide). `app.json` sets
+  `android.softwareKeyboardLayoutMode` to `pan`, so the window slides up until the box is in view, on every screen at
+  once. Test: `app.config.test.mjs` (the real `app.json` pans) failed before the setting and passes after (6 passed).
+  Emulator (a rebuilt development build, `adjustPan` in the generated manifest): the add form's City and the sheet's
+  comment box with its Post button both stay above the keyboard while typing. Also seen this session: Save, a comment
+  post, a lit check-in sending the phone's own location (the emulator now has a GPS fix after `adb emu geo fix`), and
+  a star from an anonymous visitor (2 to 3); Save from an anonymous visitor opens email sign-in, as designed.
+- DECISION: pan rather than `react-native-keyboard-controller`: one setting covers every screen and the bottom sheet
+  with no new native package; the screen's top slides out of view while typing, as in many Android apps.
+- Done: part 4 chunk 4, slice (f), place search in the apps: Photon refused the Android app's searches (HTTP 403 to
+  the stock `okhttp/4.12.0` agent; the same query without it got 200), so search said "Search is not working right
+  now". Photon's maintainers block stock library agents (komoot/photon issue 910), and the OSRM demo server's policy
+  asks for an app agent too. `outsideFetch` (`src/lib/outside.ts`) sends `LitAndFound/1.0 (+<the PROD site>)` from the
+  apps to Photon (search and date-night treats), OSRM and Open-Meteo; the web keeps the browser's own agent, since a
+  changed one could start a CORS preflight. Test: `outside.test.ts` (3): a stub without the agent failed both phone
+  cases; the real file passes. Emulator, with the geocoder pointed at the fake backend because Photon now refuses this
+  Mac's connections outright: the request carried the app's agent, "Edina, Minnesota" was offered, and choosing it
+  flew the map there. Checks: typecheck, lint, `geocoder`, `router`, `weather` unit tests (26 passed), `build:web`,
+  `search`, `route`, `date` and `tonight` end-to-end specs (78 passed). Also seen on the emulator this session: the
+  near list (distance, lit state, stars, photos), "Best route here" (7 stops, OSRM road times and line), drive mode
+  (dark card, Next stop and Previous stop, Navigate offering Google Maps and Waze, Google Maps opening the directions
+  and the trip kept on return).
+- DECISION: the existing Photon NEEDS-HUMAN (line 284) is now more pressing: on 2026-12-07 Photon narrowed its demo
+  server to "very occasional searches" (komoot/photon PR 1169), and a search box sends one per typing pause.
+- Verifier on slices (c) to (f): PASS; its checks reran green (typecheck, lint, 37 unit tests, `app.config.test.mjs`).
+  Spot-checked: SDK 58 expects `react-native-svg` 15.16.0 (`bundledNativeModules.json:115`), and only the native
+  `Icon.tsx` imports it. Its non-blocking notes go to `## Later`.
+- Done: part 4 chunk 4, slice (g), taps while typing: in the apps a vertical `ScrollView` without
+  `keyboardShouldPersistTaps` spends the first tap on a button only closing the keyboard, so a comment's Post sent
+  nothing until tapped again (seen on the emulator). Every vertical scroll view in `src` now passes taps through
+  (`"handled"`, as `add.tsx` and `SearchBox.tsx` already did), and `src/components/scrollTaps.test.ts` scans `src` for
+  one without it. Fail-first: 10 failed before the change; 13 pass after. Emulator: one tap posts a comment, saves a tour
+  from the sheet with its name box open, and adds a light hunt player.
+- Done: part 4 chunk 4, slice (h), Share in the apps: the display and tour Share buttons passed the browser's
+  `navigator` and `location.origin`, so in the apps they always said "Could not share" with a dev-server link.
+  `shareNav()` uses React Native's `Share` in the apps and `siteOrigin()` links to the public site (`SITE` in
+  `src/lib/outside.ts`, also the apps' agent); the web is unchanged. Tests: `display.test.ts` "sharing from the apps" (3),
+  failing before and passing after. Emulator: the tour's Share opened Android's share sheet with the public tour link.
+  Checks: typecheck, lint, the three unit files (42 passed), `build:web`, end-to-end display, social, tours, city,
+  drive, hunt, moderation and account specs (140 passed). Verifier: PASS; its notes go to `## Later`.
+- Emulator checks this session (development build reinstalled, so the native SVG module is present; a throwaway local
+  stand-in for Supabase over a migrated, demo-seeded copy of the test database, `glowsota_emu`, outside the repo; sign-in
+  through the app's own link): profile and name change, star, Save, Follow, comment and its Delete, "Best route here"
+  (15 stops on OSRM roads), saving and starring a tour and its page, the city page and its contest filter on the map,
+  the near lists, the light hunt from players to a first-line win and the favorite step, and a date-night route ending
+  at a treat.
+- DECISION: the apps share links to the public PROD site: an app has no page address, and DEV sits behind Cloudflare
+  Access, so its links open only for the team anyway.
+- Emulator checks, continued: adding "A place I saw" (pin, form, lights-off time, Post display, the "Waiting for review"
+  page), comment Delete with its tap-again step, a claim (code, the phone's photo picker, upload, "Claim sent"), the
+  moderation screen (the claim photo, Approve on the new display, and the database refusing a moderator's own claim),
+  the owner panel after another moderator approved (On tonight showing "Lit tonight", hours saved, Reply and Delete on
+  comments), and account deletion (the account, its display, tour and comments gone, back on the map signed out). The
+  trending query answered with rows, but the "Trending tonight" section was not reached on screen.
+- Done: Part 4 chunk 4 on Android: every Part 2 and Night out feature has now been used in the Android development
+  build. iPhone stays NEEDS-HUMAN (Xcode, line above); the items under `## Part 4 checks` need real phones.
+- Done: a fix an earlier session left uncommitted (THE LINE 2, wrong data): on a claimed home only the owner's
+  revival through the add form sets the nightly times; the original poster's revival keeps the owner's
+  (`0057_owner_times.sql`, same arguments as 0052; `test50.sql`, README). Fail-first: test50 failed on "the original
+  poster bringing back a claimed home keeps the owner's times" with the 0052 function, and passes with 0057. Checks:
+  `test:db` (722 passes, no failures). One SQL function, so no verifier round.
+- NEEDS-HUMAN: push `0057_owner_times.sql` to DEV, then PROD (the deploy job does it on push).
+- Done: orchestrator request 1: app sign-in links use PKCE (`src/lib/supabase.ts` `authFlow`: `pkce` in the apps,
+  the web unchanged; `src/lib/signin.ts` `linkCode` and `signInFromLink`). An opened link signs in only through
+  `exchangeCodeForSession(code)`, which needs the verifier kept on the phone that asked; tokens after `#` are never
+  read, and `setSession` is gone. The same link is handled once. Fail-first: the nine new tests failed with no
+  `linkCode`, `signInFromLink` or `authFlow`; now 22 pass (a planted token link calls neither `setSession` nor the
+  exchange; a `?code=` link is exchanged; a refused code gives a message). Checks: typecheck, lint on the four files.
+  Not seen on a phone: no email reaches the emulator, so the full emailed-link sign-in is under `## Part 4 checks`.
+- Done: Part 4 chunk 5, push notifications (`0058_push.sql`, `test51.sql`, `src/lib/push.ts`, `src/lib/pushDevice.ts`
+  and `.web.ts`, `src/components/Alerts.tsx`, the profile, sign-in page and root layout, `app.json`, README). Your own
+  profile in the apps has "Alerts on this phone" with two switches, both off by default. `set_push` and `my_push` keep a
+  phone's row in 0001's `push_tokens` (now reachable only through them); `due_pushes()` picks one alert per person for
+  each followed display, or saved or starred tour, that lit up in the last 30 minutes, at most once in 12 hours;
+  `send_pushes()` (pg_cron, each minute) posts them to Expo through pg_net, 100 a request, and forgets phones whose
+  ticket says `DeviceNotRegistered`. A tapped alert opens only `/d/<slug>` or `/tour/<id>`. Sign-out switches the phone's
+  alerts off first, giving up after 5 seconds so it never hangs. Fail-first: test51 against a broken `due_pushes` (no
+  owner rule, no 12-hour rule) failed on "an owner is not told about their own listing"; the tour-author block test
+  was added with its fix and not run against the old function. Unit tests were written with the code (14 in
+  `push.test.ts`). Checks: typecheck, lint, `test:db` (752 passes, no failures), `build:web`, end-to-end account,
+  social and beta specs (72 passed). Android: the development build compiled with the notifications module, launched
+  and showed the map with no crash; the alerts screen itself was not reached (no stand-in backend this session, and no
+  push token is possible yet, see NEEDS-HUMAN).
+- Verifier: PASS (its own runs: typecheck, lint, 34 unit tests, `test:db`). Fixed from its notes: the dead 0001 and
+  0011 policies on `push_tokens` are dropped, `dead_push_tokens` catches only JSON errors, a starred tour by a person
+  you blocked no longer alerts you (new test). Outside view (senior mobile notifications engineer): nothing blocking
+  once sign-out had its time limit (`src/lib/push.ts`, unit-tested with a token call that never answers). Also fixed:
+  the project id is checked before the permission question, the launch tap opens its page once, problems are read
+  out (`useAnnounce`, live region), a saving row dims, the tour alert says "A stop on this tour is lit tonight."
+- DECISION: the website has no alerts: `expo-notifications` supports Android and iOS only, so the section shows only in
+  the apps.
+- DECISION: the switches are kept per phone, not per account, and a phone with both off has no row: off by default
+  needs no stored setting, and a phone moves to the account that last switched alerts on there.
+- DECISION: "saved tours" means tours you saved or starred. "Lit up" means a lit check-in or the owner's On tonight,
+  the same signal as the map's lit state.
+- DECISION: alerts are sent from the database (pg_cron and pg_net), as the map files are, not from an Edge Function:
+  one less thing to deploy. Expo's push API needs no key unless enhanced security is switched on.
+- NEEDS-HUMAN: push `0058_push.sql` to DEV, then PROD (the deploy job does it on push).
+- NEEDS-HUMAN: alerts cannot be switched on until the app config carries the Expo project id (`eas init`) and EAS
+  holds the Android FCM V1 key (with `google-services.json`) and the iOS APNs key; until then a switch says "Could not
+  change your alerts". Rebuild the apps after adding the `expo-notifications` plugin (a native module).
+- NEEDS-HUMAN: reseeding DEV demo data sets recent lit times in bulk (`scripts/seed-demo.mjs`), which alerts every
+  registered follower once; expect that, or unschedule `send-pushes` while seeding.
+- After the review fixes, `build:web` and the end-to-end account and social specs ran again on the committed code (38
+  passed).
+
+PART 4 COMPLETE
+
+- Done: the final pass. Every check ran once on the committed code: typecheck, lint, `test:loop` (76 passed),
+  `test:db` (exit 0, 752 PASS lines), `build:web`, `test:e2e` (507 passed, 15 skipped) all passed; `test:app` failed 1
+  of 550: `theme.test.ts` "every error text is announced to screen readers" named `components/Alerts.tsx:79`, the
+  "Could not change your alerts" line, which had no `role` (it sat inside a polite status region). Fixed with
+  `role="alert"`, as every other error text has; `test:app` then passed (550), with typecheck and lint. The card shows
+  only in the apps (`pushSupported`, `src/app/u/[handle].tsx:208`), so the web build and its end-to-end run stand.
+- Docs: every file path and `pnpm` script named in README.md, CLAUDE.md (AGENTS.md is its link) and docs/design.md
+  exists. README dropped its stale "Not in yet: AI photo screening, push" line (both are built: `0037_moderation.sql`,
+  `0058_push.sql`). This file's old "Owner steps" (written before the DEV and PROD split, naming the Glowsota vault and
+  an EAS web deploy) gave way to `## Owner checklist` below, which carries the steps still open.
+- DECISION: the checklist leaves out what the log shows closed: `next.test.mjs` removed, the branch pushed and CI run,
+  the 1Password service account and DEV database password replaced, the seed scripts using the season year
+  (`scripts/seed-demo.mjs:202`, `scripts/load-places.mjs:78`), anonymous sign-in and Turnstile switched on, and the
+  migrations through `0057`, which are on `origin/feat/beta-setup` and so reached DEV with that push's deploy job. The
+  loop cannot look at DEV or PROD, so items the owner may already have done are worded as "check".
+
+## Part 4 checks
+
+- In the add form on Android, a long-press drag on the dropped pin moved the map with the pin, not the pin
+  (`adb shell input draganddrop`, which may not make the long press MapLibre's draggable view waits for). A tap on the
+  map moves the pin. Check dragging the pin on a real phone.
+- Native location was not seen on the emulator: the headless emulator gave Google's location service no fix
+  (`ERR_CURRENT_LOCATION_IS_UNAVAILABLE`, even with `geo fix`), so Near me fell back to the map center as designed.
+  Check on a real phone that Near me and Tonight use the phone's location.
+- At half, a sideways swipe on the display's photo row moves the photos, not the sheet (`Sheet.tsx` drags only on
+  mostly vertical moves); check on both phones.
+- A delete or block message is read only from the comment's card, which the refresh removes at once; check on
+  VoiceOver (Part 4 chunk 4) that it is still read, else let the Post row's copy announce instead.
+- iPhone keyboard: the keyboard covers the app on iOS too (Expo's keyboard guide), and pan is Android only. Check on
+  iOS that the add form's lower fields and the comment box stay in view while typing; if not, use
+  `react-native-keyboard-controller`'s `KeyboardAwareScrollView` there.
+- Alerts (chunk 5), once push credentials exist: switch each alert on (the phone's permission question, then the
+  switch on), mark a followed display lit from another account and check one alert arrives and its tap opens the
+  display, from a closed app and a running one; refuse permission and check the settings card; sign out in airplane
+  mode with alerts on and check it finishes within about 5 seconds; check the Android status-bar icon is not a blob.
+- Sign-in in the apps (PKCE, orchestrator request 1): ask for a link in the app, open the email on the same phone and
+  check it signs in on the page you started from; open the same link on another phone and check it signs no one in.
+- Accessibility: on iPhone the Tonight card reads its line again each time it comes back after a display or the
+  planner closes (`useAnnounce` speaks on mount); check with VoiceOver in Part 4 chunk 4.
+
 ## Later
 
-- Lit and not-yet-checked pins are close warm hues (`#ffd166`, `#f4a261`); there is no legend; list rows paint "not
-  checked" with the `dark` dot (`DisplayRow.tsx:40`) while the map shows it orange.
-- Clusters are always solid gold (`Map.web.tsx` cluster layer), whatever their displays' lit state.
-- The route fit keeps 64 px clear on the right (`routeFitPadding`), so an edge stop can touch the map buttons.
-- The "Are you there now?" check-in sits under the photos and "Add photos", off screen at the phone's half stop.
-- With a display or route open, the phone sheet moves only by its handle; a drag on its content scrolls.
-- The location button's blocked state is a dark icon on the dark button (`Map.web.tsx:88-89`), under 3:1, and a tap
-  says nothing.
-- Apple Maps opens one stop at a time with the label "Apple Maps, stop 1 of 3" (`RouteParts.tsx:62-70`).
-- The display panel's solid gold "Lit tonight" status pill sits above the gold Directions button and reads as a button.
-- The photo viewer has no swipe (`PhotoViewer.tsx`).
-- The add screen is blank while the session loads (`add.tsx:146`), and "Use my location" and "Post display" are both
-  solid gold; `e2e/screens.spec.ts:241` screenshots it before the question shows.
-- The heat map note wraps the title row's status to 4 lines, and the heat button's only label is a hover `title`.
-- After a comment delete or block, the success text can be read twice by a screen reader (card, then the Post row).
-- The add form's City, ZIP and Street address placeholders repeat their labels.
-- The "‹ Map" header link's 16 px padding adds to the header's margin on native (check in Part 4 chunk 4).
-- The home page `/` is served as a file, so a shared home link has no description or preview image (add static tags
-  to `public/index.html`, or run the Worker first for `/`).
-- The app sets its own tab titles after it loads (`_layout.tsx`, `d/[slug].tsx`), which may differ from the Worker's
-  title; check what Google indexes in Search Console and use one title builder if they differ.
-- Each display, city or tour page load waits on one database call (up to 2.5 s) and nothing is cached at the edge;
-  run the shell fetch and the call together and keep heads in `caches.default` for a few minutes.
-- City and tour previews use the app icon; a display preview takes its oldest approved photo, not the chosen cover
-  (`display_detail` does not return `cover_photo_id`), and has no `og:image:width`, `height` or `alt`.
-- The canonical link and `og:url` follow the address as typed (`/MN/Saint-Paul`, a trailing slash, the
-  `workers.dev` host); build them from the row and a `SITE_ORIGIN` setting before the custom domain.
-- The service worker keeps the last page it opened as its offline copy of `/`, with that page's head tags
-  (`public/sw.js` `keepShell`).
-- A missing display or tour answers 200 with `noindex` rather than 404; the sitemap has no `<lastmod>`.
-- The sitemap lists user-posted homes as well as public places, as the design says ("every public display"); the
-  owner may prefer public places only (`home_of is null`).
-- Map files: the browser clock (a display's fresh state) is compared with the server's file time
-  (`mapFiles.ts` `livePins`), so a phone clock off by minutes shifts when a pin takes the file's news.
-- Map files: at the 20,000-row cap a pins file is about 4 to 6 MB; lower the cap or split by region before a season
-  grows that big. Nothing reports failed uploads (`net._http_response`), and `cron.job_run_details` grows 1,440 rows a
-  day with no clean-up job.
-- Map files: on the free plan an overwritten file is not purged from the CDN, so lit status can be 2 to 4 minutes old;
-  the glowing streets, near lists and heat map still call the database for signed-out visitors; `map_files_key` is a
-  full secret key where only one bucket needs writing.
-- Map style: the service worker never precaches `/map-style.json`, so a first visit taken offline has no base map
-  (add it to `later` in `public/sw.js` `keepShell`); it caches one tile host only, so a style with fonts or icons on
-  a second host loses them offline; no end-to-end test runs the real `/map-style.json` path offline.
-- Map style: Part 4 chunk 1 needs a full URL (`https://<site>/map-style.json`), as MapLibre React Native cannot read
-  the relative default; a DEV native build would also meet Cloudflare Access.
-- Map style: the file pins OpenFreeMap's versioned sprite (`sprites/ofm_f384`); rerun `scripts/build-map-style.mjs`
-  each season; on DEV an expired Access login redirects the style and leaves the base map blank.
-- Moderation: a banned person's current session works until it expires (about an hour), and their profile, tours
-  and pending claims stay; there is no unban in the app; a new email account starts clean.
-- Moderation: address, hours, the owner's hours edit and profile names are not checked against the word list;
-  `spam.com` without `www.` is not held, and words match whole only (`crypto`, not `cryptocurrency`).
-- Moderation: a held comment shows to its writer with no "waiting for review" note, and `comment_count` counts held
-  and rejected comments; photo and comment reports always send "offensive" (no "safety" or "my home" choice).
-- Moderation: the screen holds a cover photo without moving the cover to another approved photo; a trusted poster's
-  post is in the map files until the screen answers; more than 50 new posts a minute wait for later runs.
-- Moderation: a refused `add_photo` leaves its two files behind, and the photo bucket takes files under the person's
-  folder without an `add_photo` row (expert M4, chunk 14).
-- Moderation: clients can send their own `created_at` on comments (`0005_table_grants.sql`), which skips the
-  30-an-hour limit (pre-existing).
-- Moderation: reporting tours, and weighting or clearing idle anonymous accounts, wait for a later pass.
-- Moderation: a ban closes open reports on a display its owner claimed, which stays up (`0037_moderation.sql:328`;
-  limit it to the displays the ban hid); a home the banned person claimed from another's post stays theirs.
-- Tonight: between 4 p.m. and dusk, unknown-hours stops are dropped, so the card says nothing is lit; plan from the
-  later of now and dusk and say "Leave at 5:05" (`src/lib/route.ts` `keepOn`, `src/lib/tonight.ts`).
-- Tonight: `route_stops` ignores `starts_on`, `ends_on` and guide hours text ("Fri–Sun", "5–9 pm"); parse the common
-  forms into `lights_on` and `lights_off` at import, and drop displays out of their dates.
-- Tonight: with location refused, Change (or any chip after Go) plans "around a place" without the way back; give
-  `place` the return leg or say so. The card's start stays the first map center after the map pans.
-- Tonight: the card's "home by" is exact even when the times are the straight-line estimate; its cached plan
-  (5 minutes) uses the time it was planned; "home by" assumes the start is home; "yet" reads oddly after 10 p.m.
-- Tonight: "Best route here", "Plan a lights route" and Go all start routes on the same screen, two of them gold.
-- Tonight: owner times are compared with the device clock, so a phone in another time zone is off by the difference.
-- Tonight: hot-street stops always use dusk to 10 p.m.; a reversed loop can run slightly over on one-way streets;
-  time freed by dropped stops is not refilled; a lit check-in after 10 p.m. does not keep an unknown-hours stop.
-- Tonight: "Not tonight" has no undo until the next evening; the owner panel's free-text hours and the chip times sit
-  apart, the display page shows only the text, and the chips cannot say 5:30, 7 or 8 pm, or all night.
-- Tonight: a trusted poster reviving their own dropped listing through the add form loses the times they picked,
-  with no message (`0038_tonight.sql:40`); the owner panel reads times from `displays`, so an owner who did not post
-  a listing cannot load them while it is not live or its poster is blocked (`OwnerPanel.tsx:29`).
-- Drive mode: no "Previous stop", so a double tap on Next stop or a skipped stop can only be undone by End and
-  planning again; End has no confirm and briefly shows "No route is loaded" before going back.
-- Drive mode: leaving by the back gesture keeps the trip on the phone, but Start and Go always start a fresh trip
-  (no "carry on"); a double tap on Go or Start opens two drive screens, which share one wake-lock tag, so the first
-  lock can stay held after End and the second release throws `ERR_KEEP_AWAKE_TAG_INVALID` (`awake.ts`).
-- Drive mode: Lit and Dark can both be in flight at once (only the tapped one is disabled); a check-in with no signal
-  shows the browser's "Failed to fetch"; stations do not load when drive mode first opens without signal.
-- Drive mode: the FM line follows the card, so it switches to the next stop's station as the family pulls up to a
-  display; show the station of the display in front of them too.
-- Drive mode: the passenger question takes the focused button away and is not announced (a group, not a live region
-  or dialog); errors use the bright `danger` red on black; the robot check can appear in its light theme.
-- Drive mode: it asks for location and holds the wake lock on the "No route is loaded" screen; rough first fixes
-  (hundreds of meters) can move the card on (ignore `coords.accuracy` over about 50 m); Apple Maps shows on Android
-  and Waze on desktop; a stored trip is not checked for a missing `passenger` (`readTrip`).
-- Drive mode: Tonight without location starts and ends at the map center, so "Navigate back" goes there; a planner
-  trip keeps the exact start (the phone's position) in `drive-trip` until End, where Tonight rounds it to about 100 m.
-- Light hunt: replace the emoji with Antigravity art (one picture per item, no text); several emoji only hint at
-  their item (Grinch 💚, nativity 🐑, light tunnel 🌀, projector 🔦, nutcracker 💂, five blow-ups 🎪, candy canes 🍭).
-- Light hunt: cards are drawn at random, so one card can hold several rare items (music show, castle, dinosaur) and a
-  sibling's many easy ones; weight the draw by how common each item is.
-- Light hunt: Race another car silently gives different cards when both cars type each other's code, or pick
-  different sizes; put the size in the code and say which car's code is in use.
-- Light hunt: no undo in That's my house; the driver still sees drive mode's Light hunt button after "No, I am
-  driving"; the 4 × 4 names are 11 px; the winner line and a fresh cheer banner may not be announced (keep one live
-  region); the cheer can start its 200 ms pop before the reduced-motion setting loads; the Star button stays off
-  after starring even when picks change; `readHunt` does not check item ids, `winner` or list lengths; the emoji are small on a
-  1440-wide 3 × 3 card.
-- Date night: the nearest treat may be closed (most close by 9 p.m. in December, ice cream for the season); offer the
-  next one, and add bakeries (`shop:bakery`); 800 m is straight-line, so a river or freeway can make it a long walk.
-- Date night: the walk is timed with the way back, then ends at the treat, so it can run a few minutes over 30 or 60
-  and leaves out the walk back to the car; the treat has no marker on the map and its row reads as part of the last
-  stop; the hint promises a cafe on start to finish too; a saved tour drops the treat; the chip hides on cold nights
-  without saying why; "This map area" from outside the area loops back to its middle.
-- Date night: guide places have no `photo_spot` tag, so on PROD it favors walk-throughs alone until posts add it.
-- Scale: the heat map over a metro or state view (120 to 180 ms) and routes over 25 miles (about 300 ms) sum every
-  display; a cron-refreshed heat grid and per-street totals would bring them under 50 ms.
-- Scale: rare filters the timing script skips miss 50 ms: a top-rated metro map with `ticketed` (81 ms) or newly added
-  (52 ms), near me with a rare tag (up to 59 ms, `nearby_displays` still runs as the caller), trending far from any
-  busy display (55 ms). Moving `nearby_displays` onto `shown_displays` would fix the near-me case.
-- Scale: moderators no longer see displays and photos of people they blocked on the map, heat, search and city page
-  (the view has no moderator branch); test31 does not cover a home owner's cover photo for someone who blocked them.
-- Scale: the app code is 2.7 MB before compression; check the Worker compresses it and split the map and route
-  planner out of the first load. `displays_in_bbox` returns any 2,000 of a metro view, not the best; address search
-  is not sorted by distance (it takes 0.3 ms on 1.1 million addresses).
-- Scale: the timings hold on Postgres 18 and up as measured; run `scale-check.sh` on the major version DEV and PROD use.
+- Native map: "Show my location" gives no message when location is refused or off (`Map.tsx`, `goToMe`).
+- Native map: no zoom buttons; pinch and double-tap only (the web has + and −).
+- Map groups under 10 displays are 32 px across, under the 44 px target (web and native, `mapLayers.ts`).
+- Native heat map button reports `selected` where the web reports pressed.
+- `app.config.ts`: a set variant with no `EXPO_PUBLIC_SUPABASE_URL` passes the project check; consider refusing it once EAS env vars exist (chunk 3). A future PROD custom domain would slip past the ref match.
+- `scripts/eas-env.mjs`: a DEV file pointing at an unknown project (neither DEV nor PROD) passes the check.
+- `phonePoint` has no time limit, where the web gives up after 15 s; race it against a timeout so Near me never waits on "Finding your location…".
+- In the apps, the refused-location message still says "blocked for this site … browser settings" (`NearList.tsx`); use app wording.
+- `signInRedirect` has no test of its own.
+- Native map: a fitted route can put numbered stops under the search box and filter chips; the fit's top padding leaves
+  out the floating search and chips (seen on Android with "Best route here").
+- No test checks that `geocoder.ts`, `router.ts` and `weather.ts` default to `outsideFetch` (their tests inject a fetcher); only the emulator check covers the wiring.
+- After a save or follow on a display, your profile's Saved and Follow lists keep their old copy until the profile is
+  opened afresh (the apps keep the profile screen under the display; nothing refreshes `my-social`).
+- A DEV app shares PROD-site links, so a DEV-only display opens as not found (`siteOrigin`, `src/lib/display.ts`); choose
+  the site per variant once DEV has a public address.
+- iPhone: `Share.share` gets both `message` and `url`, which some share targets show twice; check on an iPhone build.
+- `scrollTaps.test.ts` stops a tag at an arrow function's `>` inside a prop, so it could flag a scroll view that is fine.
+- Light hunt: "+ Add a player" does not move the typing into the new box; the hunt's content scrolls under the status bar.
+- On Android the route and tour pages offer "Apple Maps" links, which open in the browser there.
+- The add form closes on the phone's Back button without asking, losing what was typed.
+- After sending a claim, the display shows two notes saying nearly the same thing ("waiting for review" and "Claim sent").
+- Account deletion shows a raw error text when Storage answers in an unexpected shape (`src/lib/account.ts`); say
+  "Could not delete" instead.
+- Alerts: no quiet hours, so a 2 am check-in alerts at 2 am; send only in the evening once displays carry a time zone.
+- Alerts: a display that is followed and also on a saved tour sends two alerts for one check-in; no cap per person per night.
+- Alerts: an alert is marked sent before Expo answers, so a failed request loses that night's alert; push receipts are
+  not read (only tickets), so some removed phones are forgotten late.
+- Alerts: after an offline sign-out or an expired session the phone keeps the old account's alerts until an account
+  switches alerts on there (`src/lib/push.ts`, `signOut`).
+- Alerts: the refused card stays after allowing alerts in Settings until the switch is tapped again; a first "Don't
+  allow" gets the settings card straight away; a tap on an alert for the page already open stacks a second copy.
+- Alerts: `Alerts.tsx` and `pushDevice.ts` have no unit tests; no notification icon is set for Android (`app.json`).
+- Alerts fire only on a lit check-in or the owner's switch, not on a display's nightly hours.
 
-- Scale: `test:db` never fills the shortcut paths in `0040_scale.sql` (a full nearest-first walk, a full top-rated
-  2,000, the hot-street floor); add test31 cases that compare each with the full query. `displays_live_id` repeats the
-  primary key; show an EXPLAIN that uses it or drop it.
-- Analytics: Sentry gets the raw stack text, not parsed frames, so it cannot group by line or map web code back to
-  source; send frames and upload source maps with the builds. A mistyped DSN is only caught at run time; check it in
-  `scripts/check-bundle.mjs`.
+## Owner checklist
+
+Every open `NEEDS-HUMAN:` line above, gathered once. The loop cannot see DEV or PROD, so "check" means the owner may
+already have done it.
+
+### Push and deploy
+
+- The owner's session pushes, reviews and merges each batch; CI migrates and deploys DEV on the branch and PROD on
+  `main`, the database before the web deploy. Check with `supabase migration list --remote=iyxxyjqfchbumpilwdyl`.
+- After the DEV deploy: check `curl -s <DEV site>/d/<a live slug>` (through Cloudflare Access) has the display's
+  `og:title`, `/sitemap.xml` lists displays, and the Worker log shows no `page head for` errors.
+- Delete a test account on DEV once: `delete_my_account` deletes from `auth.users` as the migration owner, the one
+  step the local tests cannot prove.
+- A release later: drop the old `delete_my_account()` (no arguments) in a new migration, once no installed app runs the
+  release before `0033`.
+
+### Supabase settings (DEV, then PROD)
+
+- Authentication > URL Configuration: `https://<site>/**` (and `http://localhost:8081/**` on DEV) in Redirect URLs,
+  plus the app schemes: `litandfound://**` on PROD, `litandfound-dev://**` and `litandfound-preview://**` on DEV
+  (README step 3). Without them emailed sign-in links open the website, not the app or the page you started on.
+- Connect an email sender (Resend, Postmark or SES) before inviting the public; the built-in one sends 2 an hour
+  (README step 2).
+- Check `select * from cron.job` lists the scheduled jobs (`refresh-display-scores`, `refresh-recent-people`,
+  `publish-map-files`, `send-pushes`); enable `pg_cron` under Database > Extensions if a migration could not.
+- New posts are screened through OpenAI (the `moderation_key` Vault secret is set on DEV and PROD): cover sending
+  photos of homes to OpenAI in the privacy policy.
+- Check the Postgres major version (`select version()`); `scripts/scale-check.sh` was timed on Postgres 18. On an
+  older major, rerun it on a local database of that version and add any index it needs.
+- To undo a ban: clear the person's ban in the dashboard (Authentication, Users). What they posted stays hidden and
+  their photos stay deleted; set a display back to `live` in the Table Editor if it should return. Stray photo files
+  of a banned account: delete its folder in Storage, `photos/<user id>/`.
+
+### Data
+
+- Check `address_points` and `street_segments` hold rows on DEV and PROD; if not, run
+  `bash scripts/load-addresses.sh <database URL>` (about 1.1 million rows, needs GDAL) and
+  `bash scripts/load-streets.sh <database URL>`. Both are public data, fine on PROD.
+- Rerun `scripts/load-places.mjs` on DEV and PROD (README "Places"): the guide account's name becomes Lit & Found and
+  the guide places get their nightly times.
+- Reseed DEV demo data (`scripts/seed-demo.mjs`) to get demo tours. It sets recent lit times in bulk, which alerts
+  every registered follower once: expect that, or unschedule `send-pushes` while seeding. Demo displays on made-up
+  streets glow only within 60 m of a real road. DEV "My house" posts made between `0024` and `0029` still name their
+  poster (DEV only, demo data).
+- Choose whether some guide places get the "Photo spot" tag at import; today none do, so on PROD Date night favors
+  walk-throughs until people tag their own posts.
+
+### Before the public and store launch (paid or keyed services)
+
+- Place search: the public Photon server now allows only "very occasional searches" (2026-12-07), and the search box
+  sends one per typing pause. Run a Photon instance or switch `src/lib/geocoder.ts` to a paid geocoder (Geocodio, per
+  the design), and set `EXPO_PUBLIC_GEOCODER_URL` or the provider's key. This is the most pressing one.
+- Routes: the public OSRM server is fair use, 1 request a second, not for commercial apps. Run OSRM on Minnesota data
+  or use a paid router, and set `EXPO_PUBLIC_ROUTER_URL`; a foot profile can replace the straight-line walk estimate.
+- Weather: Open-Meteo's free API is for non-commercial use. Take its paid plan or point `EXPO_PUBLIC_WEATHER_URL` at
+  another forecast server.
+- Analytics and errors: make PostHog and Sentry projects; add `POSTHOG_KEY`, `SENTRY_DSN` and `ENVIRONMENT` (`dev` or
+  `production`) to both 1Password items with their `EXPO_PUBLIC_POSTHOG_KEY`, `EXPO_PUBLIC_SENTRY_DSN` and
+  `EXPO_PUBLIC_ENVIRONMENT` lines in `app.dev.env` and `app.prod.env`; turn on "Discard client IP data" in PostHog and
+  "Prevent storing of IP addresses" in Sentry; set a PostHog billing cap. For readable web stack traces, upload source
+  maps with each build (a Sentry auth token in the deploy job).
+- Optional: a places provider with opening hours, so date night skips a closed treat; a postcard service such as Lob,
+  for a claim code mailed to the address; paid CDN purging of the map files (on the free plan lit status can be 2 to 4
+  minutes old); a Supabase key narrower than the full secret `map_files_key` for the one map-files bucket
+  (`0036_map_files.sql:69`).
+
+### iPhone and Android
+
+- Confirm the bundle ids `com.litandfound.app[.dev|.preview]` before the first store build; they cannot change once an
+  app is in a store. After a variant change, rerun `pnpm expo prebuild --clean`.
+- Create the Expo project (`pnpm dlx eas-cli@latest init`, which adds the project id to the app config), run
+  `pnpm eas:env`, then `pnpm dlx eas-cli@latest build --profile development|preview|production`; fill
+  `submit.production` in `eas.json` once the Apple and Google developer accounts exist under the LLC.
+- Alerts: give EAS the Android FCM V1 key (with `google-services.json`) and the iOS APNs key, and rebuild the apps
+  (`expo-notifications` is a native module). Until then a switch says "Could not change your alerts".
+- iPhone has not been run at all: this Mac has no Xcode. Install it, or build with EAS, and go through every feature
+  as was done on the Android emulator.
+- Go through `## Part 4 checks` above on real phones.
+
+### Choices
+
+- Whether the sitemap lists user-posted homes as well as public places (today every public display, as the design
+  says; public places only is `home_of is null` in `sitemap_entries()`, `0035_sitemap.sql`).
+- Whether idle anonymous accounts (star and check-in only) are cleared after a time, which removes their stars and
+  check-ins, or count for less in the score; today they stay and count like any account.
+- Once the site has its own domain, check in Google Search Console which page titles Google keeps; if the app's tab
+  titles differ from the Worker's, the two should share one title builder.
+
+### Art and tools
+
+- Antigravity's image backend failed with HTTP 500 on every try. When it works: the app icon, pin and cluster sprites,
+  empty-state and onboarding pictures, share images for city and tour previews, one picture per light hunt item in
+  place of the emoji, and real night photos for the DEV demo pool (now 48 drawn placeholders). No text, logos or
+  faces.
+- mj-baton's default agy model `gemini-3.8-flash-high` is no longer offered, and Gemini 4 Hydrogen runs were
+  interrupted at 330 s; update baton's model and timeout.
+
+### Each season
+
+- Rerun `scripts/build-map-style.mjs` and commit the style; it pins OpenFreeMap's versioned sprite
+  (`sprites/ofm_f384`), which may be retired.
+- If a season's displays near 20,000 in one project, lower the map files' cap or split them by region (a full pins
+  file is about 4 to 6 MB).
+
+ALL PARTS COMPLETE

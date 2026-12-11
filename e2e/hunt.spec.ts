@@ -52,10 +52,14 @@ test('opens from the map, deals each player a different card, and the first line
   const ben = await cardNames(page);
   expect([...ava].sort()).not.toEqual([...ben].sort());
 
+  // An empty live region waits on the page, so screen readers say the cheer put inside it.
+  await expect(page.getByTestId('hunt-cheers')).toHaveAttribute('role', 'status');
+  await expect(page.getByTestId('hunt-cheers')).toBeEmpty();
   // Ben marks the top row: a line, and the race is his.
   for (const i of [0, 1, 2]) await squares(page).nth(i).click();
   await expect(squares(page).nth(1)).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByTestId('hunt-cheer')).toHaveText('Ben wins! First line.');
+  await expect(page.getByTestId('hunt-cheers').getByTestId('hunt-cheer')).toHaveCount(1);
   await expect(page.getByTestId('hunt-winner')).toHaveText('🏆 Ben got the first line');
   // A tap again unmarks, and a stray tap's win goes back until the line is made again.
   await squares(page).nth(1).click();
@@ -74,10 +78,12 @@ test('opens from the map, deals each player a different card, and the first line
   expect(calls.slice(before).filter((call) => !call.endsWith('/rpc/displays_in_bbox'))).toEqual([]);
 });
 
-test('race another car: the same code gives both cars the same cards', async ({ page, browser }) => {
+test('race another car: the code carries the card size, so the same code gives both cars the same cards', async ({ page, browser }) => {
   await openHunt(page);
   await setUp(page, ['Ava'], 'Race another car', '4 × 4 · Harder');
-  const code = (await page.getByTestId('hunt-code').getByText(/^[A-Z]{4}$/).textContent())!;
+  const code = (await page.getByTestId('hunt-code').getByText(/^[A-Z]{4}[34]$/).textContent())!;
+  expect(code.endsWith('4')).toBe(true);
+  await expect(page.getByTestId('hunt-code-used')).toHaveText('Playing on your code. The other car types it.');
   await page.getByRole('button', { name: 'Start the hunt' }).click();
   await expect(page.getByTestId('hunt-car-code')).toHaveText(`Racing the other car · code ${code}`);
   await expect(squares(page)).toHaveCount(16);
@@ -86,8 +92,11 @@ test('race another car: the same code gives both cars the same cards', async ({ 
   const other = await browser.newPage();
   const otherUnmocked = await mockBackend(other);
   await other.goto('/hunt');
-  await setUp(other, ['Cy'], 'Race another car', '4 × 4 · Harder');
+  // The other car left the size at 3 × 3: the typed code sets it.
+  await setUp(other, ['Cy'], 'Race another car');
   await other.getByLabel("The other car's code").fill(code.toLowerCase());
+  await expect(other.getByTestId('hunt-code-used')).toHaveText("Playing on their code, 4 × 4. They don't type yours.");
+  await expect(other.getByRole('button', { name: '3 × 3 · Easier' })).toHaveCount(0);
   await other.getByRole('button', { name: 'Start the hunt' }).click();
   await expect(other.getByTestId('hunt-car-code')).toHaveText(`Racing the other car · code ${code}`);
   expect(await cardNames(other)).toEqual(mine);
@@ -106,6 +115,10 @@ test("that's my house: shows whose turn it is and counts each claim", async ({ p
   await page.getByRole('button', { name: 'Ava claims the next house' }).click();
   await expect(page.getByText('Ava: 2 houses')).toBeVisible();
   await expect(page.getByText('Ben: 1 house')).toBeVisible();
+  // A claim made by mistake is taken back, turn and all.
+  await page.getByRole('button', { name: "Undo Ava's last claim" }).click();
+  await expect(page.getByText('Ava: 1 house')).toBeVisible();
+  await expect(page.getByTestId('hunt-turn')).toHaveText("Ava's turn");
 });
 
 test('opens from drive mode; at the end each player picks a favorite and the signed-in adult stars them in one tap', async ({ page }) => {
@@ -137,9 +150,14 @@ test('opens from drive mode; at the end each player picks a favorite and the sig
   await page.getByRole('button', { name: 'Star the 2 picked displays on your account' }).click();
   await expect(page.getByText('Starred all 2 favorites.')).toBeVisible();
   expect(likes).toEqual([{ display_id: PIN.id, user_id: USER_ID }, { display_id: 'd3', user_id: USER_ID }]);
+  await expect(page.getByRole('button', { name: 'Star the 2 picked displays on your account' })).toBeDisabled();
+  // A changed pick makes the button ready again, and the old message goes.
+  await page.getByRole('radiogroup', { name: "Cy's favorite" }).getByRole('radio', { name: 'Oak Avenue Glow' }).click();
+  await expect(page.getByText('Starred all 2 favorites.')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Star the picked display on your account' })).toBeEnabled();
 
   // Back returns to the drive, which still holds the route.
-  await page.getByRole('button', { name: 'Leave the light hunt' }).click();
+  await page.getByRole('button', { name: 'Back: leave the light hunt' }).click();
   await expect(page.getByTestId('drive-progress')).toHaveText('Stop 1 of 3');
 });
 
@@ -152,4 +170,81 @@ test('every square, even on a 4 × 4 card, is at least 56 points', async ({ page
     expect(box.width).toBeGreaterThanOrEqual(56);
     expect(box.height).toBeGreaterThanOrEqual(56);
   }
+});
+
+test('on a 320-wide phone a 4 × 4 square holds its picture and a two-line name', async ({ page }, info) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openHunt(page);
+  await setUp(page, ['Ava'], 'Race', '4 × 4 · Harder');
+  await page.getByRole('button', { name: 'Start the hunt' }).click();
+  await expect(squares(page)).toHaveCount(16);
+  const shapes = await squares(page).evaluateAll((els) => els.map((e) => {
+    const box = e.getBoundingClientRect();
+    const style = getComputedStyle(e);
+    const edge = parseFloat(style.paddingTop) + parseFloat(style.borderTopWidth);
+    const inner = [...e.children].map((c) => c.getBoundingClientRect());
+    const top = Math.min(...inner.map((r) => r.top)) - box.top;
+    const bottom = box.bottom - Math.max(...inner.map((r) => r.bottom));
+    return { name: e.getAttribute('aria-label'), square: Math.abs(box.height - box.width) <= 1, inside: top >= edge && bottom >= edge };
+  }));
+  expect(shapes.filter((s) => !s.square || !s.inside)).toEqual([]);
+  await page.screenshot({ path: info.outputPath('hunt-narrow.png') });
+});
+
+test('on a 320-wide phone no 4 × 4 name breaks inside a word, marked or not', async ({ page }, info) => {
+  const longest = ['gingerbread', 'peppermint', 'nutcracker', 'twinkle', 'snowflake', 'stockings', 'projector', 'roofline',
+    'dinosaur', 'reindeer', 'presents', 'nativity', 'trunk', 'candles', 'mailbox', 'rainbow'];
+  const hunt = { mode: 'together', size: 4, code: 'BCDE', names: ['Everyone'], cards: [longest], marks: [[0, 2, 5, 7, 8, 10, 13, 15]],
+    winner: null, turn: 0, houses: [0], favorites: [null], choices: [], ended: false };
+  await page.addInitScript((h) => window.localStorage.setItem('light-hunt', h), JSON.stringify(hunt));
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openHunt(page);
+  await expect(squares(page)).toHaveCount(16);
+  // Each word of a name, measured where it is drawn: a word split across two lines has boxes on two lines.
+  const broken = await squares(page).evaluateAll((els) => els.flatMap((e) => {
+    const label = e.children[1];
+    const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+    const split: string[] = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      for (const m of (node.textContent ?? '').matchAll(/[^\s­]+(?:­[^\s­]+)*/g)) {
+        const range = document.createRange();
+        range.setStart(node, m.index);
+        range.setEnd(node, m.index + m[0].length);
+        const tops = new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top)));
+        if (tops.size > 1) split.push(m[0].replace(/­/g, ''));
+      }
+    }
+    return split;
+  }));
+  expect(broken).toEqual([]);
+  await page.screenshot({ path: info.outputPath('hunt-narrow-words.png') });
+});
+
+test('with reduced motion the cheer never pops, not even on the first line', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openHunt(page);
+  await setUp(page, ['Ava'], 'Together');
+  await page.getByRole('button', { name: 'Start the hunt' }).click();
+  // Records every scale the cheer is drawn at, from the moment it is added.
+  await page.getByTestId('hunt-cheers').evaluate((region) => {
+    const seen: string[] = ((window as unknown as { scales: string[] }).scales = []);
+    new MutationObserver(() => region.querySelectorAll<HTMLElement>('*').forEach((el) => el.style.transform && seen.push(el.style.transform)))
+      .observe(region, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+  });
+  for (const i of [0, 1, 2]) await squares(page).nth(i).click();
+  await expect(page.getByTestId('hunt-cheer')).toHaveText('A line!');
+  const scales = await page.evaluate(() => (window as unknown as { scales: string[] }).scales);
+  expect(scales.length).toBeGreaterThan(0);
+  expect(scales.filter((t) => !t.includes('scale(1)'))).toEqual([]);
+});
+
+test('the pictures grow with the squares on a wide card and keep the phone size on a phone', async ({ page }, info) => {
+  await openHunt(page);
+  await setUp(page, ['Ava'], 'Together');
+  await page.getByRole('button', { name: 'Start the hunt' }).click();
+  await expect(squares(page)).toHaveCount(9);
+  const size = () => squares(page).first().locator('div[aria-hidden]').first().evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+  if (info.project.name === 'desktop') await expect.poll(size).toBeGreaterThanOrEqual(48);
+  else await expect.poll(size).toBe(34);
+  await page.screenshot({ path: info.outputPath('hunt-card.png') });
 });

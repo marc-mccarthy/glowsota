@@ -2,15 +2,17 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Location from 'expo-location';
 import { type Href, router } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, ScrollView, Text, View, type ViewStyle } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, type HostInstance, Linking, Platform, ScrollView, Text, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NightButton } from '@/components/NightButton';
 import { useAwake } from '@/lib/awake';
+import { moveFocus } from '@/lib/focus';
 import { sendCheckIn } from '@/lib/checkin';
+import { errorText } from '@/lib/errorText';
 import {
-  arrive, awayText, checkStop, displayIds, navApps, readTrip, skip, stationMap, stationText, type Trip, TRIP_KEY,
+  arrive, awayText, back, checkStop, deviceKind, displayIds, navApps, readTrip, skip, stationMap, stationText, type Trip, TRIP_KEY, usableFix,
 } from '@/lib/drive';
 import type { LngLat } from '@/lib/geocoder';
 import { loginHref } from '@/lib/next';
@@ -18,17 +20,24 @@ import { stopLabel, stopName } from '@/lib/route';
 import { track } from '@/lib/telemetry';
 import { visitorSession } from '@/lib/stars';
 import { configured, supabase } from '@/lib/supabase';
-import { c, night } from '@/lib/theme';
+import { night } from '@/lib/theme';
 
 const keep = (trip: Trip | null) =>
   (trip ? AsyncStorage.setItem(TRIP_KEY, JSON.stringify(trip)) : AsyncStorage.removeItem(TRIP_KEY)).catch((e) =>
     console.error('Could not keep the drive on this phone', e),
   );
 
+const device = deviceKind(Platform.OS, typeof navigator === 'undefined' ? '' : navigator.userAgent, typeof navigator === 'undefined' ? 0 : navigator.maxTouchPoints);
+
+// A double tap on Go or Start would open two drive screens.
+let startedAt = 0;
+
 /** Opens drive mode with a route: kept on the phone first, so it still works after a reload without signal. */
 export function useStartDrive() {
   const client = useQueryClient();
   return (trip: Trip) => {
+    if (Date.now() - startedAt < 1000) return;
+    startedAt = Date.now();
     client.setQueryData([TRIP_KEY], trip);
     void keep(trip);
     track('tour_started');
@@ -63,16 +72,23 @@ function useTrip() {
   return { trip, update, end };
 }
 
-/** Follows the phone while drive mode is open, when location is allowed; the position never leaves the phone. */
-function useHere(onMove: (p: LngLat) => void) {
+/**
+ * Follows the phone while drive mode is open, when location is allowed; the position never leaves the phone.
+ * `watching` is true once location is allowed, so the screen can say it waits for a close enough fix.
+ */
+function useHere(onMove: (p: LngLat) => void, on: boolean) {
   const [here, setHere] = useState<LngLat | null>(null);
+  const [watching, setWatching] = useState(false);
   useEffect(() => {
+    if (!on) return;
     let gone = false;
     let sub: Location.LocationSubscription | null = null;
     (async () => {
       const perm = await Location.requestForegroundPermissionsAsync();
       if (!perm.granted || gone) return;
+      setWatching(true);
       sub = await Location.watchPositionAsync({ accuracy: Location.Accuracy.High, distanceInterval: 10 }, (p) => {
+        if (!usableFix(p.coords.accuracy)) return;
         const point = { lng: p.coords.longitude, lat: p.coords.latitude };
         setHere(point);
         onMove(point);
@@ -83,8 +99,8 @@ function useHere(onMove: (p: LngLat) => void) {
       gone = true;
       sub?.remove();
     };
-  }, [onMove]);
-  return here;
+  }, [onMove, on]);
+  return { here, watching };
 }
 
 const text = { color: night.text, fontSize: 17, lineHeight: 24 };
@@ -93,23 +109,44 @@ const card: ViewStyle = { backgroundColor: night.card, borderColor: night.line, 
 
 /** The screen the family uses in the car: one big card for the next stop, run by a passenger. */
 export function DriveMode() {
-  useAwake();
   const qc = useQueryClient();
   const insets = useSafeAreaInsets();
   const { trip, update, end } = useTrip();
+  const loaded = !!trip.data?.stops.length;
+  useAwake(loaded);
   const moved = useCallback((p: LngLat) => update((t) => arrive(t, p)), [update]);
-  const here = useHere(moved);
+  const { here, watching } = useHere(moved, loaded);
   const [navOpen, setNavOpen] = useState(false);
   const [asking, setAsking] = useState<'lit' | 'dark' | null>(null);
   const [busy, setBusy] = useState<'lit' | 'dark' | null>(null);
   const [note, setNote] = useState<{ text: string; error: boolean } | null>(null);
   const t = trip.data;
+  // The question replaces the tapped Lit or Dark button, and the answer removes the question, so focus is moved on each.
+  const yes = useRef<HostInstance>(null);
+  const after = useRef<HostInstance>(null);
+  const hunt = useRef<HostInstance>(null);
+  const endButton = useRef<HostInstance>(null);
+  const answered = useRef(false);
+  useEffect(() => {
+    if (asking) moveFocus(yes.current);
+    else if (answered.current) moveFocus(after.current ?? hunt.current ?? endButton.current);
+    answered.current = false;
+  }, [asking]);
+  // Previous stop back at stop 1 removes itself, so focus moves on to Next stop.
+  const backedToStart = useRef(false);
+  const at = trip.data?.at;
+  useEffect(() => {
+    if (backedToStart.current && at === 0) moveFocus(after.current);
+    backedToStart.current = false;
+  }, [at]);
 
   const ids = t && !t.stations ? displayIds(t.stops) : [];
   const stations = useQuery({
     queryKey: ['stations', ids],
     enabled: configured && ids.length > 0,
     retry: false,
+    // Signal in a car comes back with no "online" event, so a failed load tries again on a timer.
+    refetchInterval: (query) => (query.state.status === 'error' ? 10_000 : false),
     queryFn: async () => {
       const { data, error } = await supabase.from('displays').select('id, fm_station').in('id', ids);
       if (error) throw error;
@@ -128,7 +165,7 @@ export function DriveMode() {
 
   const screen = (body: React.ReactNode) => (
     <View style={{ flex: 1, backgroundColor: night.bg }} testID="drive-mode">
-      <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 16 + insets.top, paddingBottom: 16 + insets.bottom, gap: 14, maxWidth: 560, width: '100%', alignSelf: 'center' }}>{body}</ScrollView>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingTop: 16 + insets.top, paddingBottom: 16 + insets.bottom, gap: 14, maxWidth: 560, width: '100%', alignSelf: 'center' }}>{body}</ScrollView>
     </View>
   );
 
@@ -154,12 +191,15 @@ export function DriveMode() {
   const done = t.at >= t.stops.length;
   const next = t.stops[t.at];
   const target = done ? t.finish : next;
-  const check = t.passenger === false ? null : checkStop(t, here);
+  const near = checkStop(t, here);
+  const check = t.passenger === false ? null : near;
   const away = awayText(t, here);
   const fm = next ? stationText(t, next) : null;
+  // At a display the card has moved past, its station is the one playing outside.
+  const nearFm = near && near.id !== next?.id ? stationText(t, near) : null;
 
   const send = async (state: 'lit' | 'dark') => {
-    if (!check) return;
+    if (!check || busy) return;
     setBusy(state);
     setNote(null);
     try {
@@ -167,7 +207,7 @@ export function DriveMode() {
       setNote({ text: await sendCheckIn(check.id, state), error: false });
       void qc.invalidateQueries({ queryKey: ['pins'] });
     } catch (e) {
-      setNote({ text: e instanceof Error ? e.message : String(e), error: true });
+      setNote({ text: errorText(e), error: true });
     } finally {
       setBusy(null);
     }
@@ -175,14 +215,15 @@ export function DriveMode() {
   const tap = (state: 'lit' | 'dark') => (t.passenger === null ? setAsking(state) : void send(state));
   const answer = (yes: boolean) => {
     const state = asking;
+    answered.current = true;
     setAsking(null);
     update((now) => ({ ...now, passenger: yes }));
     if (yes && state) void send(state);
   };
-  const nextStop = () => {
+  const move = (change: (t: Trip) => Trip) => {
     setNavOpen(false);
     setNote(null);
-    update(skip);
+    update(change);
   };
 
   return screen(
@@ -191,7 +232,10 @@ export function DriveMode() {
         <Text style={dim} role="heading" testID="drive-progress">
           {done ? `All ${t.stops.length} stops done` : `Stop ${t.at + 1} of ${t.stops.length}`}
         </Text>
-        <NightButton title="End" label="End drive mode" onPress={close} />
+        <View style={{ flexDirection: 'row', gap: 10 }}>
+          {t.at > 0 ? <NightButton title="Previous stop" label="Back to the previous stop" onPress={() => ((backedToStart.current = t.at === 1), move(back))} /> : null}
+          <NightButton ref={endButton} title="End" label="End drive mode" onPress={close} />
+        </View>
       </View>
 
       <View style={card} testID="drive-card" aria-live="polite">
@@ -209,6 +253,11 @@ export function DriveMode() {
             <Text style={text}>{t.finishName ? `Time to warm up at ${t.finishName}.` : t.finish ? 'Time to head back.' : 'Thanks for driving the lights.'}</Text>
           </>
         )}
+        {nearFm ? (
+          <Text style={[text, { color: night.glow }]} testID="drive-fm-here">
+            {stopName(near!)}: {nearFm}
+          </Text>
+        ) : null}
       </View>
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
@@ -216,12 +265,12 @@ export function DriveMode() {
           <NightButton title={done && !t.finishName ? 'Navigate back' : 'Navigate'} style={{ flex: 1 }} primary={done} expanded={navOpen} onPress={() => setNavOpen((o) => !o)}
             label={done ? (t.finishName ? `Navigate to ${t.finishName}` : 'Navigate back to the start') : `Navigate to ${stopName(next!)}`} />
         ) : null}
-        {next ? <NightButton title="Next stop" primary style={{ flex: 1 }} onPress={nextStop} label="Skip to the next stop" /> : null}
+        {next ? <NightButton ref={after} title="Next stop" primary style={{ flex: 1 }} onPress={() => move(skip)} label="Skip to the next stop" /> : null}
         {done && !t.finish ? <NightButton title="End the drive" primary style={{ flex: 1 }} onPress={close} /> : null}
       </View>
       {navOpen && target ? (
         <View style={{ gap: 10 }} role="group" aria-label="Open directions in">
-          {navApps(target, t.travel).map((app) => (
+          {navApps(target, t.travel, device).map((app) => (
             <NightButton key={app.name} title={app.name} label={`Open directions in ${app.name}`} onPress={() => void Linking.openURL(app.url)} />
           ))}
         </View>
@@ -232,7 +281,7 @@ export function DriveMode() {
           <Text style={[text, { fontWeight: '700' }]}>Are you a passenger?</Text>
           <Text style={dim}>Drivers keep their eyes on the road.</Text>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <NightButton title="Yes" primary style={{ flex: 1 }} label="Yes, I am a passenger" onPress={() => answer(true)} />
+            <NightButton ref={yes} title="Yes" primary style={{ flex: 1 }} label="Yes, I am a passenger" onPress={() => answer(true)} />
             <NightButton title="No" style={{ flex: 1 }} label="No, I am driving" onPress={() => answer(false)} />
           </View>
         </View>
@@ -244,11 +293,15 @@ export function DriveMode() {
             <NightButton title="Dark" style={{ flex: 1 }} label={`Dark: ${stopName(check)} is dark tonight`} busy={busy === 'dark'} onPress={() => tap('dark')} />
           </View>
         </View>
+      ) : watching && !here && t.passenger !== false ? (
+        <Text style={dim} role="status">Waiting for a closer location to check in…</Text>
       ) : null}
       {note ? (
-        <Text role={note.error ? 'alert' : 'status'} style={note.error ? { color: c.danger, fontSize: 15 } : text}>{note.text}</Text>
+        <Text role={note.error ? 'alert' : 'status'} style={note.error ? { color: night.danger, fontSize: 15 } : text}>{note.text}</Text>
       ) : null}
-      <NightButton title="Light hunt" label="Open the kids' light hunt" onPress={() => router.push('/hunt' as Href)} />
+      {t.passenger === false ? null : (
+        <NightButton ref={hunt} title="Light hunt" label="Open the kids' light hunt" onPress={() => router.push('/hunt' as Href)} />
+      )}
     </>,
   );
 }

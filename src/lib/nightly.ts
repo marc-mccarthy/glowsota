@@ -52,15 +52,36 @@ export const minutesOf = (d: Date) => d.getHours() * 60 + d.getMinutes() + d.get
 
 export type Times = { on: string | null; off: string | null };
 
+// "All night" is stored as 7 a.m., so the after-midnight rule keeps it lit until morning.
+const ALL_NIGHT = '07:00';
+
 /** The choices in the add form and owner panel; null is "not known", counted as dusk to 10 p.m. */
 export const ON_TIMES: { value: string | null; label: string }[] = [
   { value: null, label: 'At dusk' }, { value: '16:00', label: '4 pm' }, { value: '16:30', label: '4:30 pm' },
-  { value: '17:00', label: '5 pm' }, { value: '18:00', label: '6 pm' },
+  { value: '17:00', label: '5 pm' }, { value: '17:30', label: '5:30 pm' }, { value: '18:00', label: '6 pm' },
+  { value: '19:00', label: '7 pm' },
 ];
 export const OFF_TIMES: { value: string | null; label: string }[] = [
-  { value: null, label: 'Not sure' }, { value: '21:00', label: '9 pm' }, { value: '22:00', label: '10 pm' },
-  { value: '23:00', label: '11 pm' }, { value: '00:00', label: 'Midnight' }, { value: '01:00', label: '1 am' },
+  { value: null, label: 'Not sure' }, { value: '20:00', label: '8 pm' }, { value: '21:00', label: '9 pm' },
+  { value: '22:00', label: '10 pm' }, { value: '23:00', label: '11 pm' }, { value: '00:00', label: 'Midnight' },
+  { value: '01:00', label: '1 am' }, { value: ALL_NIGHT, label: 'All night' },
 ];
+
+/** "17:30" as "5:30 pm", and "00:00" as "midnight". */
+function clockLabel(hhmm: string): string {
+  const [h, m] = hhmm.split(':').map(Number);
+  if (h === 0 && m === 0) return 'midnight';
+  const hour = h % 12 || 12;
+  return `${hour}${m ? `:${String(m).padStart(2, '0')}` : ''} ${h < 12 ? 'am' : 'pm'}`;
+}
+
+/** The nightly times for the display page, such as "5 pm to midnight"; null when neither is set. */
+export function timesLine({ on, off }: Times): string | null {
+  if (!on && !off) return null;
+  if (!off) return `From ${clockLabel(on!)}`;
+  const start = on ? clockLabel(on) : 'Dusk';
+  return off === ALL_NIGHT ? `${start} until morning` : `${start} to ${clockLabel(off)}`;
+}
 
 /** The database's "17:30:00" as "17:30". */
 export const shortTime = (t: string | null | undefined) => (t ? t.slice(0, 5) : null);

@@ -71,7 +71,7 @@ describe('photonTreats', () => {
     expect(url.origin + url.pathname).toBe('http://geo.test/reverse');
     expect(url.searchParams.get('lat')).toBe('44.95');
     expect(url.searchParams.get('lon')).toBe('-93.281');
-    expect(url.searchParams.getAll('osm_tag')).toEqual(expect.arrayContaining(['amenity:cafe', 'amenity:ice_cream', 'shop:pastry']));
+    expect(url.searchParams.getAll('osm_tag')).toEqual(expect.arrayContaining(['amenity:cafe', 'amenity:ice_cream', 'shop:pastry', 'shop:bakery']));
   });
 
   it('picks the nearest within 800 m of the real point, with a link to check its hours', async () => {

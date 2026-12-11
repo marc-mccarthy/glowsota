@@ -1,4 +1,6 @@
+import * as Location from 'expo-location';
 import { useCallback, useEffect, useState } from 'react';
+import { Platform } from 'react-native';
 
 import type { LngLat } from '@/lib/geocoder';
 
@@ -7,24 +9,23 @@ export type Located =
   | { state: 'on'; point: LngLat };
 
 /**
- * The browser's location, read once at start when `auto` is set and again on `ask()`.
- * Not watched, so a moving car does not reload the lists every few seconds.
+ * The person's location (the browser's on the web, the phone's in the apps), read once at start when `auto`
+ * is set and again on `ask()`. Not watched, so a moving car does not reload the lists every few seconds.
  */
 export function useLocation(auto: boolean) {
   const [located, setLocated] = useState<Located>(() =>
-    !auto ? { state: 'off', point: null } : browserGeo() ? { state: 'asking', point: null } : { state: 'refused', point: null },
+    !auto ? { state: 'off', point: null } : canLocate() ? { state: 'asking', point: null } : { state: 'refused', point: null },
   );
 
   const request = useCallback(() => {
-    browserGeo()?.getCurrentPosition(
-      (p) => setLocated({ state: 'on', point: { lng: p.coords.longitude, lat: p.coords.latitude } }),
+    readPoint().then(
+      (point) => setLocated(point ? { state: 'on', point } : { state: 'refused', point: null }),
       () => setLocated({ state: 'refused', point: null }),
-      { enableHighAccuracy: false, maximumAge: 60_000, timeout: 15_000 },
     );
   }, []);
 
   const ask = useCallback(() => {
-    if (!browserGeo()) {
+    if (!canLocate()) {
       setLocated({ state: 'refused', point: null });
       return;
     }
@@ -33,12 +34,35 @@ export function useLocation(auto: boolean) {
   }, [request]);
 
   useEffect(() => {
-    if (auto) request();
+    if (auto && canLocate()) request();
     // Asked once at start; later asks come from the person.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return { located, ask };
+}
+
+/** Asks for the phone's location and returns it, or null when refused. */
+export async function phonePoint(): Promise<LngLat | null> {
+  const { granted } = await Location.requestForegroundPermissionsAsync();
+  if (!granted) return null;
+  const p = (await Location.getLastKnownPositionAsync({ maxAge: 60_000 })) ?? (await Location.getCurrentPositionAsync());
+  return { lng: p.coords.longitude, lat: p.coords.latitude };
+}
+
+function readPoint(): Promise<LngLat | null> {
+  if (Platform.OS !== 'web') return phonePoint();
+  return new Promise((resolve) =>
+    browserGeo()!.getCurrentPosition(
+      (p) => resolve({ lng: p.coords.longitude, lat: p.coords.latitude }),
+      () => resolve(null),
+      { enableHighAccuracy: false, maximumAge: 60_000, timeout: 15_000 },
+    ),
+  );
+}
+
+function canLocate() {
+  return Platform.OS !== 'web' || !!browserGeo();
 }
 
 function browserGeo() {

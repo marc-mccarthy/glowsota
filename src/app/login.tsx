@@ -1,11 +1,13 @@
 import { type Href, Link, Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Text, TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { safeNext } from '@/lib/next';
-import { sendSignInLink } from '@/lib/signin';
-import { hasEmail, supabase, useSession } from '@/lib/supabase';
+import { signOut } from '@/lib/push';
+import { pushDevice } from '@/lib/pushDevice';
+import { sendSignInLink, signInRedirect } from '@/lib/signin';
+import { hasEmail, useSession } from '@/lib/supabase';
 import { c, s } from '@/lib/theme';
 
 export default function Login() {
@@ -21,7 +23,7 @@ export default function Login() {
     setBusy(true);
     setError(null);
     try {
-      await sendSignInLink(email.trim(), Platform.OS === 'web' ? window.location.origin + next : undefined, session);
+      await sendSignInLink(email.trim(), signInRedirect(next), session);
       setSent(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -36,7 +38,7 @@ export default function Login() {
       <View style={[s.screen, s.pad]}>
         <Text style={s.text}>Signed in as {session.user.email}</Text>
         <Button title="Add a display" onPress={() => router.replace('/add')} />
-        <Button title="Sign out" ghost onPress={() => supabase.auth.signOut()} />
+        <Button title="Sign out" ghost onPress={() => signOut(pushDevice)} />
       </View>
     );
   }

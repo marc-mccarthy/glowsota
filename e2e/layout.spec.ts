@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
+import type { Pin } from '../src/lib/types';
 import { CENTER, clickMapCenter, DETAIL, mockBackend, PIN } from './mock';
 
 let unmocked: string[] = [];
@@ -186,6 +187,84 @@ test.describe('phone bottom sheet', () => {
     await expect.poll(() => new URL(page.url()).pathname).toBe('/about');
   });
 
+  test('with a display open, dragging its content raises the sheet to full', async ({ page }) => {
+    unmocked = await mockBackend(page, { displays_in_bbox: [PIN], display_detail: DETAIL });
+    await page.goto('/');
+    await expect(page.getByText('1 display, 1 lit tonight')).toBeVisible();
+    await expect(async () => {
+      await clickMapCenter(page);
+      await expect(page).toHaveURL(/[?&]d=maple-street-lights(&|$)/, { timeout: 1_000 });
+    }).toPass({ timeout: 20_000 });
+    await expect.poll(() => sheetHeight(page)).toBe(422);
+    const heading = await page.getByRole('heading', { name: 'Maple Street Lights' }).boundingBox();
+    const fromY = heading!.y + heading!.height / 2;
+    await page.mouse.move(120, fromY);
+    await page.mouse.down();
+    for (let i = 1; i <= 20; i++) await page.mouse.move(120, fromY - (300 * i) / 20);
+    await page.waitForTimeout(150);
+    await page.mouse.up();
+    await expect.poll(() => sheetHeight(page)).toBe(724);
+    await expect(page).toHaveURL(/[?&]d=maple-street-lights(&|$)/);
+  });
+
+  test('with a display open at half, a mouse wheel scrolling down raises the sheet to full', async ({ page }) => {
+    unmocked = await mockBackend(page, { displays_in_bbox: [PIN], display_detail: DETAIL });
+    await page.goto('/');
+    await expect(page.getByText('1 display, 1 lit tonight')).toBeVisible();
+    await expect(async () => {
+      await clickMapCenter(page);
+      await expect(page).toHaveURL(/[?&]d=maple-street-lights(&|$)/, { timeout: 1_000 });
+    }).toPass({ timeout: 20_000 });
+    await expect.poll(() => sheetHeight(page)).toBe(422);
+    const heading = await page.getByRole('heading', { name: 'Maple Street Lights' }).boundingBox();
+    await page.mouse.move(120, heading!.y + heading!.height / 2);
+    await page.mouse.wheel(0, 200);
+    await expect.poll(() => sheetHeight(page)).toBe(724);
+  });
+
+  test('with a display open at half, a tap on a content button still works', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'share', { value: async (d: object) => void ((window as unknown as { shared: object }).shared = d) });
+    });
+    unmocked = await mockBackend(page, { displays_in_bbox: [PIN], display_detail: DETAIL });
+    await page.goto('/');
+    await expect(page.getByText('1 display, 1 lit tonight')).toBeVisible();
+    await expect(async () => {
+      await clickMapCenter(page);
+      await expect(page).toHaveURL(/[?&]d=maple-street-lights(&|$)/, { timeout: 1_000 });
+    }).toPass({ timeout: 20_000 });
+    await expect.poll(() => sheetHeight(page)).toBe(422);
+    await page.getByRole('button', { name: 'Share' }).tap();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { shared?: { title: string } }).shared?.title)).toBe('Maple Street Lights');
+    expect(await sheetHeight(page)).toBe(422);
+  });
+
+  test('content scrolled at full is back at the top after a drag down to half', async ({ page }) => {
+    unmocked = await mockBackend(page, { displays_in_bbox: [PIN], display_detail: DETAIL });
+    await page.goto('/');
+    await expect(page.getByText('1 display, 1 lit tonight')).toBeVisible();
+    await expect(async () => {
+      await clickMapCenter(page);
+      await expect(page).toHaveURL(/[?&]d=maple-street-lights(&|$)/, { timeout: 1_000 });
+    }).toPass({ timeout: 20_000 });
+    await page.getByRole('button', { name: 'Expand the panel' }).click();
+    await expect.poll(() => sheetHeight(page)).toBe(724);
+    const scrolled = () => page.getByTestId('sheet').evaluate((sheet) =>
+      Math.max(...[...sheet.querySelectorAll('*')].map((el) => el.scrollTop)));
+    await page.mouse.move(195, 500);
+    await page.mouse.wheel(0, 400);
+    await expect.poll(scrolled).toBeGreaterThan(0);
+    const handle = await page.getByTestId('sheet-handle').boundingBox();
+    const fromY = handle!.y + handle!.height / 2;
+    await page.mouse.move(195, fromY);
+    await page.mouse.down();
+    for (let i = 1; i <= 20; i++) await page.mouse.move(195, fromY + (300 * i) / 20);
+    await page.waitForTimeout(150);
+    await page.mouse.up();
+    await expect.poll(() => sheetHeight(page)).toBe(422);
+    await expect.poll(scrolled).toBe(0);
+  });
+
   test('opening a pin raises the sheet to half and keeps the pin in view above it', async ({ page }) => {
     unmocked = await mockBackend(page, { displays_in_bbox: [PIN], display_detail: DETAIL });
     await page.goto('/');
@@ -211,4 +290,32 @@ test('the about page says what is private and that posts are screened by OpenAI'
   await expect(page.getByText('Privacy', { exact: true })).toBeVisible();
   await expect(page.getByText(/Your email is used only to sign you in/)).toBeVisible();
   await expect(page.getByText(/checked automatically by the OpenAI moderation service/)).toBeVisible();
+});
+
+test('a group is gold only when a display in it is lit tonight, and the map key says what each mark means', async ({ page }) => {
+  const near = (i: number, lng: number, lit_state: Pin['lit_state']): Pin => ({
+    ...PIN, id: `10000000-0000-4000-8000-00000000010${i}`, slug: `pin-${i}`, lng: lng + i * 0.002, lit_state,
+  });
+  const pins = [near(1, CENTER.lng - 0.05, 'lit'), near(2, CENTER.lng - 0.05, 'unknown'), near(3, CENTER.lng + 0.05, 'dark'), near(4, CENTER.lng + 0.05, 'unknown')];
+  unmocked = await mockBackend(page, { displays_in_bbox: pins });
+  await page.goto('/?at=44.97000,-93.20000,11.00');
+  await expect(page.locator('[data-cluster-lit="1/2"]')).toHaveCount(1);
+
+  const button = page.getByRole('button', { name: 'Map key' });
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  const key = page.getByRole('group', { name: 'Map key' });
+  await expect(key).toBeHidden();
+  await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  for (const label of ['Lit tonight', 'Not checked tonight', 'Dark tonight', 'Faded: not seen this season', 'Group with lights on tonight', 'Group with none lit yet', 'Glowing street']) {
+    await expect(key.getByText(label, { exact: true })).toBeVisible();
+  }
+  await page.keyboard.press('Escape');
+  await expect(key).toBeHidden();
+  await expect(button).toBeFocused();
+
+  await button.click();
+  await page.mouse.click(10, 500);
+  await expect(key).toBeHidden();
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
 });

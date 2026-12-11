@@ -5,7 +5,7 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 import { ActionNote, type Note } from '@/components/ActionNote';
 import { Button } from '@/components/Button';
 import { commentNoteSpot } from '@/lib/display';
-import { addComment, commentAuthor, deleteComment, profileHref, reportItem, setBlocked, threadComments } from '@/lib/social';
+import { addComment, COMMENT_REPORTS, commentAuthor, deleteComment, profileHref, reportItem, setBlocked, threadComments } from '@/lib/social';
 import { useSession } from '@/lib/supabase';
 import { c, s } from '@/lib/theme';
 import type { DisplayComment, DisplayDetail } from '@/lib/types';
@@ -20,11 +20,12 @@ type Props = {
   note: Note | null;
 };
 
-function TextLink({ text, label, onPress, disabled }: { text: string; label: string; onPress: () => void; disabled?: boolean }) {
+function TextLink({ text, label, onPress, disabled, expanded }: { text: string; label: string; onPress: () => void; disabled?: boolean; expanded?: boolean }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
+      aria-expanded={expanded}
       disabled={disabled}
       onPress={onPress}
       style={{ minHeight: 44, minWidth: 44, justifyContent: 'center' }}>
@@ -43,6 +44,7 @@ export function Comments({ display: d, needEmail, run, busy, note: panelNote }: 
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const [reply, setReply] = useState('');
   const [deleting, setDeleting] = useState<string | null>(null);
+  const [reporting, setReporting] = useState<string | null>(null);
   // An armed delete disarms after a few seconds, so a later tap never deletes by surprise.
   useEffect(() => {
     if (!deleting) return;
@@ -75,9 +77,10 @@ export function Comments({ display: d, needEmail, run, busy, note: panelNote }: 
       return `Blocked ${commentAuthor(cm)}. You will no longer see their displays, photos, comments or tours. You can unblock them from your profile.`;
     });
 
-  const report = (cm: DisplayComment) =>
+  const report = (cm: DisplayComment, reason: string) =>
     run(`report-${cm.id}`, async () => {
-      await reportItem('comment', cm.id, 'offensive');
+      await reportItem('comment', cm.id, reason);
+      setReporting(null);
       return 'Thanks: we review reports within 24 hours.';
     });
 
@@ -98,12 +101,23 @@ export function Comments({ display: d, needEmail, run, busy, note: panelNote }: 
             />
           )}
           {!cm.mine && (
-            <TextLink text="Report" label={`Report the comment from ${name}`} disabled={busy !== null} onPress={() => !needEmail() && report(cm)} />
+            <TextLink
+              text="Report"
+              label={`Report the comment from ${name}`}
+              expanded={reporting === cm.id}
+              disabled={busy !== null}
+              onPress={() => !needEmail() && setReporting(reporting === cm.id ? null : cm.id)}
+            />
           )}
           {cm.user_id && cm.user_id !== me && (
             <TextLink text="Block" label={`Block ${name}`} disabled={busy !== null} onPress={() => !needEmail() && block(cm, cm.user_id!)} />
           )}
         </View>
+        {reporting === cm.id && (
+          <View style={s.card}>
+            {COMMENT_REPORTS.map((r) => <Button key={r.key} title={r.label} ghost busy={busy === `report-${cm.id}`} onPress={() => report(cm, r.key)} />)}
+          </View>
+        )}
         <ActionNote note={note} spot={`comment-${cm.id}`} />
       </View>
     );
@@ -118,6 +132,7 @@ export function Comments({ display: d, needEmail, run, busy, note: panelNote }: 
         <Link href={profileHref(cm.handle) as Href} style={[s.dim, { textDecorationLine: 'underline', paddingVertical: 14, lineHeight: 16 }]}>{commentAuthor(cm)}</Link>
       )}
       <Text style={s.dim}>· {new Date(cm.created_at).toLocaleDateString()}</Text>
+      {cm.pending && <Text style={s.dim}>· Waiting for review</Text>}
     </View>
   );
 
@@ -131,7 +146,7 @@ export function Comments({ display: d, needEmail, run, busy, note: panelNote }: 
             <Button title="Post" busy={busy === 'comment'} disabled={!comment.trim()} onPress={() => !needEmail() && post()} />
           </View>
         )}
-        <ActionNote note={note} spot="comment" />
+        <ActionNote note={note} spot="comment" quiet={note?.spot !== panelNote?.spot} />
       </View>
       {threadComments(d.comments).map((cm) => (
         <View key={cm.id} style={s.card}>

@@ -37,7 +37,7 @@ export function DisplayRow<T extends Row>({ row, testID, onOpen, hovered = false
         <Image source={{ uri: thumb }} contentFit="cover" style={{ width: 56, height: 56, borderRadius: 8 }} accessibilityLabel={`Photo of ${row.title}`} />
       ) : (
         <View style={{ width: 56, height: 56, borderRadius: 8, backgroundColor: c.card, alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: row.lit_state === 'lit' ? c.lit : c.dark }} />
+          <View style={{ width: 14, height: 14, borderRadius: 7, backgroundColor: row.lit_state === 'lit' ? c.lit : row.lit_state === 'dark' ? c.dark : c.unsure }} />
         </View>
       )}
       <View style={{ flex: 1, gap: 2 }}>

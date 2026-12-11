@@ -157,10 +157,12 @@ test.describe('the owner\'s controls', () => {
   test('the owner sets when the lights come on and go off, starting from the saved times', async ({ page }) => {
     await signIn(page);
     const calls: Record<string, unknown>[] = [];
+    let times = { lights_on: '16:30', lights_off: null as string | null };
     unmocked = await mockBackend(page, {
-      display_detail: OWNED,
+      display_detail: () => ({ ...OWNED, ...times }),
       set_lights_times: (args) => {
         calls.push(args);
+        times = { lights_on: String(args.p_on), lights_off: String(args.p_off) };
         return null;
       },
     }, undefined, { '/rest/v1/displays': () => ({ status: 200, json: { lights_on: '16:30:00', lights_off: null } }) });
@@ -168,10 +170,12 @@ test.describe('the owner\'s controls', () => {
     const panel = page.getByTestId('owner-panel');
     await expect(panel.getByRole('button', { name: 'Lights on: 4:30 pm' })).toHaveAttribute('aria-pressed', 'true');
     await expect(panel.getByRole('button', { name: 'Lights off: Not sure' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByText('Lights on  From 4:30 pm'), 'the display page shows the saved times').toBeVisible();
     await panel.getByRole('button', { name: 'Lights off: 11 pm' }).click();
     await panel.getByRole('button', { name: 'Save times' }).click();
     await expect(page.getByText('Times saved.')).toBeVisible();
     expect(calls).toEqual([{ p_display: DETAIL.id, p_on: '16:30', p_off: '23:00' }]);
+    await expect(page.getByText('Lights on  4:30 pm to 11 pm')).toBeVisible();
   });
 
   test('the owner removes the listing after one confirmation', async ({ page }) => {

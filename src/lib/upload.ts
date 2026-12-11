@@ -29,11 +29,23 @@ export async function uploadPhoto(displayId: string, asset: Asset) {
   const full = await resized(asset.uri, 2048, asset.width, asset.height);
   const thumb = await resized(asset.uri, 480, asset.width, asset.height);
   await put('photos', `${base}.jpg`, full.uri);
-  await put('photos', `${base}_t.jpg`, thumb.uri);
+  try {
+    await put('photos', `${base}_t.jpg`, thumb.uri);
+  } catch (error) {
+    await removeFiles([`${base}.jpg`]);
+    throw error;
+  }
   const { error } = await supabase.rpc('add_photo', {
     p_display: displayId, p_path_full: `${base}.jpg`, p_path_thumb: `${base}_t.jpg`, p_width: full.width, p_height: full.height,
   });
+  // Only a refusal has a code; a lost reply may hide a saved photo, whose files must stay.
+  if (error?.code) await removeFiles([`${base}.jpg`, `${base}_t.jpg`]);
   if (error) throw error;
+}
+
+async function removeFiles(paths: string[]) {
+  const { error } = await supabase.storage.from('photos').remove(paths);
+  if (error) console.warn('Could not remove unregistered photo files', error.message);
 }
 
 /** Uploads a claim photo to the private claims bucket, which only moderators and the claimant read, and returns its path. */

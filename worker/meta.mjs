@@ -4,8 +4,9 @@ const DESCRIPTION_MAX = 160;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STATE = /^[a-z]{2}$/i;
 
-/** Which public page a path is, with the arguments its database call takes; null for every other path. */
+/** Which public page a path is, with the arguments its database call (if any) takes; null for every other path. */
 export function pageFor(pathname) {
+  if (pathname === '/') return { kind: 'home' };
   const parts = pathname.split('/').filter(Boolean).map(decodePart);
   if (parts.includes(null)) return null;
   if (parts.length !== 2) return null;
@@ -37,40 +38,51 @@ function clip(text) {
 const photoLink = (supabaseUrl, path) =>
   `${supabaseUrl}/storage/v1/object/public/photos/${path.split('/').map(encodeURIComponent).join('/')}`;
 
+const ICON = { path: '/icon-512.png', size: 512, alt: `${SITE} app icon` };
+
+/** The path a row's page is filed under, whatever case or trailing slash the link was typed with. */
+function canonicalPath(page, row) {
+  if (page.kind === 'display') return `/d/${encodeURIComponent(row.slug)}`;
+  if (page.kind === 'city') return `/${row.state.toLowerCase()}/${encodeURIComponent(row.slug)}`;
+  if (page.kind === 'tour') return `/tour/${row.id}`;
+  return '/';
+}
+
+function pageHead(page, row, origin, fields) {
+  return { image: `${origin}${ICON.path}`, imageAlt: ICON.alt, imageSize: ICON.size, large: false, url: `${origin}${canonicalPath(page, row)}`, ...fields };
+}
+
 /** The head for a page from its database row; a missing or unlisted row is kept out of search results. */
-export function headFor(page, row, { origin, supabaseUrl, pathname }) {
-  const url = `${origin}${pathname}`;
-  const icon = `${origin}/icon-512.png`;
+export function headFor(page, row, { origin, supabaseUrl }) {
+  if (page.kind === 'home') {
+    return pageHead(page, row, origin, {
+      title: SITE,
+      description: 'A night map of Christmas and holiday lights: photos, stars, what is lit tonight and the best lights routes near you.',
+    });
+  }
   if (page.kind === 'display' && row?.status === 'live') {
     const where = `${cityName(row.city)}${row.state ? `, ${row.state}` : ''}`;
     const photo = row.photos?.find((p) => !p.pending);
-    return {
+    const shown = photo ? { image: photoLink(supabaseUrl, photo.full), imageAlt: `Holiday lights at ${row.title}`, imageSize: null, large: true } : {};
+    return pageHead(page, row, origin, {
       title: `${row.title} · Holiday lights in ${where}`,
       description: clip(row.description || `Holiday lights in ${where}: photos, hours and whether they are lit tonight.`),
-      image: photo ? photoLink(supabaseUrl, photo.full) : icon,
-      large: !!photo,
-      url,
-    };
+      ...shown,
+    });
   }
   if (page.kind === 'city' && row) {
     const count = `${row.display_count} holiday light display${row.display_count === 1 ? '' : 's'}`;
-    return {
+    return pageHead(page, row, origin, {
       title: `Christmas lights in ${row.name}, ${row.state}`,
       description: `${count} in ${row.name}, ${row.state}, with the best streets and what is lit tonight.`,
-      image: icon,
-      large: false,
-      url,
-    };
+    });
   }
   if (page.kind === 'tour' && row) {
     const stops = row.stops?.length ?? 0;
-    return {
+    return pageHead(page, row, origin, {
       title: `${row.name} · a holiday lights tour`,
       description: `A ${row.travel === 'walk' ? 'walking' : 'driving'} tour of holiday lights with ${stops} stop${stops === 1 ? '' : 's'}.`,
-      image: icon,
-      large: false,
-      url,
-    };
+    });
   }
   return { title: SITE, noindex: true };
 }
@@ -91,6 +103,8 @@ export function headTags(head) {
     meta('property', 'og:description', head.description),
     meta('property', 'og:url', head.url),
     meta('property', 'og:image', head.image),
+    meta('property', 'og:image:alt', head.imageAlt),
+    ...(head.imageSize ? [meta('property', 'og:image:width', head.imageSize), meta('property', 'og:image:height', head.imageSize)] : []),
     meta('name', 'twitter:card', head.large ? 'summary_large_image' : 'summary'),
   ].join('');
 }
