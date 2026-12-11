@@ -2221,7 +2221,8 @@ PART 2 COMPLETE
   folder (`0002_storage.sql`, `0012_storage_email_only.sql`), and the app never links them. Removing them at a ban
   would need the banned person's id in the moderator's browser, which the queue keeps back on purpose.
 - NEEDS-HUMAN: to undo a ban, clear the person's ban in the Supabase dashboard (Authentication, Users); what they
-  posted stays hidden and their photos stay deleted, so restore posts one by one from the admin queue if needed. To
+  posted stays hidden and their photos stay deleted (the admin queue lists only pending posts, so set a display back
+  to `live` in the Table Editor if it should return). To
   clear stray photo files of a banned account, delete its folder in Storage, `photos/<user id>/`.
 - Next: the Later pass goes on through `## Later` (10 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
