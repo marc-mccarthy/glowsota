@@ -20,7 +20,7 @@ import { Pressable, Text, View } from 'react-native';
 import type { MapProps } from './Map.types';
 import { heatGeoJSON } from '@/lib/heat';
 import { phonePoint } from '@/lib/location';
-import { mapLayers, nativeStyle, nearestFeature, PINS_CLUSTER, pinsGeoJSON, routeBounds, routeGeoJSON, STAR } from '@/lib/mapLayers';
+import { MAP_GESTURES, mapLayers, nativeStyle, nearestFeature, PINS_CLUSTER, pinsGeoJSON, routeBounds, routeGeoJSON, STAR } from '@/lib/mapLayers';
 import { routeFitPadding } from '@/lib/mapView';
 import { useReducedMotion } from '@/lib/motion';
 import { HALO_ZOOM, halosGeoJSON, streetsGeoJSON } from '@/lib/streets';
@@ -157,8 +157,7 @@ export default function Map({ pins, route, streets, neighborhoods, heat, onToggl
         mapStyle={STYLE}
         logo={false}
         compass={false}
-        touchRotate={false}
-        touchPitch={false}
+        {...MAP_GESTURES}
         attributionPosition={{ bottom: bottomInset + 8, left: 8 }}
         onDidFinishLoadingMap={reportMove}
         onRegionDidChange={reportMove}

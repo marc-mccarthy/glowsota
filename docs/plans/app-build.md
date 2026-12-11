@@ -2347,23 +2347,23 @@ PART 3 COMPLETE
   to DEV's (Authentication > URL Configuration), or the apps' emailed sign-in links open the website.
 - DECISION: the apps take the session from the sign-in link the same way the web's Supabase client does (implicit
   flow, tokens after `#`), so one email template serves both; PKCE for the apps is under `## Later`.
+- Done: part 4 chunk 4, slice (b), the add form's map pans on Android: the native map sets MapLibre's `dragPan`
+  (`MAP_GESTURES` in `src/lib/mapLayers.ts`), so `MLRNMapView.onTouchEvent` asks its parents not to take the drag and
+  the form's scroll view leaves it to the map. Found by elimination on the emulator (`adb shell input swipe`, map shift
+  measured by matching screenshots): unmounting the home map under `/add` changed nothing; swapping the form's
+  `ScrollView` for a plain `View` let the map pan. After a full app restart each time: without `dragPan` the map moved
+  0 px with 6 `MultiFingerGesture` warnings; with it, the map moved the whole drag (352, 176 px of a 400, 200 swipe),
+  no warnings, a vertical drag on the map moved the map and not the form, a drag outside the map still scrolls the
+  form, a tap still drops the pin, and the home map still pans. The earlier `dragPan` try was likely judged after a
+  hot reload, which keeps a removed prop set in the native view. Test: `mapLayers.test.ts` `MAP_GESTURES` failed before
+  the constant existed and passes after (16 passed). Checks: typecheck, lint.
 - Next: Part 4 chunk 4, the rest of `## Part 4 checks` and every Part 2 feature on the Android emulator.
 
 ## Part 4 checks
 
-- In the add form on Android, a one-finger drag on the map scrolls the form and the map does not pan (seen on the
-  emulator). Tapping the map, the address search and "Use my location" still place the pin. Tried and backed out:
-  turning the form's scrolling off on touch start (the state change lands after Android's scroll view takes the
-  drag) and claiming the touch with `onStartShouldSetResponder` on the map's wrapper. Next to try: a map-only step
-  outside the `ScrollView`, or gesture-handler's native gesture around the map; check the pin drag on a real phone.
-  2026-12-11 (emulator, `adb shell input swipe`, measured by screenshot pixel difference): the home map pans with the
-  same drag, but the add form's map neither pans nor scrolls the form, and each drag logs MapLibre's
-  `MultiFingerGesture: Some MotionEvents were not passed to the library`, which the home map never logs. It stays the
-  same with the form's `scrollEnabled={false}`, so the scroll view is not the cause. Also tried and backed out:
-  `dragPan` set on the map (`MLRNMapView.kt:617` asks parents not to take the drag only when it is set), the touch
-  claim with `onResponderGrant` returning true (also stops the map), and the map's rounded clipping removed. Next to
-  try: whether the home screen's map, still mounted under `/add` in the stack, takes part of the touch stream (open
-  `/add` with no map below it, or unmount the home map while covered).
+- In the add form on Android, a long-press drag on the dropped pin moved the map with the pin, not the pin
+  (`adb shell input draganddrop`, which may not make the long press MapLibre's draggable view waits for). A tap on the
+  map moves the pin. Check dragging the pin on a real phone.
 - Native location was not seen on the emulator: the headless emulator gave Google's location service no fix
   (`ERR_CURRENT_LOCATION_IS_UNAVAILABLE`, even with `geo fix`), so Near me fell back to the map center as designed.
   Check on a real phone that Near me and Tonight use the phone's location.

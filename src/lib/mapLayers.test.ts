@@ -1,4 +1,4 @@
-import { mapLayers, nativeStyle, nearestFeature, pinsGeoJSON, routeBounds, routeGeoJSON, selectedFilter, STAR } from './mapLayers';
+import { MAP_GESTURES, mapLayers, nativeStyle, nearestFeature, pinsGeoJSON, routeBounds, routeGeoJSON, selectedFilter, STAR } from './mapLayers';
 import type { Pin } from './types';
 
 const pin: Pin = { id: 'p1', slug: 'candy-ln', title: 'Candy Ln', lng: -93.3, lat: 44.9, lit_state: 'lit', confirmed: true, like_count: 4, thumb: null };
@@ -101,5 +101,11 @@ describe('nativeStyle', () => {
   it('keeps the carried copy when the setting is missing or relative', () => {
     expect(nativeStyle(undefined, bundled)).toBe(bundled);
     expect(nativeStyle('/map-style.json', bundled)).toBe(bundled);
+  });
+});
+
+describe('MAP_GESTURES', () => {
+  it('pans with one finger inside a scrolling page and keeps the map flat and north up', () => {
+    expect(MAP_GESTURES).toEqual({ dragPan: true, touchRotate: false, touchPitch: false });
   });
 });

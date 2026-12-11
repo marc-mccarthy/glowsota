@@ -15,6 +15,10 @@ export const STAR = 'glowsota-star';
 
 export const CLUSTER_LAYERS = ['clusters', 'cluster-count'];
 
+// The native map. With dragPan set, MapLibre Android tells its parents to leave a drag alone, so the add form's
+// scroll view no longer takes the pan from its map (MLRNMapView.onTouchEvent).
+export const MAP_GESTURES = { dragPan: true, touchRotate: false, touchPitch: false } as const;
+
 export const PINS_CLUSTER = {
   cluster: true,
   clusterRadius: 44,
