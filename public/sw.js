@@ -8,6 +8,7 @@ const SLOW_MS = 3000;
 const TILE_ORIGIN = new URL(self.location.href).searchParams.get('tiles');
 // MapLibre loads this while the first visit is still uncontrolled, so the runtime cache would miss it.
 const MAP_WORKER = '/maplibre-gl-worker.mjs';
+const MAP_STYLE = '/map-style.json';
 
 function routeFor(request, scopeOrigin, tileOrigin) {
   if (request.method !== 'GET') return null;
@@ -99,7 +100,7 @@ async function keepShell(response) {
   const cache = await caches.open(SHELL);
   const first = shellAssets(await response.clone().text());
   await addMissing(cache, first);
-  const later = [MAP_WORKER];
+  const later = [MAP_WORKER, MAP_STYLE];
   for (const path of first.filter((p) => p.endsWith('.js'))) later.push(...bundleFiles(await (await cache.match(path)).text()));
   await addMissing(cache, later);
   // The page goes in last, so a download cut short never leaves a kept page whose files are missing.

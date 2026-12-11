@@ -10,8 +10,9 @@ import { NightButton } from '@/components/NightButton';
 import { useAwake } from '@/lib/awake';
 import { moveFocus } from '@/lib/focus';
 import { sendCheckIn } from '@/lib/checkin';
+import { errorText } from '@/lib/errorText';
 import {
-  arrive, awayText, checkStop, displayIds, navApps, readTrip, skip, stationMap, stationText, type Trip, TRIP_KEY,
+  arrive, awayText, checkStop, displayIds, navApps, readTrip, skip, stationMap, stationText, type Trip, TRIP_KEY, usableFix,
 } from '@/lib/drive';
 import type { LngLat } from '@/lib/geocoder';
 import { loginHref } from '@/lib/next';
@@ -74,6 +75,7 @@ function useHere(onMove: (p: LngLat) => void) {
       const perm = await Location.requestForegroundPermissionsAsync();
       if (!perm.granted || gone) return;
       sub = await Location.watchPositionAsync({ accuracy: Location.Accuracy.High, distanceInterval: 10 }, (p) => {
+        if (!usableFix(p.coords.accuracy)) return;
         const point = { lng: p.coords.longitude, lat: p.coords.latitude };
         setHere(point);
         onMove(point);
@@ -170,7 +172,7 @@ export function DriveMode() {
   const fm = next ? stationText(t, next) : null;
 
   const send = async (state: 'lit' | 'dark') => {
-    if (!check) return;
+    if (!check || busy) return;
     setBusy(state);
     setNote(null);
     try {
@@ -178,7 +180,7 @@ export function DriveMode() {
       setNote({ text: await sendCheckIn(check.id, state), error: false });
       void qc.invalidateQueries({ queryKey: ['pins'] });
     } catch (e) {
-      setNote({ text: e instanceof Error ? e.message : String(e), error: true });
+      setNote({ text: errorText(e), error: true });
     } finally {
       setBusy(null);
     }

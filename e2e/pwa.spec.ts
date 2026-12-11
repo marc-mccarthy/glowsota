@@ -57,6 +57,14 @@ test('after one visit the app opens offline with the map area seen last', async 
   await context.setOffline(false);
 });
 
+test('the first visit keeps the app\'s own map style, so a map opens offline before any reload', async ({ page }) => {
+  unmocked = await mockBackend(page, { displays_in_bbox: [] });
+  await page.goto('/');
+  await expect
+    .poll(() => page.evaluate(async () => (await (await caches.open('shell-v1')).keys()).map((r) => new URL(r.url).pathname)), { timeout: 15_000 })
+    .toContain('/map-style.json');
+});
+
 test('each online visit puts back any screen file missing from the cache, as after a new release', async ({ page }) => {
   unmocked = await mockBackend(page, { displays_in_bbox: [] });
   await page.goto('/');

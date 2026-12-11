@@ -15,6 +15,7 @@ import { OwnerPanel } from '@/components/OwnerPanel';
 import { PhotoViewer } from '@/components/PhotoViewer';
 import { cityHref, cityName } from '@/lib/city';
 import { sendCheckIn } from '@/lib/checkin';
+import { errorText } from '@/lib/errorText';
 import { directionsUrl, displayLink, fmText, litLine, noteSpot, shareLink, toggleSave } from '@/lib/display';
 import { loginHref } from '@/lib/next';
 import { profileHref, reportItem, shownName, toggleFollowDisplay } from '@/lib/social';
@@ -86,7 +87,7 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
       if (msg) setNote({ text: msg, spot: noteSpot(name), error: false });
       await refresh();
     } catch (e) {
-      setNote({ text: e instanceof Error ? e.message : String((e as { message?: string })?.message ?? e), spot: noteSpot(name), error: true });
+      setNote({ text: errorText(e), spot: noteSpot(name), error: true });
     } finally {
       setBusy(null);
     }

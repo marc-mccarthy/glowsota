@@ -114,6 +114,10 @@ describe('light hunt', () => {
     expect(readHunt(JSON.stringify({ ...h, size: 5 }))).toBeNull();
     expect(readHunt(JSON.stringify({ ...h, names: [] }))).toBeNull();
     expect(readHunt(JSON.stringify({ ...h, marks: [] }))).toBeNull();
+    expect(readHunt(JSON.stringify({ ...h, cards: [['no-such-item', ...h.cards[0].slice(1)]] }))).toBeNull();
+    expect(readHunt(JSON.stringify({ ...h, cards: [h.cards[0].slice(1)] }))).toBeNull();
+    expect(readHunt(JSON.stringify({ ...h, winner: 'Ava' }))).toBeNull();
+    expect(readHunt(JSON.stringify({ ...h, houses: [] }))).toBeNull();
   });
 
   it('stars each favorite as the adult, counting a star already there as done', async () => {

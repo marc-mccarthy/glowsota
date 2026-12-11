@@ -209,9 +209,13 @@ export const pickedIds = (hunt: Hunt) => [...new Set(hunt.favorites.filter((f): 
 export function readHunt(raw: string | null): Hunt | null {
   if (!raw) return null;
   const h = JSON.parse(raw) as Partial<Hunt>;
-  const ok = MODES.some((m) => m.mode === h.mode) && (h.size === 3 || h.size === 4) && Array.isArray(h.names) && h.names.length > 0
-    && Array.isArray(h.cards) && Array.isArray(h.marks) && h.marks.length === h.cards.length && Array.isArray(h.houses)
-    && Array.isArray(h.favorites) && typeof h.turn === 'number';
+  const players = Array.isArray(h.names) ? h.names.length : 0;
+  const square = h.size === 3 || h.size === 4 ? h.size * h.size : 0;
+  const ok = MODES.some((m) => m.mode === h.mode) && square > 0 && players > 0
+    && Array.isArray(h.cards) && h.cards.every((card) => Array.isArray(card) && card.length === square && card.every((id) => BY_ID.has(id)))
+    && Array.isArray(h.marks) && h.marks.length === h.cards.length && h.marks.every(Array.isArray)
+    && Array.isArray(h.houses) && h.houses.length === players && Array.isArray(h.favorites) && h.favorites.length === players
+    && (h.winner === null || (Number.isInteger(h.winner) && h.winner! >= 0 && h.winner! < players)) && typeof h.turn === 'number';
   return ok ? ({ ...h, choices: Array.isArray(h.choices) ? h.choices : [] } as Hunt) : null;
 }
 

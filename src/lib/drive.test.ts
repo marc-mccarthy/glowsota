@@ -1,4 +1,4 @@
-import { arrive, awayText, checkStop, displayIds, navApps, newTrip, readTrip, skip, stationMap, stationText } from '@/lib/drive';
+import { arrive, awayText, checkStop, displayIds, navApps, newTrip, readTrip, skip, stationMap, stationText, usableFix } from '@/lib/drive';
 import type { RouteStop } from '@/lib/route';
 
 const stop = (id: string, kind: RouteStop['kind'], lng: number, lat: number): RouteStop => ({
@@ -80,4 +80,11 @@ describe('drive mode', () => {
     expect(readTrip('{"stops":3}')).toBeNull();
     expect(readTrip(JSON.stringify({ ...trip, travel: 'fly' }))).toBeNull();
   });
+});
+
+test('a rough location fix (over 50 m) never moves the card or picks a check-in display', () => {
+  expect(usableFix(12)).toBe(true);
+  expect(usableFix(50)).toBe(true);
+  expect(usableFix(400)).toBe(false);
+  expect(usableFix(null)).toBe(true);
 });

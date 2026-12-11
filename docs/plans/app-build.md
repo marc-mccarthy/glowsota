@@ -1799,14 +1799,24 @@ PART 2 COMPLETE
   (now updated) and the location button (dropped above). The outside expert (WCAG auditor) found the panel focus
   loss, busy buttons, the silent route and the phone Tab order, all fixed with tests above.
 
-- Next: part 3 chunk 8's second half, clearing `## Later` in one pass (`docs/build-prompt.md`, THE LINE), is not
-  started. The next session works through the list: fix each item or move it to the owner checklist with a reason,
-  then writes `PART 3 COMPLETE`.
+- Done: part 3 chunk 8, Later pass, batch 1: comments and stars take only the app's columns, so `created_at` and
+  `status` are the server's (`0041_insert_columns.sql`; a backdated comment skipped the 30-an-hour limit and a
+  future-dated star lifted trending); list rows show the not-checked dot in the map's color; the add screen shows a
+  spinner while the session loads, "Use my location" is secondary, and its address placeholders give examples
+  (end-to-end locators moved to the field labels); drive mode ignores location fixes rougher than 50 m
+  (`usableFix`), sends one check-in at a time, and each drive screen keeps its own wake-lock tag; a failed action
+  with no signal says "No signal here" instead of "Failed to fetch" (`src/lib/errorText.ts`, display panel and drive
+  mode); `readHunt` checks item ids, card sizes, the winner and per-player lists; the service worker keeps
+  `/map-style.json` from the first visit. Fail-first: test32 failed on the backdated comment; the `usableFix`,
+  `errorText` and `readHunt` unit tests failed before their code; the new pwa test failed with the old `sw.js`.
+  Checks: typecheck, lint, 441 unit tests, `test:db` (657 passes), end-to-end pwa, beta, drive, hunt, check-in and
+  near (95 passed, 1 skipped).
+- Next: the Later pass goes on from the top of `## Later`: fix each item or move it to the owner checklist with a
+  reason, then write `PART 3 COMPLETE`.
 
 ## Later
 
-- Lit and not-yet-checked pins are close warm hues (`#ffd166`, `#f4a261`); there is no legend; list rows paint "not
-  checked" with the `dark` dot (`DisplayRow.tsx:40`) while the map shows it orange.
+- Lit and not-yet-checked pins are close warm hues (`#ffd166`, `#f4a261`); there is no legend.
 - Clusters are always solid gold (`Map.web.tsx` cluster layer), whatever their displays' lit state.
 - The route fit keeps 64 px clear on the right (`routeFitPadding`), so an edge stop can touch the map buttons.
 - The "Are you there now?" check-in sits under the photos and "Add photos", off screen at the phone's half stop.
@@ -1816,11 +1826,8 @@ PART 2 COMPLETE
 - Apple Maps opens one stop at a time with the label "Apple Maps, stop 1 of 3" (`RouteParts.tsx:62-70`).
 - The display panel's solid gold "Lit tonight" status pill sits above the gold Directions button and reads as a button.
 - The photo viewer has no swipe (`PhotoViewer.tsx`).
-- The add screen is blank while the session loads (`add.tsx:146`), and "Use my location" and "Post display" are both
-  solid gold; `e2e/screens.spec.ts:241` screenshots it before the question shows.
 - The heat map note wraps the title row's status to 4 lines, and the heat button's only label is a hover `title`.
 - After a comment delete or block, the success text can be read twice by a screen reader (card, then the Post row).
-- The add form's City, ZIP and Street address placeholders repeat their labels.
 - The "‹ Map" header link's 16 px padding adds to the header's margin on native (check in Part 4 chunk 4).
 - The home page `/` is served as a file, so a shared home link has no description or preview image (add static tags
   to `public/index.html`, or run the Worker first for `/`).
@@ -1845,8 +1852,7 @@ PART 2 COMPLETE
 - Map files: on the free plan an overwritten file is not purged from the CDN, so lit status can be 2 to 4 minutes old;
   the glowing streets, near lists and heat map still call the database for signed-out visitors; `map_files_key` is a
   full secret key where only one bucket needs writing.
-- Map style: the service worker never precaches `/map-style.json`, so a first visit taken offline has no base map
-  (add it to `later` in `public/sw.js` `keepShell`); it caches one tile host only, so a style with fonts or icons on
+- Map style: the service worker caches one tile host only, so a style with fonts or icons on
   a second host loses them offline; no end-to-end test runs the real `/map-style.json` path offline.
 - Map style: Part 4 chunk 1 needs a full URL (`https://<site>/map-style.json`), as MapLibre React Native cannot read
   the relative default; a DEV native build would also meet Cloudflare Access.
@@ -1862,8 +1868,6 @@ PART 2 COMPLETE
   post is in the map files until the screen answers; more than 50 new posts a minute wait for later runs.
 - Moderation: a refused `add_photo` leaves its two files behind, and the photo bucket takes files under the person's
   folder without an `add_photo` row (expert M4, chunk 14).
-- Moderation: clients can send their own `created_at` on comments (`0005_table_grants.sql`), which skips the
-  30-an-hour limit (pre-existing).
 - Moderation: reporting tours, and weighting or clearing idle anonymous accounts, wait for a later pass.
 - Moderation: a ban closes open reports on a display its owner claimed, which stays up (`0037_moderation.sql:328`;
   limit it to the displays the ban hid); a home the banned person claimed from another's post stays theirs.
@@ -1887,16 +1891,15 @@ PART 2 COMPLETE
 - Drive mode: no "Previous stop", so a double tap on Next stop or a skipped stop can only be undone by End and
   planning again; End has no confirm and briefly shows "No route is loaded" before going back.
 - Drive mode: leaving by the back gesture keeps the trip on the phone, but Start and Go always start a fresh trip
-  (no "carry on"); a double tap on Go or Start opens two drive screens, which share one wake-lock tag, so the first
-  lock can stay held after End and the second release throws `ERR_KEEP_AWAKE_TAG_INVALID` (`awake.ts`).
-- Drive mode: Lit and Dark can both be in flight at once (only the tapped one is disabled); a check-in with no signal
-  shows the browser's "Failed to fetch"; stations do not load when drive mode first opens without signal.
+  (no "carry on"); a double tap on Go or Start opens two drive screens.
+- Drive mode: stations do not load when drive mode first opens without signal.
+- Drive mode: a device that never gets a fix within 50 m (a laptop on Wi-Fi) never shows Lit and Dark there and
+  never moves the card on by itself; say "Waiting for a closer location" (verifier, batch 1).
 - Drive mode: the FM line follows the card, so it switches to the next stop's station as the family pulls up to a
   display; show the station of the display in front of them too.
 - Drive mode: errors use the bright `danger` red on black (4.5:1, but glare); the robot check can appear in its light
   theme.
-- Drive mode: it asks for location and holds the wake lock on the "No route is loaded" screen; rough first fixes
-  (hundreds of meters) can move the card on (ignore `coords.accuracy` over about 50 m); Apple Maps shows on Android
+- Drive mode: it asks for location and holds the wake lock on the "No route is loaded" screen; Apple Maps shows on Android
   and Waze on desktop; a stored trip is not checked for a missing `passenger` (`readTrip`).
 - Drive mode: Tonight without location starts and ends at the map center, so "Navigate back" goes there; a planner
   trip keeps the exact start (the phone's position) in `drive-trip` until End, where Tonight rounds it to about 100 m.
@@ -1908,7 +1911,7 @@ PART 2 COMPLETE
   different sizes; put the size in the code and say which car's code is in use.
 - Light hunt: no undo in That's my house; the driver still sees drive mode's Light hunt button after "No, I am
   driving"; the 4 × 4 names are 11 px; the cheer can start its 200 ms pop before the reduced-motion setting loads; the Star button stays off
-  after starring even when picks change; `readHunt` does not check item ids, `winner` or list lengths; the emoji are small on a
+  after starring even when picks change; the emoji are small on a
   1440-wide 3 × 3 card.
 - Date night: the nearest treat may be closed (most close by 9 p.m. in December, ice cream for the season); offer the
   next one, and add bakeries (`shop:bakery`); 800 m is straight-line, so a river or freeway can make it a long walk.

@@ -35,6 +35,9 @@ export function readTrip(raw: string | null): Trip | null {
   return Array.isArray(t.stops) && typeof t.at === 'number' && (t.travel === 'drive' || t.travel === 'walk') ? (t as Trip) : null;
 }
 
+/** A first fix can be hundreds of meters off, which would move the card on or check in to a neighbor. */
+export const usableFix = (accuracy: number | null | undefined) => accuracy == null || accuracy <= 50;
+
 /** Moves to the next stop when the family is within 150 m of it. */
 export function arrive(trip: Trip, here: LngLat): Trip {
   const next = trip.stops[trip.at];
