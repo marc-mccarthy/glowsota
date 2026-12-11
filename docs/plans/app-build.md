@@ -2078,7 +2078,11 @@ PART 2 COMPLETE
   unit test failed with no `followCenter`, and the new end-to-end test (six arrow-key pans, about 2 km) found the card
   still planning around the first center with the old rule. Checks: typecheck, lint, tonight unit tests (11),
   end-to-end Tonight, route and drive (76 passed). One small rule, so no verifier round.
-- Next: the Later pass goes on through `## Later` (34 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 41: DECISION: owner times stay compared with the device's clock
+  (`minutesOf` in `src/lib/nightly.ts:51`, used at `src/lib/route.ts:221`). Tonight plans within 25 miles of the phone
+  or the map, so the family is almost always in the display's time zone; a time zone per display would need a lookup
+  by place for a rare case (planning another state's night from home). No code change.
+- Next: the Later pass goes on through `## Later` (33 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Later
@@ -2111,7 +2115,6 @@ PART 2 COMPLETE
 - Tonight: the card's "home by" is exact even when the times are the straight-line estimate; its cached plan
   (5 minutes) uses the time it was planned, and the planner's "Leave at" stays until the panel redraws; "home by" assumes the start is home.
 - Tonight: "Best route here", "Plan a lights route" and Go all start routes on the same screen, two of them gold.
-- Tonight: owner times are compared with the device clock, so a phone in another time zone is off by the difference.
 - Tonight: hot-street stops always use dusk to 10 p.m.; a reversed loop can run slightly over on one-way streets;
   time freed by dropped stops is not refilled; a lit check-in after 10 p.m. does not keep an unknown-hours stop.
 - Tonight: the owner panel's free-text hours and the chip times sit
