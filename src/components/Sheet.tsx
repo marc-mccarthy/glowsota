@@ -8,6 +8,8 @@ type Props = {
   snap: Snap;
   onSnap: (snap: Snap) => void;
   windowHeight: number;
+  /** The peek's height, taller when the header holds more. */
+  peek?: number;
   header: ReactNode;
   children: ReactNode;
 };
@@ -23,8 +25,8 @@ function useReducedMotion() {
 }
 
 /** The phone panel: drags between peek, half and full; the handle steps through them for taps and keyboards. */
-export function Sheet({ snap, onSnap, windowHeight, header, children }: Props) {
-  const heights = useMemo(() => snapHeights(windowHeight), [windowHeight]);
+export function Sheet({ snap, onSnap, windowHeight, peek, header, children }: Props) {
+  const heights = useMemo(() => snapHeights(windowHeight, peek), [windowHeight, peek]);
   const [visible] = useState(() => new Animated.Value(heights[snap]));
   const reduced = useReducedMotion();
   const drag = useRef({ y0: 0, h0: 0, y: 0, t: 0, vy: 0, endedAt: 0 });

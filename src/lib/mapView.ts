@@ -38,9 +38,15 @@ export type Snap = 'peek' | 'half' | 'full';
 export const SNAPS: Snap[] = ['peek', 'half', 'full'];
 
 /** Visible sheet height at each stop for a phone window of the given height. */
-export function snapHeights(windowHeight: number): Record<Snap, number> {
+export const PEEK = 148;
+/** The peek with the Tonight card in it. */
+export const TONIGHT_PEEK = 300;
+
+export function snapHeights(windowHeight: number, peek = PEEK): Record<Snap, number> {
   const full = Math.max(200, windowHeight - 120);
-  return { peek: Math.min(148, full), half: Math.min(Math.round(windowHeight * 0.5), full), full };
+  const half = Math.min(Math.round(windowHeight * 0.5), full);
+  // A taller peek never passes half, so the stops stay in order on a short phone.
+  return { peek: Math.min(peek, half), half, full };
 }
 
 /** Where a released drag settles: a fast flick moves one stop that way, a slow drag goes to the nearest stop. */

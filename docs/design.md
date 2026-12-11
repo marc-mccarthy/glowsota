@@ -1,6 +1,6 @@
 # Lit & Found design
 
-Created: 2026-12-10 · Last updated: 2026-12-10
+Created: 2026-12-10 · Last updated: 2026-12-11
 
 How Lit & Found looks and behaves on every screen, so new screens match the old ones. The tokens live
 in `src/lib/theme.ts`; the tables below mirror them and `src/lib/theme.test.ts` fails when the two
@@ -170,6 +170,14 @@ with `role="alert"`.
 
 `card` background, 12 px corners, `line` border, 12 px padding and 8 px gaps.
 
+### Tonight card (`TonightCard.tsx`)
+
+A card under the title row, after 4 p.m.: "Tonight" with a quiet underlined "Not tonight" on the right,
+an optional cold-night line in `dim`, the one-line summary in `text`, then **Go** (solid, the card's one
+primary action) and **Change** (outline) side by side. Loading, error with Try again, and the empty
+line with "Look 10 miles out" take the summary's place. Owners and posters pick the nightly times with
+chips (`LightsTimes.tsx`), never by typing.
+
 ### Display rows (`DisplayRow.tsx`)
 
 A 56 px photo (or a lit or dark dot), the title, then distance, lit state and "★ count" in `dim`
@@ -188,7 +196,8 @@ scrolling form moves with two fingers, so one finger scrolls the page.
 The phone panel. Its handle is a 40x5 bar inside a 88x44 tap area; tapping it steps through the
 snap points, dragging moves it, and a fast flick moves one stop. While a display or a route is open
 it drops the map screen's title row, as Google Maps does, but keeps a line for a load error, loading
-or a heat map note; Back brings the row back.
+or a heat map note; Back brings the row back. Its peek is 148 px, or 300 px while it holds the Tonight
+card.
 
 ### Photo viewer (`PhotoViewer.tsx`)
 

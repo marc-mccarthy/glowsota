@@ -1642,6 +1642,34 @@ PART 2 COMPLETE
   and cover sending photos of homes to OpenAI for screening in the privacy policy.
 - NEEDS-HUMAN: add slurs to the blocked-words list on `/admin` (the seed has spam words only).
 
+- DECISION: Night out chunk 1 adds new SQL functions under new names, `post_display` (create_display plus the nightly
+  times) and `route_stops` (route_candidates plus the times and `p_tonight`), not overloads: an overload of
+  `create_display` made the existing positional calls ambiguous. `create_display` and `route_candidates` stay for the
+  previous release; drop both a release later.
+- DECISION: Tonight's Go shows the card's route in the planner until drive mode exists (chunk 2 points Go at it); the
+  planner keeps showing the card's exact request until a choice changes, so Go never plans twice.
+- DECISION: "around me" now comes back to the start, as the design says, so the planner's around-me routes are loops.
+- DECISION: the Tonight card has a "Not tonight" button that hides it on that device until the next evening, for a
+  family already home; it also lets every other end-to-end test start with the card hidden, so a run after 4 p.m.
+  sees the same page (`e2e/mock.ts`).
+- DECISION: nightly times are picked from chips (on: at dusk, 4, 4:30, 5, 6 pm; off: not sure, 9, 10, 11 pm, midnight,
+  1 am), never typed; unknown counts as civil dusk (`src/lib/nightly.ts`) to 10 p.m.
+- Done: Night out chunk 1 (Tonight in one tap): `0038_tonight.sql` (`lights_on`, `lights_off` with their grants,
+  `set_lights_times`, `post_display`, `route_stops`), `test29.sql`, `src/lib/tonight.ts`, `nightly.ts`, `weather.ts`
+  (Open-Meteo wind chill), `route.ts` (`bestFirst`, `keepOn`, the around-me return leg), `TonightCard.tsx`,
+  `LightsTimes.tsx` in the add form and owner panel, the planner's `Opening`, a 300 px peek with the card (capped at
+  half), `e2e/tonight.spec.ts` plus times in `beta.spec.ts` and `owner.spec.ts`, and Tonight screenshots. Fail-first:
+  test29 failed with no `route_stops`, then on a revived listing's times being overwritten; the nightly, weather,
+  tonight and route unit tests failed against broken copies (sunset for dusk, off times after midnight, the wind
+  chill exponent, the 4 p.m. hour, no tonight step, no return leg); `e2e/tonight.spec.ts` failed 7 of 8 with the card
+  switched off. Checks: typecheck, lint, 135 unit tests in the changed files, 642 database checks, 162 end-to-end tests
+  (tonight, route, tours, beta, owner, layout, display), screenshots at 390x844 and 1440x900. Verifier round 1: FAIL on
+  one finding, confirmed and fixed with a fail-first test: `post_display` wrote its times onto a listing that
+  `create_display` revived (`0037_moderation.sql:240`). The outside expert (senior mobile maps designer and routing
+  engineer) found the same; their other findings are under `## Later`. Verifier round 2: PASS.
+- NEEDS-HUMAN: Open-Meteo's free API is for non-commercial use; before the LLC's apps go public, take its paid plan
+  or point `EXPO_PUBLIC_WEATHER_URL` at another forecast server behind `src/lib/weather.ts`.
+
 ## Later
 
 - Lit and not-yet-checked pins are close warm hues (`#ffd166`, `#f4a261`); there is no legend; list rows paint "not
@@ -1706,3 +1734,20 @@ PART 2 COMPLETE
 - Moderation: reporting tours, and weighting or clearing idle anonymous accounts, wait for a later pass.
 - Moderation: a ban closes open reports on a display its owner claimed, which stays up (`0037_moderation.sql:328`;
   limit it to the displays the ban hid); a home the banned person claimed from another's post stays theirs.
+- Tonight: between 4 p.m. and dusk, unknown-hours stops are dropped, so the card says nothing is lit; plan from the
+  later of now and dusk and say "Leave at 5:05" (`src/lib/route.ts` `keepOn`, `src/lib/tonight.ts`).
+- Tonight: `route_stops` ignores `starts_on`, `ends_on` and guide hours text ("Fri–Sun", "5–9 pm"); parse the common
+  forms into `lights_on` and `lights_off` at import, and drop displays out of their dates.
+- Tonight: with location refused, Change (or any chip after Go) plans "around a place" without the way back; give
+  `place` the return leg or say so. The card's start stays the first map center after the map pans.
+- Tonight: the card's "home by" is exact even when the times are the straight-line estimate; its cached plan
+  (5 minutes) uses the time it was planned; "home by" assumes the start is home; "yet" reads oddly after 10 p.m.
+- Tonight: "Best route here", "Plan a lights route" and Go all start routes on the same screen, two of them gold.
+- Tonight: owner times are compared with the device clock, so a phone in another time zone is off by the difference.
+- Tonight: hot-street stops always use dusk to 10 p.m.; a reversed loop can run slightly over on one-way streets;
+  time freed by dropped stops is not refilled; a lit check-in after 10 p.m. does not keep an unknown-hours stop.
+- Tonight: "Not tonight" has no undo until the next evening; the owner panel's free-text hours and the chip times sit
+  apart, the display page shows only the text, and the chips cannot say 5:30, 7 or 8 pm, or all night.
+- Tonight: a trusted poster reviving their own dropped listing through the add form loses the times they picked,
+  with no message (`0038_tonight.sql:40`); the owner panel reads times from `displays`, so an owner who did not post
+  a listing cannot load them while it is not live or its poster is blocked (`OwnerPanel.tsx:29`).

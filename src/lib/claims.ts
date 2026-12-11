@@ -59,3 +59,8 @@ export async function setHours(db: SupabaseClient, displayId: string, hours: str
   const saved = await call<string | null>(db, 'set_display_hours', { p_display: displayId, p_hours: hours.trim() });
   return saved ? 'Hours saved.' : 'Hours cleared.';
 }
+
+export async function setLightsTimes(db: SupabaseClient, displayId: string, on: string | null, off: string | null) {
+  await call<null>(db, 'set_lights_times', { p_display: displayId, p_on: on, p_off: off });
+  return 'Times saved.';
+}

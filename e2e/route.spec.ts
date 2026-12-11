@@ -57,7 +57,7 @@ async function plan(page: Page) {
 
 test('Best route here plans the map area in one tap, numbers the stops and draws them', async ({ page }) => {
   const asked: Asked = [];
-  const calls = await start(page, { route_candidates: candidates(asked) });
+  const calls = await start(page, { route_stops: candidates(asked) });
   await page.getByRole('button', { name: 'Best route here' }).click();
   await expect(page.getByTestId('route-summary')).toHaveText('3 stops · 34 min · 6.1 mi · 8 displays, 5 lit tonight');
   const args = asked.at(-1)!;
@@ -85,7 +85,7 @@ test('Best route here plans the map area in one tap, numbers the stops and draws
 });
 
 test('a stop opens its display, and Back returns to the same route', async ({ page }) => {
-  await start(page, { route_candidates: STOPS });
+  await start(page, { route_stops: STOPS });
   await page.getByRole('button', { name: 'Best route here' }).click();
   const row = page.getByRole('button', { name: /Maple Street Lights.*Open$/ });
   await row.click();
@@ -103,7 +103,7 @@ test('a stop opens its display, and Back returns to the same route', async ({ pa
 });
 
 test('a route planned with the sheet open still fits the map to it', async ({ page }) => {
-  await start(page, { route_candidates: STOPS });
+  await start(page, { route_stops: STOPS });
   await openPlanner(page);
   await plan(page);
   await expect(page.getByTestId('route-summary')).toBeVisible();
@@ -111,7 +111,7 @@ test('a route planned with the sheet open still fits the map to it', async ({ pa
 });
 
 test('Best route here fits the whole route above the sheet it raises', async ({ page }) => {
-  await start(page, { route_candidates: STOPS });
+  await start(page, { route_stops: STOPS });
   await page.getByRole('button', { name: 'Best route here' }).click();
   await expect(page.getByTestId('route-summary')).toBeVisible();
   await expectRouteInView(page);
@@ -141,7 +141,7 @@ test.describe('with location on', () => {
 
   test('around me plans within the distance from my location; most lights and walking change the plan', async ({ page }) => {
     const asked: Asked = [];
-    const calls = await start(page, { route_candidates: candidates(asked) });
+    const calls = await start(page, { route_stops: candidates(asked) });
     await openPlanner(page);
     await page.getByRole('button', { name: 'Around me' }).click();
     await page.getByRole('button', { name: 'Within 3 miles' }).click();
@@ -165,7 +165,7 @@ test.describe('with location on', () => {
 
   test('start to finish plans along the way from my location, ending at the finish', async ({ page }) => {
     const asked: Asked = [];
-    await start(page, { route_candidates: candidates(asked) });
+    await start(page, { route_stops: candidates(asked) });
     await openPlanner(page);
     await page.getByRole('button', { name: 'Start to finish' }).click();
     await plan(page);
@@ -186,7 +186,7 @@ test.describe('with location on', () => {
 
 test('start to finish with a searched start', async ({ page }) => {
   const asked: Asked = [];
-  await start(page, { route_candidates: candidates(asked) });
+  await start(page, { route_stops: candidates(asked) });
   await openPlanner(page);
   await page.getByRole('button', { name: 'Start to finish' }).click();
   await page.getByRole('combobox', { name: 'Start' }).fill('Edina');
@@ -200,7 +200,7 @@ test('start to finish with a searched start', async ({ page }) => {
 
 test('around a place plans from the searched place', async ({ page }) => {
   const asked: Asked = [];
-  await start(page, { route_candidates: candidates(asked) });
+  await start(page, { route_stops: candidates(asked) });
   await openPlanner(page);
   await page.getByRole('button', { name: 'Around a place' }).click();
   await plan(page);
@@ -215,7 +215,7 @@ test('around a place plans from the searched place', async ({ page }) => {
 test('around home plans from the saved home', async ({ page }) => {
   const asked: Asked = [];
   await signIn(page);
-  await start(page, { route_candidates: candidates(asked), my_home: [{ lng: -93.25, lat: 44.93 }] });
+  await start(page, { route_stops: candidates(asked), my_home: [{ lng: -93.25, lat: 44.93 }] });
   await openPlanner(page);
   await page.getByRole('button', { name: 'Around home' }).click();
   await plan(page);
@@ -224,7 +224,7 @@ test('around home plans from the saved home', async ({ page }) => {
 });
 
 test('without a saved home there is no home choice; around me asks for location', async ({ page }) => {
-  await start(page, { route_candidates: STOPS });
+  await start(page, { route_stops: STOPS });
   await openPlanner(page);
   await expect(page.getByRole('button', { name: 'Around home' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Around me' }).click();
@@ -234,7 +234,7 @@ test('without a saved home there is no home choice; around me asks for location'
 });
 
 test('when routing is down the route still comes, with estimated times', async ({ page }) => {
-  await start(page, { route_candidates: STOPS }, { fail: true });
+  await start(page, { route_stops: STOPS }, { fail: true });
   await page.getByRole('button', { name: 'Best route here' }).click();
   await expect(page.getByTestId('route-summary')).toContainText('3 stops · about ');
   await expect(page.getByText('Times are estimates; your maps app has the exact drive.')).toBeVisible();
@@ -243,7 +243,7 @@ test('when routing is down the route still comes, with estimated times', async (
 
 test('no displays in reach, and a failed plan that can be tried again', async ({ page }) => {
   let answer: unknown = [];
-  await start(page, { route_candidates: () => answer });
+  await start(page, { route_stops: () => answer });
   await page.getByRole('button', { name: 'Best route here' }).click();
   await expect(page.getByText('No displays within reach here. Try more time, a wider distance or another area.')).toBeVisible();
   answer = rpcError(500, 'boom');
@@ -256,7 +256,7 @@ test('no displays in reach, and a failed plan that can be tried again', async ({
 
 test('zoomed out past a metro, the map area asks to zoom in', async ({ page }) => {
   const asked: Asked = [];
-  unmocked = await mockBackend(page, { displays_in_bbox: [PIN], route_candidates: candidates(asked) });
+  unmocked = await mockBackend(page, { displays_in_bbox: [PIN], route_stops: candidates(asked) });
   await page.goto('/?at=44.97000,-93.20000,6.00');
   await page.getByRole('button', { name: 'Best route here' }).click();
   await expect(page.getByText('Zoom in to plan a route for this area.')).toBeVisible();

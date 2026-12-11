@@ -12,6 +12,7 @@ const form: AddForm = {
   source: 'metrogis',
   tags: ['drive_by'],
   hours: ' 5 to 10 pm ',
+  times: { on: '17:00', off: null },
   typed: false,
 };
 
@@ -111,10 +112,10 @@ describe('posting', () => {
   it('sends the form, trimmed, as a place the person saw', async () => {
     const rpc = jest.fn().mockResolvedValue({ data: [{ id: 'd1', slug: 'maple-street-lights-a1b2c3', status: 'pending' }], error: null });
     await expect(postDisplay({ rpc } as unknown as SupabaseClient, form, false)).resolves.toEqual({ id: 'd1', slug: 'maple-street-lights-a1b2c3', status: 'pending' });
-    expect(rpc).toHaveBeenCalledWith('create_display', {
+    expect(rpc).toHaveBeenCalledWith('post_display', {
       p_title: 'Maple Street Lights', p_description: 'Synced to 99.1 FM', p_lng: -93.2, p_lat: 44.97,
       p_address: '123 Maple St', p_city: 'Minneapolis', p_zip: '55401', p_tags: ['drive_by'], p_hours: '5 to 10 pm',
-      p_address_source: 'metrogis', p_self: false,
+      p_address_source: 'metrogis', p_self: false, p_lights_on: '17:00', p_lights_off: null,
     });
   });
 

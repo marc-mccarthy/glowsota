@@ -7,6 +7,7 @@ import { Image, Pressable, ScrollView, type StyleProp, Text, TextInput, type Tex
 
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
+import { LightsTimes } from '@/components/LightsTimes';
 import Map from '@/components/Map';
 import { SearchBox } from '@/components/SearchBox';
 import { type AddForm, afterLookup, type Kind, missing, type NearestAddress, postDisplay, searchedChoice } from '@/lib/addDisplay';
@@ -20,7 +21,7 @@ import { METRO, TAGS } from '@/lib/types';
 import { uploadPhoto } from '@/lib/upload';
 
 const MAX_PHOTOS = 6;
-const EMPTY: AddForm = { spot: null, title: '', description: '', address: '', city: '', zip: '', source: 'pin', tags: ['drive_by', 'free'], hours: '', typed: false };
+const EMPTY: AddForm = { spot: null, title: '', description: '', address: '', city: '', zip: '', source: 'pin', tags: ['drive_by', 'free'], hours: '', times: { on: null, off: null }, typed: false };
 const METRO_CENTER: LngLat = { lng: METRO.center[0], lat: METRO.center[1] };
 
 async function nearestAddress(lng: number, lat: number) {
@@ -187,6 +188,7 @@ export default function AddScreen() {
         onChangeText={(description) => set({ description })}
       />
       <Field label="Hours" placeholder="Hours, for example: 5 to 10 pm nightly" maxLength={HOURS_MAX} value={form.hours} onChangeText={(hours) => set({ hours })} />
+      <LightsTimes value={form.times} onChange={(times) => set({ times })} />
       <View style={s.row}>
         {/* Contest entries come from the cities' contest maps, not from posters. */}
         {TAGS.filter((t) => t.key !== 'contest').map((t) => {

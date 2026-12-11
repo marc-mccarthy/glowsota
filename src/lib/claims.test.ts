@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import {
-  claimCode, claimError, claimListing, claimState, HOURS_MAX, hoursProblem, removeMyListing, setHours, switchTonight, tonightMessage,
+  claimCode, claimError, claimListing, claimState, HOURS_MAX, hoursProblem, removeMyListing, setHours, setLightsTimes, switchTonight, tonightMessage,
 } from './claims';
 
 const client = (result: { data?: unknown; error?: { message: string } | null }) => {
@@ -76,6 +76,21 @@ describe('removing', () => {
     const { db, rpc } = client({});
     await expect(removeMyListing(db, 'd1')).resolves.toMatch(/^Done: your listing is off the map\./);
     expect(rpc).toHaveBeenCalledWith('remove_my_listing', { p_display: 'd1' });
+  });
+});
+
+describe('lights times', () => {
+  it('saves the on and off times, or clears them', async () => {
+    const { db, rpc } = client({ data: null });
+    await expect(setLightsTimes(db, 'd1', '17:00', '00:00')).resolves.toBe('Times saved.');
+    expect(rpc).toHaveBeenCalledWith('set_lights_times', { p_display: 'd1', p_on: '17:00', p_off: '00:00' });
+    await setLightsTimes(db, 'd1', null, null);
+    expect(rpc).toHaveBeenLastCalledWith('set_lights_times', { p_display: 'd1', p_on: null, p_off: null });
+  });
+
+  it('throws when the database refuses', async () => {
+    const { db } = client({ error: { message: 'owners only' } });
+    await expect(setLightsTimes(db, 'd1', '17:00', null)).rejects.toThrow();
   });
 });
 

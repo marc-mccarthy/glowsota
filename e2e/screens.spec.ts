@@ -149,7 +149,7 @@ const ROUTE_STOPS = [
 
 for (const step of ['map button', 'route']) {
   test(`route planner, ${step} @screens`, async ({ page }, info) => {
-    await mockBackend(page, { displays_in_bbox: PINS, route_candidates: ROUTE_STOPS });
+    await mockBackend(page, { displays_in_bbox: PINS, route_stops: ROUTE_STOPS });
     // The public OSRM server, answered here so screenshots never reach it.
     await page.route('https://router.project-osrm.org/**', (route) => route.fulfill({ status: 503, body: '' }));
     await page.goto('/?at=44.97000,-93.20000,14.00');
@@ -161,6 +161,30 @@ for (const step of ['map button', 'route']) {
     await page.screenshot({ path: `test-results/screens/${info.project.name}-route-${step.replace(' ', '-')}.png` });
   });
 }
+
+for (const step of ['card', 'cold']) {
+  test(`tonight, ${step} @screens`, async ({ page }, info) => {
+    await page.clock.install({ time: new Date(2026, 11, 20, 19, 0) });
+    await mockBackend(page, { displays_in_bbox: PINS, route_stops: ROUTE_STOPS });
+    await page.addInitScript(() => window.localStorage.removeItem('tonight-hidden'));
+    await mockRouting(page);
+    const now = step === 'cold' ? { temperature_2m: -5, wind_speed_10m: 20 } : { temperature_2m: 20, wind_speed_10m: 5 };
+    await page.route('https://api.open-meteo.com/**', (route) => route.fulfill({ json: { current: now } }));
+    await page.goto('/?at=44.97000,-93.20000,14.00');
+    await page.getByTestId('tonight-line').waitFor();
+    await page.waitForTimeout(2_000);
+    await page.screenshot({ path: `test-results/screens/${info.project.name}-tonight-${step}.png` });
+  });
+}
+
+test('owner panel @screens', async ({ page }, info) => {
+  await signIn(page);
+  await mockBackend(page, { displays_in_bbox: PINS, display_detail: { ...DETAIL, owner: true, owner_listed: true, hours: '5 to 10 pm' } });
+  await page.goto('/d/maple-street-lights');
+  await page.getByTestId('owner-panel').getByRole('button', { name: 'Save times' }).scrollIntoViewIfNeeded();
+  await page.waitForTimeout(1_000);
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-owner-panel.png` });
+});
 
 test('tour page @screens', async ({ page }, info) => {
   await signIn(page);

@@ -68,7 +68,7 @@ export async function toggleSave(displayId: string, userId: string, saved: boole
   if (error && error.code !== '23505') throw error;
 }
 
-export type NoteSpot = 'actions' | 'owner' | 'tonight' | 'hours' | 'photo' | 'checkin' | 'follow' | 'comment' | `comment-${string}` | `reply-${string}` | 'claim' | 'report';
+export type NoteSpot = 'actions' | 'owner' | 'tonight' | 'hours' | 'times' | 'photo' | 'checkin' | 'follow' | 'comment' | `comment-${string}` | `reply-${string}` | 'claim' | 'report';
 
 /** Where the display panel shows an action's message: next to the button that was tapped. */
 export function noteSpot(action: string): NoteSpot {
@@ -79,7 +79,7 @@ export function noteSpot(action: string): NoteSpot {
   if (action === 'photo-report') return 'photo';
   const onComment = /^(?:delete|block|report)-(.+)$/.exec(action);
   if (onComment) return `comment-${onComment[1]}`;
-  if (action === 'hours' || action === 'comment' || action === 'photo' || action === 'follow' || action === 'claim' || action === 'report') return action;
+  if (action === 'hours' || action === 'times' || action === 'comment' || action === 'photo' || action === 'follow' || action === 'claim' || action === 'report') return action;
   return 'actions';
 }
 
