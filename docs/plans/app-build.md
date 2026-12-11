@@ -1859,7 +1859,11 @@ PART 2 COMPLETE
   the photo may be saved (verifier note, fixed with a fail-first test). Fail-first: test35 failed on "a held cover
   moves to the other approved photo" before 0044; the three clean-up unit tests failed with the old code. Checks:
   typecheck, lint, upload unit tests (9), `test:db` (674 passes).
-- Next: the Later pass goes on through `## Later` (57 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 8: a ban closes reports only on displays the banned person still controls,
+  so a home its owner claimed stays up with its open reports in the queue (`0045_ban_reports.sql`, `test36.sql`).
+  Fail-first: test36 failed on "a claimed home stays up and keeps its open report" before 0045. Checks: `test:db`
+  (676 passes).
+- Next: the Later pass goes on through `## Later` (56 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`. Next up: the rest of the Moderation lines (bans, tour reports).
 
 ## Later
@@ -1908,8 +1912,7 @@ PART 2 COMPLETE
 - Moderation: the photo bucket takes files under the person's folder without an `add_photo` row (expert M4, chunk 14),
   and an upload closed mid-way (or whose `add_photo` reply is lost) leaves its files.
 - Moderation: reporting tours, and weighting or clearing idle anonymous accounts, wait for a later pass.
-- Moderation: a ban closes open reports on a display its owner claimed, which stays up (`0037_moderation.sql:328`;
-  limit it to the displays the ban hid); a home the banned person claimed from another's post stays theirs.
+- Moderation: a home the banned person claimed from another's post stays theirs.
 - Tonight: `route_stops` ignores `starts_on`, `ends_on` and guide hours text ("Fri–Sun", "5–9 pm"); parse the common
   forms into `lights_on` and `lights_off` at import, and drop displays out of their dates.
 - Tonight: with location refused, Change (or any chip after Go) plans "around a place" without the way back; give
