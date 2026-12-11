@@ -1941,7 +1941,10 @@ PART 2 COMPLETE
   failed with the old code (no size in the code, no Undo, the button stayed off, the cheer drawn at 85%). Checks:
   typecheck, lint, hunt unit tests (13), end-to-end hunt (12 passed), phone screenshots of the car setup and That's my
   house. Verifier: PASS; its rollout note went to Later.
-- Next: the Later pass goes on through `## Later` (45 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 18 (date night): the walk can also end at a bakery (`shop:bakery` in
+  `TREAT_TAGS`, `geocoder.ts`, README). Fail-first: the geocoder unit test failed without the tag. Checks: typecheck,
+  lint, geocoder unit tests (11). A one-line search filter, so no verifier round.
+- Next: the Later pass goes on through `## Later` (45 items left, one shortened): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Later
@@ -2010,7 +2013,7 @@ PART 2 COMPLETE
 - Light hunt: during a release, a phone still on the previous version cuts a typed `BCDE4` to `BCDE` and deals other
   cards until it updates.
 - Date night: the nearest treat may be closed (most close by 9 p.m. in December, ice cream for the season); offer the
-  next one, and add bakeries (`shop:bakery`); 800 m is straight-line, so a river or freeway can make it a long walk.
+  next one; 800 m is straight-line, so a river or freeway can make it a long walk.
 - Date night: the walk is timed with the way back, then ends at the treat, so it can run a few minutes over 30 or 60
   and leaves out the walk back to the car; the treat has no marker on the map and its row reads as part of the last
   stop; the hint promises a cafe on start to finish too; a saved tour drops the treat; the chip hides on cold nights

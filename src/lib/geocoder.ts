@@ -80,11 +80,11 @@ export function photonGeocoder(base: string, fetcher: Fetcher = (url, init) => f
   };
 }
 
-/** Where a date-night walk can end: a cafe, ice cream or dessert place, with a link to check its hours. */
+/** Where a date-night walk can end: a cafe, bakery, ice cream or dessert place, with a link to check its hours. */
 export type Treat = LngLat & { name: string; address: string; hoursUrl: string };
 
 export const TREAT_METERS = 800;
-const TREAT_TAGS = ['amenity:cafe', 'amenity:ice_cream', 'shop:pastry', 'shop:confectionery', 'shop:chocolate'];
+const TREAT_TAGS = ['amenity:cafe', 'amenity:ice_cream', 'shop:pastry', 'shop:bakery', 'shop:confectionery', 'shop:chocolate'];
 
 /** The nearest treat within `TREAT_METERS` of the point, or null; a paid provider can replace the free one. */
 export type TreatFinder = (at: LngLat, signal?: AbortSignal) => Promise<Treat | null>;
