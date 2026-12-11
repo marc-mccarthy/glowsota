@@ -76,7 +76,7 @@ export function Alerts({ userId }: { userId: string }) {
             <Button title="Open settings" ghost onPress={() => Linking.openSettings()} />
           </View>
         )}
-        {problem === 'failed' && <Text style={s.error}>{FAILED}</Text>}
+        {problem === 'failed' && <Text style={s.error} role="alert">{FAILED}</Text>}
       </View>
     </View>
   );
