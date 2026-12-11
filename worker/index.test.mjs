@@ -69,7 +69,9 @@ test('a display that is not live, or not found, is kept out of search results', 
   fakeDb({ display_detail: { ...LIVE, status: 'pending' } });
   assert.match(await (await get('/d/candy-cane')).text(), /<title>Lit &amp; Found<\/title><meta name="robots" content="noindex" \/>/);
   fakeDb({ display_detail: null });
-  const html = await (await get('/d/gone')).text();
+  const gone = await get('/d/gone');
+  assert.equal(gone.status, 404, 'a missing display answers 404, with the app page still in the body');
+  const html = await gone.text();
   assert.match(html, /noindex/);
   assert.doesNotMatch(html, /og:/);
 });

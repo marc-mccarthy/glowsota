@@ -1811,6 +1811,17 @@ PART 2 COMPLETE
   `errorText` and `readHunt` unit tests failed before their code; the new pwa test failed with the old `sw.js`.
   Checks: typecheck, lint, 441 unit tests, `test:db` (657 passes), end-to-end pwa, beta, drive, hunt, check-in and
   near (95 passed, 1 skipped).
+- Done: part 3 chunk 8, Later pass, batch 2: Tonight before dusk leaves at dusk instead of dropping every
+  unknown-hours stop, and the card leads with "Leave at 5:05 pm" and counts "home by" from then (`leaveAt`,
+  `PlannedRoute.leave`); a missing or unlisted display, city or tour page answers 404 with the app page in the body
+  (`worker/index.mjs`); the heat map's status note is "Heat map on". A plan kept from before dusk drops "Leave at" once
+  that time passes (verifier note, fixed with a fail-first test). Dropped from Later: the location button's
+  blocked state (MapLibre disables it and names it "Location not available", and WCAG 1.4.11 exempts inactive
+  controls, as logged in chunk 8); the heat button's label (it already has `aria-label` and `aria-pressed`,
+  `Map.web.tsx:143`); the sitemap's `<lastmod>` (optional in the sitemap protocol, and only a true edit time helps).
+  Fail-first: the route test kept 0 of 2 stops at 4:20 pm, the line test lacked "Leave at", the Worker test got 200.
+  Checks: typecheck, lint, route and tonight unit tests (44), Worker tests (12), end-to-end Tonight, trending and
+  design (48 passed, 2 skipped).
 - Next: the Later pass goes on from the top of `## Later`: fix each item or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
@@ -1821,12 +1832,9 @@ PART 2 COMPLETE
 - The route fit keeps 64 px clear on the right (`routeFitPadding`), so an edge stop can touch the map buttons.
 - The "Are you there now?" check-in sits under the photos and "Add photos", off screen at the phone's half stop.
 - With a display or route open, the phone sheet moves only by its handle; a drag on its content scrolls.
-- The location button's blocked state is a dark icon on the dark button (`Map.web.tsx:88-89`), under 3:1, and a tap
-  says nothing.
 - Apple Maps opens one stop at a time with the label "Apple Maps, stop 1 of 3" (`RouteParts.tsx:62-70`).
 - The display panel's solid gold "Lit tonight" status pill sits above the gold Directions button and reads as a button.
 - The photo viewer has no swipe (`PhotoViewer.tsx`).
-- The heat map note wraps the title row's status to 4 lines, and the heat button's only label is a hover `title`.
 - After a comment delete or block, the success text can be read twice by a screen reader (card, then the Post row).
 - The "‹ Map" header link's 16 px padding adds to the header's margin on native (check in Part 4 chunk 4).
 - The home page `/` is served as a file, so a shared home link has no description or preview image (add static tags
@@ -1841,7 +1849,6 @@ PART 2 COMPLETE
   `workers.dev` host); build them from the row and a `SITE_ORIGIN` setting before the custom domain.
 - The service worker keeps the last page it opened as its offline copy of `/`, with that page's head tags
   (`public/sw.js` `keepShell`).
-- A missing display or tour answers 200 with `noindex` rather than 404; the sitemap has no `<lastmod>`.
 - The sitemap lists user-posted homes as well as public places, as the design says ("every public display"); the
   owner may prefer public places only (`home_of is null`).
 - Map files: the browser clock (a display's fresh state) is compared with the server's file time
@@ -1871,8 +1878,6 @@ PART 2 COMPLETE
 - Moderation: reporting tours, and weighting or clearing idle anonymous accounts, wait for a later pass.
 - Moderation: a ban closes open reports on a display its owner claimed, which stays up (`0037_moderation.sql:328`;
   limit it to the displays the ban hid); a home the banned person claimed from another's post stays theirs.
-- Tonight: between 4 p.m. and dusk, unknown-hours stops are dropped, so the card says nothing is lit; plan from the
-  later of now and dusk and say "Leave at 5:05" (`src/lib/route.ts` `keepOn`, `src/lib/tonight.ts`).
 - Tonight: `route_stops` ignores `starts_on`, `ends_on` and guide hours text ("Fri–Sun", "5–9 pm"); parse the common
   forms into `lights_on` and `lights_off` at import, and drop displays out of their dates.
 - Tonight: with location refused, Change (or any chip after Go) plans "around a place" without the way back; give
@@ -1880,6 +1885,8 @@ PART 2 COMPLETE
 - Tonight: the card's "home by" is exact even when the times are the straight-line estimate; its cached plan
   (5 minutes) uses the time it was planned; "home by" assumes the start is home; "yet" reads oddly after 10 p.m.
 - Tonight: "Best route here", "Plan a lights route" and Go all start routes on the same screen, two of them gold.
+- Tonight: the route planner shows no "Leave at" when it plans before dusk (`RoutePlanner.tsx:130`); the Worker
+  tests cover the 404 for a missing display only, not city or tour pages (verifier, batch 2).
 - Tonight: owner times are compared with the device clock, so a phone in another time zone is off by the difference.
 - Tonight: hot-street stops always use dusk to 10 p.m.; a reversed loop can run slightly over on one-way streets;
   time freed by dropped stops is not refilled; a lit check-in after 10 p.m. does not keep an unknown-hours stop.

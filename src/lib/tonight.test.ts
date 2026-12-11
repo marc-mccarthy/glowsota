@@ -31,6 +31,14 @@ describe('tonight', () => {
     expect(tonightLine(route(30, 1), now, false)).toBe('1-minute drive · 1 display · back by 7:23 pm');
   });
 
+  it('before dusk, says when to leave and counts home from then', () => {
+    const now = new Date(2026, 11, 20, 16, 20);
+    const leave = new Date(2026, 11, 20, 17, 5).getTime();
+    expect(tonightLine({ ...route(52 * 60, 28), leave }, now, true)).toBe('Leave at 5:05 pm · 52-minute drive · 28 displays · home by 5:57 pm');
+    const after = new Date(2026, 11, 20, 17, 30);
+    expect(tonightLine({ ...route(52 * 60, 28), leave }, after, true)).toBe('52-minute drive · 28 displays · home by 6:22 pm');
+  });
+
   it('names the night "Not tonight" hides the card for', () => {
     expect(nightOf(new Date(2026, 0, 5, 19, 0))).toBe('2026-01-05');
   });

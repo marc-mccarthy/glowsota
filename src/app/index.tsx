@@ -170,7 +170,7 @@ export default function MapScreen() {
   // Commas are safe in a query value; keeping them makes the return link match the shared one.
   const returnTo = `/${query ? `?${query.replaceAll('%2C', ',')}` : ''}`;
 
-  const heatNote = !heatOn ? '' : heatWide ? 'Zoom in to see the heat map' : heat.isError ? 'Could not load the heat map' : 'The heat map glows where displays crowd together';
+  const heatNote = !heatOn ? '' : heatWide ? 'Zoom in to see the heat map' : heat.isError ? 'Could not load the heat map' : 'Heat map on';
   const failed = configured && pins.isError;
   const loadNote = !configured ? 'Not connected: set the Supabase keys in .env' : !failed && !pins.data ? 'Loading displays' : '';
   // Everything but the counts, for the phone's open display or route, which hide the title row.

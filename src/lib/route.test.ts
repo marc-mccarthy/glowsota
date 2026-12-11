@@ -1,5 +1,6 @@
 import type { Matrix, Router } from '@/lib/router';
 import { estimateTable } from '@/lib/router';
+import { duskMinutes } from '@/lib/nightly';
 import {
   appleUrl, bestFirst, boxTooBig, forGoal, keepOn, type Places, routeRequest, formatMinutes, googleLegs, MAX_STOPS, planRoute, type RouteRequest, routeSeconds,
   type RouteStop, routeSummary, solve, STOP_SECONDS, stopLabel, stopName, twoOpt,
@@ -307,6 +308,21 @@ describe('tonight', () => {
     const plain = await planRoute({ ...req, tonight: false }, { candidates: async (...a) => (asked.push(a[3]), off), router, now: at(18, 30) });
     expect(asked).toEqual([true, false]);
     expect(plain.stops).toHaveLength(3);
+  });
+
+  it('before dusk on an evening, leaves at dusk rather than dropping every unknown-hours stop', async () => {
+    const router: Router = {
+      table: async (points) => points.map((_, i) => points.map((__, j) => (i === j ? 0 : 600))),
+      path: async (points) => ({ seconds: 600 * (points.length - 1), meters: 1, line: { type: 'LineString', coordinates: points.map((p) => [p.lng, p.lat]) } }),
+    };
+    const req = { ...REQ, finish: REQ.start, tonight: true, minutes: null };
+    const plan = (now: Date) => planRoute(req, { candidates: async () => [stop('a'), stop('b')], router, now });
+    const dusk = duskMinutes(at(16, 20), REQ.start);
+    const early = await plan(at(16, 20));
+    expect(early.stops).toHaveLength(2);
+    expect(early.leave).toBe(at(Math.floor(dusk / 60), dusk % 60).getTime());
+    const late = await plan(at(18, 30));
+    expect(late.leave).toBeUndefined();
   });
 });
 

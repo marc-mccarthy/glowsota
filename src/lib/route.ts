@@ -59,6 +59,8 @@ export type PlannedRoute = {
   estimated: boolean;
   /** Date night: the cafe or dessert place the walk ends at, instead of going back to the start. */
   treat?: Treat;
+  /** Tonight before dusk: when to leave (ms since 1970), as the lights come on. */
+  leave?: number;
 };
 
 export const STOP_SECONDS = 180;
@@ -200,6 +202,15 @@ export function bestFirst(order: number[], stops: RouteStop[], goal: Goal): numb
   return head(back) > head(order) + 1e-9 ? back : order;
 }
 
+/** From noon until dusk the lights are not on yet, so the route leaves at dusk. */
+export function leaveAt(now: Date, dusk: number): Date {
+  const m = minutesOf(now);
+  if (m < 12 * 60 || m >= dusk) return now;
+  const at = new Date(now);
+  at.setHours(0, dusk, 0, 0);
+  return at;
+}
+
 /** Drops each stop the route would reach outside its nightly hours; later stops are then reached sooner. */
 export function keepOn(order: number[], stops: RouteStop[], matrix: Matrix, leave: Date, dusk: number): number[] {
   const kept: number[] = [];
@@ -232,9 +243,13 @@ export async function planRoute(req: RouteRequest, deps: Planner, signal?: Abort
     estimated = true;
   }
   let order = solve({ stops, matrix, goal: req.goal, budget: req.minutes === null ? null : req.minutes * 60, finish: !!req.finish });
+  let leave: Date | null = null;
   if (req.tonight) {
-    const leave = deps.now ?? new Date();
-    order = keepOn(isLoop(req) ? bestFirst(order, stops, req.goal) : order, stops, matrix, leave, duskMinutes(leave, req.start));
+    const now = deps.now ?? new Date();
+    const dusk = duskMinutes(now, req.start);
+    leave = leaveAt(now, dusk);
+    order = keepOn(isLoop(req) ? bestFirst(order, stops, req.goal) : order, stops, matrix, leave, dusk);
+    if (leave === now) leave = null;
   }
   const chosen = order.map((i) => stops[i]);
   if (!chosen.length) return { stops: [], seconds: 0, meters: 0, line: { type: 'LineString', coordinates: [] }, displays: 0, lit: 0, estimated };
@@ -258,6 +273,7 @@ export async function planRoute(req: RouteRequest, deps: Planner, signal?: Abort
     lit: chosen.reduce((n, s) => n + s.lit, 0),
     estimated: estimated || req.travel === 'walk',
     ...(treat ? { treat } : {}),
+    ...(leave ? { leave: leave.getTime() } : {}),
   };
 }
 

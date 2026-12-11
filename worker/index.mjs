@@ -30,15 +30,20 @@ async function appPage(request, env, url) {
   if (!shell.ok) return shell;
   let html = await shell.text();
   const page = pageFor(url.pathname);
+  let status = 200;
   if (page && configured(env)) {
     try {
       const row = await rpc(env, page.rpc, page.args);
-      html = withHead(html, headTags(headFor(page, row, { origin: url.origin, supabaseUrl: env.SUPABASE_URL, pathname: url.pathname })));
+      const head = headFor(page, row, { origin: url.origin, supabaseUrl: env.SUPABASE_URL, pathname: url.pathname });
+      // A missing or unlisted page still sends the app, which says so, but crawlers drop the link.
+      if (head.noindex) status = 404;
+      html = withHead(html, headTags(head));
     } catch (error) {
       console.error(`page head for ${url.pathname}: ${error.message}`);
     }
   }
   return new Response(request.method === 'HEAD' ? null : html, {
+    status,
     headers: { ...PAGE_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' },
   });
 }

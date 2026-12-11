@@ -67,7 +67,7 @@ test('the heat map button shows where displays are in place of the clusters, and
   await expect(page.locator('[data-clusters="hidden"]')).toHaveCount(1);
   expect(asked.at(-1)).toMatchObject({ p_cell: 11.25 / 2048, p_season: 'christmas', p_lit_only: true, p_tags: ['free'] });
   expect(asked.at(-1)).not.toHaveProperty('p_top');
-  await expect(page.getByText(/The heat map glows where displays crowd together/)).toBeVisible();
+  await expect(page.getByText(/Heat map on/)).toBeVisible();
 
   await button.click();
   await expect(button).toHaveAttribute('aria-pressed', 'false');
@@ -88,7 +88,7 @@ test('the heat map asks for nothing at street level, and asks to zoom in over a 
   unmocked = await mockBackend(page, { displays_in_bbox: [PIN], display_heat: (args) => (asked.push(args), []) });
   await page.goto('/?at=44.97000,-93.20000,17.00');
   await page.getByRole('button', { name: 'Heat map' }).click();
-  await expect(page.getByText(/The heat map glows where displays crowd together/)).toBeVisible();
+  await expect(page.getByText(/Heat map on/)).toBeVisible();
   await page.waitForTimeout(500);
   expect(asked).toEqual([]);
 
