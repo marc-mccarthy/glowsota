@@ -186,7 +186,8 @@ header (inside the phone's safe area), a 560 px column on desktop. At the top "S
 `dim` and an End button; then one card with "Next stop", the name in 28 px bold, the city and lit
 line, "About 4 min away" and the FM station in 30 px dim gold. Below it Navigate (outline, opening
 a list of maps apps) and Next stop (the one solid button), then "Is … lit?" with Lit and Dark. Every
-button is at least 56 px tall with 18 px bold labels, and nothing needs typing. It uses its own
+button is at least 56 px tall with 18 px bold labels, and nothing needs typing. Light hunt, an outline
+button, sits last. It uses its own
 `night` palette (in `colors.ts`, checked for contrast in `theme.test.ts`):
 
 | Drive token | Value | Use |
@@ -198,6 +199,16 @@ button is at least 56 px tall with 18 px bold labels, and nothing needs typing. 
 | `night.dim` | `#8b96b0` | Secondary text. |
 | `night.glow` | `#c99a3a` | The solid button and the FM line: a dimmer gold. |
 | `night.onGlow` | `#000000` | Labels on `night.glow`. |
+
+### Light hunt (`LightHunt.tsx`)
+
+The kids' game, in the same black screen, column and `night` palette as drive mode, with the shared
+`NightButton` (56 px, 18 px bold). Setup: player names (the only typing in the car), the four modes as
+outlined radio rows with a one-line rule each (the chosen one has a `night.glow` border), and the card
+size. Play: player buttons, then the card as square tiles: a 26 to 34 px picture over a 11 to 13 px
+name; a marked tile gets a 2 px `night.glow` border, a dim gold fill and a check. A line shows a gold
+outlined banner that grows from 85% in 200 ms (still with reduced motion). The end: each player's
+favorite as rounded chips, then the grown-up's Star button, the one solid button.
 
 ### Display rows (`DisplayRow.tsx`)
 

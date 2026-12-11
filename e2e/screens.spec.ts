@@ -193,6 +193,29 @@ for (const step of ['next', 'passenger', 'navigate']) {
   });
 }
 
+for (const step of ['setup', 'race', 'house', 'end']) {
+  test(`light hunt, ${step} @screens`, async ({ page }, info) => {
+    const trip = { stops: ROUTE_STOPS, travel: 'drive', start: null, finish: null, at: 0, passenger: null };
+    await page.addInitScript((t) => window.localStorage.setItem('drive-trip', t), JSON.stringify(trip));
+    await mockBackend(page);
+    await page.goto('/hunt');
+    await page.getByLabel('Player 1 first name').fill('Ava');
+    await page.getByRole('button', { name: '+ Add a player' }).click();
+    await page.getByLabel('Player 2 first name').fill('Ben');
+    if (step === 'house') await page.getByRole('radio', { name: /^That's my house:/ }).click();
+    if (step !== 'setup') {
+      await page.getByRole('button', { name: 'Start the hunt' }).click();
+      if (step !== 'house') for (const i of [0, 1, 2]) await page.getByTestId('hunt-card').getByRole('checkbox').nth(i).click();
+      if (step === 'end') {
+        await page.getByRole('button', { name: 'Finish the hunt' }).click();
+        await page.getByRole('radio').first().click();
+      }
+    }
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `test-results/screens/${info.project.name}-hunt-${step}.png`, fullPage: step === 'setup' });
+  });
+}
+
 test('owner panel @screens', async ({ page }, info) => {
   await signIn(page);
   await mockBackend(page, { displays_in_bbox: PINS, display_detail: { ...DETAIL, owner: true, owner_listed: true, hours: '5 to 10 pm' } });

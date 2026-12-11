@@ -264,12 +264,15 @@ export default function MapScreen() {
   ) : planning ? planner : (
     <>
       <Text style={s.dim}>Tap a glowing pin to see the lights. Bright pins: someone saw them lit tonight.</Text>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => setPlanning(true)}
-        style={[s.btn, s.btnGhost, { flexDirection: 'row', gap: 8, alignSelf: 'flex-start' }]}>
-        <Text style={s.btnGhostText}>Plan a lights route</Text>
-      </Pressable>
+      <View style={s.row}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setPlanning(true)}
+          style={[s.btn, s.btnGhost, { flexDirection: 'row', gap: 8 }]}>
+          <Text style={s.btnGhostText}>Plan a lights route</Text>
+        </Pressable>
+        <Link href={'/hunt' as Href} style={[s.btn, s.btnGhost, s.btnGhostText]}>Kids&apos; light hunt</Link>
+      </View>
       <NearList
         origin={from}
         chosen={chosen}

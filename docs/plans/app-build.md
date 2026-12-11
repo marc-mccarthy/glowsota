@@ -1690,6 +1690,30 @@ PART 2 COMPLETE
   moved on, or after Next stop by hand, Lit and Dark named the stop last passed or the one ahead, so with displays
   close together a report landed on the neighbor (`drive.ts` `checkStop`). Their other findings are under `## Later`.
 
+- DECISION: the light hunt's pictures are emoji, not the app's line icons: the native `Icon` draws nothing yet, and
+  emoji are the one picture set that works on the web, iPhone and Android today, and that young kids know.
+- DECISION: Race another car needs no network: each card is a shuffle seeded by the 4-letter code, card size and
+  player number, so two phones with the same code give player 1 the same card. Cards, names and marks stay on the
+  phone (`light-hunt`); the adult's one-tap star uses the same visitor session as any star.
+- DECISION: the map's entry is a "Kids' light hunt" outline button beside "Plan a lights route" in the list, not an
+  icon in the title row, which pushed "Lit & Found" onto two lines on a phone.
+- DECISION: in a race, unmarking the square that made the winner's line takes the win back (to another card that
+  already has a line, else nobody), so one stray tap in a bumpy car never decides it.
+- Done: Night out chunk 3 (Kids' light hunt): `src/lib/hunt.ts` (40 items, seeded cards that never repeat between
+  siblings, lines, the four modes, favorites kept from the route at the start, `starFavorites`), `LightHunt.tsx` and
+  `/hunt`, `NightButton.tsx` (drive mode's big button, now shared), `src/lib/motion.ts` (the reduced-motion hook, out
+  of `Sheet.tsx`), drive mode's Light hunt button, the map list's entry, `e2e/hunt.spec.ts` and hunt screenshots.
+  Fail-first: the hunt unit tests failed 3 of 12 against a copy without the second diagonal, with the winner
+  overwritten and with the turn stuck (the sibling check held there, as the redraw loop guards it); the stray-tap
+  and kept-favorites tests failed against the first version (winner stayed 1; no `finish`); `e2e/hunt.spec.ts`
+  failed 3 of 5 against a copy offering streets as favorites, with no winner and the turn stuck. Checks: typecheck,
+  lint, 48 unit tests (hunt, drive, theme), 36 end-to-end tests (hunt, drive) plus 92 (layout, route, tonight) after
+  the map list change, screenshots at 390x844 and 1440x900. Verifier: PASS. The outside expert (children's game and
+  in-car UX designer) found two real problems, confirmed and fixed with tests: ending the drive before finishing the
+  hunt lost the favorites (`DriveMode.tsx` End clears `drive-trip`), and a stray tap's win stayed after unmarking
+  (`hunt.ts` `mark`). Their other findings are under `## Later`. Dropped: "kids can star on their own"; anyone may
+  star with one tap anywhere in the app, and the button is the grown-up's, labeled so.
+
 ## Later
 
 - Lit and not-yet-checked pins are close warm hues (`#ffd166`, `#f4a261`); there is no legend; list rows paint "not
@@ -1787,3 +1811,14 @@ PART 2 COMPLETE
   and Waze on desktop; a stored trip is not checked for a missing `passenger` (`readTrip`).
 - Drive mode: Tonight without location starts and ends at the map center, so "Navigate back" goes there; a planner
   trip keeps the exact start (the phone's position) in `drive-trip` until End, where Tonight rounds it to about 100 m.
+- Light hunt: replace the emoji with Antigravity art (one picture per item, no text); several emoji only hint at
+  their item (Grinch 💚, nativity 🐑, light tunnel 🌀, projector 🔦, nutcracker 💂, five blow-ups 🎪, candy canes 🍭).
+- Light hunt: cards are drawn at random, so one card can hold several rare items (music show, castle, dinosaur) and a
+  sibling's many easy ones; weight the draw by how common each item is.
+- Light hunt: Race another car silently gives different cards when both cars type each other's code, or pick
+  different sizes; put the size in the code and say which car's code is in use.
+- Light hunt: no undo in That's my house; the driver still sees drive mode's Light hunt button after "No, I am
+  driving"; the 4 × 4 names are 11 px; the winner line and a fresh cheer banner may not be announced (keep one live
+  region); the cheer can start its 200 ms pop before the reduced-motion setting loads; the Star button stays off
+  after starring even when picks change; `readHunt` does not check item ids, `winner` or list lengths; the emoji are small on a
+  1440-wide 3 × 3 card.

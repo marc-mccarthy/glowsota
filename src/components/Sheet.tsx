@@ -1,7 +1,8 @@
 import { type ComponentRef, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Platform, Pressable, ScrollView, View, type ViewProps } from 'react-native';
+import { Animated, Platform, Pressable, ScrollView, View, type ViewProps } from 'react-native';
 
 import { type Snap, nextSnap, settleSnap, snapHeights } from '@/lib/mapView';
+import { useReducedMotion } from '@/lib/motion';
 import { c } from '@/lib/theme';
 
 type Props = {
@@ -13,16 +14,6 @@ type Props = {
   header: ReactNode;
   children: ReactNode;
 };
-
-function useReducedMotion() {
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then(setReduced, (e) => console.error('Could not read the reduced motion setting', e));
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduced);
-    return () => sub.remove();
-  }, []);
-  return reduced;
-}
 
 /** The phone panel: drags between peek, half and full; the handle steps through them for taps and keyboards. */
 export function Sheet({ snap, onSnap, windowHeight, peek, header, children }: Props) {

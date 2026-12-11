@@ -3,9 +3,10 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Location from 'expo-location';
 import { type Href, router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, Text, View, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Linking, ScrollView, Text, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { NightButton } from '@/components/NightButton';
 import { useAwake } from '@/lib/awake';
 import { sendCheckIn } from '@/lib/checkin';
 import {
@@ -84,28 +85,6 @@ function useHere(onMove: (p: LngLat) => void) {
   return here;
 }
 
-type BigProps = { title: string; onPress: () => void; primary?: boolean; label?: string; busy?: boolean; expanded?: boolean; style?: ViewStyle };
-
-/** A drive-mode button: at least 56 points, in the dim night colors. */
-function Big({ title, onPress, primary, label, busy, expanded, style }: BigProps) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      aria-expanded={expanded}
-      onPress={onPress}
-      disabled={busy}
-      style={[{
-        minHeight: 56, minWidth: 56, borderRadius: 14, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center',
-        borderWidth: 1, borderColor: primary ? night.glow : night.line, backgroundColor: primary ? night.glow : night.card,
-      }, busy && { opacity: 0.5 }, style]}>
-      {busy ? <ActivityIndicator color={primary ? night.onGlow : night.text} /> : (
-        <Text style={{ color: primary ? night.onGlow : night.text, fontSize: 18, fontWeight: '700' }}>{title}</Text>
-      )}
-    </Pressable>
-  );
-}
-
 const text = { color: night.text, fontSize: 17, lineHeight: 24 };
 const dim = { color: night.dim, fontSize: 15 };
 const card: ViewStyle = { backgroundColor: night.card, borderColor: night.line, borderWidth: 1, borderRadius: 16, padding: 16, gap: 10 };
@@ -165,7 +144,7 @@ export function DriveMode() {
         <Text style={text} role={trip.isError ? 'alert' : 'status'}>
           {trip.isError ? 'Could not read the route kept on this phone.' : 'No route is loaded. Plan one on the map, then tap Start.'}
         </Text>
-        <Big title="Back to the map" primary onPress={close} />
+        <NightButton title="Back to the map" primary onPress={close} />
       </>,
     );
   }
@@ -210,7 +189,7 @@ export function DriveMode() {
         <Text style={dim} role="heading" testID="drive-progress">
           {done ? `All ${t.stops.length} stops done` : `Stop ${t.at + 1} of ${t.stops.length}`}
         </Text>
-        <Big title="End" label="End drive mode" onPress={close} />
+        <NightButton title="End" label="End drive mode" onPress={close} />
       </View>
 
       <View style={card} testID="drive-card" aria-live="polite">
@@ -232,16 +211,16 @@ export function DriveMode() {
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {target ? (
-          <Big title={done ? 'Navigate back' : 'Navigate'} style={{ flex: 1 }} primary={done} expanded={navOpen} onPress={() => setNavOpen((o) => !o)}
+          <NightButton title={done ? 'Navigate back' : 'Navigate'} style={{ flex: 1 }} primary={done} expanded={navOpen} onPress={() => setNavOpen((o) => !o)}
             label={done ? 'Navigate back to the start' : `Navigate to ${stopName(next!)}`} />
         ) : null}
-        {next ? <Big title="Next stop" primary style={{ flex: 1 }} onPress={nextStop} label="Skip to the next stop" /> : null}
-        {done && !t.finish ? <Big title="End the drive" primary style={{ flex: 1 }} onPress={close} /> : null}
+        {next ? <NightButton title="Next stop" primary style={{ flex: 1 }} onPress={nextStop} label="Skip to the next stop" /> : null}
+        {done && !t.finish ? <NightButton title="End the drive" primary style={{ flex: 1 }} onPress={close} /> : null}
       </View>
       {navOpen && target ? (
         <View style={{ gap: 10 }} role="group" aria-label="Open directions in">
           {navApps(target, t.travel).map((app) => (
-            <Big key={app.name} title={app.name} label={`Open directions in ${app.name}`} onPress={() => void Linking.openURL(app.url)} />
+            <NightButton key={app.name} title={app.name} label={`Open directions in ${app.name}`} onPress={() => void Linking.openURL(app.url)} />
           ))}
         </View>
       ) : null}
@@ -251,22 +230,23 @@ export function DriveMode() {
           <Text style={[text, { fontWeight: '700' }]}>Are you a passenger?</Text>
           <Text style={dim}>Drivers keep their eyes on the road.</Text>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Big title="Yes" primary style={{ flex: 1 }} label="Yes, I am a passenger" onPress={() => answer(true)} />
-            <Big title="No" style={{ flex: 1 }} label="No, I am driving" onPress={() => answer(false)} />
+            <NightButton title="Yes" primary style={{ flex: 1 }} label="Yes, I am a passenger" onPress={() => answer(true)} />
+            <NightButton title="No" style={{ flex: 1 }} label="No, I am driving" onPress={() => answer(false)} />
           </View>
         </View>
       ) : check ? (
         <View style={{ gap: 8 }} role="group" aria-label={`Is ${stopName(check)} lit?`}>
           <Text style={dim}>Is {stopName(check)} lit?</Text>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Big title="Lit" style={{ flex: 1 }} label={`Lit: ${stopName(check)} is lit tonight`} busy={busy === 'lit'} onPress={() => tap('lit')} />
-            <Big title="Dark" style={{ flex: 1 }} label={`Dark: ${stopName(check)} is dark tonight`} busy={busy === 'dark'} onPress={() => tap('dark')} />
+            <NightButton title="Lit" style={{ flex: 1 }} label={`Lit: ${stopName(check)} is lit tonight`} busy={busy === 'lit'} onPress={() => tap('lit')} />
+            <NightButton title="Dark" style={{ flex: 1 }} label={`Dark: ${stopName(check)} is dark tonight`} busy={busy === 'dark'} onPress={() => tap('dark')} />
           </View>
         </View>
       ) : null}
       {note ? (
         <Text role={note.error ? 'alert' : 'status'} style={note.error ? { color: c.danger, fontSize: 15 } : text}>{note.text}</Text>
       ) : null}
+      <NightButton title="Light hunt" label="Open the kids' light hunt" onPress={() => router.push('/hunt' as Href)} />
     </>,
   );
 }
