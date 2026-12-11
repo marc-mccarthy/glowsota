@@ -21,7 +21,7 @@ import {
   type RouteRequest, routeRequest, type RouteStop, routeSummary, type Settings, TIMES, type Where,
 } from '@/lib/route';
 import { router, type Travel, withTimeout } from '@/lib/router';
-import { leaveNote } from '@/lib/tonight';
+import { asTonight, leaveNote } from '@/lib/tonight';
 import { estimateNote } from '@/lib/tours';
 import { configured, supabase } from '@/lib/supabase';
 import { c, s, screenReaderOnly } from '@/lib/theme';
@@ -163,7 +163,7 @@ export function RoutePlanner({ box, located, onAskLocation, home, searched, seas
   }
 
   const wanted = routeRequest(set, { box: area, me: located.point, home, place, from, to });
-  const req = asked && !('problem' in wanted) ? (tonight ? { ...wanted, tonight } : wanted) : null;
+  const req = asked && !('problem' in wanted) ? (tonight ? asTonight(wanted) : wanted) : null;
   const plan = usePlan(req, season);
   const route = req ? plan.data ?? null : null;
   const emptyText = req?.finish && req.where === 'trip'

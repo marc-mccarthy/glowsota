@@ -1,5 +1,5 @@
-import type { PlannedRoute } from '@/lib/route';
-import { clock, coldLine, emptyLine, isCold, isEvening, leaveNote, nightOf, tonightLine, tonightRequest, tonightSettings } from '@/lib/tonight';
+import { routeRequest, type PlannedRoute, type RouteRequest } from '@/lib/route';
+import { asTonight, clock, coldLine, emptyLine, isCold, isEvening, leaveNote, nightOf, tonightLine, tonightRequest, tonightSettings } from '@/lib/tonight';
 
 const route = (seconds: number, displays: number): PlannedRoute => ({
   stops: [], seconds, meters: 1, line: { type: 'LineString', coordinates: [] }, displays, lit: 0, estimated: false,
@@ -23,6 +23,16 @@ describe('tonight', () => {
     expect(r.meters).toBeCloseTo(5 * 1609.344, 3);
     expect(tonightRequest({ lng: -93, lat: 45 }, false, 10).where).toBe('place');
     expect(tonightSettings(true, 5)).toEqual({ where: 'me', goal: 'lights', minutes: 60, travel: 'drive', miles: 5, detour: 1 });
+  });
+
+  it('brings every plan opened from the card back to its start, as the card does', () => {
+    const at = { box: { minLng: -93.3, minLat: 44.9, maxLng: -93.2, maxLat: 45 }, me: null, home: null, place: { lng: -93.25, lat: 44.95 }, from: null, to: null };
+    const place = routeRequest({ ...tonightSettings(false, 5), where: 'place' }, at) as RouteRequest;
+    expect(asTonight(place)).toMatchObject({ tonight: true, finish: { lng: -93.25, lat: 44.95 } });
+    const area = routeRequest({ ...tonightSettings(false, 5), where: 'area' }, at) as RouteRequest;
+    expect(asTonight(area).finish).toEqual(area.start);
+    const trip = { ...place, where: 'trip' as const, finish: { lng: -93.1, lat: 45.1 } };
+    expect(asTonight(trip).finish).toEqual({ lng: -93.1, lat: 45.1 });
   });
 
   it('says how long, how many displays and when the family is home', () => {

@@ -169,3 +169,12 @@ test('with location refused, the card plans around the map center and says "back
   await expect(page.getByTestId('tonight-line')).toHaveText(/ · back by 7:31 pm$/);
   expect(asked.at(-1)).toMatchObject({ p_tonight: true, p_area: { type: 'Point', coordinates: [-93.2, 44.97] } });
 });
+
+test('with location refused, the route planned from Change also comes back to the start', async ({ page }) => {
+  await start(page, { route_stops: STOPS });
+  await page.getByTestId('tonight-card').getByRole('button', { name: "Change tonight's route" }).click();
+  const planner = page.getByTestId('route-planner');
+  await expect(planner.getByRole('button', { name: 'Around a place' })).toHaveAttribute('aria-pressed', 'true');
+  await planner.getByRole('button', { name: 'Plan route' }).click();
+  await expect(page.getByTestId('route-result').getByText('Then back to the start')).toBeVisible();
+});

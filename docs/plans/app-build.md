@@ -2060,6 +2060,12 @@ PART 2 COMPLETE
   320 px end-to-end test found Gingerbread, Peppermint, Nutcracker and Snowflake split across lines, and the new unit
   tests failed with no `nameSize`. Checks: typecheck, lint, hunt unit tests (21), end-to-end hunt (18 passed),
   screenshot at 320x640. One sizing rule, so no verifier round.
+- Done: part 3 chunk 8, Later pass, batch 38: every route planned from the Tonight card's Change comes back to its
+  start, as the card's own does, so with location refused "Around a place" (and any other Where but start to finish)
+  no longer ends at the last stop (`asTonight` in `src/lib/tonight.ts`, `RoutePlanner.tsx`, README). The card's start
+  staying the first map center stays in Later. Fail-first: the new unit test failed with no `asTonight`, and the new
+  end-to-end test found no "Then back to the start" with the old planner line. Checks: typecheck, lint, tonight and
+  route unit tests (48), end-to-end Tonight and route (50 passed). One small change, so no verifier round.
 - Next: the Later pass goes on through `## Later` (37 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
@@ -2094,8 +2100,7 @@ PART 2 COMPLETE
 - Moderation: the photo bucket takes files under the person's folder without an `add_photo` row (expert M4, chunk 14),
   and an upload closed mid-way (or whose `add_photo` reply is lost) leaves its files.
 - Moderation: weighting or clearing idle anonymous accounts waits for a later pass.
-- Tonight: with location refused, Change (or any chip after Go) plans "around a place" without the way back; give
-  `place` the return leg or say so. The card's start stays the first map center after the map pans.
+- Tonight: with location refused, the card's start stays the first map center after the map pans.
 - Tonight: the card's "home by" is exact even when the times are the straight-line estimate; its cached plan
   (5 minutes) uses the time it was planned, and the planner's "Leave at" stays until the panel redraws; "home by" assumes the start is home.
 - Tonight: "Best route here", "Plan a lights route" and Go all start routes on the same screen, two of them gold.

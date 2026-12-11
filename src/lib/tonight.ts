@@ -32,6 +32,11 @@ export function tonightRequest(start: LngLat, located: boolean, miles: number): 
   };
 }
 
+/** A plan opened from the card keeps tonight's rules and, as the card's own route does, comes back to its start. */
+export function asTonight(req: RouteRequest): RouteRequest {
+  return { ...req, tonight: true, finish: req.finish ?? req.start };
+}
+
 /** "8:15 pm". */
 export function clock(d: Date): string {
   const h = d.getHours() % 12 || 12;
