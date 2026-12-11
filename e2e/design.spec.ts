@@ -73,6 +73,7 @@ test('the display panel shows photos and the check-in right after its actions', 
   const checkIn = await top('Are you there now?');
   expect(share).toBeLessThan(photo.y);
   expect(photo.y + photo.height).toBeLessThan(checkIn);
+  expect(checkIn, 'the check-in comes before Add photos, which few families use').toBeLessThan(await top('Add photos'));
   expect(checkIn).toBeLessThan(await top('Add to tour'));
   // The city and poster links share one line, so they leave no gap under the address.
   expect(Math.abs((await top('More lights in', false)) - (await top('Posted by', false)))).toBeLessThan(4);

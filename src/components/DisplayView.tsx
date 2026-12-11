@@ -238,10 +238,6 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
           </ScrollView>
         )}
         <PhotoViewer photos={d.photos} title={d.title} index={viewing} onIndex={setViewing} onReport={reportPhoto} />
-        <View>
-          <Button title="Add photos" ghost style={{ alignSelf: 'flex-start' }} busy={busy === 'photo'} onPress={() => !needEmail() && addPhotos()} />
-          <ActionNote note={note} spot="photo" />
-        </View>
         {d.status === 'live' && !d.owner && (
           <View>
             <View style={s.card}>
@@ -254,6 +250,10 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
             <ActionNote note={note} spot="checkin" />
           </View>
         )}
+        <View>
+          <Button title="Add photos" ghost style={{ alignSelf: 'flex-start' }} busy={busy === 'photo'} onPress={() => !needEmail() && addPhotos()} />
+          <ActionNote note={note} spot="photo" />
+        </View>
         {d.status === 'live' && <AddToTour displayId={d.id} returnTo={returnTo} />}
         {d.status === 'live' && (
           <View>

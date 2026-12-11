@@ -157,8 +157,8 @@ the rounded group clips anything outside.
 
 In order: a "waiting for review" or "sample listing" note when one applies, the title and address,
 the city and poster links on one line, the lit and owner chips, Directions, then star, save and
-share in one row. Then the owner's controls (owners only), the photos, "Add photos", the "Are you
-there now?" check-in (visitors only), Add to tour and Follow. Season, hours and the other details,
+share in one row. Then the owner's controls (owners only), the photos, the "Are you there now?"
+check-in (visitors only), "Add photos", Add to tour and Follow. Season, hours and the other details,
 the guide credit, tags, visiting manners, the description, comments, claiming and reporting follow
 below. An action's message shows right under the button that was tapped, as `noteSpot` in
 `src/lib/display.ts` places it (`ActionNote.tsx`): Post's under the Post row, a reply's under the reply

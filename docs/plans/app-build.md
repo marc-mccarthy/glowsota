@@ -1899,7 +1899,12 @@ PART 2 COMPLETE
   both claims reach the queue). Fail-first: the new unit test got the raw "report limit reached"; test38 failed on
   "a claim a ban turned down … says its sender was banned" before 0047. Checks: typecheck, lint, social unit tests
   (15), `test:db` (688 passes), end-to-end tours, owner, social and moderation (92 passed). Verifier: PASS.
-- Next: the Later pass goes on through `## Later` (52 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 13: the "Are you there now?" check-in comes right after the photos, and
+  "Add photos" (email accounts only, and rarer) moves under it (`DisplayView.tsx`, `docs/design.md`). At the phone's
+  half stop the check-in still needs a scroll, as the photos-first DECISION (Google Maps' place sheet) stands.
+  Fail-first: the new order check in `e2e/design.spec.ts` failed with the old order. Checks: end-to-end design,
+  display, check-in and owner (68 passed), a11y display scans (12 passed), screenshot at 390x844.
+- Next: the Later pass goes on through `## Later` (51 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Later
@@ -1907,7 +1912,6 @@ PART 2 COMPLETE
 - Lit and not-yet-checked pins are close warm hues (`#ffd166`, `#f4a261`); there is no legend.
 - Clusters are always solid gold (`Map.web.tsx` cluster layer), whatever their displays' lit state.
 - The route fit keeps 64 px clear on the right (`routeFitPadding`), so an edge stop can touch the map buttons.
-- The "Are you there now?" check-in sits under the photos and "Add photos", off screen at the phone's half stop.
 - With a display or route open, the phone sheet moves only by its handle; a drag on its content scrolls.
 - Apple Maps opens one stop at a time with the label "Apple Maps, stop 1 of 3" (`RouteParts.tsx:62-70`).
 - The photo viewer has no swipe (`PhotoViewer.tsx`).
