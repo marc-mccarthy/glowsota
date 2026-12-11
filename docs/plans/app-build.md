@@ -1904,7 +1904,16 @@ PART 2 COMPLETE
   half stop the check-in still needs a scroll, as the photos-first DECISION (Google Maps' place sheet) stands.
   Fail-first: the new order check in `e2e/design.spec.ts` failed with the old order. Checks: end-to-end design,
   display, check-in and owner (68 passed), a11y display scans (12 passed), screenshot at 390x844.
-- Next: the Later pass goes on through `## Later` (51 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 14: the planner opened by the Tonight card's Change before dusk says
+  "Leave at 5:05 pm, as the lights come on." (`leaveNote` in `src/lib/tonight.ts`, sharing `tonightLine`'s check that
+  the time has not passed); a Worker test covers the 404 and `noindex` for a missing city and tour page; drive mode and
+  the light hunt show errors in a dimmer `night.danger` red (`#d65a5a`, 5.1:1 on the card, `docs/design.md`). Folded
+  into the Tonight cached-plan item: a result left open past the leave time keeps its line until the panel redraws.
+  Fail-first: the `leaveNote` unit test and the new end-to-end test failed with no line; the Worker test failed with
+  the row check taken out of `headFor`; the two theme tests failed with `c.danger`. Checks: typecheck, lint, theme and
+  tonight unit tests (37), Worker tests (18), end-to-end drive, hunt, Tonight, route and a11y (144 passed). Verifier:
+  PASS; its notes were this log's Later lines, fixed here.
+- Next: the Later pass goes on through `## Later` (50 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Later
@@ -1954,10 +1963,8 @@ PART 2 COMPLETE
 - Tonight: with location refused, Change (or any chip after Go) plans "around a place" without the way back; give
   `place` the return leg or say so. The card's start stays the first map center after the map pans.
 - Tonight: the card's "home by" is exact even when the times are the straight-line estimate; its cached plan
-  (5 minutes) uses the time it was planned; "home by" assumes the start is home; "yet" reads oddly after 10 p.m.
+  (5 minutes) uses the time it was planned, and the planner's "Leave at" stays until the panel redraws; "home by" assumes the start is home; "yet" reads oddly after 10 p.m.
 - Tonight: "Best route here", "Plan a lights route" and Go all start routes on the same screen, two of them gold.
-- Tonight: the route planner shows no "Leave at" when it plans before dusk (`RoutePlanner.tsx:130`); the Worker
-  tests cover the 404 for a missing display only, not city or tour pages (verifier, batch 2).
 - Tonight: owner times are compared with the device clock, so a phone in another time zone is off by the difference.
 - Tonight: hot-street stops always use dusk to 10 p.m.; a reversed loop can run slightly over on one-way streets;
   time freed by dropped stops is not refilled; a lit check-in after 10 p.m. does not keep an unknown-hours stop.
@@ -1969,8 +1976,7 @@ PART 2 COMPLETE
 - Drive mode: leaving by the back gesture keeps the trip on the phone, but Start and Go always start a fresh trip
   (no "carry on").
 - Drive mode: stations do not load when drive mode first opens without signal.
-- Drive mode: errors use the bright `danger` red on black (4.5:1, but glare); the robot check can appear in its light
-  theme.
+- Drive mode: the robot check can appear in its light theme.
 - Drive mode: Tonight without location starts and ends at the map center, so "Navigate back" goes there; a planner
   trip keeps the exact start (the phone's position) in `drive-trip` until End, where Tonight rounds it to about 100 m.
 - Light hunt: replace the emoji with Antigravity art (one picture per item, no text); several emoji only hint at

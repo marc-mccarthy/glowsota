@@ -20,7 +20,7 @@ import { stopLabel, stopName } from '@/lib/route';
 import { track } from '@/lib/telemetry';
 import { visitorSession } from '@/lib/stars';
 import { configured, supabase } from '@/lib/supabase';
-import { c, night } from '@/lib/theme';
+import { night } from '@/lib/theme';
 
 const keep = (trip: Trip | null) =>
   (trip ? AsyncStorage.setItem(TRIP_KEY, JSON.stringify(trip)) : AsyncStorage.removeItem(TRIP_KEY)).catch((e) =>
@@ -295,7 +295,7 @@ export function DriveMode() {
         <Text style={dim} role="status">Waiting for a closer location to check in…</Text>
       ) : null}
       {note ? (
-        <Text role={note.error ? 'alert' : 'status'} style={note.error ? { color: c.danger, fontSize: 15 } : text}>{note.text}</Text>
+        <Text role={note.error ? 'alert' : 'status'} style={note.error ? { color: night.danger, fontSize: 15 } : text}>{note.text}</Text>
       ) : null}
       {t.passenger === false ? null : (
         <NightButton ref={hunt} title="Light hunt" label="Open the kids' light hunt" onPress={() => router.push('/hunt' as Href)} />

@@ -199,6 +199,7 @@ button, sits last. It uses its own
 | `night.dim` | `#8b96b0` | Secondary text. |
 | `night.glow` | `#c99a3a` | The solid button and the FM line: a dimmer gold. |
 | `night.onGlow` | `#000000` | Labels on `night.glow`. |
+| `night.danger` | `#d65a5a` | Error lines: a dimmer red (5.1:1 on the card). |
 
 ### Light hunt (`LightHunt.tsx`)
 

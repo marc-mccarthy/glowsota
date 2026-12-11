@@ -77,6 +77,18 @@ test('a display that is not live, or not found, is kept out of search results', 
   assert.doesNotMatch(html, /og:/);
 });
 
+test('a missing city or tour answers 404 and is kept out of search results', async () => {
+  const id = '0f8fad5b-d9cb-469f-a165-70867728950e';
+  fakeDb({ city_page: null, tour_detail: null });
+  for (const path of ['/mn/nowhere', `/tour/${id}`]) {
+    const gone = await get(path);
+    assert.equal(gone.status, 404, path);
+    const html = await gone.text();
+    assert.match(html, /noindex/, path);
+    assert.doesNotMatch(html, /og:/, path);
+  }
+});
+
 test('a display with no approved photo or words gets the icon and a plain line', () => {
   const head = headFor(pageFor('/d/x'), { ...LIVE, description: null, photos: [] }, { origin: ORIGIN, supabaseUrl: DB });
   assert.equal(head.image, `${ORIGIN}/icon-512.png`);

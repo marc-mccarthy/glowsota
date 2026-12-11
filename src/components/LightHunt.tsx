@@ -15,7 +15,7 @@ import { useReducedMotion } from '@/lib/motion';
 import { loginHref } from '@/lib/next';
 import type { RouteStop } from '@/lib/route';
 import { visitorSession } from '@/lib/stars';
-import { c, night } from '@/lib/theme';
+import { night } from '@/lib/theme';
 
 const text = { color: night.text, fontSize: 17, lineHeight: 24 };
 const dim = { color: night.dim, fontSize: 15, lineHeight: 21 };
@@ -182,7 +182,7 @@ function Setup({ stops, onStart }: { stops: RouteStop[]; onStart: (hunt: Hunt) =
         </View>
       ) : null}
 
-      {error ? <Text role="alert" style={{ color: c.danger, fontSize: 15 }}>{error}</Text> : null}
+      {error ? <Text role="alert" style={{ color: night.danger, fontSize: 15 }}>{error}</Text> : null}
       <NightButton title="Start the hunt" primary onPress={start} />
     </>
   );
@@ -354,7 +354,7 @@ function End({ hunt, onChange }: { hunt: Hunt; onChange: (hunt: Hunt | null) => 
           />
         </View>
       ) : null}
-      {note ? <Text role={note.error ? 'alert' : 'status'} style={note.error ? { color: c.danger, fontSize: 15 } : text}>{note.text}</Text> : null}
+      {note ? <Text role={note.error ? 'alert' : 'status'} style={note.error ? { color: night.danger, fontSize: 15 } : text}>{note.text}</Text> : null}
 
       <View style={[wrap, { flexWrap: 'nowrap' }]}>
         <NightButton title="Keep playing" style={{ flex: 1 }} onPress={() => onChange({ ...hunt, ended: false })} />

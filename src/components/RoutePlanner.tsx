@@ -20,6 +20,7 @@ import {
   type RouteRequest, routeRequest, type RouteStop, routeSummary, type Settings, TIMES, type Where,
 } from '@/lib/route';
 import { router, type Travel, withTimeout } from '@/lib/router';
+import { leaveNote } from '@/lib/tonight';
 import { estimateNote } from '@/lib/tours';
 import { configured, supabase } from '@/lib/supabase';
 import { c, s, screenReaderOnly } from '@/lib/theme';
@@ -121,11 +122,13 @@ function Result({ route, req, season, returnTo, onOpen }: { route: PlannedRoute;
   const startDrive = useStartDrive();
   const back = req.where === 'home' ? 'Then back home' : loop ? 'Then back to the start' : 'Then on to your finish';
   const then = req.goal === 'date' && loop && !route.treat ? `${back}: no cafe or dessert place is a short walk from the last stop.` : back;
+  const leave = leaveNote(route, new Date());
   return (
     <View style={{ gap: 12 }} testID="route-result">
       <View style={{ gap: 4 }}>
         <Text role="heading" style={s.h2}>Your lights route</Text>
         <Text style={s.text} testID="route-summary">{routeSummary(route)}</Text>
+        {leave ? <Text style={s.text} testID="route-leave">{leave}</Text> : null}
         {route.estimated ? <Text style={s.dim}>{estimateNote(req.travel)}</Text> : null}
       </View>
       <View>
