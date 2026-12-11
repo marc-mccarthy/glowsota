@@ -1,4 +1,5 @@
 import type { LngLat } from '@/lib/geocoder';
+import { outsideFetch } from '@/lib/outside';
 
 /** How cold it feels outside, in °F; a paid provider can replace the free one. */
 export type Weather = {
@@ -15,7 +16,7 @@ export function windChill(tempF: number, mph: number): number {
 type Fetcher = (url: string, init: { signal?: AbortSignal }) => Promise<Pick<Response, 'ok' | 'status' | 'json'>>;
 
 /** Open-Meteo: free, no key. It gets the start to about 1 km, never the house. */
-export function openMeteo(base: string, fetcher: Fetcher = (url, init) => fetch(url, init)): Weather {
+export function openMeteo(base: string, fetcher: Fetcher = outsideFetch): Weather {
   return {
     async windChill(at, signal) {
       const url = new URL('/v1/forecast', base);

@@ -2380,7 +2380,24 @@ PART 3 COMPLETE
   a star from an anonymous visitor (2 to 3); Save from an anonymous visitor opens email sign-in, as designed.
 - DECISION: pan rather than `react-native-keyboard-controller`: one setting covers every screen and the bottom sheet
   with no new native package; the screen's top slides out of view while typing, as in many Android apps.
-- Next: Part 4 chunk 4, the rest of `## Part 4 checks` and every Part 2 feature on the Android emulator.
+- Done: part 4 chunk 4, slice (f), place search in the apps: Photon refused the Android app's searches (HTTP 403 to
+  the stock `okhttp/4.12.0` agent; the same query without it got 200), so search said "Search is not working right
+  now". Photon's maintainers block stock library agents (komoot/photon issue 910), and the OSRM demo server's policy
+  asks for an app agent too. `outsideFetch` (`src/lib/outside.ts`) sends `LitAndFound/1.0 (+<the PROD site>)` from the
+  apps to Photon (search and date-night treats), OSRM and Open-Meteo; the web keeps the browser's own agent, since a
+  changed one could start a CORS preflight. Test: `outside.test.ts` (3): a stub without the agent failed both phone
+  cases; the real file passes. Emulator, with the geocoder pointed at the fake backend because Photon now refuses this
+  Mac's connections outright: the request carried the app's agent, "Edina, Minnesota" was offered, and choosing it
+  flew the map there. Checks: typecheck, lint, `geocoder`, `router`, `weather` unit tests (26 passed), `build:web`,
+  `search`, `route`, `date` and `tonight` end-to-end specs (78 passed). Also seen on the emulator this session: the
+  near list (distance, lit state, stars, photos), "Best route here" (7 stops, OSRM road times and line), drive mode
+  (dark card, Next stop and Previous stop, Navigate offering Google Maps and Waze, Google Maps opening the directions
+  and the trip kept on return).
+- DECISION: the existing Photon NEEDS-HUMAN (line 284) is now more pressing: on 2026-12-07 Photon narrowed its demo
+  server to "very occasional searches" (komoot/photon PR 1169), and a search box sends one per typing pause.
+- Next: Part 4 chunk 4, the rest of `## Part 4 checks` and the remaining Part 2 features on the Android emulator (tours,
+  social and profile, owner claims, the add form's submit, city pages, trending, account deletion, light hunt, date
+  night, filters).
 
 ## Part 4 checks
 
@@ -2413,3 +2430,5 @@ PART 3 COMPLETE
 - `phonePoint` has no time limit, where the web gives up after 15 s; race it against a timeout so Near me never waits on "Finding your location…".
 - In the apps, the refused-location message still says "blocked for this site … browser settings" (`NearList.tsx`); use app wording.
 - `useSignInLinks` and `signInRedirect` have no tests of their own (only the link parser is tested).
+- Native map: a fitted route can put numbered stops under the search box and filter chips; the fit's top padding leaves
+  out the floating search and chips (seen on Android with "Best route here").
