@@ -2191,7 +2191,18 @@ PART 2 COMPLETE
   Fail-first: the new `test49.sql` failed on the old migrations, and the new `freshOf` unit test failed against a stub
   that used the fetch time; both then passed. Checks: test:db (exit 0, 720 PASS, no FAIL), typecheck, lint, map files
   unit tests (15), build:web, end-to-end map files (16 passed). Small and test-proved, so no verifier round.
-- Next: the Later pass goes on through `## Later` (16 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 59: the three scale items close with no code change. PROD's Worker
+  compresses the app code: the 1.7 MB common bundle arrives as 483 KB brotli or 469 KB gzip with
+  `cache-control: public, max-age=31536000, immutable` (curl of the live site, 2026-12-11), and the offline service
+  worker keeps it after the first visit. DECISION: no route splitting now; about 470 KB once per release is a 1 to 2
+  second first load on a phone, and splitting Expo Router's web build is a larger change than that is worth before the
+  store apps. DECISION: the heat map (120 to 180 ms over a metro view), routes over 25 miles (about 300 ms) and the
+  rare filters (52 to 81 ms) stay as they are: each is one call per pan or per plan, measured at 100,000 synthetic
+  displays, many times a real season; a heat grid refreshed by cron cannot serve every filter mix. DECISION:
+  `displays_in_bbox` keeps stopping at the first 2,000 in view (`0040_scale.sql:176`), so a wide view stays fast; the
+  map clusters at that zoom, zooming in shows every pin, and Top rated returns the best. DECISION: address search
+  stays unsorted by distance, as each suggestion names its city.
+- Next: the Later pass goes on through `## Later` (13 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Part 4 checks
@@ -2230,11 +2241,4 @@ PART 2 COMPLETE
   next one; 800 m is straight-line, so a river or freeway can make it a long walk.
 - Date night: the walk is timed with the way back, then ends at the treat, so it can run a few minutes over 30 or 60
   and leaves out the walk back to the car; a saved tour drops the treat; "This map area" from outside the area loops back to its middle.
-- Scale: the heat map over a metro or state view (120 to 180 ms) and routes over 25 miles (about 300 ms) sum every
-  display; a cron-refreshed heat grid and per-street totals would bring them under 50 ms.
-- Scale: rare filters the timing script skips miss 50 ms: a top-rated metro map with `ticketed` (81 ms) or newly added
-  (52 ms), trending far from any busy display (55 ms).
-- Scale: the app code is 2.7 MB before compression; check the Worker compresses it and split the map and route
-  planner out of the first load. `displays_in_bbox` returns any 2,000 of a metro view, not the best; address search
-  is not sorted by distance (it takes 0.3 ms on 1.1 million addresses).
 
