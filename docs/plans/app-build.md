@@ -1948,7 +1948,17 @@ PART 2 COMPLETE
   photo (`display_detail` lists the cover first, then the rest oldest first: `0048_cover_first.sql`, `test39.sql`,
   README). Fail-first: test39 failed on "the cover photo comes first" with the 0042 function and passed with 0048.
   Checks: `test:db` (690 passes, no failures). One ordering change in SQL, so no verifier round.
-- Next: the Later pass goes on through `## Later` (45 items left, two shortened): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 20 (announcements): the Tonight card keeps one status region on the page
+  that holds only its message (finding, the empty night, or the route line), with the error and the buttons outside
+  it, so each state is read once; iPhone VoiceOver, which ignores live regions, now hears a ready route, the Tonight
+  card's state and each light hunt cheer through `useAnnounce` (`src/lib/announce.ts`, `AccessibilityInfo
+  .announceForAccessibility`, keyed so a redraw stays silent and a second line in a row is read again;
+  `docs/design.md`). Fail-first: the announce unit tests failed with no hook; the new Tonight end-to-end test failed
+  with the old card (its status region held only the empty line and went when the route came). Checks: typecheck,
+  lint, announce unit tests (3), end-to-end Tonight, route, hunt, a11y and date night (132 passed), then Tonight and
+  a11y again after the verifier's fixes (88 passed), phone screenshot of the cold card. Verifier: PASS; its notes on
+  the buttons and the error sitting in the region are fixed above, its iPhone re-read note went to Later.
+- Next: the Later pass goes on through `## Later` (46 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Later
@@ -2040,7 +2050,7 @@ PART 2 COMPLETE
 - Analytics: Sentry gets the raw stack text, not parsed frames, so it cannot group by line or map web code back to
   source; send frames and upload source maps with the builds. A mistyped DSN is only caught at run time; check it in
   `scripts/check-bundle.mjs`.
-- Accessibility: the Tonight card's empty and route states replace its loading row instead of filling a region already
-  on the page (`TonightCard.tsx:80`); on iPhone a status region is not read when it changes (use
-  `AccessibilityInfo.announceForAccessibility` for the hunt's cheers and route ready); on desktop the filter row's
-  scroll arrows half cover a focused chip (2.4.12, AAA) and come after every chip in Tab order (`ChipRow.tsx`).
+- Accessibility: on desktop the filter row's scroll arrows half cover a focused chip (2.4.12, AAA) and come after every
+  chip in Tab order (`ChipRow.tsx`).
+- Accessibility: on iPhone the Tonight card reads its line again each time it comes back after a display or the
+  planner closes (`useAnnounce` speaks on mount); check with VoiceOver in Part 4 chunk 4.

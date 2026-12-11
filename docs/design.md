@@ -267,7 +267,9 @@ device asks for reduced motion.
 - **Do** start a control's accessibility label with its visible words (WCAG 2.5.3), so voice control can say
   them: a chip reading "3 miles" is "Within 3 miles", never "Within 3 mi" or a different phrase.
 - **Do** move focus to whatever replaces the control just pressed (`moveFocus` in `src/lib/focus.ts`), and put
-  messages that appear later inside a live region already on the screen.
+  messages that appear later inside a live region already on the screen. iPhone VoiceOver ignores live regions,
+  so a ready route, the Tonight card's state and a light hunt cheer also go through `useAnnounce`
+  (`src/lib/announce.ts`).
 - **Do** keep the browser's focus ring; where a rounded card clips it, draw it inside (`outlineOffset`).
 - **Do** show a busy button as `aria-busy` that ignores presses (`Button`, `NightButton`); never disable it while
   it works, since a disabled web button drops focus.

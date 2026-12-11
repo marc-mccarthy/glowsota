@@ -111,6 +111,19 @@ test.describe('around me', () => {
     await expect(card.getByRole('button', { name: 'Look 10 miles out' })).toHaveCount(0);
   });
 
+  // 4.1.3: the empty night and the ready route are read from one status region that stays on the page.
+  test('the empty night and the route that follows are read from the same status region', async ({ page }) => {
+    const asked: Asked = [];
+    await start(page, { route_stops: (args) => (asked.push(args), asked.length > 1 ? STOPS : []) });
+    const card = page.getByTestId('tonight-card');
+    const region = card.getByRole('status');
+    await expect(region).toHaveText('Nothing confirmed lit near you yet tonight.');
+    const kept = await region.elementHandle();
+    await card.getByRole('button', { name: 'Look 10 miles out' }).click();
+    await expect(card.getByTestId('tonight-line')).toBeVisible();
+    expect(await kept!.evaluate((e) => (e.isConnected ? e.textContent : 'gone'))).toContain('31-minute drive');
+  });
+
   test('a failed plan says so and can try again', async ({ page }) => {
     let fail = true;
     await start(page, { route_stops: () => (fail ? rpcError(500, 'down') : STOPS) });

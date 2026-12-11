@@ -6,6 +6,7 @@ import { ActivityIndicator, Animated, Pressable, ScrollView, Text, TextInput, Vi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NightButton } from '@/components/NightButton';
+import { useAnnounce } from '@/lib/announce';
 import { readTrip, TRIP_KEY } from '@/lib/drive';
 import {
   carCode, claimHouse, cleanCode, cleanNames, codeSize, favoriteChoices, finish, type Hunt, HUNT_KEY, isCode, item, lastClaimer, lineCount,
@@ -213,6 +214,7 @@ function Play({ hunt, stops, onChange }: { hunt: Hunt; stops: RouteStop[]; onCha
   const [shown, setShown] = useState(0);
   // Counted, so a second line in a row pops again.
   const [cheer, setCheer] = useState<{ message: string; n: number } | null>(null);
+  useAnnounce(cheer?.message ?? null, cheer?.n);
   const done = <NightButton title="Finish the hunt" onPress={() => onChange(finish(hunt, stops))} />;
 
   if (hunt.mode === 'house') {

@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 import { Button } from '@/components/Button';
 import { useStartDrive } from '@/components/DriveMode';
 import { type Opening, usePlan } from '@/components/RoutePlanner';
+import { useAnnounce } from '@/lib/announce';
 import { newTrip } from '@/lib/drive';
 import type { Season } from '@/lib/filters';
 import type { LngLat } from '@/lib/geocoder';
@@ -22,6 +23,8 @@ type Props = {
   onOpen: (opening: Opening) => void;
   onHide: () => void;
 };
+
+const EMPTY = 'Nothing confirmed lit near you yet tonight.';
 
 /** Whether "Not tonight" hid the card for this night; undefined until the device answers. */
 export function useTonightHidden() {
@@ -59,43 +62,41 @@ export function TonightCard({ start, located, season, onOpen, onHide }: Props) {
       driveOnly: cold,
     });
 
-  let body: React.ReactNode;
+  const line = route?.stops.length ? tonightLine(route, new Date(), located) : null;
+  useAnnounce(plan.isError ? null : route ? (line ?? EMPTY) : null, plan.isError ? null : route);
+
+  let message: React.ReactNode = null;
+  let actions: React.ReactNode = null;
   if (plan.isError) {
-    body = (
+    actions = (
       <View style={[s.row, { flexWrap: 'nowrap' }]}>
         <Text role="alert" style={[s.error, { flexShrink: 1 }]}>Could not plan tonight&apos;s route.</Text>
         <Button title="Try again" ghost onPress={() => plan.refetch()} />
       </View>
     );
   } else if (!route) {
-    body = (
-      <View style={s.row} aria-live="polite">
+    message = (
+      <View style={s.row}>
         <ActivityIndicator color={c.glow} />
         <Text style={s.dim}>Finding tonight&apos;s lights…</Text>
       </View>
     );
   } else if (!route.stops.length) {
-    body = (
-      <View style={{ gap: 8 }}>
-        <Text style={s.text} role="status">Nothing confirmed lit near you yet tonight.</Text>
-        {miles < WIDER_MILES ? <Button title={`Look ${WIDER_MILES} miles out`} ghost style={{ alignSelf: 'flex-start' }} busy={plan.isFetching} onPress={() => setMiles(WIDER_MILES)} /> : null}
-      </View>
-    );
+    message = <Text style={s.text}>{EMPTY}</Text>;
+    if (miles < WIDER_MILES) actions = <Button title={`Look ${WIDER_MILES} miles out`} ghost style={{ alignSelf: 'flex-start' }} busy={plan.isFetching} onPress={() => setMiles(WIDER_MILES)} />;
   } else {
-    body = (
-      <View style={{ gap: 8 }}>
-        <Text style={s.text} testID="tonight-line">{tonightLine(route, new Date(), located)}</Text>
-        <View style={[s.row, { flexWrap: 'nowrap' }]}>
-          <Button title="Go" label="Go: start tonight's drive" style={{ flex: 1 }} busy={plan.isFetching}
-            onPress={() => startDrive(newTrip(route.stops, req.travel, req.start, req.finish))} />
-          <Button title="Change" label="Change tonight's route" ghost style={{ flex: 1 }} onPress={change} />
-        </View>
+    message = <Text style={s.text} testID="tonight-line">{line}</Text>;
+    actions = (
+      <View style={[s.row, { flexWrap: 'nowrap' }]}>
+        <Button title="Go" label="Go: start tonight's drive" style={{ flex: 1 }} busy={plan.isFetching}
+          onPress={() => startDrive(newTrip(route.stops, req.travel, req.start, req.finish))} />
+        <Button title="Change" label="Change tonight's route" ghost style={{ flex: 1 }} onPress={change} />
       </View>
     );
   }
 
   return (
-    <View style={[s.card, { gap: 6 }]} testID="tonight-card" role="region" aria-label="Tonight">
+    <View style={[s.card, { gap: 8 }]} testID="tonight-card" role="region" aria-label="Tonight">
       <View style={[s.row, { justifyContent: 'space-between', flexWrap: 'nowrap' }]}>
         <Text role="heading" style={s.h2}>Tonight</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Not tonight: hide this until tomorrow" onPress={onHide}
@@ -104,7 +105,9 @@ export function TonightCard({ start, located, season, onOpen, onHide }: Props) {
         </Pressable>
       </View>
       {cold ? <Text style={s.dim} testID="tonight-cold">{coldLine(chill.data!)}</Text> : null}
-      {body}
+      {/* One status region that stays on the page and holds only the message, so each state is read out once. */}
+      <View role="status" accessibilityLiveRegion="polite">{message}</View>
+      {actions}
     </View>
   );
 }

@@ -9,6 +9,7 @@ import { PopularTours, YourTours } from '@/components/PopularTours';
 import { RouteActions, StopRow } from '@/components/RouteParts';
 import { SaveTour } from '@/components/SaveTour';
 import { SearchBox } from '@/components/SearchBox';
+import { useAnnounce } from '@/lib/announce';
 import { newTrip } from '@/lib/drive';
 import type { Season } from '@/lib/filters';
 import { findTreat, type LngLat, type Treat } from '@/lib/geocoder';
@@ -165,6 +166,11 @@ export function RoutePlanner({ box, located, onAskLocation, home, searched, seas
   const req = asked && !('problem' in wanted) ? (tonight ? { ...wanted, tonight } : wanted) : null;
   const plan = usePlan(req, season);
   const route = req ? plan.data ?? null : null;
+  const emptyText = req?.finish && req.where === 'trip'
+    ? 'No time to stop on the way. Try more time or more miles off the way.'
+    : 'No displays within reach here. Try more time, a wider distance or another area.';
+  const ready = route && !plan.isPending ? route : null;
+  useAnnounce(ready ? (ready.stops.length ? `Your lights route: ${routeSummary(ready)}` : emptyText) : null, ready);
 
   useEffect(() => {
     onRoute(route);
@@ -250,11 +256,7 @@ export function RoutePlanner({ box, located, onAskLocation, home, searched, seas
         ) : null}
         {req && route && !route.stops.length ? (
           <View style={s.card}>
-            <Text style={s.text}>
-              {req.finish && req.where === 'trip'
-                ? 'No time to stop on the way. Try more time or more miles off the way.'
-                : 'No displays within reach here. Try more time, a wider distance or another area.'}
-            </Text>
+            <Text style={s.text}>{emptyText}</Text>
           </View>
         ) : null}
         {req && !!route?.stops.length && !plan.isPending ? <Text style={screenReaderOnly}>Your lights route: {routeSummary(route)}</Text> : null}
