@@ -1,7 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { act, renderHook } from '@testing-library/react-native';
 
-import { hasEmail, photoUrl, supabase, useSession } from './supabase';
+import { authFlow, hasEmail, photoUrl, supabase, useSession } from './supabase';
 
 function loadWith(env: { url?: string; key?: string }) {
   const saved = { ...process.env };
@@ -31,6 +31,12 @@ test('with both keys the client is configured and uses the project URL', () => {
   expect(mod.configured).toBe(true);
   expect(mod.photoUrl('a.jpg')).toBe('https://abc.supabase.co/storage/v1/object/public/photos/a.jpg');
   expect(loadWith({ url: 'https://abc.supabase.co' }).configured).toBe(false);
+});
+
+test('the apps sign in with a one-time code only they can redeem; the web keeps its link', () => {
+  expect(authFlow('ios')).toBe('pkce');
+  expect(authFlow('android')).toBe('pkce');
+  expect(authFlow('web')).toBe('implicit');
 });
 
 test.each([null, undefined, ''])('photoUrl gives nothing for %p', (path) => {

@@ -2433,6 +2433,13 @@ PART 3 COMPLETE
   poster bringing back a claimed home keeps the owner's times" with the 0052 function, and passes with 0057. Checks:
   `test:db` (722 passes, no failures). One SQL function, so no verifier round.
 - NEEDS-HUMAN: push `0057_owner_times.sql` to DEV, then PROD (the deploy job does it on push).
+- Done: orchestrator request 1: app sign-in links use PKCE (`src/lib/supabase.ts` `authFlow`: `pkce` in the apps,
+  the web unchanged; `src/lib/signin.ts` `linkCode` and `signInFromLink`). An opened link signs in only through
+  `exchangeCodeForSession(code)`, which needs the verifier kept on the phone that asked; tokens after `#` are never
+  read, and `setSession` is gone. The same link is handled once. Fail-first: the nine new tests failed with no
+  `linkCode`, `signInFromLink` or `authFlow`; now 22 pass (a planted token link calls neither `setSession` nor the
+  exchange; a `?code=` link is exchanged; a refused code gives a message). Checks: typecheck, lint on the four files.
+  Not seen on a phone: no email reaches the emulator, so the full emailed-link sign-in is under `## Part 4 checks`.
 - Next: Part 4 chunk 5, push notifications.
 
 ## Part 4 checks
@@ -2450,6 +2457,8 @@ PART 3 COMPLETE
 - iPhone keyboard: the keyboard covers the app on iOS too (Expo's keyboard guide), and pan is Android only. Check on
   iOS that the add form's lower fields and the comment box stay in view while typing; if not, use
   `react-native-keyboard-controller`'s `KeyboardAwareScrollView` there.
+- Sign-in in the apps (PKCE, orchestrator request 1): ask for a link in the app, open the email on the same phone and
+  check it signs in on the page you started from; open the same link on another phone and check it signs no one in.
 - Accessibility: on iPhone the Tonight card reads its line again each time it comes back after a display or the
   planner closes (`useAnnounce` speaks on mount); check with VoiceOver in Part 4 chunk 4.
 
@@ -2461,11 +2470,9 @@ PART 3 COMPLETE
 - Native heat map button reports `selected` where the web reports pressed.
 - `app.config.ts`: a set variant with no `EXPO_PUBLIC_SUPABASE_URL` passes the project check; consider refusing it once EAS env vars exist (chunk 3). A future PROD custom domain would slip past the ref match.
 - `scripts/eas-env.mjs`: a DEV file pointing at an unknown project (neither DEV nor PROD) passes the check.
-- Native sign-in: take the session through PKCE (a code only this app can redeem) rather than tokens after `#`; any app can register the same URL scheme (`src/lib/signin.ts`, `useSignInLinks`).
-- `useSignInLinks` may handle the same opening link again if the root layout remounts; remember the last URL handled.
 - `phonePoint` has no time limit, where the web gives up after 15 s; race it against a timeout so Near me never waits on "Finding your location…".
 - In the apps, the refused-location message still says "blocked for this site … browser settings" (`NearList.tsx`); use app wording.
-- `useSignInLinks` and `signInRedirect` have no tests of their own (only the link parser is tested).
+- `signInRedirect` has no test of its own.
 - Native map: a fitted route can put numbered stops under the search box and filter chips; the fit's top padding leaves
   out the floating search and chips (seen on Android with "Best route here").
 - No test checks that `geocoder.ts`, `router.ts` and `weather.ts` default to `outsideFetch` (their tests inject a fetcher); only the emulator check covers the wiring.

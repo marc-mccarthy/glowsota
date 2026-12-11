@@ -37,16 +37,35 @@ export function signInRedirect(next: string) {
   return Platform.OS === 'web' ? window.location.origin + next : Linking.createURL(next);
 }
 
-/** The session tokens, or the error, an opened sign-in link carries after `#`; null for any other link. */
-export function linkSession(url: string): { access_token: string; refresh_token: string } | { error: string } | null {
+/**
+ * The one-time code, or the error, an opened sign-in link carries; null for any other link. Session tokens in a
+ * link are never read: anyone can make a link that carries their own.
+ */
+export function linkCode(url: string): { code: string } | { error: string } | null {
   const hash = url.indexOf('#');
-  if (hash < 0) return null;
-  const p = new URLSearchParams(url.slice(hash + 1));
-  const access_token = p.get('access_token');
-  const refresh_token = p.get('refresh_token');
-  if (access_token && refresh_token) return { access_token, refresh_token };
-  const error = p.get('error_description') ?? p.get('error');
+  const before = hash < 0 ? url : url.slice(0, hash);
+  const ask = before.indexOf('?');
+  const query = new URLSearchParams(ask < 0 ? '' : before.slice(ask + 1));
+  const code = query.get('code');
+  if (code) return { code };
+  const fragment = new URLSearchParams(hash < 0 ? '' : url.slice(hash + 1));
+  const error = query.get('error_description') ?? query.get('error') ?? fragment.get('error_description') ?? fragment.get('error');
   return error ? { error } : null;
+}
+
+let handled: string | null = null;
+
+/**
+ * Signs in from a sign-in link that opened the app, and gives the message to show when it could not. The code works
+ * only on the phone that asked for the link (PKCE), so a link from anyone else signs no one in.
+ */
+export async function signInFromLink(url: string, client: SupabaseClient = supabase): Promise<string | null> {
+  const found = linkCode(url);
+  if (!found || url === handled) return null;
+  handled = url;
+  if ('error' in found) return `${found.error}. Ask for a new sign-in link.`;
+  const { error } = await client.auth.exchangeCodeForSession(found.code);
+  return error ? 'Open the link on the phone that asked for it, or ask for a new sign-in link.' : null;
 }
 
 /** In the apps, signs in from a sign-in link that opened the app (the web reads it through the Supabase client). */
@@ -54,14 +73,8 @@ export function useSignInLinks(client: SupabaseClient = supabase) {
   const url = Linking.useLinkingURL();
   useEffect(() => {
     if (Platform.OS === 'web' || !url) return;
-    const found = linkSession(url);
-    if (!found) return;
-    if ('error' in found) {
-      Alert.alert('Could not sign in', `${found.error}. Ask for a new sign-in link.`);
-      return;
-    }
-    client.auth.setSession(found).then(({ error }) => {
-      if (error) Alert.alert('Could not sign in', `${error.message}. Ask for a new sign-in link.`);
+    void signInFromLink(url, client).then((problem) => {
+      if (problem) Alert.alert('Could not sign in', problem);
     });
   }, [url, client]);
 }
