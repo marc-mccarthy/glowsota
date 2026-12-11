@@ -145,6 +145,8 @@ export function DriveMode() {
     queryKey: ['stations', ids],
     enabled: configured && ids.length > 0,
     retry: false,
+    // Signal in a car comes back with no "online" event, so a failed load tries again on a timer.
+    refetchInterval: (query) => (query.state.status === 'error' ? 10_000 : false),
     queryFn: async () => {
       const { data, error } = await supabase.from('displays').select('id, fm_station').in('id', ids);
       if (error) throw error;

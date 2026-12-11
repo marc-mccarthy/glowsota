@@ -2036,7 +2036,13 @@ PART 2 COMPLETE
   phone and a wide card keep their sizes. Fail-first: the new unit test got 26 for 19, and the new 320 px end-to-end
   test found every square's content pushed into its padding. Checks: typecheck, lint, hunt unit tests (17), end-to-end
   hunt (16 passed), screenshot at 320x640. One sizing rule, so no verifier round.
-- Next: the Later pass goes on through `## Later` (39 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 34: a drive opened without signal asks for its stations again every 10
+  seconds until they load (`refetchInterval` while the query has failed, in `DriveMode.tsx`; README). The browser's
+  "online" event already reloaded them, and the database client tries 4 times over a few seconds, but a car's signal
+  often returns later with no event, and the native app has no such event wired. Fail-first: the new end-to-end test
+  (stations refused until the client gives up, then served) never showed the station with the old code. Checks:
+  typecheck, lint, end-to-end drive (24 passed). One query option, so no verifier round.
+- Next: the Later pass goes on through `## Later` (38 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Later
@@ -2082,7 +2088,6 @@ PART 2 COMPLETE
   apart, the display page shows only the text, and the chips cannot say 5:30, 7 or 8 pm, or all night.
 - Drive mode: leaving by the back gesture keeps the trip on the phone, but Start and Go always start a fresh trip
   (no "carry on").
-- Drive mode: stations do not load when drive mode first opens without signal.
 - Drive mode: Tonight without location starts and ends at the map center, so "Navigate back" goes there; a planner
   trip keeps the exact start (the phone's position) in `drive-trip` until End, where Tonight rounds it to about 100 m.
 - Light hunt: replace the emoji with Antigravity art (one picture per item, no text); several emoji only hint at

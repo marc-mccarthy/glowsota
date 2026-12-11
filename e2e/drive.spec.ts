@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
-import { CENTER, MOCK_TILES, mockBackend, type Mocks, mockRouting, PIN, signIn } from './mock';
+import { CENTER, MOCK_TILES, mockBackend, type Mocks, mockRouting, type PathMock, PIN, signIn } from './mock';
 
 let unmocked: string[] = [];
 test.afterEach(() => expect(unmocked, 'requests without a mock').toEqual([]));
@@ -42,7 +42,7 @@ async function openDrive(page: Page, mocks: Mocks = {}, stations: unknown = STAT
   await page.addInitScript((trip) => window.localStorage.getItem('drive-trip') ?? window.localStorage.setItem('drive-trip', trip), JSON.stringify(TRIP));
   const asked: string[] = [];
   unmocked = await mockBackend(page, { displays_in_bbox: [PIN], ...mocks }, () => [], {
-    '/rest/v1/displays': () => ({ status: 200, json: stations }),
+    '/rest/v1/displays': typeof stations === 'function' ? (stations as PathMock) : () => ({ status: 200, json: stations }),
   });
   page.on('request', (r) => r.url().includes('/rest/v1/displays') && asked.push(new URL(r.url()).search));
   await page.goto('/drive');
@@ -256,6 +256,19 @@ test('Start on a tour opens drive mode at stop 1, with no way back to a start it
   for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Skip to the next stop' }).click();
   await expect(page.getByRole('button', { name: 'End the drive' })).toBeVisible();
   await expect(page.getByRole('button', { name: /^Navigate/ })).toHaveCount(0);
+});
+
+// In a car the signal often returns with no "online" event, so the stations are asked for again on a timer.
+test('a drive that opens without signal shows the stations once the signal comes back', async ({ page }) => {
+  let signal = false;
+  let failed = 0;
+  await openDrive(page, {}, () => (signal ? { status: 200, json: STATIONS } : (failed++, { status: 503, json: { message: 'no signal' } })));
+  await expect(page.getByTestId('drive-stop')).toHaveText('Maple Street Lights');
+  // The database client tries 4 times over a few seconds before it gives up.
+  await expect.poll(() => failed, { timeout: 15_000 }).toBe(4);
+  await expect(page.getByTestId('drive-fm')).toHaveCount(0);
+  signal = true;
+  await expect(page.getByTestId('drive-fm')).toHaveText('Tune to 106.7 FM', { timeout: 20_000 });
 });
 
 test.describe('offline', () => {
