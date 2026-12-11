@@ -1944,7 +1944,11 @@ PART 2 COMPLETE
 - Done: part 3 chunk 8, Later pass, batch 18 (date night): the walk can also end at a bakery (`shop:bakery` in
   `TREAT_TAGS`, `geocoder.ts`, README). Fail-first: the geocoder unit test failed without the tag. Checks: typecheck,
   lint, geocoder unit tests (11). A one-line search filter, so no verifier round.
-- Next: the Later pass goes on through `## Later` (45 items left, one shortened): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 19: a display's link preview, and its photo carousel, open on its cover
+  photo (`display_detail` lists the cover first, then the rest oldest first: `0048_cover_first.sql`, `test39.sql`,
+  README). Fail-first: test39 failed on "the cover photo comes first" with the 0042 function and passed with 0048.
+  Checks: `test:db` (690 passes, no failures). One ordering change in SQL, so no verifier round.
+- Next: the Later pass goes on through `## Later` (45 items left, two shortened): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Later
@@ -1958,9 +1962,8 @@ PART 2 COMPLETE
   title; check what Google indexes in Search Console and use one title builder if they differ.
 - Each display, city or tour page load waits on one database call (up to 2.5 s) and nothing is cached at the edge;
   keep heads in `caches.default` for a few minutes.
-- City and tour previews use the app icon; a display preview takes its oldest approved photo, not the chosen cover
-  (`display_detail` does not return `cover_photo_id`), and gives no `og:image:width` or `height` (photo sizes are not
-  stored).
+- City and tour previews use the app icon, and a display preview gives no `og:image:width` or `height` (photo sizes
+  are not stored).
 - The service worker keeps the last page it opened as its offline copy of `/`, with that page's head tags
   (`public/sw.js` `keepShell`).
 - The sitemap lists user-posted homes as well as public places, as the design says ("every public display"); the
