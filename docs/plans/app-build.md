@@ -2026,7 +2026,12 @@ PART 2 COMPLETE
   changes them (`0052_revive_times.sql`, same arguments as 0038; `test43.sql`, README). Fail-first: test43 failed on
   "the poster bringing back their own listing sets the times they picked" with the 0038 function. Checks: `test:db`
   (702 passes, no failures). One SQL function, so no verifier round.
-- Next: the Later pass goes on through `## Later` (40 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 32: a listing's owner reads its row in any state, as its poster does, so
+  the owner panel loads the nightly times while the listing waits for review or after the owner blocked its poster
+  (`0053_owner_reads.sql`, the 0030 select policy plus `owner_id = auth.uid()`; `test44.sql`, README). Fail-first:
+  test44 failed on "the owner reads their listing while it waits for review" with the 0030 policy. Checks: `test:db`
+  (705 passes, no failures). One policy line, so no verifier round.
+- Next: the Later pass goes on through `## Later` (39 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Later
@@ -2070,8 +2075,6 @@ PART 2 COMPLETE
   time freed by dropped stops is not refilled; a lit check-in after 10 p.m. does not keep an unknown-hours stop.
 - Tonight: "Not tonight" has no undo until the next evening; the owner panel's free-text hours and the chip times sit
   apart, the display page shows only the text, and the chips cannot say 5:30, 7 or 8 pm, or all night.
-- Tonight: the owner panel reads times from `displays`, so an owner who did not post a listing cannot load them while
-  it is not live or its poster is blocked (`OwnerPanel.tsx:29`).
 - Drive mode: leaving by the back gesture keeps the trip on the phone, but Start and Go always start a fresh trip
   (no "carry on").
 - Drive mode: stations do not load when drive mode first opens without signal.
