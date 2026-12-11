@@ -11,6 +11,7 @@ export const PAGE_HEADERS = {
 };
 // A slow database must not hold up the page; past this the plain app page goes out.
 const DB_TIMEOUT_MS = 2500;
+const HEAD_CACHE_SECONDS = 300;
 
 async function rpc(env, name, args) {
   const response = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${name}`, {
@@ -39,8 +40,27 @@ async function headOf(page, env, url) {
   }
 }
 
-async function appPage(request, env, url) {
-  const [shell, head] = await Promise.all([env.ASSETS.fetch(new Request(new URL('/', url))), headOf(pageFor(url.pathname), env, url)]);
+// `caches` exists only on Cloudflare, and works only on a custom domain (not workers.dev or behind Access).
+const edgeCache = () => globalThis.caches?.default;
+
+/** A head kept at the edge for a few minutes, so a link shared widely does not call the database on every load. */
+async function keptHeadOf(page, env, url, ctx) {
+  const cache = edgeCache();
+  if (!cache || !page?.rpc) return headOf(page, env, url);
+  const key = new Request(`${url.origin}/__head/${page.rpc}?${new URLSearchParams(page.args)}`);
+  const kept = await cache.match(key);
+  if (kept) return kept.json();
+  const head = await headOf(page, env, url);
+  if (head) {
+    const put = cache.put(key, Response.json(head, { headers: { 'Cache-Control': `max-age=${HEAD_CACHE_SECONDS}` } }));
+    if (ctx?.waitUntil) ctx.waitUntil(put);
+    else await put;
+  }
+  return head;
+}
+
+async function appPage(request, env, url, ctx) {
+  const [shell, head] = await Promise.all([env.ASSETS.fetch(new Request(new URL('/', url))), keptHeadOf(pageFor(url.pathname), env, url, ctx)]);
   if (!shell.ok) return shell;
   const html = head ? withHead(await shell.text(), headTags(head)) : await shell.text();
   // A missing or unlisted page still sends the app, which says so, but crawlers drop the link.
@@ -64,12 +84,12 @@ async function sitemap(env, url) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === '/sitemap.xml') return sitemap(env, url);
     if (url.pathname === '/robots.txt') return new Response(robotsTxt(siteOrigin(env, url)), { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
     // A missing file (a stale bundle name) is a 404, not the app page.
     if (/\.[a-z0-9]+$/i.test(url.pathname.split('/').pop())) return new Response('Not found', { status: 404 });
-    return appPage(request, env, url);
+    return appPage(request, env, url, ctx);
   },
 };

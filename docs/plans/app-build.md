@@ -1967,7 +1967,14 @@ PART 2 COMPLETE
   new end-to-end hunt test failed on desktop with the pictures fixed at the phone size. Checks: typecheck, lint,
   `test:db` (692 passes), hunt and Turnstile unit tests (22), script tests (8), end-to-end hunt (14 passed),
   screenshots at 390x844 and 1440x900.
-- Next: the Later pass goes on through `## Later` (42 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 22: the site's Worker keeps each display, city and tour page head in
+  `caches.default` for 5 minutes, keyed by host, database call and its arguments; a failed call is not kept, and the
+  home page (no database call) skips the cache (`worker/index.mjs`, README). DECISION: keep the built head, not the
+  row, as it is small and holds only public text; a newly approved or hidden display's preview can lag 5 minutes. The
+  Cache API works only on a custom domain, so on workers.dev nothing changes until the app has one. Fail-first: the two
+  new Worker tests failed with the old code (a second database call, nothing kept). Checks: typecheck, lint, Worker
+  and script tests (20 passed). One small Worker change, so no verifier round.
+- Next: the Later pass goes on through `## Later` (41 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Later
@@ -1979,8 +1986,6 @@ PART 2 COMPLETE
 - The "‹ Map" header link's 16 px padding adds to the header's margin on native (check in Part 4 chunk 4).
 - The app sets its own tab titles after it loads (`_layout.tsx`, `d/[slug].tsx`), which may differ from the Worker's
   title; check what Google indexes in Search Console and use one title builder if they differ.
-- Each display, city or tour page load waits on one database call (up to 2.5 s) and nothing is cached at the edge;
-  keep heads in `caches.default` for a few minutes.
 - City and tour previews use the app icon, and a display preview gives no `og:image:width` or `height` (photo sizes
   are not stored).
 - The service worker keeps the last page it opened as its offline copy of `/`, with that page's head tags

@@ -219,3 +219,52 @@ test('the page headers equal the `/*` block of public/_headers', () => {
   const lines = block.split('\n').slice(1).map((l) => l.trim()).filter(Boolean);
   assert.deepEqual(lines, Object.entries(PAGE_HEADERS).map(([k, v]) => `${k}: ${v}`));
 });
+
+/** A stand-in for Cloudflare's `caches.default`, keyed by URL. */
+function fakeCache() {
+  const store = new Map();
+  globalThis.caches = {
+    default: {
+      match: async (req) => store.get(new URL(req.url ?? req).href)?.clone(),
+      put: async (req, res) => void store.set(new URL(req.url ?? req).href, res),
+    },
+  };
+  return store;
+}
+afterEach(() => {
+  delete globalThis.caches;
+});
+
+test('a page head is kept at the edge for five minutes, so the next load skips the database', async () => {
+  const store = fakeCache();
+  const calls = fakeDb({ display_detail: LIVE });
+  const waits = [];
+  const first = await worker.fetch(new Request(`${ORIGIN}/d/candy-cane`), env(), { waitUntil: (p) => waits.push(p) });
+  await Promise.all(waits);
+  assert.equal(store.size, 1);
+  assert.equal([...store.values()][0].headers.get('cache-control'), 'max-age=300');
+  const second = await get('/d/candy-cane');
+  assert.equal(calls.length, 1, 'the second load used the kept head');
+  assert.equal(await second.text(), await first.text());
+});
+
+test('a failed database call is not kept, and other links and hosts get their own head', async () => {
+  const store = fakeCache();
+  fakeDb({ display_detail: new Error('timed out') });
+  const log = console.error;
+  console.error = () => {};
+  try {
+    await get('/d/candy-cane');
+  } finally {
+    console.error = log;
+  }
+  assert.equal(store.size, 0);
+  const calls = fakeDb({ display_detail: LIVE, city_page: { name: 'Saint Paul', state: 'MN', slug: 'st-paul', display_count: 2 } });
+  await get('/d/candy-cane');
+  await get('/mn/st-paul');
+  await worker.fetch(new Request('https://other.example/d/candy-cane'), env());
+  assert.equal(calls.length, 3);
+  assert.equal(store.size, 3);
+  await get('/');
+  assert.equal(store.size, 3, 'the home page needs no database, so nothing is kept for it');
+});
