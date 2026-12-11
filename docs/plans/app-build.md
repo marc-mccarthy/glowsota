@@ -2021,6 +2021,11 @@ PART 2 COMPLETE
   (March 2025) or later; drive mode's Navigate keeps the older one-stop link, which opens on every version. Fail-first:
   the new unit test failed with no `appleLegs`. Checks: typecheck, lint, route and drive unit tests (49), end-to-end
   route, drive and tours (76 passed). A link builder, so no verifier round.
+- Done: part 3 chunk 8, Later pass, batch 31: a poster or owner bringing back their own dropped listing through the
+  add form sets the nightly times they picked; empty times keep the old ones, and someone else's revival still never
+  changes them (`0052_revive_times.sql`, same arguments as 0038; `test43.sql`, README). Fail-first: test43 failed on
+  "the poster bringing back their own listing sets the times they picked" with the 0038 function. Checks: `test:db`
+  (702 passes, no failures). One SQL function, so no verifier round.
 - Next: the Later pass goes on through `## Later` (40 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
@@ -2065,9 +2070,8 @@ PART 2 COMPLETE
   time freed by dropped stops is not refilled; a lit check-in after 10 p.m. does not keep an unknown-hours stop.
 - Tonight: "Not tonight" has no undo until the next evening; the owner panel's free-text hours and the chip times sit
   apart, the display page shows only the text, and the chips cannot say 5:30, 7 or 8 pm, or all night.
-- Tonight: a trusted poster reviving their own dropped listing through the add form loses the times they picked,
-  with no message (`0038_tonight.sql:40`); the owner panel reads times from `displays`, so an owner who did not post
-  a listing cannot load them while it is not live or its poster is blocked (`OwnerPanel.tsx:29`).
+- Tonight: the owner panel reads times from `displays`, so an owner who did not post a listing cannot load them while
+  it is not live or its poster is blocked (`OwnerPanel.tsx:29`).
 - Drive mode: leaving by the back gesture keeps the trip on the phone, but Start and Go always start a fresh trip
   (no "carry on").
 - Drive mode: stations do not load when drive mode first opens without signal.
