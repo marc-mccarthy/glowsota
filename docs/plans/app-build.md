@@ -2555,10 +2555,8 @@ already have done it.
 
 ### Push and deploy
 
-- Push the branch: the commits after `origin/feat/beta-setup` include `0058_push.sql`; the deploy job migrates and
-  deploys DEV. Merging to `main` does the same for PROD. PROD was last recorded at `0033`
-  (`docs/plans/dev-prod-split.md`); check with `supabase migration list --remote=iyxxyjqfchbumpilwdyl`. The database
-  migrates before the web deploy.
+- The owner's session pushes, reviews and merges each batch; CI migrates and deploys DEV on the branch and PROD on
+  `main`, the database before the web deploy. Check with `supabase migration list --remote=iyxxyjqfchbumpilwdyl`.
 - After the DEV deploy: check `curl -s <DEV site>/d/<a live slug>` (through Cloudflare Access) has the display's
   `og:title`, `/sitemap.xml` lists displays, and the Worker log shows no `page head for` errors.
 - Delete a test account on DEV once: `delete_my_account` deletes from `auth.users` as the migration owner, the one
@@ -2573,16 +2571,10 @@ already have done it.
   (README step 3). Without them emailed sign-in links open the website, not the app or the page you started on.
 - Connect an email sender (Resend, Postmark or SES) before inviting the public; the built-in one sends 2 an hour
   (README step 2).
-- Make the owner a moderator (README step 6), then add slurs to the blocked-words list on `/admin` (the seed has spam
-  words only).
-- Vault secrets `project_url` and `map_files_key` (README step 7); then check
-  `select status_code, content from net._http_response order by created desc limit 6` shows 200s and
-  `curl -sI <project URL>/storage/v1/object/public/map/status.json` has `cache-control: max-age=60`. Until then
-  signed-out visitors use the database call.
 - Check `select * from cron.job` lists the scheduled jobs (`refresh-display-scores`, `refresh-recent-people`,
   `publish-map-files`, `send-pushes`); enable `pg_cron` under Database > Extensions if a migration could not.
-- Vault secret `moderation_key` (an OpenAI API key) to switch on the screening of new posts, and cover sending photos
-  of homes to OpenAI in the privacy policy. Until then nothing is screened.
+- New posts are screened through OpenAI (the `moderation_key` Vault secret is set on DEV and PROD): cover sending
+  photos of homes to OpenAI in the privacy policy.
 - Check the Postgres major version (`select version()`); `scripts/scale-check.sh` was timed on Postgres 18. On an
   older major, rerun it on a local database of that version and add any index it needs.
 - To undo a ban: clear the person's ban in the dashboard (Authentication, Users). What they posted stays hidden and
