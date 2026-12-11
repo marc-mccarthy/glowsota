@@ -2176,7 +2176,16 @@ PART 2 COMPLETE
 - BLOCKED: Antigravity art retry (Part 3 chunk 1 slice (d), Light hunt pictures): `baton run` with `kind: asset`
   (one test night-house image) ended `stalled` after 355 s with no file; `baton show art-retry-2 --stderr` says
   `Error: interrupted` and no report was written. The emoji and the drawn art stay.
-- Next: the Later pass goes on through `## Later` (18 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 57: two Later items need the owner, a paid plan or a seasonal step, so they
+  move to the checklist below. DECISION: the glowing streets, near lists and heat map stay database calls for
+  signed-out visitors, as batch 55's timings keep them under 50 ms at 100,000 displays; an expired Cloudflare Access
+  login blanking DEV's base map is DEV only, and signing in again fixes it. No code change.
+- NEEDS-HUMAN: choose whether to pay for CDN purging of overwritten map files (on the free plan lit status can be 2 to
+  4 minutes old), and whether a Supabase key narrower than the full secret `map_files_key` (`0036_map_files.sql:69`)
+  can write the one map-files bucket.
+- NEEDS-HUMAN: each season, rerun `scripts/build-map-style.mjs` and commit the style, as it pins OpenFreeMap's
+  versioned sprite (`sprites/ofm_f384`), which may be retired.
+- Next: the Later pass goes on through `## Later` (16 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Part 4 checks
@@ -2198,13 +2207,8 @@ PART 2 COMPLETE
   (`mapFiles.ts` `livePins`), so a phone clock off by minutes shifts when a pin takes the file's news.
 - Map files: at the 20,000-row cap a pins file is about 4 to 6 MB; lower the cap or split by region before a season
   grows that big. Nothing reports failed uploads (`net._http_response`).
-- Map files: on the free plan an overwritten file is not purged from the CDN, so lit status can be 2 to 4 minutes old;
-  the glowing streets, near lists and heat map still call the database for signed-out visitors; `map_files_key` is a
-  full secret key where only one bucket needs writing.
 - Map style: the service worker caches one tile host only, so a style with fonts or icons on
   a second host loses them offline; no end-to-end test runs the real `/map-style.json` path offline.
-- Map style: the file pins OpenFreeMap's versioned sprite (`sprites/ofm_f384`); rerun `scripts/build-map-style.mjs`
-  each season; on DEV an expired Access login redirects the style and leaves the base map blank.
 - Moderation: a banned person's profile stays; there is no unban in the app; a new email account starts clean.
 - Moderation: a trusted poster's post is in the map files until the screen answers; more than 50 new posts a minute
   wait for later runs.
