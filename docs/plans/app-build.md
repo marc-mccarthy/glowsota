@@ -2427,6 +2427,12 @@ PART 3 COMPLETE
   trending query answered with rows, but the "Trending tonight" section was not reached on screen.
 - Done: Part 4 chunk 4 on Android: every Part 2 and Night out feature has now been used in the Android development
   build. iPhone stays NEEDS-HUMAN (Xcode, line above); the items under `## Part 4 checks` need real phones.
+- Done: a fix an earlier session left uncommitted (THE LINE 2, wrong data): on a claimed home only the owner's
+  revival through the add form sets the nightly times; the original poster's revival keeps the owner's
+  (`0057_owner_times.sql`, same arguments as 0052; `test50.sql`, README). Fail-first: test50 failed on "the original
+  poster bringing back a claimed home keeps the owner's times" with the 0052 function, and passes with 0057. Checks:
+  `test:db` (722 passes, no failures). One SQL function, so no verifier round.
+- NEEDS-HUMAN: push `0057_owner_times.sql` to DEV, then PROD (the deploy job does it on push).
 - Next: Part 4 chunk 5, push notifications.
 
 ## Part 4 checks
