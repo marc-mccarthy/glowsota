@@ -2094,6 +2094,12 @@ PART 2 COMPLETE
 - NEEDS-HUMAN: check the Postgres major version DEV and PROD run (`select version()`); the timings in
   `scripts/scale-check.sh` were measured on Postgres 18, so if either runs an older major, rerun the script on a local
   database of that version and add any index it needs.
+- Done: part 3 chunk 8, Later pass, batch 44: the lights-on chips add 5:30 pm and 7 pm, and the lights-off chips add
+  8 pm and All night (`ON_TIMES` and `OFF_TIMES` in `src/lib/nightly.ts`). DECISION: All night is stored as 7 am, so
+  the existing after-midnight rule keeps the display lit until morning with no new column or migration. Fail-first:
+  the new unit tests found none of the four choices with the old lists. Checks: typecheck, lint, nightly unit tests
+  (9), end-to-end add form and owner (60 passed, the add form now posting 5:30 pm and All night), screenshot at
+  390x844 with the chips wrapping onto two rows. A list change, so no verifier round.
 - Next: the Later pass goes on through `## Later` (30 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
@@ -2129,8 +2135,7 @@ PART 2 COMPLETE
 - Tonight: "Best route here", "Plan a lights route" and Go all start routes on the same screen, two of them gold.
 - Tonight: hot-street stops always use dusk to 10 p.m.; a reversed loop can run slightly over on one-way streets;
   time freed by dropped stops is not refilled; a lit check-in after 10 p.m. does not keep an unknown-hours stop.
-- Tonight: the owner panel's free-text hours and the chip times sit
-  apart, the display page shows only the text, and the chips cannot say 5:30, 7 or 8 pm, or all night.
+- Tonight: the owner panel's free-text hours and the chip times sit apart, and the display page shows only the text.
 - Drive mode: leaving by the back gesture keeps the trip on the phone, but Start and Go always start a fresh trip
   (no "carry on").
 - Drive mode: Tonight without location starts and ends at the map center, so "Navigate back" goes there; a planner

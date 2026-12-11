@@ -55,11 +55,13 @@ export type Times = { on: string | null; off: string | null };
 /** The choices in the add form and owner panel; null is "not known", counted as dusk to 10 p.m. */
 export const ON_TIMES: { value: string | null; label: string }[] = [
   { value: null, label: 'At dusk' }, { value: '16:00', label: '4 pm' }, { value: '16:30', label: '4:30 pm' },
-  { value: '17:00', label: '5 pm' }, { value: '18:00', label: '6 pm' },
+  { value: '17:00', label: '5 pm' }, { value: '17:30', label: '5:30 pm' }, { value: '18:00', label: '6 pm' },
+  { value: '19:00', label: '7 pm' },
 ];
 export const OFF_TIMES: { value: string | null; label: string }[] = [
-  { value: null, label: 'Not sure' }, { value: '21:00', label: '9 pm' }, { value: '22:00', label: '10 pm' },
-  { value: '23:00', label: '11 pm' }, { value: '00:00', label: 'Midnight' }, { value: '01:00', label: '1 am' },
+  { value: null, label: 'Not sure' }, { value: '20:00', label: '8 pm' }, { value: '21:00', label: '9 pm' },
+  { value: '22:00', label: '10 pm' }, { value: '23:00', label: '11 pm' }, { value: '00:00', label: 'Midnight' },
+  { value: '01:00', label: '1 am' }, { value: '07:00', label: 'All night' },
 ];
 
 /** The database's "17:30:00" as "17:30". */

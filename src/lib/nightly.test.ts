@@ -1,4 +1,4 @@
-import { clockMinutes, duskMinutes, isOn } from '@/lib/nightly';
+import { OFF_TIMES, ON_TIMES, clockMinutes, duskMinutes, isOn } from '@/lib/nightly';
 
 const CST = -360;
 const minneapolis = { lng: -93.27, lat: 44.98 };
@@ -46,5 +46,22 @@ describe('isOn', () => {
 
   it('reads clock times', () => {
     expect(clockMinutes('07:05')).toBe(425);
+  });
+});
+
+describe('time choices', () => {
+  const labels = (list: typeof ON_TIMES) => list.map((t) => t.label);
+
+  it('offers the common on and off times', () => {
+    expect(labels(ON_TIMES)).toEqual(expect.arrayContaining(['5:30 pm', '7 pm']));
+    expect(labels(OFF_TIMES)).toEqual(expect.arrayContaining(['8 pm', 'All night']));
+  });
+
+  it('keeps all night lit until morning', () => {
+    const allNight = OFF_TIMES.find((t) => t.label === 'All night')!.value;
+    const times = { lights_on: '17:00', lights_off: allNight };
+    expect(isOn(times, 3 * 60, 17 * 60)).toBe(true);
+    expect(isOn(times, 5 * 60 + 30, 17 * 60)).toBe(true);
+    expect(isOn(times, 12 * 60, 17 * 60)).toBe(false);
   });
 });
