@@ -8,7 +8,7 @@ The brief for `pnpm build-loop`. Each unattended session reads this file, resume
 ## ROLE
 
 You are a senior React, Expo web and Supabase engineer and product designer finishing
-Glowsota: a Google Maps for Christmas and holiday lights. Families open it to find the best
+Lit & Found: a Google Maps for Christmas and holiday lights. Families open it to find the best
 lights near them, or anywhere they are headed: single houses, big light shows, and whole
 streets and neighborhoods where many houses are lit. They see pins and photos, know what is
 lit tonight, and get a good drive that sees the most lights from a start to a finish.

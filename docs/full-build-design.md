@@ -1,47 +1,47 @@
-# Twinkle Cities / Glowsota — Full Build Design
+# Lit & Found — Full Build Design
 
 Dec 9, 2026 · @Marc McCarthy
 
-Glowsota is a crowd-sourced, live map of holiday light displays. It is built once in Expo for iOS, Android and web, on Supabase with PostGIS, with MapLibre maps and free open data for addresses. It costs about $52 a month to run, ships a web beta this winter to seed the map, and launches in both app stores on September 15, 2027.
+Lit & Found is a crowd-sourced, live map of holiday light displays. It is built once in Expo for iOS, Android and web, on Supabase with PostGIS, with MapLibre maps and free open data for addresses. It costs about $52 a month to run, ships a web beta this winter to seed the map, and launches in both app stores on September 15, 2027.
 
-The system diagram is on the [Glowsota architecture whiteboard](https://claude.ai/artifact/GUdnoBJZ3C8ZK2cZiEGXer).
+The system diagram is on the [Lit & Found architecture whiteboard](https://claude.ai/artifact/GUdnoBJZ3C8ZK2cZiEGXer).
 
 ## Decisions at a glance
 
 Each layer below was checked against its strongest alternative using vendor documentation and pricing pages as of December 9, 2026. Every choice can be reversed without a rewrite: the database is plain Postgres, the map is open source, and the client is one TypeScript codebase.
 
-| Layer | Choice | Runner-up | Deciding reason |
-| --- | --- | --- | --- |
-| Apps | Expo SDK 58 + Expo Router: iOS, Android and web from one codebase | Flutter | One TypeScript codebase for all three platforms; no new language |
-| Web and SEO | Expo Router server rendering on EAS Hosting | Next.js public site | Indexable display and city pages from the same code |
-| Map renderer | MapLibre (React Native v11 + GL JS) | Mapbox | Same open-source renderer everywhere; no per-view fees |
-| Map tiles | OpenFreeMap, dark custom style | MapTiler or Stadia (paid) | Free with no view limits, commercial use allowed |
-| Addresses | MetroGIS address points in PostGIS, Geocodio outside the metro | Mapbox Permanent Geocoding | Results may be stored forever; $0 in the metro |
-| Database and API | Supabase Pro: Postgres + PostGIS, RPC functions, Edge Functions | AWS RDS + Lambda (Terraform) | Real spatial queries plus auth, storage and realtime included |
-| Login | Supabase Auth: Sign in with Apple, Google, email magic link | AWS Cognito | Native sign-in, 100,000 monthly users included |
-| Photos | Supabase Storage, resized on the phone | Cloudflare R2 | One vendor; no image-processing fees |
-| Moderation | OpenAI moderation (free) + trust ladder + reports + admin queue | Hive (paid) | Meets both stores' content rules at $0 |
-| Live status | Check-ins + a status file on the CDN, refreshed every minute | None | The feature no competitor has |
-| Push | Expo Push Service | Firebase Cloud Messaging directly | Free; one API for both platforms |
-| Analytics and crashes | PostHog + Sentry free tiers | Firebase Analytics + Crashlytics | Generous free tiers, no Google lock-in |
-| Tours | In-app stop picking and ordering, hand-off to Google or Apple Maps | Paid routing API | Free; real drive times added in phase 2 |
-| Company | Minnesota LLC, D-U-N-S, organization store accounts | Personal developer accounts | Skips Google Play's 14-day, 12-tester test |
+| Layer                 | Choice                                                             | Runner-up                         | Deciding reason                                                  |
+|-----------------------|--------------------------------------------------------------------|-----------------------------------|------------------------------------------------------------------|
+| Apps                  | Expo SDK 58 + Expo Router: iOS, Android and web from one codebase  | Flutter                           | One TypeScript codebase for all three platforms; no new language |
+| Web and SEO           | Expo Router server rendering on EAS Hosting                        | Next.js public site               | Indexable display and city pages from the same code              |
+| Map renderer          | MapLibre (React Native v11 + GL JS)                                | Mapbox                            | Same open-source renderer everywhere; no per-view fees           |
+| Map tiles             | OpenFreeMap, dark custom style                                     | MapTiler or Stadia (paid)         | Free with no view limits, commercial use allowed                 |
+| Addresses             | MetroGIS address points in PostGIS, Geocodio outside the metro     | Mapbox Permanent Geocoding        | Results may be stored forever; $0 in the metro                   |
+| Database and API      | Supabase Pro: Postgres + PostGIS, RPC functions, Edge Functions    | AWS RDS + Lambda (Terraform)      | Real spatial queries plus auth, storage and realtime included    |
+| Login                 | Supabase Auth: Sign in with Apple, Google, email magic link        | AWS Cognito                       | Native sign-in, 100,000 monthly users included                   |
+| Photos                | Supabase Storage, resized on the phone                             | Cloudflare R2                     | One vendor; no image-processing fees                             |
+| Moderation            | OpenAI moderation (free) + trust ladder + reports + admin queue    | Hive (paid)                       | Meets both stores' content rules at $0                           |
+| Live status           | Check-ins + a status file on the CDN, refreshed every minute       | None                              | The feature no competitor has                                    |
+| Push                  | Expo Push Service                                                  | Firebase Cloud Messaging directly | Free; one API for both platforms                                 |
+| Analytics and crashes | PostHog + Sentry free tiers                                        | Firebase Analytics + Crashlytics  | Generous free tiers, no Google lock-in                           |
+| Tours                 | In-app stop picking and ordering, hand-off to Google or Apple Maps | Paid routing API                  | Free; real drive times added in phase 2                          |
+| Company               | Minnesota LLC, D-U-N-S, organization store accounts                | Personal developer accounts       | Skips Google Play's 14-day, 12-tester test                       |
 
 ## Design review
 
 A second pass on December 9, 2026 tried to break the design; it found nine weaknesses, all fixed in the sections below, and no reason to change any stack choice. Each finding was confirmed by a test on PostgreSQL 16 with PostGIS 3.4 or by the vendor's own documentation.
 
-| Weakness found | Evidence | Fix now in the design |
-| --- | --- | --- |
-| Address autocomplete was far slower than claimed | Tested on 1.3 million addresses: trigram search took 0.4 to 0.9 s, not under 50 ms | Prefix index (under 1 ms); trigram only as a typo fallback within 3 km (about 60 ms) |
-| Every map view hit the database | Micro compute is small; map reads would compete with posting on peak nights | Pins and lit status served as CDN files; database handles writes and detail pages |
-| Live updates relied on Supabase Realtime | [Supabase docs](https://supabase.com/docs/guides/realtime/reports): Postgres Changes runs on a single thread and bottlenecks at scale; Pro includes 500 connections | Realtime dropped at launch; status file reloads every 60 seconds |
-| Displays were tied to one year | A new row each December would lose likes, followers and the page's search ranking | One lasting row per house per holiday with `confirmed_year`; a lit check-in or the owner re-confirms it; unconfirmed pins dim, then drop after 2 seasons |
-| Check-ins exposed where users had been | With no policy, a client could read who checked in where and when | Check-ins, reports, claims and push tokens are unreadable by clients (tested) |
-| One person could mark any display dark | Check-in function accepted a single dark vote | Dark needs the owner, a trusted user or 2 people within 3 hours (tested). A faked GPS can still add a lit vote; limits: 1 per display per 6 hours, account required |
-| Apple account deletion could not work as written | [Supabase auth issue 1308](https://github.com/supabase/auth/issues/1308): native sign-in gives Supabase no Apple refresh token to revoke | Re-show the Apple sheet at deletion; Edge Function exchanges the code, revokes, then deletes |
-| The dev database did not fit its plan | Tested: the address table is about 410 MB with indexes; a Free project allows 500 MB | Develop against local Supabase; hosted Free project only with one city loaded |
-| Tile host was fixed inside the app | OpenFreeMap has no uptime guarantee; a swap would need an app release | Style file served from your own domain; swap hosts by editing one file |
+| Weakness found                                   | Evidence                                                                                                                                                            | Fix now in the design                                                                                                                                               |
+|--------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Address autocomplete was far slower than claimed | Tested on 1.3 million addresses: trigram search took 0.4 to 0.9 s, not under 50 ms                                                                                  | Prefix index (under 1 ms); trigram only as a typo fallback within 3 km (about 60 ms)                                                                                |
+| Every map view hit the database                  | Micro compute is small; map reads would compete with posting on peak nights                                                                                         | Pins and lit status served as CDN files; database handles writes and detail pages                                                                                   |
+| Live updates relied on Supabase Realtime         | [Supabase docs](https://supabase.com/docs/guides/realtime/reports): Postgres Changes runs on a single thread and bottlenecks at scale; Pro includes 500 connections | Realtime dropped at launch; status file reloads every 60 seconds                                                                                                    |
+| Displays were tied to one year                   | A new row each December would lose likes, followers and the page's search ranking                                                                                   | One lasting row per house per holiday with `confirmed_year`; a lit check-in or the owner re-confirms it; unconfirmed pins dim, then drop after 2 seasons            |
+| Check-ins exposed where users had been           | With no policy, a client could read who checked in where and when                                                                                                   | Check-ins, reports, claims and push tokens are unreadable by clients (tested)                                                                                       |
+| One person could mark any display dark           | Check-in function accepted a single dark vote                                                                                                                       | Dark needs the owner, a trusted user or 2 people within 3 hours (tested). A faked GPS can still add a lit vote; limits: 1 per display per 6 hours, account required |
+| Apple account deletion could not work as written | [Supabase auth issue 1308](https://github.com/supabase/auth/issues/1308): native sign-in gives Supabase no Apple refresh token to revoke                            | Re-show the Apple sheet at deletion; Edge Function exchanges the code, revokes, then deletes                                                                        |
+| The dev database did not fit its plan            | Tested: the address table is about 410 MB with indexes; a Free project allows 500 MB                                                                                | Develop against local Supabase; hosted Free project only with one city loaded                                                                                       |
+| Tile host was fixed inside the app               | OpenFreeMap has no uptime guarantee; a swap would need an app release                                                                                               | Style file served from your own domain; swap hosts by editing one file                                                                                              |
 
 Checked and found sound: the map query (3 ms for a neighborhood, 47 ms for the whole metro, at 50,000 displays); nearest-address lookup (13 ms); OpenAI's moderation endpoint, which its [current guide](https://platform.openai.com/docs/guides/moderation) lists as free to use with no restriction to OpenAI content; a custom domain on EAS Hosting, which needs a paid plan, already budgeted. Still open by nature: seeding the map, the December 20 beta date and the Marcotte partnership.
 
@@ -61,11 +61,11 @@ The app is a live, crowd-sourced map of holiday light displays: open it, see you
 
 ### How it beats the existing options
 
-| Competitor | What it does well | Gap this app takes |
-| --- | --- | --- |
-| [Minnesota Holiday Lights Guide](https://givemethemike.com/mn-holiday-lights-guide) (Mike Marcotte, KSTP) | 225+ confirmed Minnesota displays in 2026, ZIP search, a driving-route builder, 10 years of trust | One editor curates it through a submission form; no user photos, comments, likes or live status. Treat as a partner, not a target. |
-| [ChristmasPrism](https://apps.apple.com/us/app/christmasprism/id1540103741) | National map, user-added displays with photos, owner hours, route planning, Santa truck tracking, contests | Its own listing says it does not confirm a display is on tonight. National, so thin in any one metro. |
-| [LightScout](https://hostedos.com/about_us) | Halloween and Christmas, feed plus map, photos and video, likes, saved favorites, approved submissions | No local depth or live status. |
+| Competitor                                                                                                | What it does well                                                                                          | Gap this app takes                                                                                                                 |
+|-----------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------|
+| [Minnesota Holiday Lights Guide](https://givemethemike.com/mn-holiday-lights-guide) (Mike Marcotte, KSTP) | 225+ confirmed Minnesota displays in 2026, ZIP search, a driving-route builder, 10 years of trust          | One editor curates it through a submission form; no user photos, comments, likes or live status. Treat as a partner, not a target. |
+| [ChristmasPrism](https://apps.apple.com/us/app/christmasprism/id1540103741)                               | National map, user-added displays with photos, owner hours, route planning, Santa truck tracking, contests | Its own listing says it does not confirm a display is on tonight. National, so thin in any one metro.                              |
+| [LightScout](https://hostedos.com/about_us)                                                               | Halloween and Christmas, feed plus map, photos and video, likes, saved favorites, approved submissions     | No local depth or live status.                                                                                                     |
 
 Three features no competitor shows together: **live "lit tonight" status from check-ins**, a **hot-streets layer** that answers "which roads should I drive down," and **Minnesota-first data** seeded from city contest maps and owner claims.
 
@@ -73,15 +73,15 @@ The MVP for this season is Explore, Add a display, and Check in. Tours, owner cl
 
 ## Name and brand
 
-The app is **Glowsota**; its Christmas season is branded **Twinkle Cities**. Glowsota works for any holiday that lights up (Halloween glow, Fourth of July) and any Minnesota town; Twinkle Cities is the warm, local launch hook for the Twin Cities this winter. Web searches found no app or business using either name.
+The app is **Lit & Found**; its Christmas season is branded **Twinkle Cities**. Lit & Found works for any holiday that lights up (Halloween glow, Fourth of July) and any Minnesota town; Twinkle Cities is the warm, local launch hook for the Twin Cities this winter. Web searches found no app or business using either name.
 
-| Name | Role | Why |
-| --- | --- | --- |
-| Glowsota | App and company brand | Minnesota + glow; holiday-neutral; one word, easy to say and spell |
-| Twinkle Cities | Christmas season inside the app | Pun on "Twin Cities"; says lights instantly |
-| Spooksota / Glowsota Halloween | Halloween season | Same pattern, same map |
-| Ten Thousand Lights | Backup name | Plays on "Land of 10,000 Lakes" |
-| Uff Da Lights | Backup or a feature name ("Uff Da of the week") | The reaction to a huge display |
+| Name                              | Role                                            | Why                                                                |
+|-----------------------------------|-------------------------------------------------|--------------------------------------------------------------------|
+| Lit & Found                       | App and company brand                           | Minnesota + glow; holiday-neutral; one word, easy to say and spell |
+| Twinkle Cities                    | Christmas season inside the app                 | Pun on "Twin Cities"; says lights instantly                        |
+| Spooksota / Lit & Found Halloween | Halloween season                                | Same pattern, same map                                             |
+| Ten Thousand Lights               | Backup name                                     | Plays on "Land of 10,000 Lakes"                                    |
+| Uff Da Lights                     | Backup or a feature name ("Uff Da of the week") | The reaction to a huge display                                     |
 
 - [ ] Check domains: glowsota.com, twinklecities.com, and the .app versions
 - [ ] Search USPTO trademarks for both names before buying
@@ -91,13 +91,13 @@ The app is **Glowsota**; its Christmas season is branded **Twinkle Cities**. Glo
 
 Build all three platforms at once from one TypeScript codebase with **Expo SDK 58** (React Native 0.88, React 19.3) and **Expo Router**. It produces a real native iOS app, a real native Android app and a web app. You already write TypeScript and React-style code, so there is no new language to learn, and one person can ship all three.
 
-| Option | Verdict | Why |
-| --- | --- | --- |
-| **Expo / React Native** | **Chosen** | One codebase for iOS, Android and web. Native UI, not a web view. Camera, GPS and push through Expo modules. Fixes ship over the air without store review. Cloud builds, so no Mac is required for iOS builds. |
-| Flutter | Runner-up | Strong performance and pixel-identical UI. Costs you a new language (Dart), a smaller ecosystem for web and maps, and weaker web SEO. Its edge is heavy animation, which this app does not need. |
-| Native Swift + Kotlin | Rejected | Best feel, but two codebases and two release pipelines for one developer. Worth it for AR or games, not a map with pins. |
-| PWA (web only) | Rejected as the main app | On iPhone there is no install button and push only works after Add to Home Screen. Background sync and share targets are missing on iOS. No App Store listing. The web version still ships, from the same Expo code. |
-| Capacitor (web app in a native shell) | Rejected | Maps and camera inside a web view feel slower than native, and you would still need a separate native map plugin. |
+| Option                                | Verdict                  | Why                                                                                                                                                                                                                  |
+|---------------------------------------|--------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Expo / React Native**               | **Chosen**               | One codebase for iOS, Android and web. Native UI, not a web view. Camera, GPS and push through Expo modules. Fixes ship over the air without store review. Cloud builds, so no Mac is required for iOS builds.       |
+| Flutter                               | Runner-up                | Strong performance and pixel-identical UI. Costs you a new language (Dart), a smaller ecosystem for web and maps, and weaker web SEO. Its edge is heavy animation, which this app does not need.                     |
+| Native Swift + Kotlin                 | Rejected                 | Best feel, but two codebases and two release pipelines for one developer. Worth it for AR or games, not a map with pins.                                                                                             |
+| PWA (web only)                        | Rejected as the main app | On iPhone there is no install button and push only works after Add to Home Screen. Background sync and share targets are missing on iOS. No App Store listing. The web version still ships, from the same Expo code. |
+| Capacitor (web app in a native shell) | Rejected                 | Maps and camera inside a web view feel slower than native, and you would still need a separate native map plugin.                                                                                                    |
 
 ### Version facts (checked against Expo docs, Dec 2026)
 
@@ -107,11 +107,11 @@ Build all three platforms at once from one TypeScript codebase with **Expo SDK 5
 
 ### Expo services you will use
 
-| Plan | Price | What you get |
-| --- | --- | --- |
-| Free | $0 | 15 Android + 15 iOS cloud builds a month (low-priority queue), store submission, over-the-air updates to 1,000 monthly users |
-| Starter | $19/month + usage | $45 of build credit, high-priority queue, updates to 3,000 monthly users |
-| Production | $199/month + usage | $225 of build credit, updates to 50,000 monthly users |
+| Plan       | Price              | What you get                                                                                                                 |
+|------------|--------------------|------------------------------------------------------------------------------------------------------------------------------|
+| Free       | $0                 | 15 Android + 15 iOS cloud builds a month (low-priority queue), store submission, over-the-air updates to 1,000 monthly users |
+| Starter    | $19/month + usage  | $45 of build credit, high-priority queue, updates to 3,000 monthly users                                                     |
+| Production | $199/month + usage | $225 of build credit, updates to 50,000 monthly users                                                                        |
 
 Use Starter from the web beta on: a custom domain on EAS Hosting needs a paid plan, and free-queue build waits are reported past 90 minutes at peak.
 
@@ -123,13 +123,13 @@ The web app is the same Expo Router codebase exported with `web.output: "server"
 
 ### Public routes (server-rendered, indexable)
 
-| Route | Content | Why |
-| --- | --- | --- |
-| `/` | Live map plus "Lit tonight near you" | The front door; opens the app if installed |
-| `/d/[slug]` | One display: photos, address, tags, hours, check-ins, comments | The page every share link points to; Open Graph image = cover photo |
-| `/mn/[city]` | All displays in one city, hot streets, top-rated | Ranks for "Christmas lights in \[city\]" |
-| `/tour/[id]` | A saved light tour | Shareable routes |
-| `/sitemap.xml` | Every public display and city page | Generated from the database |
+| Route          | Content                                                        | Why                                                                 |
+|----------------|----------------------------------------------------------------|---------------------------------------------------------------------|
+| `/`            | Live map plus "Lit tonight near you"                           | The front door; opens the app if installed                          |
+| `/d/[slug]`    | One display: photos, address, tags, hours, check-ins, comments | The page every share link points to; Open Graph image = cover photo |
+| `/mn/[city]`   | All displays in one city, hot streets, top-rated               | Ranks for "Christmas lights in \[city\]"                            |
+| `/tour/[id]`   | A saved light tour                                             | Shareable routes                                                    |
+| `/sitemap.xml` | Every public display and city page                             | Generated from the database                                         |
 
 App-only routes (`/add`, `/me`, `/settings`) stay client-rendered behind login.
 
@@ -139,11 +139,11 @@ App-only routes (`/add`, `/me`, `/settings`) stay client-rendered behind login.
 - **Maps on web:** Expo picks a file by platform. `Map.native.tsx` uses MapLibre React Native; `Map.web.tsx` uses MapLibre GL JS. Every other screen is shared.
 - **Hosting:** EAS Hosting runs on Cloudflare Workers, deploys with `eas deploy`, gives preview URLs per pull request, and works on the Free plan. A custom domain needs a paid Expo plan, which you will have by launch.
 
-| Option | Verdict | Why |
-| --- | --- | --- |
-| **Expo Router web, server output** | **Chosen** | One codebase. Server rendering, data loaders and middleware became stable in Expo Router 58. |
-| Next.js site + Expo app in a monorepo | Runner-up | More mature meta-tag, sitemap and structured-data tooling, but two UI codebases. Switch only if Expo web SEO falls short in testing. |
-| Plain single-page app | Rejected | Crawlers see an empty page; share links show no preview. |
+| Option                                | Verdict    | Why                                                                                                                                  |
+|---------------------------------------|------------|--------------------------------------------------------------------------------------------------------------------------------------|
+| **Expo Router web, server output**    | **Chosen** | One codebase. Server rendering, data loaders and middleware became stable in Expo Router 58.                                         |
+| Next.js site + Expo app in a monorepo | Runner-up  | More mature meta-tag, sitemap and structured-data tooling, but two UI codebases. Switch only if Expo web SEO falls short in testing. |
+| Plain single-page app                 | Rejected   | Crawlers see an empty page; share links show no preview.                                                                             |
 
 Hosting fallback: the exported server bundle also deploys to Vercel, Netlify or Cloudflare Pages.
 
@@ -170,12 +170,12 @@ The Twin Cities will hold a few thousand pins in year one, well within what a Ge
 
 ### Cross-check
 
-| Option | Cost model | Verdict |
-| --- | --- | --- |
-| **MapLibre + OpenFreeMap** | $0, no per-view fees | **Chosen.** Same renderer everywhere, full style control, no lock-in. |
-| Mapbox (`@rnmapbox/maps`, GL JS) | 50,000 free web map loads a month, then paid; mobile billed by monthly users | Runner-up. Best tooling, but bills grow with success, and MapLibre has the same features you need. |
+| Option                            | Cost model                                                                           | Verdict                                                                                                   |
+|-----------------------------------|--------------------------------------------------------------------------------------|-----------------------------------------------------------------------------------------------------------|
+| **MapLibre + OpenFreeMap**        | $0, no per-view fees                                                                 | **Chosen.** Same renderer everywhere, full style control, no lock-in.                                     |
+| Mapbox (`@rnmapbox/maps`, GL JS)  | 50,000 free web map loads a month, then paid; mobile billed by monthly users         | Runner-up. Best tooling, but bills grow with success, and MapLibre has the same features you need.        |
 | Google Maps (`react-native-maps`) | Native loads without a map ID are free; web map loads cost $7 per 1,000 after 10,000 | Rejected. Different maps on each platform, limited custom styling, no GPU heatmap or glowing line layers. |
-| Apple MapKit | Free on iPhone | Rejected. iOS only. |
+| Apple MapKit                      | Free on iPhone                                                                       | Rejected. iOS only.                                                                                       |
 
 **Fallback if OpenFreeMap goes down or changes terms:** swap the style URL to a paid host (MapTiler or Stadia Maps), or self-host a Minnesota extract from OpenFreeMap's weekly PMTiles downloads. One config value changes; no code does.
 
@@ -202,14 +202,14 @@ Every display is a stored point that you show on your own map indefinitely.
 
 The same Commons publishes **Metro Road Centerlines**, which the hot-streets feature uses to group displays by street segment.
 
-| Option | Can store results? | Cost | Verdict |
-| --- | --- | --- | --- |
-| **MetroGIS address points (self-hosted)** | Yes, public domain | $0 | **Chosen** for the metro |
-| **Geocodio** | Yes (US) | 2,500/day free, then $1.00/1,000 | **Chosen** for everywhere else |
-| Mapbox Permanent | Yes | $5.00/1,000 | Rejected: 5x the cost |
-| Mapbox Temporary | No | 100,000/month free | Rejected: cannot keep pins |
-| Google Geocoding | No (30-day cache) | 10,000/month free | Rejected: storage and map rules |
-| OSM Nominatim public server | Yes (ODbL) | Free, strict usage policy | Rejected for production: no heavy or autocomplete use |
+| Option                                    | Can store results? | Cost                             | Verdict                                               |
+|-------------------------------------------|--------------------|----------------------------------|-------------------------------------------------------|
+| **MetroGIS address points (self-hosted)** | Yes, public domain | $0                               | **Chosen** for the metro                              |
+| **Geocodio**                              | Yes (US)           | 2,500/day free, then $1.00/1,000 | **Chosen** for everywhere else                        |
+| Mapbox Permanent                          | Yes                | $5.00/1,000                      | Rejected: 5x the cost                                 |
+| Mapbox Temporary                          | No                 | 100,000/month free               | Rejected: cannot keep pins                            |
+| Google Geocoding                          | No (30-day cache)  | 10,000/month free                | Rejected: storage and map rules                       |
+| OSM Nominatim public server               | Yes (ODbL)         | Free, strict usage policy        | Rejected for production: no heavy or autocomplete use |
 
 ## Backend: database, auth and API
 
@@ -217,13 +217,13 @@ The backend is **Supabase on the Pro plan ($25/month)**: Postgres with PostGIS, 
 
 ### What each Supabase piece does
 
-| Piece | Use in this app | Pro plan allowance |
-| --- | --- | --- |
-| Postgres + PostGIS + pg\_trgm | Displays, photos, comments, check-ins, address search, hot streets | 8 GB database, then $0.125/GB |
-| Auth | Sign in with Apple, Google, email magic link; JWTs that row-level security reads | 100,000 monthly users, then $0.00325 each |
-| Storage | Photos, behind a CDN | 100 GB, then $0.0213/GB; 250 GB cached egress, then $0.03/GB |
-| Realtime | Live "lit tonight" updates: not used at launch, reserved for later | 500 peak connections, 5 million messages |
-| Edge Functions | Code that needs secrets: geocoding, moderation, push, Geocodio calls | 2 million invocations, then $2 per million |
+| Piece                         | Use in this app                                                                  | Pro plan allowance                                           |
+|-------------------------------|----------------------------------------------------------------------------------|--------------------------------------------------------------|
+| Postgres + PostGIS + pg\_trgm | Displays, photos, comments, check-ins, address search, hot streets               | 8 GB database, then $0.125/GB                                |
+| Auth                          | Sign in with Apple, Google, email magic link; JWTs that row-level security reads | 100,000 monthly users, then $0.00325 each                    |
+| Storage                       | Photos, behind a CDN                                                             | 100 GB, then $0.0213/GB; 250 GB cached egress, then $0.03/GB |
+| Realtime                      | Live "lit tonight" updates: not used at launch, reserved for later               | 500 peak connections, 5 million messages                     |
+| Edge Functions                | Code that needs secrets: geocoding, moderation, push, Geocodio calls             | 2 million invocations, then $2 per million                   |
 
 Pro projects never pause and include daily backups kept 7 days. Free projects pause after a week of low activity, so the Free plan is for the dev project only.
 
@@ -250,32 +250,32 @@ Pro projects never pause and include daily backups kept 7 days. Free projects pa
 
 ### Cross-check
 
-| Option | Verdict | Why |
-| --- | --- | --- |
-| **Supabase (Postgres + PostGIS)** | **Chosen** | Real spatial queries, relational social data, auth + storage + realtime included, no per-request fees, open source, exportable. |
+| Option                                                                                  | Verdict                 | Why                                                                                                                                                                    |
+|-----------------------------------------------------------------------------------------|-------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Supabase (Postgres + PostGIS)**                                                       | **Chosen**              | Real spatial queries, relational social data, auth + storage + realtime included, no per-request fees, open source, exportable.                                        |
 | AWS built by hand (RDS Postgres + PostGIS, Cognito, S3 + CloudFront, Lambda, Terraform) | Runner-up and exit path | Same database engine, full control, fits your Terraform stack. Costs weeks of plumbing before the first pin shows. Move here if Supabase pricing or limits ever pinch. |
-| Firebase (Firestore) | Rejected | No native radius or bounding-box queries; needs a geohash workaround that queries 9 cells and filters on the device. Document store fits comments and follows poorly. |
-| Convex | Rejected | Good realtime developer experience, but no PostGIS-class spatial indexing. |
-| PocketBase / self-hosted | Rejected | One server you babysit in December, the one month you cannot afford downtime. |
+| Firebase (Firestore)                                                                    | Rejected                | No native radius or bounding-box queries; needs a geohash workaround that queries 9 cells and filters on the device. Document store fits comments and follows poorly.  |
+| Convex                                                                                  | Rejected                | Good realtime developer experience, but no PostGIS-class spatial indexing.                                                                                             |
+| PocketBase / self-hosted                                                                | Rejected                | One server you babysit in December, the one month you cannot afford downtime.                                                                                          |
 
 ## Data model
 
 Fourteen tables carry the whole product, and the schema and queries below run as written on PostgreSQL 16 with PostGIS 3.4 (tested December 9, 2026: map query, check-in rules, hot streets and address search). Every display is a PostGIS `geography` point with a spatial (GiST) index, every user-created row is protected by row-level security, and counters (likes, comments, last lit) live on the display row so the map query never joins more than it must.
 
-| Table | Holds | Key columns |
-| --- | --- | --- |
-| `profiles` | Public user profile, one per auth user | handle, display\_name, trust\_level |
-| `displays` | One display per house per holiday, kept across years | location, address, season, tags, status, last\_lit\_at, street\_segment\_id |
-| `photos` | Images of a display | path\_full, path\_thumb, blurhash, moderation |
-| `comments` | Comments on a display | body, status |
-| `likes`, `saves` | Likes and saved favorites | (display\_id, user\_id) primary key |
-| `checkins` | "Lit tonight" / "Dark" votes | state, created\_at |
-| `reports` | Flags on displays, photos, comments, users | target, reason, resolved\_at |
-| `user_blocks` | Who blocked whom; address\_optouts holds homes removed for good | (blocker\_id, blocked\_id) |
-| `owner_claims` | Homeowner claims of a listing | evidence, status |
-| `push_tokens` | Expo push tokens per device | token, platform |
-| `address_points` | MetroGIS addresses for search | full\_address, geom |
-| `street_segments` | Metro road centerlines for hot streets | name, geom |
+| Table             | Holds                                                           | Key columns                                                                 |
+|-------------------|-----------------------------------------------------------------|-----------------------------------------------------------------------------|
+| `profiles`        | Public user profile, one per auth user                          | handle, display\_name, trust\_level                                         |
+| `displays`        | One display per house per holiday, kept across years            | location, address, season, tags, status, last\_lit\_at, street\_segment\_id |
+| `photos`          | Images of a display                                             | path\_full, path\_thumb, blurhash, moderation                               |
+| `comments`        | Comments on a display                                           | body, status                                                                |
+| `likes`, `saves`  | Likes and saved favorites                                       | (display\_id, user\_id) primary key                                         |
+| `checkins`        | "Lit tonight" / "Dark" votes                                    | state, created\_at                                                          |
+| `reports`         | Flags on displays, photos, comments, users                      | target, reason, resolved\_at                                                |
+| `user_blocks`     | Who blocked whom; address\_optouts holds homes removed for good | (blocker\_id, blocked\_id)                                                  |
+| `owner_claims`    | Homeowner claims of a listing                                   | evidence, status                                                            |
+| `push_tokens`     | Expo push tokens per device                                     | token, platform                                                             |
+| `address_points`  | MetroGIS addresses for search                                   | full\_address, geom                                                         |
+| `street_segments` | Metro road centerlines for hot streets                          | name, geom                                                                  |
 
 ### Schema (first migration)
 
@@ -562,12 +562,12 @@ Resizing on the device means you do not need Supabase's image transformation ser
 - Deleting a display or an account deletes its files through a cleanup function triggered on row delete.
 - Video is out of scope for the MVP; it multiplies storage, egress and moderation cost. Revisit for synced music shows in phase 3.
 
-| Option | Verdict | Why |
-| --- | --- | --- |
-| **Supabase Storage + on-device resize** | **Chosen** | One vendor, access rules shared with the database, 100 GB storage and 250 GB cached egress included in Pro. |
-| Cloudflare R2 + Images | Runner-up | No egress fees; worth moving to if photo bandwidth passes a few TB a month. |
-| Amazon S3 + CloudFront + Lambda resize | Rejected for now | Fits your AWS stack, but more moving parts for the same result. |
-| Server-side resizing on every upload | Rejected | Uploads the full camera file over cell data and pays to process it. |
+| Option                                  | Verdict          | Why                                                                                                         |
+|-----------------------------------------|------------------|-------------------------------------------------------------------------------------------------------------|
+| **Supabase Storage + on-device resize** | **Chosen**       | One vendor, access rules shared with the database, 100 GB storage and 250 GB cached egress included in Pro. |
+| Cloudflare R2 + Images                  | Runner-up        | No egress fees; worth moving to if photo bandwidth passes a few TB a month.                                 |
+| Amazon S3 + CloudFront + Lambda resize  | Rejected for now | Fits your AWS stack, but more moving parts for the same result.                                             |
+| Server-side resizing on every upload    | Rejected         | Uploads the full camera file over cell data and pays to process it.                                         |
 
 ## Social features, moderation and safety
 
@@ -575,14 +575,14 @@ Moderation runs in three layers from day one: an automatic AI screen on every ph
 
 ### Social features
 
-| Feature | Phase | Notes |
-| --- | --- | --- |
-| Like, save, share link | MVP | Share opens `/d/[slug]` with a photo preview |
-| Comments | MVP | 500 characters; owners can reply and delete comments on their own listing |
-| Lit tonight / Dark check-ins | MVP | Within 150 m; one per display per 6 hours |
-| Owner claims and nightly on/off switch | Phase 2 | Claim needs an on-site photo or a code mailed to the address |
-| Follow displays and neighbors | Phase 2 | Push when a followed display posts or lights up |
-| Contests and awards | Phase 2 | City contests as a filter; in-app "Best block in \[city\]" by likes and check-ins |
+| Feature                                | Phase   | Notes                                                                             |
+|----------------------------------------|---------|-----------------------------------------------------------------------------------|
+| Like, save, share link                 | MVP     | Share opens `/d/[slug]` with a photo preview                                      |
+| Comments                               | MVP     | 500 characters; owners can reply and delete comments on their own listing         |
+| Lit tonight / Dark check-ins           | MVP     | Within 150 m; one per display per 6 hours                                         |
+| Owner claims and nightly on/off switch | Phase 2 | Claim needs an on-site photo or a code mailed to the address                      |
+| Follow displays and neighbors          | Phase 2 | Push when a followed display posts or lights up                                   |
+| Contests and awards                    | Phase 2 | City contests as a filter; in-app "Best block in \[city\]" by likes and check-ins |
 
 ### Moderation layers
 
@@ -602,13 +602,13 @@ Moderation runs in three layers from day one: an automatic AI screen on every ph
 
 ### Anti-spam limits
 
-| Action | Limit |
-| --- | --- |
-| New displays | 5 per account per day |
-| Photos | 6 per display per account per day |
-| Comments | 30 per account per hour |
-| Check-ins | 1 per display per 6 hours |
-| Reports | 20 per account per day |
+| Action       | Limit                             |
+|--------------|-----------------------------------|
+| New displays | 5 per account per day             |
+| Photos       | 6 per display per account per day |
+| Comments     | 30 per account per hour           |
+| Check-ins    | 1 per display per 6 hours         |
+| Reports      | 20 per account per day            |
 
 Limits are enforced in the database functions and Edge Functions, not in the app, so they cannot be skipped.
 
@@ -618,13 +618,13 @@ Form an LLC and get a free D-U-N-S number this week. Both stores treat an organi
 
 ### Apple App Store requirements
 
-| Rule | What the app must do |
-| --- | --- |
-| 1.2 User-generated content | Filter objectionable material, let users report content with timely responses, let users block abusive users, publish contact information. Rejections commonly ask for Terms with zero-tolerance wording and action on reports within 24 hours. |
-| 5.1.1(v) Account deletion | If users can create an account, they must be able to delete it inside the app, which deletes their data. With Sign in with Apple, revoke the user's Apple tokens on deletion. Supabase's native sign-in keeps no Apple refresh token, so the Delete account button shows the Apple sheet once more, and an Edge Function exchanges the fresh authorization code for a token, revokes it, then deletes the user. |
-| 4.8 Login services | Offering Google login requires an equivalent privacy-focused option; Sign in with Apple meets it. Show it at equal size wherever Google sign-in appears. |
-| 5.1.1 Data collection | Browsing works without an account. Location permission is "While Using" only, with a plain purpose string ("Shows light displays near you"). No background location. |
-| Privacy labels and manifest | Declare location, photos, user content and identifiers in App Store Connect; ship the privacy manifest Expo generates. |
+| Rule                        | What the app must do                                                                                                                                                                                                                                                                                                                                                                                            |
+|-----------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| 1.2 User-generated content  | Filter objectionable material, let users report content with timely responses, let users block abusive users, publish contact information. Rejections commonly ask for Terms with zero-tolerance wording and action on reports within 24 hours.                                                                                                                                                                 |
+| 5.1.1(v) Account deletion   | If users can create an account, they must be able to delete it inside the app, which deletes their data. With Sign in with Apple, revoke the user's Apple tokens on deletion. Supabase's native sign-in keeps no Apple refresh token, so the Delete account button shows the Apple sheet once more, and an Edge Function exchanges the fresh authorization code for a token, revokes it, then deletes the user. |
+| 4.8 Login services          | Offering Google login requires an equivalent privacy-focused option; Sign in with Apple meets it. Show it at equal size wherever Google sign-in appears.                                                                                                                                                                                                                                                        |
+| 5.1.1 Data collection       | Browsing works without an account. Location permission is "While Using" only, with a plain purpose string ("Shows light displays near you"). No background location.                                                                                                                                                                                                                                            |
+| Privacy labels and manifest | Declare location, photos, user content and identifiers in App Store Connect; ship the privacy manifest Expo generates.                                                                                                                                                                                                                                                                                          |
 
 ### Google Play requirements
 
@@ -739,13 +739,13 @@ A walk through the lights that ends somewhere warm.
 
 Every operational piece uses a free tier at launch: Expo's push service, Supabase Realtime, PostHog for product analytics and Sentry for crashes. Paid upgrades only when usage proves the app.
 
-| Need | Tool | Free allowance | Notes |
-| --- | --- | --- | --- |
-| Push notifications | Expo Push Service + `expo-notifications` | Free to send; 600 notifications a second per project | One API for iOS and Android. Sent from Edge Functions in batches of 100. |
-| Live pin updates | Supabase Realtime | Pro: 500 peak connections, 5 million messages a month | Not used at launch: the map reloads a small status file from the CDN every 60 seconds. If live push is added later, use Broadcast from the database, which Supabase recommends over Postgres Changes for scale. |
-| Product analytics | PostHog | 1 million events a month, 2,500 mobile session recordings | Track map opens, pin taps, posts, check-ins, tours started. |
-| Crash and error reports | Sentry (`@sentry/react-native`) | Developer plan: 5,000 errors a month, 1 user | Native crash symbols from EAS builds. |
-| Uptime | Better Stack or UptimeRobot free tier | A ping every few minutes | Watch the web app, an API health function and the tile style URL. |
+| Need                    | Tool                                     | Free allowance                                            | Notes                                                                                                                                                                                                           |
+|-------------------------|------------------------------------------|-----------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Push notifications      | Expo Push Service + `expo-notifications` | Free to send; 600 notifications a second per project      | One API for iOS and Android. Sent from Edge Functions in batches of 100.                                                                                                                                        |
+| Live pin updates        | Supabase Realtime                        | Pro: 500 peak connections, 5 million messages a month     | Not used at launch: the map reloads a small status file from the CDN every 60 seconds. If live push is added later, use Broadcast from the database, which Supabase recommends over Postgres Changes for scale. |
+| Product analytics       | PostHog                                  | 1 million events a month, 2,500 mobile session recordings | Track map opens, pin taps, posts, check-ins, tours started.                                                                                                                                                     |
+| Crash and error reports | Sentry (`@sentry/react-native`)          | Developer plan: 5,000 errors a month, 1 user              | Native crash symbols from EAS builds.                                                                                                                                                                           |
+| Uptime                  | Better Stack or UptimeRobot free tier    | A ping every few minutes                                  | Watch the web app, an API health function and the tile style URL.                                                                                                                                               |
 
 ### Push notifications to send
 
@@ -770,27 +770,27 @@ The app runs for about **$52 a month** at launch, plus $180 one time to set up t
 
 ### One-time
 
-| Item | Cost |
-| --- | --- |
-| Minnesota LLC, Articles of Organization (online) | $155 |
-| Google Play developer registration | $25 |
-| D-U-N-S number | $0 |
-| Attorney review of Terms and Privacy Policy | Open: get a flat-fee quote |
+| Item                                             | Cost                       |
+|--------------------------------------------------|----------------------------|
+| Minnesota LLC, Articles of Organization (online) | $155                       |
+| Google Play developer registration               | $25                        |
+| D-U-N-S number                                   | $0                         |
+| Attorney review of Terms and Privacy Policy      | Open: get a flat-fee quote |
 
 ### Monthly
 
-| Item | Launch (beta, under 3,000 users) | Peak month (50,000 users) |
-| --- | --- | --- |
-| Supabase Pro (prod) + Free (dev) | $25 | $25 + about $50 for Medium compute + about $3 egress over 250 GB |
-| Expo services | $19 Starter | $199 Production (over-the-air updates to 50,000 users), or Starter plus usage |
-| Apple Developer Program ($99/year) | $8 | $8 |
-| Map tiles (OpenFreeMap) | $0 | $0 (sponsor monthly anyway) |
-| Geocoding (MetroGIS + Geocodio) | $0 | $0 (well under 2,500 lookups a day) |
-| Moderation (OpenAI) | $0 | $0 |
-| Push (Expo) | $0 | $0 |
-| Analytics (PostHog) | $0 | $0–$75, depending on events per user; set a billing cap |
-| Crashes (Sentry) | $0 | $0 |
-| **Total** | **about $52** | **about $290–$360** |
+| Item                               | Launch (beta, under 3,000 users) | Peak month (50,000 users)                                                     |
+|------------------------------------|----------------------------------|-------------------------------------------------------------------------------|
+| Supabase Pro (prod) + Free (dev)   | $25                              | $25 + about $50 for Medium compute + about $3 egress over 250 GB              |
+| Expo services                      | $19 Starter                      | $199 Production (over-the-air updates to 50,000 users), or Starter plus usage |
+| Apple Developer Program ($99/year) | $8                               | $8                                                                            |
+| Map tiles (OpenFreeMap)            | $0                               | $0 (sponsor monthly anyway)                                                   |
+| Geocoding (MetroGIS + Geocodio)    | $0                               | $0 (well under 2,500 lookups a day)                                           |
+| Moderation (OpenAI)                | $0                               | $0                                                                            |
+| Push (Expo)                        | $0                               | $0                                                                            |
+| Analytics (PostHog)                | $0                               | $0–$75, depending on events per user; set a billing cap                       |
+| Crashes (Sentry)                   | $0                               | $0                                                                            |
+| **Total**                          | **about $52**                    | **about $290–$360**                                                           |
 
 Assumptions behind the peak column: 20,000 photos at about 450 KB each (9 GB, inside the 100 GB included), and each user viewing about 60 thumbnails and 10 full photos (about 345 GB of cached egress, with 40 KB thumbnails). The compute step is an estimate; move up only when the Supabase dashboard shows CPU or connection pressure.
 
@@ -873,18 +873,18 @@ glowsota/
 
 The biggest risk is an empty map, not the technology: a lights app with few pins in its first December loses users for a year. The stack choices above are reversible; seeding data and keeping homeowners comfortable are what decide whether it works.
 
-| Risk | Mitigation |
-| --- | --- |
-| Empty map at launch | Seed this winter with the web beta; ask cities running contests (Fridley, Ramsey, Richfield, North Suburban) for permission to import their maps; recruit owners through neighborhood groups. Never scrape the Marcotte guide; ask to partner instead. |
-| Homeowners object to being listed | Owner-first badge and sorting, instant removal on "This is my home," permanent opt-out list, no occupancy signals. |
-| Moderation load in December, solo | AI screen plus trust ladder handles most posts; recruit 2–3 trusted volunteer moderators before November. |
-| App Store rejection under guideline 1.2 | Ship report, block, contact and filtering in the first build; explain each in App Review notes with a short screen recording. |
-| D-U-N-S number takes up to 30 days | Request it now. Fallback: a personal Play account plus the 14-day, 12-tester closed test, started by mid-August. |
-| OpenFreeMap outage or change of terms | No SLA, so keep a paid tile host (MapTiler or Stadia) ready as a one-line style URL swap; watch the style URL with uptime checks. |
-| Expo web SEO falls short | Measure indexing of `/d/` and `/mn/` pages in Google Search Console in the beta; fall back to a small Next.js site for public pages only. |
-| Six weeks of use a year | Halloween, Easter and Fourth of July seasons on the same map; costs drop to about $52 a month off-season. |
-| Fake check-ins or brigading | One check-in per display per 6 hours within 150 m; weight check-ins from trusted accounts higher; rate limits in the database. |
-| Geocoding outside the 7-county metro | Geocodio fallback; drag-the-pin confirmation on every new display. |
+| Risk                                    | Mitigation                                                                                                                                                                                                                                             |
+|-----------------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Empty map at launch                     | Seed this winter with the web beta; ask cities running contests (Fridley, Ramsey, Richfield, North Suburban) for permission to import their maps; recruit owners through neighborhood groups. Never scrape the Marcotte guide; ask to partner instead. |
+| Homeowners object to being listed       | Owner-first badge and sorting, instant removal on "This is my home," permanent opt-out list, no occupancy signals.                                                                                                                                     |
+| Moderation load in December, solo       | AI screen plus trust ladder handles most posts; recruit 2–3 trusted volunteer moderators before November.                                                                                                                                              |
+| App Store rejection under guideline 1.2 | Ship report, block, contact and filtering in the first build; explain each in App Review notes with a short screen recording.                                                                                                                          |
+| D-U-N-S number takes up to 30 days      | Request it now. Fallback: a personal Play account plus the 14-day, 12-tester closed test, started by mid-August.                                                                                                                                       |
+| OpenFreeMap outage or change of terms   | No SLA, so keep a paid tile host (MapTiler or Stadia) ready as a one-line style URL swap; watch the style URL with uptime checks.                                                                                                                      |
+| Expo web SEO falls short                | Measure indexing of `/d/` and `/mn/` pages in Google Search Console in the beta; fall back to a small Next.js site for public pages only.                                                                                                              |
+| Six weeks of use a year                 | Halloween, Easter and Fourth of July seasons on the same map; costs drop to about $52 a month off-season.                                                                                                                                              |
+| Fake check-ins or brigading             | One check-in per display per 6 hours within 150 m; weight check-ins from trusted accounts higher; rate limits in the database.                                                                                                                         |
+| Geocoding outside the 7-county metro    | Geocodio fallback; drag-the-pin confirmation on every new display.                                                                                                                                                                                     |
 
 ### Open questions
 

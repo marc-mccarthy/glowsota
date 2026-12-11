@@ -51,3 +51,7 @@ supabase/.temp/
 .playwright-mcp/
 .build-loop.log
 .cache/
+
+# per-machine Claude Code settings and skill links
+.claude/settings.local.json
+.claude/skills/
