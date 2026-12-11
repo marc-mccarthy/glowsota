@@ -45,3 +45,8 @@ test('only the production app may use the PROD project', () => {
   assert.throws(() => variantConfig(BASE, 'development', PROD), /must not use the PROD/);
   assert.doesNotThrow(() => variantConfig(BASE, 'production', undefined));
 });
+
+test("Android pans the window for the keyboard, which no longer resizes it edge to edge, so a typed field stays in view", async () => {
+  const { default: app } = await import('./app.json', { with: { type: 'json' } });
+  assert.equal(app.expo.android.softwareKeyboardLayoutMode, 'pan');
+});

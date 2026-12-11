@@ -2369,6 +2369,17 @@ PART 3 COMPLETE
   row moved from 12 dp to 65 dp from the top, below the clock, and next and close work. No unit test: the repo's web
   test preset cannot render react-native-web views (`textComponentTypes` error in `test-renderer`), so the emulator
   check stands. Checks: typecheck, lint, `build:web`, `display` end-to-end spec.
+- Done: part 4 chunk 4, slice (e), typing on Android: the keyboard covered the text box being typed in (the add form's
+  City and Description, a display's comment box on its page and in the sheet), because Android apps are edge to edge
+  and the window no longer shrinks for the keyboard (Expo's keyboard guide). `app.json` sets
+  `android.softwareKeyboardLayoutMode` to `pan`, so the window slides up until the box is in view, on every screen at
+  once. Test: `app.config.test.mjs` (the real `app.json` pans) failed before the setting and passes after (6 passed).
+  Emulator (a rebuilt development build, `adjustPan` in the generated manifest): the add form's City and the sheet's
+  comment box with its Post button both stay above the keyboard while typing. Also seen this session: Save, a comment
+  post, a lit check-in sending the phone's own location (the emulator now has a GPS fix after `adb emu geo fix`), and
+  a star from an anonymous visitor (2 to 3); Save from an anonymous visitor opens email sign-in, as designed.
+- DECISION: pan rather than `react-native-keyboard-controller`: one setting covers every screen and the bottom sheet
+  with no new native package; the screen's top slides out of view while typing, as in many Android apps.
 - Next: Part 4 chunk 4, the rest of `## Part 4 checks` and every Part 2 feature on the Android emulator.
 
 ## Part 4 checks
@@ -2383,6 +2394,9 @@ PART 3 COMPLETE
   mostly vertical moves); check on both phones.
 - A delete or block message is read only from the comment's card, which the refresh removes at once; check on
   VoiceOver (Part 4 chunk 4) that it is still read, else let the Post row's copy announce instead.
+- iPhone keyboard: the keyboard covers the app on iOS too (Expo's keyboard guide), and pan is Android only. Check on
+  iOS that the add form's lower fields and the comment box stay in view while typing; if not, use
+  `react-native-keyboard-controller`'s `KeyboardAwareScrollView` there.
 - Accessibility: on iPhone the Tonight card reads its line again each time it comes back after a display or the
   planner closes (`useAnnounce` speaks on mount); check with VoiceOver in Part 4 chunk 4.
 
