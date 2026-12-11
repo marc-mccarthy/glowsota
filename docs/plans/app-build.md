@@ -2185,7 +2185,7 @@ PART 2 COMPLETE
   can write the one map-files bucket.
 - NEEDS-HUMAN: each season, rerun `scripts/build-map-style.mjs` and commit the style, as it pins OpenFreeMap's
   versioned sprite (`sprites/ofm_f384`), which may be retired.
-- Next: the Later pass goes on through `## Later` (16 items left): fix each or move it to the owner checklist with a
+- Next: the Later pass goes on through `## Later` (17 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Part 4 checks
