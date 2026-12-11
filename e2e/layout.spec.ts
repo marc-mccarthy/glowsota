@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 
+import type { Pin } from '../src/lib/types';
 import { CENTER, clickMapCenter, DETAIL, mockBackend, PIN } from './mock';
 
 let unmocked: string[] = [];
@@ -211,4 +212,32 @@ test('the about page says what is private and that posts are screened by OpenAI'
   await expect(page.getByText('Privacy', { exact: true })).toBeVisible();
   await expect(page.getByText(/Your email is used only to sign you in/)).toBeVisible();
   await expect(page.getByText(/checked automatically by the OpenAI moderation service/)).toBeVisible();
+});
+
+test('a group is gold only when a display in it is lit tonight, and the map key says what each mark means', async ({ page }) => {
+  const near = (i: number, lng: number, lit_state: Pin['lit_state']): Pin => ({
+    ...PIN, id: `10000000-0000-4000-8000-00000000010${i}`, slug: `pin-${i}`, lng: lng + i * 0.002, lit_state,
+  });
+  const pins = [near(1, CENTER.lng - 0.05, 'lit'), near(2, CENTER.lng - 0.05, 'unknown'), near(3, CENTER.lng + 0.05, 'dark'), near(4, CENTER.lng + 0.05, 'unknown')];
+  unmocked = await mockBackend(page, { displays_in_bbox: pins });
+  await page.goto('/?at=44.97000,-93.20000,11.00');
+  await expect(page.locator('[data-cluster-lit="1/2"]')).toHaveCount(1);
+
+  const button = page.getByRole('button', { name: 'Map key' });
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
+  const key = page.getByRole('group', { name: 'Map key' });
+  await expect(key).toBeHidden();
+  await button.click();
+  await expect(button).toHaveAttribute('aria-expanded', 'true');
+  for (const label of ['Lit tonight', 'Not checked tonight', 'Dark tonight', 'Faded: not seen this season', 'Group with lights on tonight', 'Group with none lit yet', 'Glowing street']) {
+    await expect(key.getByText(label, { exact: true })).toBeVisible();
+  }
+  await page.keyboard.press('Escape');
+  await expect(key).toBeHidden();
+  await expect(button).toBeFocused();
+
+  await button.click();
+  await page.mouse.click(10, 500);
+  await expect(key).toBeHidden();
+  await expect(button).toHaveAttribute('aria-expanded', 'false');
 });

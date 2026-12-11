@@ -162,6 +162,74 @@ class HeatControl implements IControl {
   }
 }
 
+const dot = (color: string, extra = '') =>
+  `<span aria-hidden="true" style="flex:none;width:14px;height:14px;border-radius:7px;border:1.5px solid #fff;background:${color};${extra}"></span>`;
+const KEY_ROWS: [string, string][] = [
+  [dot(c.lit, `box-shadow:0 0 8px 3px ${c.glow}`), 'Lit tonight'],
+  [dot(c.unsure), 'Not checked tonight'],
+  [dot(c.dark), 'Dark tonight'],
+  [dot(c.unsure, 'opacity:0.55'), 'Faded: not seen this season'],
+  [dot(c.glow, 'border:none;width:18px;height:18px;border-radius:9px'), 'Group with lights on tonight'],
+  [dot(c.dark, 'border:none;width:18px;height:18px;border-radius:9px'), 'Group with none lit yet'],
+  [`<span aria-hidden="true" style="flex:none;width:18px;height:5px;border-radius:3px;background:${c.glow};box-shadow:0 0 6px 2px ${c.glow}"></span>`, 'Glowing street'],
+];
+
+/** "Map key": what the pin colors, groups and glowing lines mean, opened beside its button. */
+class KeyControl implements IControl {
+  private box = document.createElement('div');
+  readonly button = document.createElement('button');
+  private panel = document.createElement('div');
+  constructor() {
+    this.box.className = 'maplibregl-ctrl maplibregl-ctrl-group';
+    this.box.style.position = 'relative';
+    this.box.style.overflow = 'visible';
+    this.button.type = 'button';
+    this.button.title = 'Map key: what the colors mean';
+    this.button.setAttribute('aria-label', 'Map key');
+    this.button.setAttribute('aria-controls', 'glowsota-map-key');
+    this.button.style.color = c.text;
+    this.button.innerHTML =
+      '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="margin:auto;display:block" fill="currentColor">' +
+      '<circle cx="6" cy="7" r="2.5"/><rect x="11" y="6" width="9" height="2" rx="1"/><circle cx="6" cy="12" r="2.5" opacity="0.6"/>' +
+      '<rect x="11" y="11" width="9" height="2" rx="1"/><circle cx="6" cy="17" r="2.5" opacity="0.35"/><rect x="11" y="16" width="9" height="2" rx="1"/></svg>';
+    this.panel.id = 'glowsota-map-key';
+    this.panel.setAttribute('role', 'group');
+    this.panel.setAttribute('aria-label', 'Map key');
+    this.panel.style.cssText =
+      `position:absolute;top:0;right:52px;width:220px;padding:10px 12px;background:${c.card};border:1px solid ${c.line};` +
+      `border-radius:10px;box-shadow:${shadow.low};color:${c.text};font:14px/1.3 system-ui,sans-serif`;
+    this.panel.innerHTML = KEY_ROWS.map(
+      ([mark, label]) => `<div style="display:flex;align-items:center;gap:10px;min-height:28px">${mark}<span>${label}</span></div>`,
+    ).join('');
+    this.button.addEventListener('click', () => this.show(this.button.getAttribute('aria-expanded') !== 'true'));
+    // Escape anywhere closes it, as Safari does not focus a clicked button; a tap anywhere else does too.
+    document.addEventListener('keydown', this.onKey);
+    document.addEventListener('pointerdown', this.onPointer);
+    this.box.append(this.button, this.panel);
+    this.show(false);
+  }
+  onAdd() {
+    return this.box;
+  }
+  onRemove() {
+    document.removeEventListener('keydown', this.onKey);
+    document.removeEventListener('pointerdown', this.onPointer);
+    this.box.remove();
+  }
+  private onKey = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape' || this.panel.hidden) return;
+    this.show(false);
+    this.button.focus();
+  };
+  private onPointer = (e: PointerEvent) => {
+    if (!this.panel.hidden && !this.box.contains(e.target as Node)) this.show(false);
+  };
+  show(open: boolean) {
+    this.panel.hidden = !open;
+    this.button.setAttribute('aria-expanded', String(open));
+  }
+}
+
 /** Once the heat layer has cells, it stands in for the pin clusters; single pins still show close up. */
 function showClusters(map: maplibregl.Map, on: boolean) {
   for (const id of CLUSTER_LAYERS) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
@@ -255,6 +323,7 @@ export default function Map({ pins, route, streets, neighborhoods, heat, onToggl
       heatRef.current = new HeatControl(() => latest.current.onToggleHeat?.());
       heatRef.current.show(!!heat);
       map.addControl(heatRef.current, 'top-right');
+      map.addControl(new KeyControl(), 'top-right');
     }
 
     const reportMove = () => {
@@ -267,6 +336,12 @@ export default function Map({ pins, route, streets, neighborhoods, heat, onToggl
       el.current!.dataset.routeBox = routeBox(map, latest.current.route);
     };
     map.on('moveend', reportMove);
+    // Read by the end-to-end tests: how many drawn groups hold a lit display, of all drawn groups.
+    map.on('idle', () => {
+      if (!map.getLayer('clusters')) return;
+      const groups = map.queryRenderedFeatures({ layers: ['clusters'] });
+      el.current!.dataset.clusterLit = `${groups.filter((f) => f.properties.lit > 0).length}/${groups.length}`;
+    });
 
     map.on('load', () => {
       reportMove();
@@ -280,18 +355,20 @@ export default function Map({ pins, route, streets, neighborhoods, heat, onToggl
         cluster: true,
         clusterRadius: 44,
         clusterMaxZoom: 13,
+        clusterProperties: { lit: ['+', ['case', ['==', ['get', 'lit'], 'lit'], 1, 0]] },
       });
       map.addLayer({
         id: 'clusters', type: 'circle', source: 'pins', filter: ['has', 'point_count'],
         paint: {
-          'circle-color': c.glow, 'circle-opacity': 0.85, 'circle-blur': 0.25,
+          // Gold when any display inside is lit tonight, so a quiet area does not look as bright as a busy one.
+          'circle-color': ['case', ['>', ['get', 'lit'], 0], c.glow, c.dark], 'circle-opacity': 0.85, 'circle-blur': 0.25,
           'circle-radius': ['step', ['get', 'point_count'], 16, 10, 22, 50, 30],
         },
       });
       map.addLayer({
         id: 'cluster-count', type: 'symbol', source: 'pins', filter: ['has', 'point_count'],
         layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-size': 13, 'text-font': ['Noto Sans Bold'] },
-        paint: { 'text-color': c.onGlow },
+        paint: { 'text-color': ['case', ['>', ['get', 'lit'], 0], c.onGlow, c.text] },
       });
       map.addLayer({
         id: 'pin-glow', type: 'circle', source: 'pins', filter: ['all', ['!', ['has', 'point_count']], ['==', ['get', 'lit'], 'lit']],

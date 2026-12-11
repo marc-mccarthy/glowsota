@@ -1913,13 +1913,20 @@ PART 2 COMPLETE
   the row check taken out of `headFor`; the two theme tests failed with `c.danger`. Checks: typecheck, lint, theme and
   tonight unit tests (37), Worker tests (18), end-to-end drive, hunt, Tonight, route and a11y (144 passed). Verifier:
   PASS; its notes were this log's Later lines, fixed here.
-- Next: the Later pass goes on through `## Later` (50 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 15 (map marks): a "Map key" button under the heat map button opens a
+  panel that shows each mark and its meaning (Lit tonight, Not checked tonight, Dark tonight, Faded: not seen this
+  season, the two group colors, Glowing street); Escape anywhere or a tap elsewhere closes it, and Escape returns focus
+  to the button. A group (cluster) is gold only when a display in it is lit tonight, otherwise `dark` with a `text`
+  count (5.0:1), from a `lit` cluster count (`Map.web.tsx`, `docs/design.md`). Fail-first: the new layout end-to-end
+  test failed with the old map code (no `data-cluster-lit`, no key), and its outside-tap step failed with the tap
+  listener taken out. Checks: typecheck, lint, end-to-end layout, trending, map-style, a11y, design and streets (146
+  passed, 8 skipped), screenshots of the open key at 390x844 and 1440x900. Verifier: PASS; its Escape and faded-row
+  notes fixed above.
+- Next: the Later pass goes on through `## Later` (48 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Later
 
-- Lit and not-yet-checked pins are close warm hues (`#ffd166`, `#f4a261`); there is no legend.
-- Clusters are always solid gold (`Map.web.tsx` cluster layer), whatever their displays' lit state.
 - The route fit keeps 64 px clear on the right (`routeFitPadding`), so an edge stop can touch the map buttons.
 - With a display or route open, the phone sheet moves only by its handle; a drag on its content scrolls.
 - Apple Maps opens one stop at a time with the label "Apple Maps, stop 1 of 3" (`RouteParts.tsx:62-70`).

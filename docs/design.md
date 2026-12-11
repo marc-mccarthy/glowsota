@@ -109,8 +109,9 @@ pins. The glow is the app's only light effect.
 - 10 px corners on buttons and inputs, 12 px on cards and the side panel's search box (24 px
   when it floats over the map), 8 px on photos and thumbnails, 16 px on the top of the phone sheet.
 - Fully round (999) for chips, the "Best route here" button and photo-viewer labels.
-- Pins and clusters are circles: 8 px radius pins with a 1.5 px white ring, gold clusters that grow
-  at 10 and 50 displays, a 14 px gold ring on the chosen pin and a 13 px white ring on hover.
+- Pins and clusters are circles: 8 px radius pins with a 1.5 px white ring, clusters that grow
+  at 10 and 50 displays (gold with a dark count when a display in them is lit tonight, `dark` with a
+  `text` count, 5.0:1, when none is), a 14 px gold ring on the chosen pin and a 13 px white ring on hover.
   Each pin has an invisible 44 px tap circle; where circles overlap, the pin nearest the finger opens.
 
 ## Components
@@ -146,11 +147,12 @@ opened from a shared link has no back history, so its header shows "‹ Map" ins
 
 ### Map buttons (`Map.web.tsx`)
 
-Zoom (one group of two), location and heat map stack top right as three 44 px groups on `card`
+Zoom (one group of two), location, heat map and Map key stack top right as four 44 px groups on `card`
 with a `line` border, 10 px corners and the `low` shadow, lightening a little on hover. MapLibre's
 dark icons are inverted to light, except in the system's high-contrast mode, while location is
 blocked, and in its own blue and red location states. The heat map button turns gold while it is
-on, as a chosen chip does. A button reached by keyboard shows a 2 px `text` focus ring drawn inside it, since
+on, as a chosen chip does. Map key opens a 220 px `card` panel to its left that shows each pin, group
+and glowing-street mark with its meaning; Escape closes it and returns focus. A button reached by keyboard shows a 2 px `text` focus ring drawn inside it, since
 the rounded group clips anything outside.
 
 ### Display panel (`DisplayView.tsx`)
