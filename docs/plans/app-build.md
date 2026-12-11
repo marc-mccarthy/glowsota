@@ -2146,7 +2146,11 @@ PART 2 COMPLETE
   failed it, and the real one passes. DECISION: moderators keep the map's block, as the block promises; reports on a
   blocked person's posts still reach them through `admin_queue`, which does not read `shown_displays`. Checks:
   test:db (exit 0, 716 PASS, no FAIL). Tests only, so no verifier round.
-- Next: the Later pass goes on through `## Later` (22 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 53: DECISION: the owner panel keeps the free-text hours and the lights-on
+  and lights-off chips as two fields with their own Save (`OwnerPanel.tsx`), as the add form does. The text holds what
+  the chips cannot (days, dates, "weekends only"), the chips are what Tonight's routes use, and the display page
+  already shows both together under Hours (batch 45). No code change.
+- Next: the Later pass goes on through `## Later` (21 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Part 4 checks
@@ -2184,7 +2188,6 @@ PART 2 COMPLETE
   the panel redraws.
 - Tonight: hot-street stops always use dusk to 10 p.m.; a reversed loop can run slightly over on one-way streets;
   time freed by dropped stops is not refilled; a lit check-in after 10 p.m. does not keep an unknown-hours stop.
-- Tonight: the owner panel's free-text hours and the chip times sit apart.
 - Drive mode: leaving by the back gesture keeps the trip on the phone, but Start and Go always start a fresh trip
   (no "carry on").
 - Drive mode: Tonight without location starts and ends at the map center, so "Navigate back" goes there; a planner
