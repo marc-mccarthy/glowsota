@@ -2185,7 +2185,13 @@ PART 2 COMPLETE
   can write the one map-files bucket.
 - NEEDS-HUMAN: each season, rerun `scripts/build-map-style.mjs` and commit the style, as it pins OpenFreeMap's
   versioned sprite (`sprites/ofm_f384`), which may be retired.
-- Next: the Later pass goes on through `## Later` (17 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 58: the display panel carries the server's time (`as_of`,
+  `0056_detail_as_of.sql`), the clock that also dates the map files, and the map dates a display's own state by it
+  (`freshOf` in `mapFiles.ts`), so a phone clock off by minutes no longer decides when a pin takes the file's news.
+  Fail-first: the new `test49.sql` failed on the old migrations, and the new `freshOf` unit test failed against a stub
+  that used the fetch time; both then passed. Checks: test:db (exit 0, 720 PASS, no FAIL), typecheck, lint, map files
+  unit tests (15), build:web, end-to-end map files (16 passed). Small and test-proved, so no verifier round.
+- Next: the Later pass goes on through `## Later` (16 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Part 4 checks
@@ -2203,8 +2209,6 @@ PART 2 COMPLETE
 - With a display or route open, the phone sheet moves only by its handle; a drag on its content scrolls.
 - City and tour previews use the app icon, and a display preview gives no `og:image:width` or `height` (photo sizes
   are not stored).
-- Map files: the browser clock (a display's fresh state) is compared with the server's file time
-  (`mapFiles.ts` `livePins`), so a phone clock off by minutes shifts when a pin takes the file's news.
 - Map files: at the 20,000-row cap a pins file is about 4 to 6 MB; lower the cap or split by region before a season
   grows that big. Nothing reports failed uploads (`net._http_response`).
 - Map style: the service worker caches one tile host only, so a style with fonts or icons on

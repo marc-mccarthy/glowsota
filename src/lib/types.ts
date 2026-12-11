@@ -13,6 +13,8 @@ export type Pin = {
 };
 
 export type DisplayDetail = {
+  /** The server's time when it answered, in epoch milliseconds; missing only from an older database. */
+  as_of?: number;
   id: string;
   slug: string;
   title: string;

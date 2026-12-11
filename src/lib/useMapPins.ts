@@ -2,7 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 
 import { filterArgs, type Filters } from './filters';
-import { fetchMapFile, filePins, filesServe, type Fresh, livePins, type PinsFile, type StatusFile } from './mapFiles';
+import { fetchMapFile, filePins, filesServe, type Fresh, freshOf, livePins, type PinsFile, type StatusFile } from './mapFiles';
 import type { Box } from './mapView';
 import { configured, supabase, useSession } from './supabase';
 import type { DisplayDetail, Pin } from './types';
@@ -52,10 +52,8 @@ export function useMapPins(box: Box | null, filters: Filters, open: { data: Disp
 
   // Kept after the display closes, until a newer file has the news too.
   const [fresh, setFresh] = useState<Record<string, Fresh>>({});
-  const d = open.data;
-  if (d && open.dataUpdatedAt && fresh[d.id]?.at !== open.dataUpdatedAt) {
-    setFresh({ ...fresh, [d.id]: { id: d.id, lit_state: d.lit_state, like_count: d.like_count, at: open.dataUpdatedAt } });
-  }
+  const own = open.data && open.dataUpdatedAt ? freshOf(open.data, open.dataUpdatedAt) : null;
+  if (own && fresh[own.id]?.at !== own.at) setFresh({ ...fresh, [own.id]: own });
   const at = fileMode ? file.data?.at : undefined;
   const shown = useMemo(
     () => (rows && box && at !== undefined ? livePins(filePins(rows, box, filters, at), at, status.data, fresh, filters.flags.includes('lit')) : undefined),

@@ -1,8 +1,8 @@
 import type { Session } from '@supabase/supabase-js';
 
 import { NO_FILTERS } from './filters';
-import { fetchMapFile, filePins, filesServe, livePins, MAX_PINS, mapFileUrl, type PinsFile, STALE_MS, type StatusFile } from './mapFiles';
-import type { Pin } from './types';
+import { fetchMapFile, filePins, filesServe, freshOf, livePins, MAX_PINS, mapFileUrl, type PinsFile, STALE_MS, type StatusFile } from './mapFiles';
+import type { DisplayDetail, Pin } from './types';
 
 const NOW = Date.UTC(2026, 11, 10, 3);
 const DAY = 24 * 3600;
@@ -108,5 +108,17 @@ describe('the newest lit state', () => {
   test('the map draws at most 2,000 pins, as the database call does', () => {
     const many = Array.from({ length: MAX_PINS + 5 }, (_, i) => pin(String(i)));
     expect(livePins(many, 1000, undefined, {}, false)).toHaveLength(MAX_PINS);
+  });
+});
+
+describe("a display's own state", () => {
+  const detail = { id: 'a', lit_state: 'lit', like_count: 3 } as DisplayDetail;
+
+  test("is dated by the server's clock, so a phone clock minutes off cannot hide a newer file", () => {
+    expect(freshOf({ ...detail, as_of: 2000 }, 9_000_000)).toEqual({ id: 'a', lit_state: 'lit', like_count: 3, at: 2000 });
+  });
+
+  test('falls back to when it was fetched when the database gives no time', () => {
+    expect(freshOf(detail, 1500).at).toBe(1500);
   });
 });
