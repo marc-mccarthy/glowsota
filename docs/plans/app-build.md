@@ -2124,6 +2124,10 @@ PART 2 COMPLETE
   removes their stars and check-ins, or counted for less in the score; today they stay and count like any account.
 - NEEDS-HUMAN: choose whether some guide places get the "Photo spot" tag at import (`scripts/load-places.mjs`); today
   none do, so on PROD Date night favors walk-throughs until people tag their own posts.
+- Done: part 3 chunk 8, Later pass, batch 49: on start to finish, the Date night hint reads "ending at your finish",
+  as only a walk that loops looks for a cafe or dessert place (`route.ts` `isLoop`). Fail-first: the new `date.spec.ts`
+  test failed on both projects (hint not found), then passed. Checks: typecheck, lint, build:web, test:e2e date and
+  route (34 passed).
 - Next: the Later pass goes on through `## Later` (23 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
@@ -2174,7 +2178,7 @@ PART 2 COMPLETE
   next one; 800 m is straight-line, so a river or freeway can make it a long walk.
 - Date night: the walk is timed with the way back, then ends at the treat, so it can run a few minutes over 30 or 60
   and leaves out the walk back to the car; the treat has no marker on the map and its row reads as part of the last
-  stop; the hint promises a cafe on start to finish too; a saved tour drops the treat; "This map area" from outside the area loops back to its middle.
+  stop; a saved tour drops the treat; "This map area" from outside the area loops back to its middle.
 - Scale: the heat map over a metro or state view (120 to 180 ms) and routes over 25 miles (about 300 ms) sum every
   display; a cron-refreshed heat grid and per-street totals would bring them under 50 ms.
 - Scale: rare filters the timing script skips miss 50 ms: a top-rated metro map with `ticketed` (81 ms) or newly added

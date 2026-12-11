@@ -84,3 +84,10 @@ test('a place search that never answers still gives the walk, looping back', asy
   await page.getByRole('button', { name: /^Plan route$/ }).click();
   await expect(page.getByText('Then back to the start: no cafe or dessert place is a short walk from the last stop.')).toBeVisible({ timeout: 15_000 });
 });
+
+test('on start to finish, the date night hint ends at the finish, not a cafe', async ({ page }) => {
+  await start(page, { route_stops: STOPS }, [CAFE]);
+  await page.getByRole('button', { name: 'Start to finish' }).click();
+  await expect(page.getByText('A walk past walk-throughs and photo spots, ending at your finish.')).toBeVisible();
+  await expect(page.getByText(/ending at a cafe or dessert place/)).toHaveCount(0);
+});

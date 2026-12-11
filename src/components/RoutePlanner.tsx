@@ -38,6 +38,7 @@ const GOALS: { key: Goal; label: string; hint: string }[] = [
   { key: 'lights', label: 'Most lights', hint: 'The most lit houses per minute, so bright streets win.' },
   { key: 'date', label: 'Date night', hint: 'A walk past walk-throughs and photo spots, ending at a cafe or dessert place nearby.' },
 ];
+const TRIP_DATE_HINT = 'A walk past walk-throughs and photo spots, ending at your finish.';
 
 const TREAT_TIMEOUT_MS = 5000;
 
@@ -219,7 +220,7 @@ export function RoutePlanner({ box, located, onAskLocation, home, searched, seas
       <Group title="Goal">
         {GOALS.filter((g) => g.key !== 'date' || !opening?.driveOnly).map((g) => <Chip key={g.key} label={g.label} on={set.goal === g.key} onPress={() => change({ goal: g.key })} />)}
       </Group>
-      <Text style={s.dim}>{GOALS.find((g) => g.key === set.goal)!.hint}</Text>
+      <Text style={s.dim}>{set.goal === 'date' && set.where === 'trip' ? TRIP_DATE_HINT : GOALS.find((g) => g.key === set.goal)!.hint}</Text>
       <Group title="Time">
         {(set.goal === 'date' ? DATE_TIMES : TIMES).map((m: Minutes) => (
           <Chip key={String(m)} label={m ? `${m} min` : 'No limit'} on={set.minutes === m} onPress={() => change({ minutes: m })} />
