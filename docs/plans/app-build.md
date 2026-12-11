@@ -2015,13 +2015,18 @@ PART 2 COMPLETE
   and check in, as anonymous accounts may, and their dark check-ins count as anonymous. Fail-first: test42 failed on
   "a banned person cannot comment" with the 0011 function. Checks: `test:db` (700 passes, no failures). One SQL
   function, so no verifier round.
-- Next: the Later pass goes on through `## Later` (37 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 30: a route or tour opens in Apple Maps as whole legs, like Google Maps
+  (9 waypoints and a finish per link, starting where the phone is), through Apple's `/directions` link with repeated
+  `waypoint`s (`appleLegs` in `src/lib/route.ts`, `RouteActions`, README). DECISION: the multi-stop link needs iOS 18.4
+  (March 2025) or later; drive mode's Navigate keeps the older one-stop link, which opens on every version. Fail-first:
+  the new unit test failed with no `appleLegs`. Checks: typecheck, lint, route and drive unit tests (49), end-to-end
+  route, drive and tours (76 passed). A link builder, so no verifier round.
+- Next: the Later pass goes on through `## Later` (40 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Later
 
 - With a display or route open, the phone sheet moves only by its handle; a drag on its content scrolls.
-- Apple Maps opens one stop at a time with the label "Apple Maps, stop 1 of 3" (`RouteParts.tsx:62-70`).
 - A delete or block message is read only from the comment's card, which the refresh removes at once; check on
   VoiceOver (Part 4 chunk 4) that it is still read, else let the Post row's copy announce instead.
 - The "‹ Map" header link's 16 px padding adds to the header's margin on native (check in Part 4 chunk 4).

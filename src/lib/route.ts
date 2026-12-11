@@ -403,25 +403,40 @@ export function stopLabel(stop: RouteStop): string {
 
 const at = (p: LngLat) => `${p.lat.toFixed(6)},${p.lng.toFixed(6)}`;
 
+/** The stops in legs of 9 waypoints and a destination, the most Google Maps takes in one link. */
+function legs(points: LngLat[]): LngLat[][] {
+  const out: LngLat[][] = [];
+  for (let i = 0; i < points.length; i += GOOGLE_WAYPOINTS + 1) out.push(points.slice(i, i + GOOGLE_WAYPOINTS + 1));
+  return out;
+}
+
 /**
- * Google Maps directions in legs of 9 waypoints and a destination. The origin is left out, so
- * each leg starts wherever the phone is, which is where the family is when they open it.
+ * Google Maps directions, one link per leg. The origin is left out, so each leg starts
+ * wherever the phone is, which is where the family is when they open it.
  */
 export function googleLegs(points: LngLat[], travel: Travel): string[] {
-  const legs: string[] = [];
-  for (let i = 0; i < points.length; i += GOOGLE_WAYPOINTS + 1) {
-    const leg = points.slice(i, i + GOOGLE_WAYPOINTS + 1);
+  return legs(points).map((leg) => {
     const url = new URL('https://www.google.com/maps/dir/');
     url.searchParams.set('api', '1');
     url.searchParams.set('destination', at(leg[leg.length - 1]));
     if (leg.length > 1) url.searchParams.set('waypoints', leg.slice(0, -1).map(at).join('|'));
     url.searchParams.set('travelmode', travel === 'walk' ? 'walking' : 'driving');
-    legs.push(url.toString());
-  }
-  return legs;
+    return url.toString();
+  });
 }
 
-/** Apple Maps takes one destination, so the route opens there one stop at a time. */
+/** Apple Maps directions (iOS 18.4 and later), in the same legs as Google Maps, each starting where the phone is. */
+export function appleLegs(points: LngLat[], travel: Travel): string[] {
+  return legs(points).map((leg) => {
+    const url = new URL('https://maps.apple.com/directions');
+    url.searchParams.set('destination', at(leg[leg.length - 1]));
+    for (const p of leg.slice(0, -1)) url.searchParams.append('waypoint', at(p));
+    url.searchParams.set('mode', travel === 'walk' ? 'walking' : 'driving');
+    return url.toString();
+  });
+}
+
+/** One stop in Apple Maps (drive mode's Navigate); this older link opens on every iOS version. */
 export function appleUrl(p: LngLat, travel: Travel): string {
   return `https://maps.apple.com/?daddr=${at(p)}&dirflg=${travel === 'walk' ? 'w' : 'd'}`;
 }

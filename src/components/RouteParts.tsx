@@ -1,9 +1,8 @@
-import { useState } from 'react';
 import { Linking, Pressable, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import type { LngLat } from '@/lib/geocoder';
-import { appleUrl, googleLegs, type RouteStop, stopLabel, stopName } from '@/lib/route';
+import { appleLegs, googleLegs, type RouteStop, stopLabel, stopName } from '@/lib/route';
 import type { Travel } from '@/lib/router';
 import { c, s } from '@/lib/theme';
 
@@ -42,31 +41,24 @@ export function StopRow({ stop, n, onOpen, onRemove, removing }: StopProps) {
   );
 }
 
-/** Hands the stops to Google Maps (legs of 9 waypoints) or Apple Maps (one stop at a time); outline buttons, as Start is the one gold action. */
+/** Hands the stops to Google Maps or Apple Maps in legs of 9 waypoints; outline buttons, as Start is the one gold action. */
 export function RouteActions({ points, travel }: { points: LngLat[]; travel: Travel }) {
-  const [apple, setApple] = useState(0);
   if (!points.length) return null;
-  const legs = googleLegs(points, travel);
-  const at = apple % points.length;
+  const links = [
+    ...googleLegs(points, travel).map((url, i, all) => ({ url, app: 'Google Maps', i, n: all.length, icon: 'directions' as const })),
+    ...appleLegs(points, travel).map((url, i, all) => ({ url, app: 'Apple Maps', i, n: all.length, icon: undefined })),
+  ];
   return (
     <View style={{ gap: 8 }}>
-      {legs.map((url, i) => (
+      {links.map(({ url, app, i, n, icon }) => (
         <Button
           key={url}
           ghost
-          icon="directions"
-          title={legs.length === 1 ? 'Open in Google Maps' : `Google Maps, part ${i + 1} of ${legs.length}`}
+          icon={icon}
+          title={n === 1 ? `Open in ${app}` : `${app}, part ${i + 1} of ${n}`}
           onPress={() => Linking.openURL(url)}
         />
       ))}
-      <Button
-        ghost
-        title={`Apple Maps, stop ${at + 1} of ${points.length}`}
-        onPress={() => {
-          Linking.openURL(appleUrl(points[at], travel));
-          setApple((n) => n + 1);
-        }}
-      />
     </View>
   );
 }

@@ -73,15 +73,19 @@ test('Best route here plans the map area in one tap, numbers the stops and draws
   await expect(page.getByText('Times are estimates')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Open in Google Maps' }).click();
-  await page.getByRole('button', { name: 'Apple Maps, stop 1 of 3' }).click();
-  await expect(page.getByRole('button', { name: 'Apple Maps, stop 2 of 3' })).toBeVisible();
+  await page.getByRole('button', { name: 'Open in Apple Maps' }).click();
   const opened = await page.evaluate(() => (window as unknown as { opened: string[] }).opened);
   const google = new URL(opened[0]);
   expect(google.origin + google.pathname).toBe('https://www.google.com/maps/dir/');
   expect(google.searchParams.get('origin')).toBeNull();
   expect(google.searchParams.get('waypoints')!.split('|')).toHaveLength(2);
   expect(google.searchParams.get('travelmode')).toBe('driving');
-  expect(opened[1]).toMatch(/^https:\/\/maps\.apple\.com\/\?daddr=[-\d.]+,[-\d.]+&dirflg=d$/);
+  const apple = new URL(opened[1]);
+  expect(apple.origin + apple.pathname).toBe('https://maps.apple.com/directions');
+  expect(apple.searchParams.get('source')).toBeNull();
+  expect(apple.searchParams.getAll('waypoint')).toEqual(google.searchParams.get('waypoints')!.split('|'));
+  expect(apple.searchParams.get('destination')).toBe(google.searchParams.get('destination'));
+  expect(apple.searchParams.get('mode')).toBe('driving');
 });
 
 test('a stop opens its display, and Back returns to the same route', async ({ page }) => {
