@@ -1799,6 +1799,10 @@ PART 2 COMPLETE
   (now updated) and the location button (dropped above). The outside expert (WCAG auditor) found the panel focus
   loss, busy buttons, the silent route and the phone Tab order, all fixed with tests above.
 
+- Next: part 3 chunk 8's second half, clearing `## Later` in one pass (`docs/build-prompt.md`, THE LINE), is not
+  started. The next session works through the list: fix each item or move it to the owner checklist with a reason,
+  then writes `PART 3 COMPLETE`.
+
 ## Later
 
 - Lit and not-yet-checked pins are close warm hues (`#ffd166`, `#f4a261`); there is no legend; list rows paint "not
