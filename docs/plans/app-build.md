@@ -1842,8 +1842,19 @@ PART 2 COMPLETE
   shows or ranks by it (`src/lib/types.ts` only). Fail-first: test33 failed on "the writer sees their held comment
   marked pending" before 0042; the new moderation end-to-end test failed with no note. Checks: typecheck, lint,
   `test:db` (659 passes), end-to-end moderation, social and display (48 passed).
-- Next: the Later pass goes on through `## Later` (59 items left): fix each or move it to the owner checklist with a
-  reason, then write `PART 3 COMPLETE`. Next up: the Moderation lines (word list on address, hours and names).
+- Done: part 3 chunk 8, Later pass, batch 6: the word list covers more (`0043_word_checks.sql`, `test34.sql`): a bare
+  domain (`spamdeals.com`, `bit.ly`) counts as a link; a trusted post with a listed word or link in its address or
+  hours waits for review like its title; the owner's hours edit and a profile handle or name with one are refused
+  ("That name is not allowed. Choose another." in `handleError`). The profile check is `security definer` (the API
+  roles cannot run `held_text`) and reads the `role` setting, so data scripts may still name the guide's account.
+  Fail-first: test34 failed on "a bare domain is held" before 0043; the `handleError` unit test failed before its
+  line. Checks: typecheck, lint, `test:db` (670 passes), social and claims unit tests (31), end-to-end social and owner
+  (54 passed).
+- DECISION: blocked words keep matching whole words only: a prefix match would hold "escorted" or "telegrams", and
+  moderators can add other forms (`cryptocurrency`) as their own entries on `/admin` (README says so).
+- Next: the Later pass goes on through `## Later` (58 items left): fix each or move it to the owner checklist with a
+  reason, then write `PART 3 COMPLETE`. Next up: the other Moderation lines (cover photo on a held screen, refused
+  `add_photo` files).
 
 ## Later
 
@@ -1886,8 +1897,6 @@ PART 2 COMPLETE
   each season; on DEV an expired Access login redirects the style and leaves the base map blank.
 - Moderation: a banned person's current session works until it expires (about an hour), and their profile, tours
   and pending claims stay; there is no unban in the app; a new email account starts clean.
-- Moderation: address, hours, the owner's hours edit and profile names are not checked against the word list;
-  `spam.com` without `www.` is not held, and words match whole only (`crypto`, not `cryptocurrency`).
 - Moderation: the screen holds a cover photo without moving the cover to another approved photo; a trusted poster's
   post is in the map files until the screen answers; more than 50 new posts a minute wait for later runs.
 - Moderation: a refused `add_photo` leaves its two files behind, and the photo bucket takes files under the person's

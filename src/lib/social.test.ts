@@ -46,6 +46,7 @@ describe('handles', () => {
     expect(handleError({ code: '23505', message: 'duplicate key' })).toBe('That name is taken. Try another.');
     expect(handleError({ code: '23514', message: 'check' })).toMatch(/3 to 24/);
     expect(handleError({ code: '23514', message: 'That name is reserved' })).toBe('That name is reserved. Choose another.');
+    expect(handleError({ code: '23514', message: 'That name is not allowed' })).toBe('That name is not allowed. Choose another.');
     expect(handleError({ message: 'fetch failed' })).toMatch(/connection/);
   });
 });

@@ -27,6 +27,7 @@ export function handleProblem(input: string): string | null {
 /** A database error on saving a handle, as the person should read it. */
 export function handleError(error: { code?: string; message: string }) {
   if (/reserved/.test(error.message)) return 'That name is reserved. Choose another.';
+  if (/not allowed/.test(error.message)) return 'That name is not allowed. Choose another.';
   if (error.code === '23505') return 'That name is taken. Try another.';
   if (error.code === '23514') return 'Use 3 to 24 letters, numbers or _ (no spaces).';
   return 'Could not save your name. Check your connection and try again.';
