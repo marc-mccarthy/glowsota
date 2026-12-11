@@ -2071,7 +2071,7 @@ PART 2 COMPLETE
   sets its own tab titles after it loads (`_layout.tsx`, `d/[slug].tsx`), and if they differ from the Worker's, the
   two should share one title builder.
 - NEEDS-HUMAN: choose whether the sitemap lists user-posted homes as well as public places (now, as the design says:
-  "every public display") or public places only (`home_of is null` in the Worker's sitemap query).
+  "every public display") or public places only (`home_of is null` in `sitemap_entries()`, `0035_sitemap.sql`).
 - Next: the Later pass goes on through `## Later` (35 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
