@@ -4,10 +4,12 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
+import { useStartDrive } from '@/components/DriveMode';
 import { PopularTours, YourTours } from '@/components/PopularTours';
 import { RouteActions, StopRow } from '@/components/RouteParts';
 import { SaveTour } from '@/components/SaveTour';
 import { SearchBox } from '@/components/SearchBox';
+import { newTrip } from '@/lib/drive';
 import type { Season } from '@/lib/filters';
 import type { LngLat } from '@/lib/geocoder';
 import type { Located } from '@/lib/location';
@@ -36,6 +38,9 @@ const GOALS: { key: Goal; label: string; hint: string }[] = [
 
 export type Place = LngLat & { label: string };
 
+/** How the planner opens from the Tonight card's Change: its settings, tonight's rules, and driving only on a cold night. */
+export type Opening = { settings: Settings; place: Place | null; tonight: boolean; driveOnly: boolean };
+
 type Props = {
   /** The map's visible area right now. */
   box: Box | null;
@@ -52,9 +57,11 @@ type Props = {
   onClose: () => void;
   /** The page sign-in returns to. */
   returnTo: string;
+  opening?: Opening;
 };
 
-function usePlan(req: RouteRequest | null, season: Season) {
+/** Plans a route, cached by its request, so the Tonight card and the planner share one answer. */
+export function usePlan(req: RouteRequest | null, season: Season) {
   return useQuery({
     queryKey: ['route', req, season],
     enabled: configured && !!req,
@@ -65,9 +72,9 @@ function usePlan(req: RouteRequest | null, season: Season) {
     queryFn: ({ signal }) =>
       planRoute(req!, {
         router: withTimeout(router, signal),
-        candidates: async (area, meters, goal) => {
+        candidates: async (area, meters, goal, tonight) => {
           const { data, error } = await supabase
-            .rpc('route_candidates', { p_area: area, p_meters: meters, p_goal: goal, p_season: season, p_limit: MAX_CANDIDATES })
+            .rpc('route_stops', { p_area: area, p_meters: meters, p_goal: goal, p_season: season, p_limit: MAX_CANDIDATES, p_tonight: tonight })
             .abortSignal(signal);
           if (error) throw error;
           return data as RouteStop[];
@@ -87,6 +94,9 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 
 function Result({ route, req, season, returnTo, onOpen }: { route: PlannedRoute; req: RouteRequest; season: Season; returnTo: string; onOpen: (s: RouteStop) => void }) {
   const points: LngLat[] = [...route.stops, ...(req.finish ? [req.finish] : [])];
+  const loop = !!req.finish && req.finish.lng === req.start.lng && req.finish.lat === req.start.lat;
+  const startDrive = useStartDrive();
+  const then = req.where === 'home' ? 'Then back home' : loop ? 'Then back to the start' : 'Then on to your finish';
   return (
     <View style={{ gap: 12 }} testID="route-result">
       <View style={{ gap: 4 }}>
@@ -96,22 +106,24 @@ function Result({ route, req, season, returnTo, onOpen }: { route: PlannedRoute;
       </View>
       <View>
         {route.stops.map((stop, i) => <StopRow key={`${stop.kind}-${stop.id}`} stop={stop} n={i + 1} onOpen={onOpen} />)}
-        {req.finish ? <Text style={[s.dim, { paddingLeft: 42 }]}>{req.where === 'home' ? 'Then back home' : 'Then on to your finish'}</Text> : null}
+        {req.finish ? <Text style={[s.dim, { paddingLeft: 42 }]}>{then}</Text> : null}
       </View>
+      <Button title="Start" label="Start: go stop by stop in drive mode" onPress={() => startDrive(newTrip(route.stops, req.travel, req.start, req.finish))} />
       <RouteActions points={points} travel={req.travel} />
       <SaveTour route={route} req={req} season={season} returnTo={returnTo} />
     </View>
   );
 }
 
-export function RoutePlanner({ box, located, onAskLocation, home, searched, season, quick, onRoute, onOpenStop, onClose, returnTo }: Props) {
-  const [set, setSet] = useState<Settings>({ where: 'area', goal: 'popular', minutes: 60, travel: 'drive', miles: 5, detour: 1 });
-  const [place, setPlace] = useState<Place | null>(searched);
+export function RoutePlanner({ box, located, onAskLocation, home, searched, season, quick, onRoute, onOpenStop, onClose, returnTo, opening }: Props) {
+  const [set, setSet] = useState<Settings>(opening?.settings ?? { where: 'area', goal: 'popular', minutes: 60, travel: 'drive', miles: 5, detour: 1 });
+  const [place, setPlace] = useState<Place | null>(opening?.place ?? searched);
   const [from, setFrom] = useState<Place | null>(null);
   const [to, setTo] = useState<Place | null>(null);
   // The map area is taken when the person asks, so the map moving to show the route never plans again.
   const [area, setArea] = useState<Box | null>(null);
   const [asked, setAsked] = useState(false);
+  const tonight = opening?.tonight ?? false;
   const change = (next: Partial<Settings>) => setSet((now) => ({ ...now, ...next }));
 
   const [lastQuick, setLastQuick] = useState(0);
@@ -123,7 +135,7 @@ export function RoutePlanner({ box, located, onAskLocation, home, searched, seas
   }
 
   const wanted = routeRequest(set, { box: area, me: located.point, home, place, from, to });
-  const req = asked && !('problem' in wanted) ? wanted : null;
+  const req = asked && !('problem' in wanted) ? (tonight ? { ...wanted, tonight } : wanted) : null;
   const plan = usePlan(req, season);
   const route = req ? plan.data ?? null : null;
 
@@ -180,8 +192,9 @@ export function RoutePlanner({ box, located, onAskLocation, home, searched, seas
           <Chip key={String(m)} label={m ? `${m} min` : 'No limit'} on={set.minutes === m} onPress={() => change({ minutes: m })} />
         ))}
       </Group>
+      {tonight ? <Text style={s.dim}>Tonight: only lights seen this season, not reported dark, and on when you get there.</Text> : null}
       <Group title="Travel">
-        {(['drive', 'walk'] as Travel[]).map((t) => (
+        {((opening?.driveOnly ? ['drive'] : ['drive', 'walk']) as Travel[]).map((t) => (
           <Chip key={t} label={t === 'drive' ? 'Drive' : 'Walk'} on={set.travel === t} onPress={() => change({ travel: t })} />
         ))}
       </Group>

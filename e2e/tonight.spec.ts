@@ -1,0 +1,132 @@
+import { expect, type Page, test } from '@playwright/test';
+
+import { CENTER, DETAIL, mockBackend, type Mocks, mockRouting, PIN, rpcError } from './mock';
+
+let unmocked: string[] = [];
+test.afterEach(() => expect(unmocked, 'requests without a mock').toEqual([]));
+
+const METERS_PER_MILE = 1609.344;
+// After dusk on a December night, so every stop with unknown hours is on.
+const EVENING = new Date(2026, 11, 20, 19, 0);
+
+const STOPS = [
+  { kind: 'street', id: '41', slug: null, title: 'Candy Ln', city: 'Edina', lng: CENTER.lng + 0.004, lat: CENTER.lat + 0.002, displays: 6, lit: 4, popular: 18, lights: 10, lights_on: null, lights_off: null },
+  { kind: 'display', id: PIN.id, slug: PIN.slug, title: PIN.title, city: 'Minneapolis', lng: PIN.lng, lat: PIN.lat, displays: 1, lit: 1, popular: 9, lights: 2, lights_on: null, lights_off: null },
+  // Off at 6:30 p.m., so tonight's route leaves it out.
+  { kind: 'display', id: 'd3', slug: 'oak-avenue-glow', title: 'Oak Avenue Glow', city: 'Minneapolis', lng: CENTER.lng - 0.006, lat: CENTER.lat - 0.002, displays: 1, lit: 0, popular: 4, lights: 1, lights_on: '16:00', lights_off: '18:30' },
+];
+
+type Asked = Record<string, unknown>[];
+
+/** Open-Meteo's current conditions; null fails the call. */
+async function mockWeather(page: Page, now: { temperature_2m: number; wind_speed_10m: number } | null) {
+  const asked: string[] = [];
+  await page.route('https://api.open-meteo.com/**', (route) => {
+    asked.push(route.request().url());
+    return now ? route.fulfill({ json: { current: now } }) : route.fulfill({ status: 503, body: '' });
+  });
+  return asked;
+}
+
+async function start(page: Page, mocks: Mocks, opts: { at?: Date; weather?: { temperature_2m: number; wind_speed_10m: number } | null } = {}) {
+  await page.clock.install({ time: opts.at ?? EVENING });
+  unmocked = await mockBackend(page, { displays_in_bbox: [PIN], search_displays: [], display_detail: DETAIL, ...mocks });
+  // mockBackend hides the card for other tests; this spec shows it.
+  await page.addInitScript(() => window.localStorage.removeItem('tonight-hidden'));
+  const routing = await mockRouting(page);
+  const weather = await mockWeather(page, opts.weather === undefined ? { temperature_2m: 20, wind_speed_10m: 5 } : opts.weather);
+  await page.goto('/?at=44.97000,-93.20000,14.00');
+  return { routing, weather };
+}
+
+const stops = (asked: Asked, rows: unknown = STOPS) => (args: Record<string, unknown>) => {
+  asked.push(args);
+  return rows;
+};
+
+test.describe('around me', () => {
+  test.use({ geolocation: { latitude: 44.971234, longitude: -93.201234 }, permissions: ['geolocation'] });
+
+  test('after 4 p.m. the card plans a 60-minute drive past lights that are on, back home, and Go starts drive mode', async ({ page }) => {
+    const asked: Asked = [];
+    const { routing, weather } = await start(page, { route_stops: stops(asked) });
+    const card = page.getByTestId('tonight-card');
+    // Two stops, 2 minutes apart by the mock router's 1,500-second path, plus 3 minutes at each: 31 minutes.
+    await expect(card.getByTestId('tonight-line')).toHaveText('31-minute drive · 7 displays · home by 7:31 pm');
+    expect(asked.at(-1)).toMatchObject({ p_goal: 'lights', p_tonight: true, p_season: 'christmas', p_area: { type: 'Point', coordinates: [-93.201, 44.971] } });
+    expect(asked.at(-1)!.p_meters).toBeCloseTo(5 * METERS_PER_MILE, 3);
+    expect(routing).toEqual(['table', 'route']);
+    const w = new URL(weather[0]);
+    expect([w.searchParams.get('latitude'), w.searchParams.get('longitude')], 'the weather service gets about 1 km').toEqual(['44.97', '-93.20']);
+    await expect(card.getByTestId('tonight-cold')).toHaveCount(0);
+
+    await card.getByRole('button', { name: "Go: start tonight's drive" }).click();
+    await expect(page).toHaveURL(/\/drive$/);
+    await expect(page.getByTestId('drive-progress')).toHaveText('Stop 1 of 2');
+    await expect(page.getByTestId('drive-stop')).not.toHaveText('Oak Avenue Glow');
+    expect(routing, 'Go drives the route already planned').toEqual(['table', 'route']);
+    const trip = await page.evaluate(() => JSON.parse(window.localStorage.getItem('drive-trip')!));
+    expect(trip.stops).toHaveLength(2);
+    expect(trip.finish, 'the drive ends back at the start').toEqual(trip.start);
+  });
+
+  test('a cold night says so, and Change opens the planner with tonight\'s settings and only driving', async ({ page }) => {
+    await start(page, { route_stops: STOPS }, { weather: { temperature_2m: -5, wind_speed_10m: 20 } });
+    const card = page.getByTestId('tonight-card');
+    await expect(card.getByTestId('tonight-cold')).toHaveText('It feels like −29 °F out: a night to see the lights from the car.');
+    await card.getByRole('button', { name: "Change tonight's route" }).click();
+    const planner = page.getByTestId('route-planner');
+    await expect(planner.getByRole('button', { name: 'Around me' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(planner.getByRole('button', { name: 'Most lights' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(planner.getByRole('button', { name: '60 min' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(planner.getByRole('button', { name: 'Drive', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(planner.getByRole('button', { name: 'Walk', exact: true })).toHaveCount(0);
+    await expect(planner.getByText('Tonight: only lights seen this season')).toBeVisible();
+  });
+
+  test('a failed weather call shows no weather line', async ({ page }) => {
+    await start(page, { route_stops: STOPS }, { weather: null });
+    await expect(page.getByTestId('tonight-line')).toBeVisible();
+    await expect(page.getByTestId('tonight-cold')).toHaveCount(0);
+  });
+
+  test('with nothing lit nearby, it says so and looks 10 miles out', async ({ page }) => {
+    const asked: Asked = [];
+    await start(page, { route_stops: stops(asked, []) });
+    const card = page.getByTestId('tonight-card');
+    await expect(card.getByText('Nothing confirmed lit near you yet tonight.')).toBeVisible();
+    await card.getByRole('button', { name: 'Look 10 miles out' }).click();
+    await expect.poll(() => asked.at(-1)?.p_meters).toBeCloseTo(10 * METERS_PER_MILE, 3);
+    await expect(card.getByRole('button', { name: 'Look 10 miles out' })).toHaveCount(0);
+  });
+
+  test('a failed plan says so and can try again', async ({ page }) => {
+    let fail = true;
+    await start(page, { route_stops: () => (fail ? rpcError(500, 'down') : STOPS) });
+    const card = page.getByTestId('tonight-card');
+    await expect(card.getByText("Could not plan tonight's route.")).toBeVisible();
+    fail = false;
+    await card.getByRole('button', { name: 'Try again' }).click();
+    await expect(card.getByTestId('tonight-line')).toBeVisible();
+  });
+
+  test('Not tonight hides the card and remembers the night on the device', async ({ page }) => {
+    await start(page, { route_stops: STOPS });
+    await page.getByRole('button', { name: 'Not tonight: hide this until tomorrow' }).click();
+    await expect(page.getByTestId('tonight-card')).toHaveCount(0);
+    expect(await page.evaluate(() => window.localStorage.getItem('tonight-hidden'))).toBe('2026-12-20');
+  });
+
+  test('before 4 p.m. there is no card', async ({ page }) => {
+    await start(page, { route_stops: STOPS }, { at: new Date(2026, 11, 20, 15, 0) });
+    await expect(page.getByRole('button', { name: 'Best route here' })).toBeVisible();
+    await expect(page.getByTestId('tonight-card')).toHaveCount(0);
+  });
+});
+
+test('with location refused, the card plans around the map center and says "back by"', async ({ page }) => {
+  const asked: Asked = [];
+  await start(page, { route_stops: stops(asked) });
+  await expect(page.getByTestId('tonight-line')).toHaveText(/ · back by 7:31 pm$/);
+  expect(asked.at(-1)).toMatchObject({ p_tonight: true, p_area: { type: 'Point', coordinates: [-93.2, 44.97] } });
+});

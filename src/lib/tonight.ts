@@ -1,0 +1,59 @@
+import type { LngLat } from '@/lib/geocoder';
+import { roundPoint } from '@/lib/near';
+import { milesToMeters, type PlannedRoute, type RouteRequest, type Settings } from '@/lib/route';
+
+/** The card shows from 4 p.m. local time. */
+export const EVENING_HOUR = 16;
+/** Below this wind chill (°F) the card says so and offers only driving. */
+export const COLD = -10;
+export const NEAR_MILES = 5;
+export const WIDER_MILES = 10;
+
+export const isEvening = (now: Date) => now.getHours() >= EVENING_HOUR;
+
+export const isCold = (chill: number | null | undefined) => typeof chill === 'number' && chill < COLD;
+
+/** The planner's choices behind the card: a 60-minute drive for the most lights. */
+export function tonightSettings(located: boolean, miles: number): Settings {
+  return { where: located ? 'me' : 'place', goal: 'lights', minutes: 60, travel: 'drive', miles, detour: 1 };
+}
+
+/**
+ * Tonight's route: from the family's location (the map center when it is refused), back to the
+ * same point. The start is rounded to about 100 m, so the map moving a little never plans again.
+ */
+export function tonightRequest(start: LngLat, located: boolean, miles: number): RouteRequest {
+  const at = roundPoint(start);
+  const set = tonightSettings(located, miles);
+  return {
+    where: set.where, goal: set.goal, minutes: set.minutes, travel: set.travel, start: at, finish: at,
+    area: { type: 'Point', coordinates: [at.lng, at.lat] }, meters: milesToMeters(miles), tonight: true,
+  };
+}
+
+/** "8:15 pm". */
+export function clock(d: Date): string {
+  const h = d.getHours() % 12 || 12;
+  return `${h}:${String(d.getMinutes()).padStart(2, '0')} ${d.getHours() < 12 ? 'am' : 'pm'}`;
+}
+
+/** "52-minute drive · 28 displays · home by 8:15 pm". */
+export function tonightLine(route: PlannedRoute, now: Date, located: boolean): string {
+  const minutes = Math.max(1, Math.round(route.seconds / 60));
+  const back = clock(new Date(now.getTime() + route.seconds * 1000));
+  const displays = `${route.displays} ${route.displays === 1 ? 'display' : 'displays'}`;
+  return [`${minutes}-minute drive`, displays, `${located ? 'home' : 'back'} by ${back}`].join(' · ');
+}
+
+/** "It feels like −14 °F out: a night to see the lights from the car." */
+export function coldLine(chill: number): string {
+  return `It feels like ${Math.round(chill).toString().replace('-', '−')} °F out: a night to see the lights from the car.`;
+}
+
+/** The device key that hides the card for one night. */
+export const HIDDEN_KEY = 'tonight-hidden';
+
+/** The local date, "2026-12-20", that "Not tonight" hides the card for. */
+export function nightOf(now: Date): string {
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}

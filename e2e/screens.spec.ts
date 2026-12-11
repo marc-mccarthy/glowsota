@@ -149,7 +149,7 @@ const ROUTE_STOPS = [
 
 for (const step of ['map button', 'route']) {
   test(`route planner, ${step} @screens`, async ({ page }, info) => {
-    await mockBackend(page, { displays_in_bbox: PINS, route_candidates: ROUTE_STOPS });
+    await mockBackend(page, { displays_in_bbox: PINS, route_stops: ROUTE_STOPS });
     // The public OSRM server, answered here so screenshots never reach it.
     await page.route('https://router.project-osrm.org/**', (route) => route.fulfill({ status: 503, body: '' }));
     await page.goto('/?at=44.97000,-93.20000,14.00');
@@ -161,6 +161,69 @@ for (const step of ['map button', 'route']) {
     await page.screenshot({ path: `test-results/screens/${info.project.name}-route-${step.replace(' ', '-')}.png` });
   });
 }
+
+for (const step of ['card', 'cold']) {
+  test(`tonight, ${step} @screens`, async ({ page }, info) => {
+    await page.clock.install({ time: new Date(2026, 11, 20, 19, 0) });
+    await mockBackend(page, { displays_in_bbox: PINS, route_stops: ROUTE_STOPS });
+    await page.addInitScript(() => window.localStorage.removeItem('tonight-hidden'));
+    await mockRouting(page);
+    const now = step === 'cold' ? { temperature_2m: -5, wind_speed_10m: 20 } : { temperature_2m: 20, wind_speed_10m: 5 };
+    await page.route('https://api.open-meteo.com/**', (route) => route.fulfill({ json: { current: now } }));
+    await page.goto('/?at=44.97000,-93.20000,14.00');
+    await page.getByTestId('tonight-line').waitFor();
+    await page.waitForTimeout(2_000);
+    await page.screenshot({ path: `test-results/screens/${info.project.name}-tonight-${step}.png` });
+  });
+}
+
+for (const step of ['next', 'passenger', 'navigate']) {
+  test(`drive mode, ${step} @screens`, async ({ page, context }, info) => {
+    // Standing at the first house: the card shows the next stop and Lit and Dark ask about this one.
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: PIN.lat, longitude: PIN.lng });
+    const trip = { stops: [ROUTE_STOPS[1], { ...ROUTE_STOPS[1], id: 'd4', slug: 'elm-glow', title: 'Elm Street Glow', lng: -93.212, lat: 44.966 }, ROUTE_STOPS[2]], travel: 'drive', start: { lng: -93.21, lat: 44.96 }, finish: { lng: -93.21, lat: 44.96 }, at: 0, passenger: null };
+    await page.addInitScript((t) => window.localStorage.setItem('drive-trip', t), JSON.stringify(trip));
+    await mockBackend(page, {}, () => [], { '/rest/v1/displays': () => ({ status: 200, json: [{ id: 'd4', fm_station: '106.7' }] }) });
+    await page.goto('/drive');
+    await page.getByTestId('drive-fm').waitFor();
+    if (step === 'passenger') await page.getByRole('button', { name: /^Lit:/ }).click();
+    if (step === 'navigate') await page.getByRole('button', { name: /^Navigate to/ }).click();
+    await page.screenshot({ path: `test-results/screens/${info.project.name}-drive-${step}.png` });
+  });
+}
+
+for (const step of ['setup', 'race', 'house', 'end']) {
+  test(`light hunt, ${step} @screens`, async ({ page }, info) => {
+    const trip = { stops: ROUTE_STOPS, travel: 'drive', start: null, finish: null, at: 0, passenger: null };
+    await page.addInitScript((t) => window.localStorage.setItem('drive-trip', t), JSON.stringify(trip));
+    await mockBackend(page);
+    await page.goto('/hunt');
+    await page.getByLabel('Player 1 first name').fill('Ava');
+    await page.getByRole('button', { name: '+ Add a player' }).click();
+    await page.getByLabel('Player 2 first name').fill('Ben');
+    if (step === 'house') await page.getByRole('radio', { name: /^That's my house:/ }).click();
+    if (step !== 'setup') {
+      await page.getByRole('button', { name: 'Start the hunt' }).click();
+      if (step !== 'house') for (const i of [0, 1, 2]) await page.getByTestId('hunt-card').getByRole('checkbox').nth(i).click();
+      if (step === 'end') {
+        await page.getByRole('button', { name: 'Finish the hunt' }).click();
+        await page.getByRole('radio').first().click();
+      }
+    }
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: `test-results/screens/${info.project.name}-hunt-${step}.png`, fullPage: step === 'setup' });
+  });
+}
+
+test('owner panel @screens', async ({ page }, info) => {
+  await signIn(page);
+  await mockBackend(page, { displays_in_bbox: PINS, display_detail: { ...DETAIL, owner: true, owner_listed: true, hours: '5 to 10 pm' } });
+  await page.goto('/d/maple-street-lights');
+  await page.getByTestId('owner-panel').getByRole('button', { name: 'Save times' }).scrollIntoViewIfNeeded();
+  await page.waitForTimeout(1_000);
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-owner-panel.png` });
+});
 
 test('tour page @screens', async ({ page }, info) => {
   await signIn(page);

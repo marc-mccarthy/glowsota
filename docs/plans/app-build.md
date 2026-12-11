@@ -1,6 +1,6 @@
 # App build
 
-Created: 2026-12-09 · Last updated: 2026-12-10
+Created: 2026-12-09 · Last updated: 2026-12-11
 
 The progress log for `npm run build-loop`. The brief, with the parts and rules, is
 `docs/build-prompt.md`. Sessions append below; the loop stops at the line `ALL PARTS COMPLETE`.
@@ -1642,6 +1642,78 @@ PART 2 COMPLETE
   and cover sending photos of homes to OpenAI for screening in the privacy policy.
 - NEEDS-HUMAN: add slurs to the blocked-words list on `/admin` (the seed has spam words only).
 
+- DECISION: Night out chunk 1 adds new SQL functions under new names, `post_display` (create_display plus the nightly
+  times) and `route_stops` (route_candidates plus the times and `p_tonight`), not overloads: an overload of
+  `create_display` made the existing positional calls ambiguous. `create_display` and `route_candidates` stay for the
+  previous release; drop both a release later.
+- DECISION: Tonight's Go shows the card's route in the planner until drive mode exists (chunk 2 points Go at it); the
+  planner keeps showing the card's exact request until a choice changes, so Go never plans twice.
+- DECISION: "around me" now comes back to the start, as the design says, so the planner's around-me routes are loops.
+- DECISION: the Tonight card has a "Not tonight" button that hides it on that device until the next evening, for a
+  family already home; it also lets every other end-to-end test start with the card hidden, so a run after 4 p.m.
+  sees the same page (`e2e/mock.ts`).
+- DECISION: nightly times are picked from chips (on: at dusk, 4, 4:30, 5, 6 pm; off: not sure, 9, 10, 11 pm, midnight,
+  1 am), never typed; unknown counts as civil dusk (`src/lib/nightly.ts`) to 10 p.m.
+- Done: Night out chunk 1 (Tonight in one tap): `0038_tonight.sql` (`lights_on`, `lights_off` with their grants,
+  `set_lights_times`, `post_display`, `route_stops`), `test29.sql`, `src/lib/tonight.ts`, `nightly.ts`, `weather.ts`
+  (Open-Meteo wind chill), `route.ts` (`bestFirst`, `keepOn`, the around-me return leg), `TonightCard.tsx`,
+  `LightsTimes.tsx` in the add form and owner panel, the planner's `Opening`, a 300 px peek with the card (capped at
+  half), `e2e/tonight.spec.ts` plus times in `beta.spec.ts` and `owner.spec.ts`, and Tonight screenshots. Fail-first:
+  test29 failed with no `route_stops`, then on a revived listing's times being overwritten; the nightly, weather,
+  tonight and route unit tests failed against broken copies (sunset for dusk, off times after midnight, the wind
+  chill exponent, the 4 p.m. hour, no tonight step, no return leg); `e2e/tonight.spec.ts` failed 7 of 8 with the card
+  switched off. Checks: typecheck, lint, 135 unit tests in the changed files, 642 database checks, 162 end-to-end tests
+  (tonight, route, tours, beta, owner, layout, display), screenshots at 390x844 and 1440x900. Verifier round 1: FAIL on
+  one finding, confirmed and fixed with a fail-first test: `post_display` wrote its times onto a listing that
+  `create_display` revived (`0037_moderation.sql:240`). The outside expert (senior mobile maps designer and routing
+  engineer) found the same; their other findings are under `## Later`. Verifier round 2: PASS.
+- NEEDS-HUMAN: Open-Meteo's free API is for non-commercial use; before the LLC's apps go public, take its paid plan
+  or point `EXPO_PUBLIC_WEATHER_URL` at another forecast server behind `src/lib/weather.ts`.
+
+- DECISION: drive mode is its own full-screen page, `/drive`, not a panel on the map: a black screen with big buttons
+  and no map, so nothing glares at the driver. The trip (stops, place, passenger answer, stations) is kept on the
+  device under `drive-trip`, so a reload without signal opens it again from the offline shell; End clears it.
+- DECISION: Lit and Dark check in to the display nearest the phone within 150 m, not the stop on the card, which moves
+  on 150 m ahead of a stop; with no location they are hidden, as a check-in needs one. FM stations are read from
+  `displays.fm_station` (already granted) once per trip, so no migration was needed.
+- DECISION: the Light hunt button arrives with Night out chunk 3, which builds the game, so drive mode never shows a
+  button that goes nowhere. Start is the one gold button on a planned route and a tour; the maps buttons are outlines.
+- Done: Night out chunk 2 (Drive mode): `src/lib/drive.ts`, `src/lib/awake.ts` (`expo-keep-awake`, taken again when a
+  browser tab comes back), `DriveMode.tsx` and `/drive`, the `night` palette, Tonight's Go and Start on routes and
+  tours opening it, `sendCheckIn` shared with the display panel, `e2e/drive.spec.ts` and drive screenshots.
+  Fail-first: the drive unit tests failed 3 of 7 against a copy with a 200 m radius, a Next stop that kept the old
+  stop and no Waze, and the check-in test failed on the stop-on-the-card rule; `e2e/drive.spec.ts` failed 3 of 8 with
+  no wake lock, a 100 m radius and no station lookup, and the check-in test failed with the card's stop checked in.
+  Checks: typecheck, lint, 78 unit tests in the changed files, 102 end-to-end tests (drive, tonight, route, tours,
+  checkin, display), screenshots at 390x844 and 1440x900. Verifier round 1: PASS. The outside expert (in-car mobile
+  UX designer and PWA engineer) found one blocking problem, confirmed and fixed with fail-first tests: after the card
+  moved on, or after Next stop by hand, Lit and Dark named the stop last passed or the one ahead, so with displays
+  close together a report landed on the neighbor (`drive.ts` `checkStop`). Their other findings are under `## Later`.
+
+- DECISION: the light hunt's pictures are emoji, not the app's line icons: the native `Icon` draws nothing yet, and
+  emoji are the one picture set that works on the web, iPhone and Android today, and that young kids know.
+- DECISION: Race another car needs no network: each card is a shuffle seeded by the 4-letter code, card size and
+  player number, so two phones with the same code give player 1 the same card. Cards, names and marks stay on the
+  phone (`light-hunt`); the adult's one-tap star uses the same visitor session as any star.
+- DECISION: the map's entry is a "Kids' light hunt" outline button beside "Plan a lights route" in the list, not an
+  icon in the title row, which pushed "Lit & Found" onto two lines on a phone.
+- DECISION: in a race, unmarking the square that made the winner's line takes the win back (to another card that
+  already has a line, else nobody), so one stray tap in a bumpy car never decides it.
+- Done: Night out chunk 3 (Kids' light hunt): `src/lib/hunt.ts` (40 items, seeded cards that never repeat between
+  siblings, lines, the four modes, favorites kept from the route at the start, `starFavorites`), `LightHunt.tsx` and
+  `/hunt`, `NightButton.tsx` (drive mode's big button, now shared), `src/lib/motion.ts` (the reduced-motion hook, out
+  of `Sheet.tsx`), drive mode's Light hunt button, the map list's entry, `e2e/hunt.spec.ts` and hunt screenshots.
+  Fail-first: the hunt unit tests failed 3 of 12 against a copy without the second diagonal, with the winner
+  overwritten and with the turn stuck (the sibling check held there, as the redraw loop guards it); the stray-tap
+  and kept-favorites tests failed against the first version (winner stayed 1; no `finish`); `e2e/hunt.spec.ts`
+  failed 3 of 5 against a copy offering streets as favorites, with no winner and the turn stuck. Checks: typecheck,
+  lint, 48 unit tests (hunt, drive, theme), 36 end-to-end tests (hunt, drive) plus 92 (layout, route, tonight) after
+  the map list change, screenshots at 390x844 and 1440x900. Verifier: PASS. The outside expert (children's game and
+  in-car UX designer) found two real problems, confirmed and fixed with tests: ending the drive before finishing the
+  hunt lost the favorites (`DriveMode.tsx` End clears `drive-trip`), and a stray tap's win stayed after unmarking
+  (`hunt.ts` `mark`). Their other findings are under `## Later`. Dropped: "kids can star on their own"; anyone may
+  star with one tap anywhere in the app, and the button is the grown-up's, labeled so.
+
 ## Later
 
 - Lit and not-yet-checked pins are close warm hues (`#ffd166`, `#f4a261`); there is no legend; list rows paint "not
@@ -1706,3 +1778,47 @@ PART 2 COMPLETE
 - Moderation: reporting tours, and weighting or clearing idle anonymous accounts, wait for a later pass.
 - Moderation: a ban closes open reports on a display its owner claimed, which stays up (`0037_moderation.sql:328`;
   limit it to the displays the ban hid); a home the banned person claimed from another's post stays theirs.
+- Tonight: between 4 p.m. and dusk, unknown-hours stops are dropped, so the card says nothing is lit; plan from the
+  later of now and dusk and say "Leave at 5:05" (`src/lib/route.ts` `keepOn`, `src/lib/tonight.ts`).
+- Tonight: `route_stops` ignores `starts_on`, `ends_on` and guide hours text ("Fri–Sun", "5–9 pm"); parse the common
+  forms into `lights_on` and `lights_off` at import, and drop displays out of their dates.
+- Tonight: with location refused, Change (or any chip after Go) plans "around a place" without the way back; give
+  `place` the return leg or say so. The card's start stays the first map center after the map pans.
+- Tonight: the card's "home by" is exact even when the times are the straight-line estimate; its cached plan
+  (5 minutes) uses the time it was planned; "home by" assumes the start is home; "yet" reads oddly after 10 p.m.
+- Tonight: "Best route here", "Plan a lights route" and Go all start routes on the same screen, two of them gold.
+- Tonight: owner times are compared with the device clock, so a phone in another time zone is off by the difference.
+- Tonight: hot-street stops always use dusk to 10 p.m.; a reversed loop can run slightly over on one-way streets;
+  time freed by dropped stops is not refilled; a lit check-in after 10 p.m. does not keep an unknown-hours stop.
+- Tonight: "Not tonight" has no undo until the next evening; the owner panel's free-text hours and the chip times sit
+  apart, the display page shows only the text, and the chips cannot say 5:30, 7 or 8 pm, or all night.
+- Tonight: a trusted poster reviving their own dropped listing through the add form loses the times they picked,
+  with no message (`0038_tonight.sql:40`); the owner panel reads times from `displays`, so an owner who did not post
+  a listing cannot load them while it is not live or its poster is blocked (`OwnerPanel.tsx:29`).
+- Drive mode: no "Previous stop", so a double tap on Next stop or a skipped stop can only be undone by End and
+  planning again; End has no confirm and briefly shows "No route is loaded" before going back.
+- Drive mode: leaving by the back gesture keeps the trip on the phone, but Start and Go always start a fresh trip
+  (no "carry on"); a double tap on Go or Start opens two drive screens, which share one wake-lock tag, so the first
+  lock can stay held after End and the second release throws `ERR_KEEP_AWAKE_TAG_INVALID` (`awake.ts`).
+- Drive mode: Lit and Dark can both be in flight at once (only the tapped one is disabled); a check-in with no signal
+  shows the browser's "Failed to fetch"; stations do not load when drive mode first opens without signal.
+- Drive mode: the FM line follows the card, so it switches to the next stop's station as the family pulls up to a
+  display; show the station of the display in front of them too.
+- Drive mode: the passenger question takes the focused button away and is not announced (a group, not a live region
+  or dialog); errors use the bright `danger` red on black; the robot check can appear in its light theme.
+- Drive mode: it asks for location and holds the wake lock on the "No route is loaded" screen; rough first fixes
+  (hundreds of meters) can move the card on (ignore `coords.accuracy` over about 50 m); Apple Maps shows on Android
+  and Waze on desktop; a stored trip is not checked for a missing `passenger` (`readTrip`).
+- Drive mode: Tonight without location starts and ends at the map center, so "Navigate back" goes there; a planner
+  trip keeps the exact start (the phone's position) in `drive-trip` until End, where Tonight rounds it to about 100 m.
+- Light hunt: replace the emoji with Antigravity art (one picture per item, no text); several emoji only hint at
+  their item (Grinch 💚, nativity 🐑, light tunnel 🌀, projector 🔦, nutcracker 💂, five blow-ups 🎪, candy canes 🍭).
+- Light hunt: cards are drawn at random, so one card can hold several rare items (music show, castle, dinosaur) and a
+  sibling's many easy ones; weight the draw by how common each item is.
+- Light hunt: Race another car silently gives different cards when both cars type each other's code, or pick
+  different sizes; put the size in the code and say which car's code is in use.
+- Light hunt: no undo in That's my house; the driver still sees drive mode's Light hunt button after "No, I am
+  driving"; the 4 × 4 names are 11 px; the winner line and a fresh cheer banner may not be announced (keep one live
+  region); the cheer can start its 200 ms pop before the reduced-motion setting loads; the Star button stays off
+  after starring even when picks change; `readHunt` does not check item ids, `winner` or list lengths; the emoji are small on a
+  1440-wide 3 × 3 card.

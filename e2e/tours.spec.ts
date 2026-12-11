@@ -36,7 +36,7 @@ test('a planned route saves as a named tour with only its stops, and opens its p
   const saved: Record<string, unknown>[] = [];
   unmocked = await mockBackend(page, {
     displays_in_bbox: [PIN],
-    route_candidates: STOPS,
+    route_stops: STOPS,
     save_tour: (args) => {
       saved.push(args);
       return TOUR_ID;
@@ -67,7 +67,7 @@ test('a planned route saves as a named tour with only its stops, and opens its p
 });
 
 test('signed out, the route offers sign-in to save it, back to the same map', async ({ page }) => {
-  unmocked = await mockBackend(page, { displays_in_bbox: [PIN], route_candidates: STOPS });
+  unmocked = await mockBackend(page, { displays_in_bbox: [PIN], route_stops: STOPS });
   await mockRouting(page);
   await page.goto('/?at=44.97000,-93.20000,14.00');
   await page.getByRole('button', { name: 'Best route here' }).click();

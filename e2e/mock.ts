@@ -101,8 +101,20 @@ export function pinsFile(pins: Pin[], at: number, more: { tags?: string[]; creat
 export async function mockBackend(page: Page, given: Mocks = {}, geocode: Geocode = () => [], paths: Record<string, PathMock> = {}) {
   const rpcs = { ...QUIET, ...given };
   // A signed-in planner lists the person's own tours.
-  const allPaths: Record<string, PathMock> = { '/rest/v1/tours': () => ({ status: 200, json: [] }), ...NO_MAP_FILES, ...paths };
+  // The owner panel reads its listing's nightly times; unknown until a test says otherwise.
+  const allPaths: Record<string, PathMock> = {
+    '/rest/v1/tours': () => ({ status: 200, json: [] }),
+    '/rest/v1/displays': () => ({ status: 200, json: { lights_on: null, lights_off: null } }),
+    ...NO_MAP_FILES,
+    ...paths,
+  };
   const unmocked: string[] = [];
+  // The Tonight card starts hidden ("Not tonight"), so a test run after 4 p.m. sees the same page; tonight.spec.ts shows it.
+  await page.addInitScript(() => {
+    const d = new Date();
+    const night = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    window.localStorage.setItem('tonight-hidden', night);
+  });
   // Registered first so the routes below take priority; this one only sees what they do not handle.
   await page.route('**', (route) => {
     if (route.request().url().startsWith(`${APP_ORIGIN}/`)) return route.fallback();

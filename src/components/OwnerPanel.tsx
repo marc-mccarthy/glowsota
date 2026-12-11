@@ -1,9 +1,12 @@
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { ActionNote, type Note } from '@/components/ActionNote';
 import { Button } from '@/components/Button';
-import { HOURS_MAX, removeMyListing, setHours, switchTonight } from '@/lib/claims';
+import { LightsTimes } from '@/components/LightsTimes';
+import { HOURS_MAX, removeMyListing, setHours, setLightsTimes, switchTonight } from '@/lib/claims';
+import { shortTime, type Times } from '@/lib/nightly';
 import { supabase } from '@/lib/supabase';
 import { c, s } from '@/lib/theme';
 import type { DisplayDetail } from '@/lib/types';
@@ -20,6 +23,16 @@ type Props = {
 export function OwnerPanel({ display: d, run, busy, note }: Props) {
   const [hours, setHoursText] = useState(d.hours ?? '');
   const [removing, setRemoving] = useState(false);
+  const saved = useQuery({
+    queryKey: ['lights-times', d.id],
+    queryFn: async (): Promise<Times> => {
+      const { data, error } = await supabase.from('displays').select('lights_on, lights_off').eq('id', d.id).single();
+      if (error) throw error;
+      return { on: shortTime(data.lights_on), off: shortTime(data.lights_off) };
+    },
+  });
+  const [picked, setPicked] = useState<Times | null>(null);
+  const times = picked ?? saved.data ?? null;
   const live = d.status === 'live';
 
   return (
@@ -55,6 +68,22 @@ export function OwnerPanel({ display: d, run, busy, note }: Props) {
           onPress={() => run('hours', () => setHours(supabase, d.id, hours))} />
         <ActionNote note={note} spot="hours" />
       </View>
+      <Text style={s.dim}>Tonight&apos;s routes skip your lights when they are off. Not sure counts as dusk to 10 pm.</Text>
+      {times ? (
+        <>
+          <LightsTimes value={times} onChange={setPicked} />
+          <View>
+            <Button title="Save times" ghost style={{ alignSelf: 'flex-start' }} busy={busy === 'times'}
+              onPress={() => run('times', () => setLightsTimes(supabase, d.id, times.on, times.off))} />
+            <ActionNote note={note} spot="times" />
+          </View>
+        </>
+      ) : saved.isError ? (
+        <View style={[s.row, { flexWrap: 'nowrap' }]}>
+          <Text role="alert" style={[s.error, { flexShrink: 1 }]}>Could not load your lights times.</Text>
+          <Button title="Try again" ghost onPress={() => saved.refetch()} />
+        </View>
+      ) : null}
       {!removing ? (
         <Pressable accessibilityRole="button" onPress={() => setRemoving(true)} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
           <Text style={[s.dim, { textDecorationLine: 'underline' }]}>Remove my listing</Text>

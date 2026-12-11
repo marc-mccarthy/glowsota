@@ -1,7 +1,7 @@
 import type { Matrix, Router } from '@/lib/router';
 import { estimateTable } from '@/lib/router';
 import {
-  appleUrl, boxTooBig, type Places, routeRequest, formatMinutes, googleLegs, MAX_STOPS, planRoute, type RouteRequest, routeSeconds,
+  appleUrl, bestFirst, boxTooBig, keepOn, type Places, routeRequest, formatMinutes, googleLegs, MAX_STOPS, planRoute, type RouteRequest, routeSeconds,
   type RouteStop, routeSummary, solve, STOP_SECONDS, stopLabel, stopName, twoOpt,
 } from '@/lib/route';
 
@@ -263,6 +263,53 @@ describe('labels', () => {
   });
 });
 
+describe('tonight', () => {
+  // Start 0, then stops 1 to 3, each 10 minutes from the next and from the start.
+  const ten: Matrix = [0, 1, 2, 3].map((i) => [0, 1, 2, 3].map((j) => (i === j ? 0 : 600)));
+  const stops = [stop('dim', { lights: 1 }), stop('mid', { lights: 2 }), stop('best', { lights: 9 })];
+  const at = (h: number, m = 0) => new Date(2026, 11, 20, h, m);
+
+  it('runs a loop the way that puts the best stops first', () => {
+    expect(bestFirst([0, 1, 2], stops, 'lights')).toEqual([0, 1, 2]);
+    const six = Array.from({ length: 6 }, (_, i) => stop(`s${i}`, { lights: i === 5 ? 9 : 1 }));
+    expect(bestFirst([0, 1, 2, 3, 4, 5], six, 'lights')).toEqual([5, 4, 3, 2, 1, 0]);
+  });
+
+  it('drops a stop reached after its lights go off, so the next is reached sooner', () => {
+    const early = [stop('a'), stop('b', { lights_off: '18:12' }), stop('c', { lights_off: '18:24' })];
+    // Leaving 17:50: a at 18:00, b at 18:13 is too late; c is reached at 18:23, still on.
+    expect(keepOn([0, 1, 2], early, ten, at(17, 50), 17 * 60)).toEqual([0, 2]);
+  });
+
+  it('drops stops reached before dusk or before their set time', () => {
+    const times = [stop('a'), stop('b', { lights_on: '16:00' })];
+    expect(keepOn([0, 1], times, ten, at(16, 30), 17 * 60)).toEqual([1]);
+  });
+
+  it('asks for tonight\'s stops, puts the best first and keeps only lights that are on', async () => {
+    const asked: boolean[] = [];
+    const router: Router = {
+      table: async (points) => points.map((_, i) => points.map((__, j) => (i === j ? 0 : 600))),
+      path: async (points) => ({ seconds: 600 * (points.length - 1), meters: 1, line: { type: 'LineString', coordinates: points.map((p) => [p.lng, p.lat]) } }),
+    };
+    const off = [stop('dim', { lights: 1 }), stop('early', { lights: 3, lights_off: '18:00' }), stop('best', { lights: 9 })];
+    const req = { ...REQ, finish: REQ.start, tonight: true, minutes: null };
+    const r = await planRoute(req, {
+      candidates: async (_a, _m, _g, tonight) => {
+        asked.push(tonight);
+        return off;
+      },
+      router,
+      now: at(18, 30),
+    });
+    expect(asked).toEqual([true]);
+    expect(r.stops.map((s) => s.id)).toEqual(['best', 'dim']);
+    const plain = await planRoute({ ...req, tonight: false }, { candidates: async (...a) => (asked.push(a[3]), off), router, now: at(18, 30) });
+    expect(asked).toEqual([true, false]);
+    expect(plain.stops).toHaveLength(3);
+  });
+});
+
 describe('routeRequest', () => {
   const set = { where: 'area' as const, goal: 'popular' as const, minutes: 60 as const, travel: 'drive' as const, miles: 5, detour: 1 as const };
   const box = { minLng: -93.3, minLat: 44.9, maxLng: -93.1, maxLat: 45 };
@@ -284,7 +331,8 @@ describe('routeRequest', () => {
     const home = { lng: -93.1, lat: 44.9 };
     const r = routeRequest({ ...set, where: 'home', miles: 3 }, { ...none, home }) as RouteRequest;
     expect(r).toMatchObject({ start: home, area: { type: 'Point', coordinates: [-93.1, 44.9] }, finish: home });
-    expect((routeRequest({ ...set, where: 'me' }, { ...none, me }) as RouteRequest).finish).toBeNull();
+    // Around me also comes back to the start, as Tonight does.
+    expect((routeRequest({ ...set, where: 'me' }, { ...none, me }) as RouteRequest).finish).toEqual(me);
     expect(r.meters).toBeCloseTo(3 * 1609.344, 3);
     expect(routeRequest({ ...set, where: 'me' }, none)).toEqual({ problem: 'Turn on your location to plan a route around you.' });
     expect(routeRequest({ ...set, where: 'place' }, none)).toEqual({ problem: 'Search for a place to plan around.' });

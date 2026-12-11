@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { hoursProblem } from './claims';
 import type { LngLat, Place } from './geocoder';
+import type { Times } from './nightly';
 import type { Suggestion } from './search';
 
 /** "My house" or "A place I saw": the first question of the add flow. */
@@ -17,6 +18,8 @@ export type AddForm = {
   source: 'pin' | 'metrogis';
   tags: string[];
   hours: string;
+  /** When the lights are on each night; unknown counts as dusk to 10 p.m. */
+  times: Times;
   /** The person typed the street address, so a tap or drag never replaces it. */
   typed: boolean;
 };
@@ -83,7 +86,7 @@ export type Posted = { id: string; slug: string; status: 'pending' | 'live' };
 
 /** Posts the display, saying whether it is the poster's own house; throws `postError`'s shape when the database refuses it. */
 export async function postDisplay(db: SupabaseClient, f: AddForm, self: boolean): Promise<Posted> {
-  const { data, error } = await db.rpc('create_display', {
+  const { data, error } = await db.rpc('post_display', {
     p_title: f.title.trim(),
     p_description: f.description.trim(),
     p_lng: f.spot?.lng,
@@ -95,6 +98,8 @@ export async function postDisplay(db: SupabaseClient, f: AddForm, self: boolean)
     p_hours: f.hours.trim() || null,
     p_address_source: f.source,
     p_self: self,
+    p_lights_on: f.times.on,
+    p_lights_off: f.times.off,
   });
   if (error) throw postError(error.message);
   return (data as Posted[])[0];

@@ -89,7 +89,7 @@ test.describe('add a display', () => {
     const created: Record<string, unknown>[] = [];
     unmocked = await mockBackend(page, {
       nearest_address: [{ full_address: '123 Maple St', city: 'Minneapolis', zip: '55401', meters: 6 }],
-      create_display: (args) => {
+      post_display: (args) => {
         created.push(args);
         return rpcError(400, 'duplicate:maple-street-lights');
       },
@@ -128,12 +128,15 @@ test.describe('add a display', () => {
     await placePin();
     await expect(post).toBeEnabled();
     await page.getByPlaceholder(/^Hours, for example/).fill(' 5 to 10 pm ');
+    await page.getByRole('button', { name: 'Lights on: 5 pm' }).click();
+    await page.getByRole('button', { name: 'Lights off: Midnight' }).click();
+    await expect(page.getByRole('button', { name: 'Lights on: 5 pm' })).toHaveAttribute('aria-pressed', 'true');
 
     await post.click();
     await expect(page.getByText('This display is already on the map.')).toBeVisible();
     await expect(page.getByRole('link', { name: 'Open it to add your photos' })).toHaveAttribute('href', '/d/maple-street-lights');
     expect(created).toHaveLength(1);
-    expect(created[0]).toMatchObject({ p_title: 'Maple Street Lights', p_address: '123 Maple St', p_city: 'Minneapolis', p_address_source: 'metrogis', p_hours: '5 to 10 pm', p_self: false });
+    expect(created[0]).toMatchObject({ p_title: 'Maple Street Lights', p_address: '123 Maple St', p_city: 'Minneapolis', p_address_source: 'metrogis', p_hours: '5 to 10 pm', p_self: false, p_lights_on: '17:00', p_lights_off: '00:00' });
     expect(created[0], 'a post never claims to be the owner').not.toHaveProperty('p_is_owner');
   });
 

@@ -1,30 +1,23 @@
 import { type ComponentRef, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Platform, Pressable, ScrollView, View, type ViewProps } from 'react-native';
+import { Animated, Platform, Pressable, ScrollView, View, type ViewProps } from 'react-native';
 
 import { type Snap, nextSnap, settleSnap, snapHeights } from '@/lib/mapView';
+import { useReducedMotion } from '@/lib/motion';
 import { c } from '@/lib/theme';
 
 type Props = {
   snap: Snap;
   onSnap: (snap: Snap) => void;
   windowHeight: number;
+  /** The peek's height, taller when the header holds more. */
+  peek?: number;
   header: ReactNode;
   children: ReactNode;
 };
 
-function useReducedMotion() {
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then(setReduced, (e) => console.error('Could not read the reduced motion setting', e));
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduced);
-    return () => sub.remove();
-  }, []);
-  return reduced;
-}
-
 /** The phone panel: drags between peek, half and full; the handle steps through them for taps and keyboards. */
-export function Sheet({ snap, onSnap, windowHeight, header, children }: Props) {
-  const heights = useMemo(() => snapHeights(windowHeight), [windowHeight]);
+export function Sheet({ snap, onSnap, windowHeight, peek, header, children }: Props) {
+  const heights = useMemo(() => snapHeights(windowHeight, peek), [windowHeight, peek]);
   const [visible] = useState(() => new Animated.Value(heights[snap]));
   const reduced = useReducedMotion();
   const drag = useRef({ y0: 0, h0: 0, y: 0, t: 0, vy: 0, endedAt: 0 });

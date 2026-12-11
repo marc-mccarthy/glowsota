@@ -42,7 +42,7 @@ export function StopRow({ stop, n, onOpen, onRemove, removing }: StopProps) {
   );
 }
 
-/** Hands the stops to Google Maps (legs of 9 waypoints) or Apple Maps (one stop at a time). */
+/** Hands the stops to Google Maps (legs of 9 waypoints) or Apple Maps (one stop at a time); outline buttons, as Start is the one gold action. */
 export function RouteActions({ points, travel }: { points: LngLat[]; travel: Travel }) {
   const [apple, setApple] = useState(0);
   if (!points.length) return null;
@@ -53,7 +53,7 @@ export function RouteActions({ points, travel }: { points: LngLat[]; travel: Tra
       {legs.map((url, i) => (
         <Button
           key={url}
-          ghost={i > 0}
+          ghost
           icon="directions"
           title={legs.length === 1 ? 'Open in Google Maps' : `Google Maps, part ${i + 1} of ${legs.length}`}
           onPress={() => Linking.openURL(url)}

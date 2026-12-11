@@ -10,21 +10,23 @@ import { FilterBar } from '@/components/FilterBar';
 import { Icon } from '@/components/Icon';
 import Map from '@/components/Map';
 import { NearList, useHome } from '@/components/NearList';
-import { RoutePlanner } from '@/components/RoutePlanner';
+import { type Opening, RoutePlanner } from '@/components/RoutePlanner';
 import { SearchBox } from '@/components/SearchBox';
 import { Sheet } from '@/components/Sheet';
+import { TonightCard, useTonightHidden } from '@/components/TonightCard';
 import { activeCount, filterArgs, type Filters, formatFilters, NO_FILTERS, parseFilters } from '@/lib/filters';
 import type { LngLat } from '@/lib/geocoder';
 import { HEAT_MAX_ZOOM, type HeatCell, heatCell, heatTooWide } from '@/lib/heat';
 import { useLocation } from '@/lib/location';
 import { useMapPins } from '@/lib/useMapPins';
-import { type Box, formatAt, paddedBox, parseAt, type Snap, snapHeights } from '@/lib/mapView';
+import { type Box, formatAt, paddedBox, parseAt, PEEK, type Snap, snapHeights, TONIGHT_PEEK } from '@/lib/mapView';
 import { type From, type Miles, type NearRow, origin } from '@/lib/near';
 import { loginHref } from '@/lib/next';
 import type { Suggestion } from '@/lib/search';
 import type { PlannedRoute, RouteStop } from '@/lib/route';
 import { configured, hasEmail, supabase, useSession } from '@/lib/supabase';
 import { c, s, shadow } from '@/lib/theme';
+import { isEvening } from '@/lib/tonight';
 import type { Pin } from '@/lib/types';
 
 const PANEL_WIDTH = 400;
@@ -61,6 +63,9 @@ export default function MapScreen() {
   const [planning, setPlanning] = useState(false);
   const [quick, setQuick] = useState(0);
   const [route, setRoute] = useState<PlannedRoute | null>(null);
+  const [opening, setOpening] = useState<Opening | undefined>(undefined);
+  // Where the map first settled: Tonight's start when location is refused, kept so panning never plans again.
+  const [firstCenter, setFirstCenter] = useState<LngLat | null>(null);
   const [heatOn, setHeatOn] = useState(false);
   const { located, ask } = useLocation(!slug);
   const home = useHome(hasEmail(session) ? session.user.id : null);
@@ -165,6 +170,17 @@ export default function MapScreen() {
     </View>
   ) : null;
 
+  const tonight = useTonightHidden();
+  // After 4 p.m., from the family's location, or the map center once location is refused.
+  const tonightStart = configured && isEvening(new Date()) && tonight.hidden === false && !slug && !planning
+    ? located.point ?? (located.state === 'asking' ? null : firstCenter)
+    : null;
+  const openTonight = (next: Opening) => {
+    setOpening(next);
+    setPlanning(true);
+    if (snap === 'peek') setSnap('half');
+  };
+
   const header = (
     <View style={{ gap: 8 }}>
       <View style={[s.row, { justifyContent: 'space-between', flexWrap: 'nowrap' }]}>
@@ -187,6 +203,7 @@ export default function MapScreen() {
         </View>
       </View>
       {loadError}
+      {tonightStart ? <TonightCard start={tonightStart} located={!!located.point} season={filters.season} onOpen={openTonight} onHide={tonight.hide} /> : null}
     </View>
   );
 
@@ -207,6 +224,7 @@ export default function MapScreen() {
     if (snap === 'peek') setSnap('half');
   };
   const closePlanner = () => {
+    setOpening(undefined);
     setPlanning(false);
     setQuick(0);
     setRoute(null);
@@ -227,6 +245,7 @@ export default function MapScreen() {
         onOpenStop={openStop}
         onClose={closePlanner}
         returnTo={returnTo}
+        opening={opening}
       />
     </View>
   ) : null;
@@ -245,12 +264,15 @@ export default function MapScreen() {
   ) : planning ? planner : (
     <>
       <Text style={s.dim}>Tap a glowing pin to see the lights. Bright pins: someone saw them lit tonight.</Text>
-      <Pressable
-        accessibilityRole="button"
-        onPress={() => setPlanning(true)}
-        style={[s.btn, s.btnGhost, { flexDirection: 'row', gap: 8, alignSelf: 'flex-start' }]}>
-        <Text style={s.btnGhostText}>Plan a lights route</Text>
-      </Pressable>
+      <View style={s.row}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setPlanning(true)}
+          style={[s.btn, s.btnGhost, { flexDirection: 'row', gap: 8 }]}>
+          <Text style={s.btnGhostText}>Plan a lights route</Text>
+        </Pressable>
+        <Link href={'/hunt' as Href} style={[s.btn, s.btnGhost, s.btnGhostText]}>Kids&apos; light hunt</Link>
+      </View>
       <NearList
         origin={from}
         chosen={chosen}
@@ -277,7 +299,7 @@ export default function MapScreen() {
     </>
   );
 
-  const heights = snapHeights(height);
+  const heights = snapHeights(height, tonightStart ? TONIGHT_PEEK : PEEK);
   return (
     <View style={s.screen}>
       {/* The map stays at the same place in the tree in both layouts, so resizing never rebuilds it. */}
@@ -306,6 +328,7 @@ export default function MapScreen() {
             setBounds(bounds);
             setZoom(view.zoom);
             setCenter({ lng: view.lng, lat: view.lat });
+            setFirstCenter((first) => first ?? { lng: view.lng, lat: view.lat });
           }}
         />
       </View>
@@ -325,7 +348,7 @@ export default function MapScreen() {
       {phone ? (
         <>
           {/* An open display or route gets the whole sheet, as in Google Maps, keeping only load and heat map notes; Back returns to the title row. */}
-          <Sheet snap={snap} onSnap={setSnap} windowHeight={height} header={slug || planning ? (notes || loadError ? <View style={{ gap: 8 }}>{notes ? <Text style={s.dim}>{notes}</Text> : null}{loadError}</View> : null) : header}>{body}</Sheet>
+          <Sheet snap={snap} onSnap={setSnap} windowHeight={height} peek={heights.peek} header={slug || planning ? (notes || loadError ? <View style={{ gap: 8 }}>{notes ? <Text style={s.dim}>{notes}</Text> : null}{loadError}</View> : null) : header}>{body}</Sheet>
           {/* Above the sheet's full height, which stops 120 px short of the top so the search and filter chips stay in view. */}
           <View style={{ position: 'absolute', top: 8, left: 12, right: 12 }}>
             {/* About five rows, so the list stays above a phone keyboard. */}

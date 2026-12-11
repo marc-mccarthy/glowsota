@@ -1,4 +1,4 @@
-import { formatAt, nextSnap, paddedBox, parseAt, routeFitPadding, settleSnap, snapHeights } from './mapView';
+import { formatAt, nextSnap, paddedBox, parseAt, routeFitPadding, settleSnap, snapHeights, TONIGHT_PEEK } from './mapView';
 
 describe('parseAt', () => {
   it('reads lat,lng,zoom', () => {
@@ -48,6 +48,12 @@ describe('bottom sheet stops', () => {
 
   it('peeks, fills half, and leaves the top of the map showing when full', () => {
     expect(h).toEqual({ peek: 148, half: 422, full: 724 });
+  });
+
+  it('peeks taller to hold the Tonight card, never past full', () => {
+    expect(snapHeights(844, TONIGHT_PEEK).peek).toBe(300);
+    expect(snapHeights(300, TONIGHT_PEEK).peek).toBe(150);
+    expect(snapHeights(560, TONIGHT_PEEK).peek).toBe(280);
   });
 
   it('never makes a stop taller than full on a short window', () => {

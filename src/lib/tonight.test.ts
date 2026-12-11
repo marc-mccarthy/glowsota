@@ -1,0 +1,49 @@
+import type { PlannedRoute } from '@/lib/route';
+import { clock, coldLine, isCold, isEvening, nightOf, tonightLine, tonightRequest, tonightSettings } from '@/lib/tonight';
+
+const route = (seconds: number, displays: number): PlannedRoute => ({
+  stops: [], seconds, meters: 1, line: { type: 'LineString', coordinates: [] }, displays, lit: 0, estimated: false,
+});
+
+describe('tonight', () => {
+  it('shows from 4 p.m. local time', () => {
+    expect(isEvening(new Date(2026, 11, 20, 15, 59))).toBe(false);
+    expect(isEvening(new Date(2026, 11, 20, 16, 0))).toBe(true);
+    expect(isEvening(new Date(2026, 11, 20, 23, 30))).toBe(true);
+    expect(isEvening(new Date(2026, 11, 20, 9, 0))).toBe(false);
+  });
+
+  it('plans a 60-minute drive for the most lights that comes back to a start rounded to about 100 m', () => {
+    const r = tonightRequest({ lng: -93.123456, lat: 44.987654 }, true, 5);
+    expect(r).toMatchObject({
+      where: 'me', goal: 'lights', minutes: 60, travel: 'drive', tonight: true,
+      start: { lng: -93.123, lat: 44.988 }, finish: { lng: -93.123, lat: 44.988 },
+      area: { type: 'Point', coordinates: [-93.123, 44.988] },
+    });
+    expect(r.meters).toBeCloseTo(5 * 1609.344, 3);
+    expect(tonightRequest({ lng: -93, lat: 45 }, false, 10).where).toBe('place');
+    expect(tonightSettings(true, 5)).toEqual({ where: 'me', goal: 'lights', minutes: 60, travel: 'drive', miles: 5, detour: 1 });
+  });
+
+  it('says how long, how many displays and when the family is home', () => {
+    const now = new Date(2026, 11, 20, 19, 23);
+    expect(tonightLine(route(52 * 60, 28), now, true)).toBe('52-minute drive · 28 displays · home by 8:15 pm');
+    expect(tonightLine(route(30, 1), now, false)).toBe('1-minute drive · 1 display · back by 7:23 pm');
+  });
+
+  it('names the night "Not tonight" hides the card for', () => {
+    expect(nightOf(new Date(2026, 0, 5, 19, 0))).toBe('2026-01-05');
+  });
+
+  it('reads a clock', () => {
+    expect(clock(new Date(2026, 11, 20, 0, 5))).toBe('12:05 am');
+    expect(clock(new Date(2026, 11, 20, 12, 0))).toBe('12:00 pm');
+  });
+
+  it('calls a wind chill below −10 °F cold', () => {
+    expect(isCold(-10)).toBe(false);
+    expect(isCold(-10.5)).toBe(true);
+    expect(isCold(null)).toBe(false);
+    expect(coldLine(-14.2)).toBe('It feels like −14 °F out: a night to see the lights from the car.');
+  });
+});

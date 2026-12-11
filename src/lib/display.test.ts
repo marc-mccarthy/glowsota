@@ -111,7 +111,7 @@ describe('noteSpot', () => {
   it('puts each message next to the button that was tapped', () => {
     expect(['star', 'save', 'share'].map(noteSpot)).toEqual(Array(3).fill('actions'));
     expect(['on', 'off'].map(noteSpot)).toEqual(['tonight', 'tonight']);
-    expect(['hours', 'remove'].map(noteSpot)).toEqual(['hours', 'owner']);
+    expect(['hours', 'times', 'remove'].map(noteSpot)).toEqual(['hours', 'times', 'owner']);
     expect(['lit', 'dark'].map(noteSpot)).toEqual(['checkin', 'checkin']);
     expect(noteSpot('comment')).toBe('comment');
     expect(noteSpot('reply-c1')).toBe('reply-c1');

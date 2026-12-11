@@ -4,9 +4,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { useStartDrive } from '@/components/DriveMode';
 import Map from '@/components/Map';
 import { RouteActions, StopRow } from '@/components/RouteParts';
 import { shareLink } from '@/lib/display';
+import { newTrip } from '@/lib/drive';
 import { formatAt } from '@/lib/mapView';
 import { loginHref } from '@/lib/next';
 import { routeSummary, type RouteStop } from '@/lib/route';
@@ -42,6 +44,7 @@ export default function TourScreen() {
   const { height } = useWindowDimensions();
   const qc = useQueryClient();
   const tour = useTour(id);
+  const startDrive = useStartDrive();
   const t = tour.data;
   const [focus, setFocus] = useState<{ lng: number; lat: number; zoom: number } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -157,6 +160,7 @@ export default function TourScreen() {
         {note && <Text role="status" style={[s.card, s.text]}>{note}</Text>}
         {t.stops.length ? (
           <>
+            <Button title="Start" label="Start: go stop by stop in drive mode" onPress={() => startDrive(newTrip(t.stops, t.travel, null, null))} />
             <RouteActions points={t.stops} travel={t.travel} />
             <Text style={s.dim}>The tour starts at stop 1. Your maps app takes you there from wherever you are.</Text>
             <View>

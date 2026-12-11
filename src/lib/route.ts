@@ -3,6 +3,7 @@ import type { Geometry, LineString } from 'geojson';
 import type { LngLat } from '@/lib/geocoder';
 import type { Box } from '@/lib/mapView';
 import { formatMiles, roundPoint } from '@/lib/near';
+import { duskMinutes, isOn, minutesOf } from '@/lib/nightly';
 import { estimatePath, estimateTable, meters, type Matrix, type Router, type Travel } from '@/lib/router';
 import { streetName } from '@/lib/streets';
 
@@ -27,6 +28,9 @@ export type RouteStop = {
   lit: number;
   popular: number;
   lights: number;
+  /** A display's nightly times ("17:30"); null for unknown and for streets. */
+  lights_on?: string | null;
+  lights_off?: string | null;
 };
 
 export type RouteRequest = {
@@ -39,6 +43,8 @@ export type RouteRequest = {
   /** The area to pick stops from, and how far around it. */
   area: Geometry;
   meters: number;
+  /** Tonight: only lights confirmed this season, not dark, and on when the route gets there. */
+  tonight?: boolean;
 };
 
 export type PlannedRoute = {
@@ -175,13 +181,39 @@ export function solve(p: Problem): number[] {
 }
 
 export type Planner = {
-  candidates: (area: Geometry, meters: number, goal: Goal, signal?: AbortSignal) => Promise<RouteStop[]>;
+  candidates: (area: Geometry, meters: number, goal: Goal, tonight: boolean, signal?: AbortSignal) => Promise<RouteStop[]>;
   router: Router;
+  /** When the family leaves; now unless a test says otherwise. */
+  now?: Date;
 };
+
+const FIRST_STOPS = 5;
+
+/** A loop run either way takes the same time, so run it the way that puts the best stops first, while young kids are awake. */
+export function bestFirst(order: number[], stops: RouteStop[], goal: Goal): number[] {
+  const head = (o: number[]) => o.slice(0, FIRST_STOPS).reduce((n, i) => n + stopValue(stops[i], goal), 0);
+  const back = order.slice().reverse();
+  return head(back) > head(order) + 1e-9 ? back : order;
+}
+
+/** Drops each stop the route would reach outside its nightly hours; later stops are then reached sooner. */
+export function keepOn(order: number[], stops: RouteStop[], matrix: Matrix, leave: Date, dusk: number): number[] {
+  const kept: number[] = [];
+  let at = 0;
+  let elapsed = 0;
+  for (const i of order) {
+    const arrive = elapsed + matrix[at][i + 1];
+    if (!isOn(stops[i], minutesOf(leave) + arrive / 60, dusk)) continue;
+    kept.push(i);
+    elapsed = arrive + STOP_SECONDS;
+    at = i + 1;
+  }
+  return kept;
+}
 
 /** Picks the stops, then asks for the road path; either routing call falling back to the straight-line estimate. */
 export async function planRoute(req: RouteRequest, deps: Planner, signal?: AbortSignal): Promise<PlannedRoute> {
-  const stops = await deps.candidates(req.area, req.meters, req.goal, signal);
+  const stops = await deps.candidates(req.area, req.meters, req.goal, !!req.tonight, signal);
   // Start and finish can be a home; the routing service gets them to about 100 m, never the door.
   const start = roundPoint(req.start);
   const finish = req.finish ? [roundPoint(req.finish)] : [];
@@ -195,7 +227,12 @@ export async function planRoute(req: RouteRequest, deps: Planner, signal?: Abort
     matrix = estimateTable(points, req.travel);
     estimated = true;
   }
-  const order = solve({ stops, matrix, goal: req.goal, budget: req.minutes === null ? null : req.minutes * 60, finish: !!req.finish });
+  let order = solve({ stops, matrix, goal: req.goal, budget: req.minutes === null ? null : req.minutes * 60, finish: !!req.finish });
+  if (req.tonight) {
+    const leave = deps.now ?? new Date();
+    const loop = !!req.finish && req.finish.lng === req.start.lng && req.finish.lat === req.start.lat;
+    order = keepOn(loop ? bestFirst(order, stops, req.goal) : order, stops, matrix, leave, duskMinutes(leave, req.start));
+  }
   const chosen = order.map((i) => stops[i]);
   if (!chosen.length) return { stops: [], seconds: 0, meters: 0, line: { type: 'LineString', coordinates: [] }, displays: 0, lit: 0, estimated };
   const along = [start, ...chosen, ...finish];
@@ -247,10 +284,11 @@ export function routeRequest(set: Settings, at: Places): RouteRequest | { proble
       return { ...base, start, area: boxPolygon(b), meters: 0 };
     }
     case 'me':
-      return around(at.me, 'Turn on your location to plan a route around you.');
     case 'home': {
-      // Out and back: the time chosen includes the drive home.
-      const r = around(at.home, 'Save your home in the near-you list to plan around it.');
+      // Out and back: the time chosen includes the way back.
+      const r = set.where === 'me'
+        ? around(at.me, 'Turn on your location to plan a route around you.')
+        : around(at.home, 'Save your home in the near-you list to plan around it.');
       return 'problem' in r ? r : { ...r, finish: r.start };
     }
     case 'place':

@@ -1,0 +1,41 @@
+import { activateKeepAwakeAsync, deactivateKeepAwake, isAvailableAsync } from 'expo-keep-awake';
+import { useEffect } from 'react';
+import { Platform } from 'react-native';
+
+const TAG = 'drive-mode';
+
+/** Keeps the screen on while mounted. A browser drops the lock when the tab hides, so it is taken again when the tab shows. */
+export function useAwake() {
+  useEffect(() => {
+    let held = false;
+    let gone = false;
+    const take = async () => {
+      if (!(await isAvailableAsync())) return;
+      try {
+        await activateKeepAwakeAsync(TAG);
+      } catch (e) {
+        // Drive mode still works; the phone may dim as usual.
+        console.warn('Could not keep the screen on', e);
+        return;
+      }
+      held = true;
+      if (gone) release();
+    };
+    const release = () => {
+      if (!held) return;
+      held = false;
+      void deactivateKeepAwake(TAG);
+    };
+    const shown = () => {
+      if (document.visibilityState === 'visible') void take();
+    };
+    void take();
+    const web = Platform.OS === 'web' && typeof document !== 'undefined';
+    if (web) document.addEventListener('visibilitychange', shown);
+    return () => {
+      gone = true;
+      if (web) document.removeEventListener('visibilitychange', shown);
+      release();
+    };
+  }, []);
+}
