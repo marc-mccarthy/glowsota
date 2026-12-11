@@ -141,13 +141,13 @@ jobs:
           if [ "$TARGET" = prod ]; then site=https://lit-and-found.theory-of-mars.workers.dev; else site=https://lit-and-found-dev.theory-of-mars.workers.dev; fi
           code=000
           for i in $(seq 1 30); do
-            code=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$site/d/smoke-check" || echo 000)
+            code=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' "$site/" || echo 000)
             if [ "$TARGET" = prod ] && [ "$code" = 200 ]; then break; fi
             if [ "$TARGET" = dev ] && [ "$code" = 302 ]; then break; fi
             sleep 10
           done
           if [ "$TARGET" = prod ]; then
-            test "$code" = 200 || { echo "::error::$site/d/smoke-check returned $code" >&2; exit 1; }
+            test "$code" = 200 || { echo "::error::$site/ returned $code" >&2; exit 1; }
             curl -fsSI --max-time 20 "$site/" | grep -qi '^x-frame-options: DENY'
           else
             test "$code" = 302 || { echo "::error::DEV is not behind Cloudflare Access ($code)" >&2; exit 1; }
