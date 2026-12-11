@@ -53,6 +53,8 @@ test('an open display has one solid gold button, and its links and badges are no
   await page.goto('/?at=44.97000,-93.20000,13.00&d=maple-street-lights');
   await expect(page.getByRole('button', { name: 'Directions' })).toBeVisible();
   expect(await goldActions(page)).toEqual(['Directions']);
+  const status = page.getByText(/^Lit tonight · seen/);
+  expect(await status.evaluate((el) => getComputedStyle(el).backgroundColor), 'the lit status is not a gold block like a button').not.toBe(GOLD);
   for (const text of ['Listed by the owner', '‹ Back to the map', 'maple_family', 'Minneapolis']) {
     expect(await page.getByText(text, { exact: true }).first().evaluate((el) => getComputedStyle(el).color), text).not.toBe(GOLD);
   }

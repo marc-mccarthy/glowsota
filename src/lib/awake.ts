@@ -4,9 +4,10 @@ import { Platform } from 'react-native';
 
 let mounts = 0;
 
-/** Keeps the screen on while mounted. A browser drops the lock when the tab hides, so it is taken again when the tab shows. */
-export function useAwake() {
+/** Keeps the screen on while mounted and `on`. A browser drops the lock when the tab hides, so it is taken again when the tab shows. */
+export function useAwake(on = true) {
   useEffect(() => {
+    if (!on) return;
     // One tag per screen: two drive screens (a double tap on Go) sharing a tag left a lock held after End.
     const TAG = `drive-mode-${++mounts}`;
     let held = false;
@@ -39,5 +40,5 @@ export function useAwake() {
       if (web) document.removeEventListener('visibilitychange', shown);
       release();
     };
-  }, []);
+  }, [on]);
 }

@@ -153,6 +153,7 @@ test.describe('with location allowed', () => {
     await page.keyboard.press('Enter');
     await expect(page.getByRole('button', { name: /^(Lit|Dark):/ })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Skip to the next stop' })).toBeFocused();
+    await expect(page.getByRole('button', { name: "Open the kids' light hunt" }), 'the hunt is for passengers').toHaveCount(0);
     await page.getByRole('button', { name: 'Skip to the next stop' }).click();
     await expect(page.getByTestId('drive-stop')).toHaveText('Oak Avenue Glow');
     await expect(page.getByRole('button', { name: /^(Lit|Dark):/ })).toHaveCount(0);
@@ -167,6 +168,7 @@ test('with no route kept on the phone, it says so and goes back to the map', asy
   unmocked = await mockBackend(page, { displays_in_bbox: [PIN] });
   await page.goto('/drive');
   await expect(page.getByText('No route is loaded. Plan one on the map, then tap Start.')).toBeVisible();
+  expect((await locks(page)).taken, 'no screen lock with no route').toBe(0);
   await page.getByRole('button', { name: 'Back to the map' }).click();
   await expect(page.getByRole('button', { name: 'Best route here' })).toBeVisible();
 });

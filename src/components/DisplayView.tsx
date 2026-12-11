@@ -208,7 +208,7 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
           )}
         </View>
         <View style={s.row}>
-          <Text style={[s.chip, s.dim, lit && { backgroundColor: c.glow, color: c.onGlow, borderColor: c.glow }, d.lit_state === 'dark' && { color: c.text, borderColor: c.danger }]}>{litLine(d.lit_state, d.last_lit_at, undefined, d.confirmed)}</Text>
+          <Text style={[s.chip, s.dim, lit && { color: c.glow, borderColor: c.glow }, d.lit_state === 'dark' && { color: c.text, borderColor: c.danger }]}>{litLine(d.lit_state, d.last_lit_at, undefined, d.confirmed)}</Text>
           {d.owner_listed && <Text style={[s.chip, { color: c.text, fontSize: 13, fontWeight: '600' }]}>Listed by the owner</Text>}
         </View>
         <Button title="Directions" icon="directions" onPress={() => Linking.openURL(directionsUrl(d.lat, d.lng))} />

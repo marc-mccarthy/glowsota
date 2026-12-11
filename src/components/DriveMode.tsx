@@ -66,9 +66,10 @@ function useTrip() {
 }
 
 /** Follows the phone while drive mode is open, when location is allowed; the position never leaves the phone. */
-function useHere(onMove: (p: LngLat) => void) {
+function useHere(onMove: (p: LngLat) => void, on: boolean) {
   const [here, setHere] = useState<LngLat | null>(null);
   useEffect(() => {
+    if (!on) return;
     let gone = false;
     let sub: Location.LocationSubscription | null = null;
     (async () => {
@@ -86,7 +87,7 @@ function useHere(onMove: (p: LngLat) => void) {
       gone = true;
       sub?.remove();
     };
-  }, [onMove]);
+  }, [onMove, on]);
   return here;
 }
 
@@ -96,12 +97,13 @@ const card: ViewStyle = { backgroundColor: night.card, borderColor: night.line, 
 
 /** The screen the family uses in the car: one big card for the next stop, run by a passenger. */
 export function DriveMode() {
-  useAwake();
   const qc = useQueryClient();
   const insets = useSafeAreaInsets();
   const { trip, update, end } = useTrip();
+  const loaded = !!trip.data?.stops.length;
+  useAwake(loaded);
   const moved = useCallback((p: LngLat) => update((t) => arrive(t, p)), [update]);
-  const here = useHere(moved);
+  const here = useHere(moved, loaded);
   const [navOpen, setNavOpen] = useState(false);
   const [asking, setAsking] = useState<'lit' | 'dark' | null>(null);
   const [busy, setBusy] = useState<'lit' | 'dark' | null>(null);
@@ -111,10 +113,11 @@ export function DriveMode() {
   const yes = useRef<HostInstance>(null);
   const after = useRef<HostInstance>(null);
   const hunt = useRef<HostInstance>(null);
+  const endButton = useRef<HostInstance>(null);
   const answered = useRef(false);
   useEffect(() => {
     if (asking) moveFocus(yes.current);
-    else if (answered.current) moveFocus(after.current ?? hunt.current);
+    else if (answered.current) moveFocus(after.current ?? hunt.current ?? endButton.current);
     answered.current = false;
   }, [asking]);
 
@@ -205,7 +208,7 @@ export function DriveMode() {
         <Text style={dim} role="heading" testID="drive-progress">
           {done ? `All ${t.stops.length} stops done` : `Stop ${t.at + 1} of ${t.stops.length}`}
         </Text>
-        <NightButton title="End" label="End drive mode" onPress={close} />
+        <NightButton ref={endButton} title="End" label="End drive mode" onPress={close} />
       </View>
 
       <View style={card} testID="drive-card" aria-live="polite">
@@ -262,7 +265,9 @@ export function DriveMode() {
       {note ? (
         <Text role={note.error ? 'alert' : 'status'} style={note.error ? { color: c.danger, fontSize: 15 } : text}>{note.text}</Text>
       ) : null}
-      <NightButton ref={hunt} title="Light hunt" label="Open the kids' light hunt" onPress={() => router.push('/hunt' as Href)} />
+      {t.passenger === false ? null : (
+        <NightButton ref={hunt} title="Light hunt" label="Open the kids' light hunt" onPress={() => router.push('/hunt' as Href)} />
+      )}
     </>,
   );
 }

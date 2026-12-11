@@ -275,7 +275,7 @@ function Play({ hunt, stops, onChange }: { hunt: Hunt; stops: RouteStop[]; onCha
                     borderColor: on ? night.glow : night.line, backgroundColor: on ? 'rgba(201,154,58,0.22)' : night.card,
                   }}>
                   <Text style={{ fontSize: hunt.size === 3 ? 34 : 26, opacity: on ? 0.55 : 1 }} aria-hidden>{thing?.picture}</Text>
-                  <Text numberOfLines={2} style={{ color: night.text, fontSize: hunt.size === 3 ? 13 : 11, lineHeight: hunt.size === 3 ? 16 : 13, textAlign: 'center' }} aria-hidden>
+                  <Text numberOfLines={2} style={{ color: night.text, fontSize: hunt.size === 3 ? 13 : 12, lineHeight: hunt.size === 3 ? 16 : 15, textAlign: 'center' }} aria-hidden>
                     {on ? '✓ ' : ''}{thing?.name}
                   </Text>
                 </Pressable>

@@ -1822,6 +1822,13 @@ PART 2 COMPLETE
   Fail-first: the route test kept 0 of 2 stops at 4:20 pm, the line test lacked "Leave at", the Worker test got 200.
   Checks: typecheck, lint, route and tonight unit tests (44), Worker tests (12), end-to-end Tonight, trending and
   design (48 passed, 2 skipped).
+- Done: part 3 chunk 8, Later pass, batch 3: drive mode takes no screen lock and asks for no location on the "No
+  route is loaded" screen; a driver who answers No no longer sees Light hunt (focus then falls back to End when there
+  is no Next stop); `readTrip` turns a missing or wrong `passenger` into "not asked"; the display panel's lit status
+  is a gold outline, not a solid gold block like a button; the 4 × 4 hunt names are 12 px. Fail-first: the readTrip
+  test got `undefined`; the drive end-to-end test saw the hunt button and a screen lock with the old code; the design
+  test found the gold status block. Checks: typecheck, lint, drive unit tests (8), end-to-end drive, hunt, design and
+  display (60 passed, 2 skipped).
 - Next: the Later pass goes on from the top of `## Later`: fix each item or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
@@ -1833,7 +1840,6 @@ PART 2 COMPLETE
 - The "Are you there now?" check-in sits under the photos and "Add photos", off screen at the phone's half stop.
 - With a display or route open, the phone sheet moves only by its handle; a drag on its content scrolls.
 - Apple Maps opens one stop at a time with the label "Apple Maps, stop 1 of 3" (`RouteParts.tsx:62-70`).
-- The display panel's solid gold "Lit tonight" status pill sits above the gold Directions button and reads as a button.
 - The photo viewer has no swipe (`PhotoViewer.tsx`).
 - After a comment delete or block, the success text can be read twice by a screen reader (card, then the Post row).
 - The "‹ Map" header link's 16 px padding adds to the header's margin on native (check in Part 4 chunk 4).
@@ -1906,8 +1912,7 @@ PART 2 COMPLETE
   display; show the station of the display in front of them too.
 - Drive mode: errors use the bright `danger` red on black (4.5:1, but glare); the robot check can appear in its light
   theme.
-- Drive mode: it asks for location and holds the wake lock on the "No route is loaded" screen; Apple Maps shows on Android
-  and Waze on desktop; a stored trip is not checked for a missing `passenger` (`readTrip`).
+- Drive mode: Apple Maps shows on Android and Waze on desktop.
 - Drive mode: Tonight without location starts and ends at the map center, so "Navigate back" goes there; a planner
   trip keeps the exact start (the phone's position) in `drive-trip` until End, where Tonight rounds it to about 100 m.
 - Light hunt: replace the emoji with Antigravity art (one picture per item, no text); several emoji only hint at
@@ -1916,10 +1921,8 @@ PART 2 COMPLETE
   sibling's many easy ones; weight the draw by how common each item is.
 - Light hunt: Race another car silently gives different cards when both cars type each other's code, or pick
   different sizes; put the size in the code and say which car's code is in use.
-- Light hunt: no undo in That's my house; the driver still sees drive mode's Light hunt button after "No, I am
-  driving"; the 4 × 4 names are 11 px; the cheer can start its 200 ms pop before the reduced-motion setting loads; the Star button stays off
-  after starring even when picks change; the emoji are small on a
-  1440-wide 3 × 3 card.
+- Light hunt: no undo in That's my house; the cheer can start its 200 ms pop before the reduced-motion setting loads;
+  the Star button stays off after starring even when picks change; the emoji are small on a 1440-wide 3 × 3 card.
 - Date night: the nearest treat may be closed (most close by 9 p.m. in December, ice cream for the season); offer the
   next one, and add bakeries (`shop:bakery`); 800 m is straight-line, so a river or freeway can make it a long walk.
 - Date night: the walk is timed with the way back, then ends at the treat, so it can run a few minutes over 30 or 60

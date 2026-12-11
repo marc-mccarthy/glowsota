@@ -32,7 +32,8 @@ export function newTrip(stops: RouteStop[], travel: Travel, start: LngLat | null
 export function readTrip(raw: string | null): Trip | null {
   if (!raw) return null;
   const t = JSON.parse(raw) as Partial<Trip>;
-  return Array.isArray(t.stops) && typeof t.at === 'number' && (t.travel === 'drive' || t.travel === 'walk') ? (t as Trip) : null;
+  if (!(Array.isArray(t.stops) && typeof t.at === 'number' && (t.travel === 'drive' || t.travel === 'walk'))) return null;
+  return { ...t, passenger: typeof t.passenger === 'boolean' ? t.passenger : null } as Trip;
 }
 
 /** A first fix can be hundreds of meters off, which would move the card on or check in to a neighbor. */

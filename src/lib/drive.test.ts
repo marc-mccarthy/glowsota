@@ -79,6 +79,9 @@ describe('drive mode', () => {
     expect(readTrip(null)).toBeNull();
     expect(readTrip('{"stops":3}')).toBeNull();
     expect(readTrip(JSON.stringify({ ...trip, travel: 'fly' }))).toBeNull();
+    const { passenger: _, ...unasked } = trip;
+    expect(readTrip(JSON.stringify(unasked))?.passenger).toBeNull();
+    expect(readTrip(JSON.stringify({ ...trip, passenger: 'yes' }))?.passenger).toBeNull();
   });
 });
 
