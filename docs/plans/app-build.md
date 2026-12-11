@@ -2072,7 +2072,13 @@ PART 2 COMPLETE
   two should share one title builder.
 - NEEDS-HUMAN: choose whether the sitemap lists user-posted homes as well as public places (now, as the design says:
   "every public display") or public places only (`home_of is null` in `sitemap_entries()`, `0035_sitemap.sql`).
-- Next: the Later pass goes on through `## Later` (35 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 40: with location refused, the Tonight card plans again around the map
+  center once the map settles more than a mile from its start; smaller moves keep the route, so panning never asks
+  for a new one each time (`followCenter` in `src/lib/tonight.ts`, `src/app/index.tsx`, README). Fail-first: the new
+  unit test failed with no `followCenter`, and the new end-to-end test (six arrow-key pans, about 2 km) found the card
+  still planning around the first center with the old rule. Checks: typecheck, lint, tonight unit tests (11),
+  end-to-end Tonight, route and drive (76 passed). One small rule, so no verifier round.
+- Next: the Later pass goes on through `## Later` (34 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Later
@@ -2102,7 +2108,6 @@ PART 2 COMPLETE
 - Moderation: the photo bucket takes files under the person's folder without an `add_photo` row (expert M4, chunk 14),
   and an upload closed mid-way (or whose `add_photo` reply is lost) leaves its files.
 - Moderation: weighting or clearing idle anonymous accounts waits for a later pass.
-- Tonight: with location refused, the card's start stays the first map center after the map pans.
 - Tonight: the card's "home by" is exact even when the times are the straight-line estimate; its cached plan
   (5 minutes) uses the time it was planned, and the planner's "Leave at" stays until the panel redraws; "home by" assumes the start is home.
 - Tonight: "Best route here", "Plan a lights route" and Go all start routes on the same screen, two of them gold.

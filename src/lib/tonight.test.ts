@@ -1,5 +1,5 @@
 import { routeRequest, type PlannedRoute, type RouteRequest } from '@/lib/route';
-import { asTonight, clock, coldLine, emptyLine, isCold, isEvening, leaveNote, nightOf, tonightLine, tonightRequest, tonightSettings } from '@/lib/tonight';
+import { asTonight, clock, coldLine, emptyLine, isCold, isEvening, leaveNote, followCenter, nightOf, tonightLine, tonightRequest, tonightSettings } from '@/lib/tonight';
 
 const route = (seconds: number, displays: number): PlannedRoute => ({
   stops: [], seconds, meters: 1, line: { type: 'LineString', coordinates: [] }, displays, lit: 0, estimated: false,
@@ -75,5 +75,14 @@ describe('tonight', () => {
     expect(isCold(-10.5)).toBe(true);
     expect(isCold(null)).toBe(false);
     expect(coldLine(-14.2)).toBe('It feels like −14 °F out: a night to see the lights from the car.');
+  });
+
+  it('follows the map center once it settles more than a mile from the start', () => {
+    const start = { lng: -93.2, lat: 44.97 };
+    expect(followCenter(null, start)).toEqual(start);
+    // About 0.8 miles east: the same route.
+    expect(followCenter(start, { lng: -93.184, lat: 44.97 })).toBe(start);
+    // About 1.6 miles east: plan around the new center.
+    expect(followCenter(start, { lng: -93.167, lat: 44.97 })).toEqual({ lng: -93.167, lat: 44.97 });
   });
 });

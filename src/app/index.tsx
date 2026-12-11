@@ -28,7 +28,7 @@ import type { PlannedRoute, RouteStop } from '@/lib/route';
 import { configured, hasEmail, supabase, useSession } from '@/lib/supabase';
 import { c, s, shadow } from '@/lib/theme';
 import { track } from '@/lib/telemetry';
-import { isEvening } from '@/lib/tonight';
+import { followCenter, isEvening } from '@/lib/tonight';
 import type { Pin } from '@/lib/types';
 
 const PANEL_WIDTH = 400;
@@ -67,8 +67,8 @@ export default function MapScreen() {
   const [quick, setQuick] = useState(0);
   const [route, setRoute] = useState<PlannedRoute | null>(null);
   const [opening, setOpening] = useState<Opening | undefined>(undefined);
-  // Where the map first settled: Tonight's start when location is refused, kept so panning never plans again.
-  const [firstCenter, setFirstCenter] = useState<LngLat | null>(null);
+  // Tonight's start when location is refused: the map center, moved only once the map settles a mile away.
+  const [tonightCenter, setTonightCenter] = useState<LngLat | null>(null);
   const [heatOn, setHeatOn] = useState(false);
   const { located, ask } = useLocation(!slug);
   const home = useHome(hasEmail(session) ? session.user.id : null);
@@ -187,7 +187,7 @@ export default function MapScreen() {
   const tonight = useTonightHidden();
   // After 4 p.m., from the family's location, or the map center once location is refused.
   const tonightStart = configured && isEvening(new Date()) && tonight.hidden === false && !slug && !planning
-    ? located.point ?? (located.state === 'asking' ? null : firstCenter)
+    ? located.point ?? (located.state === 'asking' ? null : tonightCenter)
     : null;
   const openTonight = (next: Opening) => {
     setOpening(next);
@@ -368,7 +368,7 @@ export default function MapScreen() {
             setBounds(bounds);
             setZoom(view.zoom);
             setCenter({ lng: view.lng, lat: view.lat });
-            setFirstCenter((first) => first ?? { lng: view.lng, lat: view.lat });
+            setTonightCenter((start) => followCenter(start, { lng: view.lng, lat: view.lat }));
           }}
         />
       </View>

@@ -170,6 +170,24 @@ test('with location refused, the card plans around the map center and says "back
   expect(asked.at(-1)).toMatchObject({ p_tonight: true, p_area: { type: 'Point', coordinates: [-93.2, 44.97] } });
 });
 
+test('with location refused, the card follows the map once it moves more than a mile', async ({ page }) => {
+  const asked: Asked = [];
+  await start(page, { route_stops: stops(asked) });
+  await expect(page.getByTestId('tonight-line')).toHaveText(/ · back by 7:31 pm$/);
+  const map = page.locator('canvas.maplibregl-canvas');
+  await map.focus();
+  // Each arrow pans 100 px, about 340 m at zoom 14: one press keeps the route, six move it.
+  await page.keyboard.press('ArrowRight');
+  await expect(page).toHaveURL(/at=44\.97000(,|%2C)-93\.19/);
+  expect(asked.at(-1)).toMatchObject({ p_area: { coordinates: [-93.2, 44.97] } });
+  for (let i = 0; i < 5; i++) {
+    const before = page.url();
+    await page.keyboard.press('ArrowRight');
+    await expect(page).not.toHaveURL(before);
+  }
+  await expect.poll(() => (asked.at(-1)!.p_area as { coordinates: number[] }).coordinates[0]).toBeGreaterThan(-93.18);
+});
+
 test('with location refused, the route planned from Change also comes back to the start', async ({ page }) => {
   await start(page, { route_stops: STOPS });
   await page.getByTestId('tonight-card').getByRole('button', { name: "Change tonight's route" }).click();

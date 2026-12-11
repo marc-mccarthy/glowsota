@@ -2,6 +2,7 @@ import type { LngLat } from '@/lib/geocoder';
 import { roundPoint } from '@/lib/near';
 import { DEFAULT_OFF } from '@/lib/nightly';
 import { milesToMeters, type PlannedRoute, type RouteRequest, type Settings } from '@/lib/route';
+import { meters } from '@/lib/router';
 
 /** The card shows from 4 p.m. local time. */
 export const EVENING_HOUR = 16;
@@ -30,6 +31,13 @@ export function tonightRequest(start: LngLat, located: boolean, miles: number): 
     where: set.where, goal: set.goal, minutes: set.minutes, travel: set.travel, start: at, finish: at,
     area: { type: 'Point', coordinates: [at.lng, at.lat] }, meters: milesToMeters(miles), tonight: true,
   };
+}
+
+const FOLLOW_METERS = 1609;
+
+/** Without location the card plans around the map center, and plans again only once the map settles a mile away. */
+export function followCenter(start: LngLat | null, center: LngLat): LngLat {
+  return start && meters(start, center) < FOLLOW_METERS ? start : center;
 }
 
 /** A plan opened from the card keeps tonight's rules and, as the card's own route does, comes back to its start. */
