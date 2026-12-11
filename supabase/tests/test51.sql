@@ -94,7 +94,15 @@ select t('the person who marked it lit is not alerted', (select count(*) = 0 fro
 delete from checkins where user_id = 'c5100002-0000-4000-a000-000000000002';
 select lit51('p51-a');
 insert into user_blocks values ('c5100002-0000-4000-a000-000000000002', 'c5100001-0000-4000-a000-000000000001');
-select t('a display from someone you blocked does not alert you', (select count(*) = 0 from due_pushes()));
+select t('a home whose owner you blocked still alerts you, so a block never shows whose home it is',
+  (select count(*) = 1 from due_pushes() where token = 'ExponentPushToken[a51]' and url = '/d/p51-a'));
+insert into display_follows (display_id, user_id)
+select id, 'c5100002-0000-4000-a000-000000000002' from displays where slug = 'p51-b';
+select lit51('p51-b');
+select t('a display posted by someone you blocked does not alert you',
+  (select count(*) = 0 from due_pushes() where token = 'ExponentPushToken[a51]' and url = '/d/p51-b'));
+delete from display_follows
+ where user_id = 'c5100002-0000-4000-a000-000000000002' and display_id = (select id from displays where slug = 'p51-b');
 delete from user_blocks where blocker_id = 'c5100002-0000-4000-a000-000000000002';
 select lit51('p51-b');
 update push_tokens set tours = true where token = 'ExponentPushToken[a51]';
