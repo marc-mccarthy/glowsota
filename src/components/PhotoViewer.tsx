@@ -1,10 +1,10 @@
 import { Image } from 'expo-image';
-import { useEffect, useState } from 'react';
-import { Modal, Platform, Pressable, Text, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Modal, PanResponder, Platform, Pressable, Text, View } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import type { IconProps } from '@/components/Icon.types';
-import { stepPhoto } from '@/lib/display';
+import { stepPhoto, swipeStep } from '@/lib/display';
 import { PHOTO_REPORTS } from '@/lib/social';
 import { photoUrl } from '@/lib/supabase';
 import { c } from '@/lib/theme';
@@ -33,12 +33,23 @@ function RoundButton({ icon, label, onPress }: { icon: IconProps['name']; label:
   );
 }
 
-/** A display's photos one at a time on a black screen. Escape closes it; the arrow keys move on the web. */
+/** A display's photos one at a time on a black screen. Escape closes it; a swipe moves, and the arrow keys on the web. */
 export function PhotoViewer({ photos, title, index, onIndex, onReport }: Props) {
   const count = photos.length;
   // The list can shrink while open, when a refetch drops a removed photo.
   const open = index !== null && index < count;
   const step = (delta: number) => index !== null && onIndex(stepPhoto(index, delta, count));
+  const swipe = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy),
+        onPanResponderRelease: (_e, g) => {
+          const delta = swipeStep(g.dx, g.dy);
+          if (delta && index !== null) onIndex(stepPhoto(index, delta, count));
+        },
+      }),
+    [index, count, onIndex],
+  );
   // Kept by photo, so moving to another photo or closing the viewer hides the reasons.
   const [reportingAt, setReportingAt] = useState<number | null>(null);
   const reporting = reportingAt !== null && reportingAt === index;
@@ -64,13 +75,15 @@ export function PhotoViewer({ photos, title, index, onIndex, onReport }: Props) 
   return (
     <Modal visible transparent animationType="none" onRequestClose={close} {...(Platform.OS === 'web' ? dialog : {})}>
       <View {...(Platform.OS === 'web' ? {} : { role: 'dialog' as const, 'aria-modal': true, ...dialog })} style={{ flex: 1, backgroundColor: '#000' }}>
-        <Image
-          source={{ uri: photoUrl(p.full) }}
-          placeholder={{ uri: photoUrl(p.thumb) }}
-          contentFit="contain"
-          style={{ flex: 1 }}
-          accessibilityLabel={`Photo ${index + 1} of ${count} of ${title}`}
-        />
+        <View testID="photo-swipe" style={{ flex: 1 }} {...(count > 1 ? swipe.panHandlers : {})}>
+          <Image
+            source={{ uri: photoUrl(p.full) }}
+            placeholder={{ uri: photoUrl(p.thumb) }}
+            contentFit="contain"
+            style={{ flex: 1 }}
+            accessibilityLabel={`Photo ${index + 1} of ${count} of ${title}`}
+          />
+        </View>
         <View style={{ position: 'absolute', top: 12, left: 12, right: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text style={{ color: c.text, fontSize: 15, fontWeight: '600', backgroundColor: 'rgba(11,16,32,0.75)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
             {index + 1} of {count}

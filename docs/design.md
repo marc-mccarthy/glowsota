@@ -167,7 +167,8 @@ below. An action's message shows right under the button that was tapped, as `not
 box, a delete or block message in that comment's card, On or Off tonight under those buttons, and Save
 hours under Save hours. Success is a card in a `role="status"` region that stays on the page so screen
 readers announce the new text, also when a report or Remove hides the listing; an error is `s.error`
-with `role="alert"`.
+with `role="alert"`. When a delete or block removes the comment, its message moves under Post outside the status
+region, so it is not read a second time.
 
 ### Cards (`s.card`)
 
@@ -236,7 +237,8 @@ card.
 
 ### Photo viewer (`PhotoViewer.tsx`)
 
-Full screen on black, with round 48 px close and arrow buttons on translucent `bg`.
+Full screen on black, with round 48 px close and arrow buttons on translucent `bg`. A sideways swipe of at least
+50 px moves to the next or previous photo (`swipeStep`).
 
 ## States
 

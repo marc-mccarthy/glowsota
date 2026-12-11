@@ -36,6 +36,12 @@ export const displayLink = (slug: string, origin: string) => `${origin}/d/${enco
 /** The next photo in the full-screen viewer, wrapping at both ends. */
 export const stepPhoto = (index: number, delta: number, count: number) => (index + delta + count) % count;
 
+/** The photo a finished drag moves to: +1 on a swipe left of at least 50 px, -1 on a swipe right, 0 otherwise. */
+export function swipeStep(dx: number, dy: number): -1 | 0 | 1 {
+  if (Math.abs(dx) < 50 || Math.abs(dx) <= Math.abs(dy)) return 0;
+  return dx < 0 ? 1 : -1;
+}
+
 type ShareNav = {
   share?: (data: { title: string; url: string }) => Promise<void>;
   clipboard?: { writeText: (text: string) => Promise<void> };

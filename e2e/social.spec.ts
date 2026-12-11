@@ -125,8 +125,10 @@ test('the owner replies under a comment, and deletes one with a second tap', asy
   await page.getByRole('button', { name: 'Delete the comment from jingle_jo' }).click();
   expect(posted).toHaveLength(1);
   await page.getByRole('button', { name: 'Tap again to delete' }).click();
-  await expect(page.getByText('Comment deleted.')).toBeVisible();
   await expect(page.getByText('Best block in town')).toHaveCount(0);
+  // The card's status region already read it out; under Post it must not be read a second time.
+  await expect(page.getByText('Comment deleted.')).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Comment deleted.' })).toHaveCount(0);
   expect(posted).toEqual([expect.anything(), 'DELETE']);
 });
 

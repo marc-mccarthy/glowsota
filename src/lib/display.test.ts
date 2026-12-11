@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import { commentNoteSpot, directionsUrl, displayLink, fmText, litLine, noteSpot, shareLink, stepPhoto, toggleSave } from './display';
+import { commentNoteSpot, directionsUrl, displayLink, fmText, litLine, noteSpot, shareLink, stepPhoto, swipeStep, toggleSave } from './display';
 
 const NOW = new Date('2026-12-09T21:00:00-06:00').getTime();
 const minutesAgo = (m: number) => new Date(NOW - m * 60_000).toISOString();
@@ -44,6 +44,18 @@ describe('links', () => {
   });
   it('builds the public page link from the site origin', () => {
     expect(displayLink('maple st', 'https://glowsota.com')).toBe('https://glowsota.com/d/maple%20st');
+  });
+});
+
+describe('swipeStep', () => {
+  it('moves to the next photo on a swipe left and back on a swipe right', () => {
+    expect(swipeStep(-80, 10)).toBe(1);
+    expect(swipeStep(80, -10)).toBe(-1);
+  });
+
+  it('ignores a short drag and a mostly up-and-down one', () => {
+    expect(swipeStep(-30, 0)).toBe(0);
+    expect(swipeStep(-80, 120)).toBe(0);
   });
 });
 

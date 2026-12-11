@@ -1922,16 +1922,25 @@ PART 2 COMPLETE
   listener taken out. Checks: typecheck, lint, end-to-end layout, trending, map-style, a11y, design and streets (146
   passed, 8 skipped), screenshots of the open key at 390x844 and 1440x900. Verifier: PASS; its Escape and faded-row
   notes fixed above.
-- Next: the Later pass goes on through `## Later` (48 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 16: a fitted route keeps 78 px clear on the right, so a numbered stop
+  (14 px out from its point) stays off the map buttons (`routeFitPadding`); a delete or block message that moves under
+  Post once the comment is gone shows outside the status region, so a screen reader reads it once (`ActionNote`
+  `quiet`); the photo viewer moves on a sideways swipe of 50 px or more (`swipeStep`, a `PanResponder` on the photo).
+  Kept in Later: Apple Maps one stop at a time, as Apple documents no link with several stops. Fail-first: the
+  `routeFitPadding` and `swipeStep` unit tests failed before their code; the end-to-end delete test found the message
+  in a status region and the swipe test stayed on 2 of 2 with the old code. Checks: typecheck, lint, mapView and
+  display unit tests (49), end-to-end social, route, layout, owner, display, a11y and moderation (198 passed).
+  Verifier: FAIL on a flaky swipe test (the photo's images swap while it loads); it now swipes on the viewer's
+  `photo-swipe` area and passed 20 of 20 runs. Its VoiceOver timing note went to Later.
+- Next: the Later pass goes on through `## Later` (45 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Later
 
-- The route fit keeps 64 px clear on the right (`routeFitPadding`), so an edge stop can touch the map buttons.
 - With a display or route open, the phone sheet moves only by its handle; a drag on its content scrolls.
 - Apple Maps opens one stop at a time with the label "Apple Maps, stop 1 of 3" (`RouteParts.tsx:62-70`).
-- The photo viewer has no swipe (`PhotoViewer.tsx`).
-- After a comment delete or block, the success text can be read twice by a screen reader (card, then the Post row).
+- A delete or block message is read only from the comment's card, which the refresh removes at once; check on
+  VoiceOver (Part 4 chunk 4) that it is still read, else let the Post row's copy announce instead.
 - The "‹ Map" header link's 16 px padding adds to the header's margin on native (check in Part 4 chunk 4).
 - The app sets its own tab titles after it loads (`_layout.tsx`, `d/[slug].tsx`), which may differ from the Worker's
   title; check what Google indexes in Search Console and use one title builder if they differ.

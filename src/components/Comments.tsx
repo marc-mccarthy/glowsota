@@ -146,7 +146,7 @@ export function Comments({ display: d, needEmail, run, busy, note: panelNote }: 
             <Button title="Post" busy={busy === 'comment'} disabled={!comment.trim()} onPress={() => !needEmail() && post()} />
           </View>
         )}
-        <ActionNote note={note} spot="comment" />
+        <ActionNote note={note} spot="comment" quiet={note?.spot !== panelNote?.spot} />
       </View>
       {threadComments(d.comments).map((cm) => (
         <View key={cm.id} style={s.card}>
