@@ -10,7 +10,7 @@ import { useAnnounce } from '@/lib/announce';
 import { readTrip, TRIP_KEY } from '@/lib/drive';
 import {
   carCode, claimHouse, cleanCode, cleanNames, codeSize, favoriteChoices, finish, type Hunt, HUNT_KEY, isCode, item, lastClaimer, lineCount,
-  mark, MAX_NAME, MAX_PLAYERS, type Mode, MODES, newCode, newHunt, pickedIds, pickFavorite, pictureSize, readHunt, type Size, starFavorites, undoHouse,
+  mark, MAX_NAME, MAX_PLAYERS, type Mode, MODES, newCode, nameSize, newHunt, pickedIds, pickFavorite, pictureSize, readHunt, type Size, starFavorites, undoHouse,
 } from '@/lib/hunt';
 import { useReducedMotion } from '@/lib/motion';
 import { loginHref } from '@/lib/next';
@@ -282,14 +282,15 @@ function Play({ hunt, stops, onChange }: { hunt: Hunt; stops: RouteStop[]; onCha
                   accessibilityLabel={thing?.name ?? 'Unknown'}
                   onPress={() => tap(square)}
                   style={{
-                    flex: 1, aspectRatio: 1, minHeight: 56, borderRadius: 12, borderWidth: on ? 2 : 1, padding: 4, gap: 2,
+                    flex: 1, aspectRatio: 1, minHeight: 56, borderRadius: 12, borderWidth: on ? 2 : 1, paddingVertical: 4, paddingHorizontal: 2, gap: 2,
                     alignItems: 'center', justifyContent: 'center',
                     borderColor: on ? night.glow : night.line, backgroundColor: on ? 'rgba(201,154,58,0.22)' : night.card,
                   }}>
                   <Text style={{ fontSize: picture, lineHeight: Math.round(picture * 1.2), opacity: on ? 0.55 : 1 }} aria-hidden>{thing?.picture}</Text>
-                  <Text numberOfLines={2} style={{ color: night.text, fontSize: hunt.size === 3 ? 13 : 12, lineHeight: hunt.size === 3 ? 16 : 15, textAlign: 'center' }} aria-hidden>
-                    {on ? '✓ ' : ''}{thing?.name}
+                  <Text numberOfLines={2} style={{ color: night.text, fontSize: nameSize(cardWidth, hunt.size, thing?.name ?? ''), lineHeight: hunt.size === 3 ? 16 : 15, textAlign: 'center' }} aria-hidden>
+                    {thing?.name}
                   </Text>
+                  {on ? <Text style={{ position: 'absolute', top: 4, right: 4, color: night.glow, fontSize: 13, fontWeight: '700', lineHeight: 16 }} aria-hidden>✓</Text> : null}
                 </Pressable>
               );
             })}

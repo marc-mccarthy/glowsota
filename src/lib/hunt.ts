@@ -151,6 +151,16 @@ export function pictureSize(cardWidth: number, size: Size) {
   return Math.min(wanted, Math.floor(room / 1.2));
 }
 
+/** A square's name size: the usual size, smaller on a narrow card so its longest word fits one line, down to 10. */
+export function nameSize(cardWidth: number, size: Size, name: string) {
+  const usual = size === 3 ? 13 : 12;
+  if (!cardWidth) return usual;
+  // The square's 2 px border and 2 px side padding; a system font's letters average under 0.56 of its size.
+  const inner = (cardWidth - GAP * (size - 1)) / size - 2 * 2 - 2 * 2;
+  const longest = Math.max(...name.split(' ').map((w) => w.length));
+  return Math.max(10, Math.min(usual, Math.floor(inner / (0.56 * longest))));
+}
+
 function drawCard(seed: string, size: Size): string[] {
   const random = seeded(seed);
   const rare = shuffle(ITEMS.filter((i) => i.rare).map((i) => i.id), random).slice(0, rareCount(size));

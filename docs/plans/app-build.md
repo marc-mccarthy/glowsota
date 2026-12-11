@@ -2053,7 +2053,14 @@ PART 2 COMPLETE
   tonight, so walking and Date night are off." under Travel (`RoutePlanner.tsx`, README). Fail-first: the extended
   end-to-end cold-night test found no such line with the old code. Checks: typecheck, lint, end-to-end Tonight and
   route (48 passed). One line of text, so no verifier round.
-- Next: the Later pass goes on through `## Later` (38 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 37: on a narrow phone a light hunt name shrinks (down to 10 px) so its
+  longest word stays whole, the square's side padding is 2 px, and a marked square's check moves to its top right
+  corner so it takes no room from the name (`nameSize` in `src/lib/hunt.ts`, `LightHunt.tsx`, `docs/design.md`).
+  Names longer than two lines still end in "…", as before; the full name stays the square's label. Fail-first: the new
+  320 px end-to-end test found Gingerbread, Peppermint, Nutcracker and Snowflake split across lines, and the new unit
+  tests failed with no `nameSize`. Checks: typecheck, lint, hunt unit tests (21), end-to-end hunt (18 passed),
+  screenshot at 320x640. One sizing rule, so no verifier round.
+- Next: the Later pass goes on through `## Later` (37 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Later
@@ -2105,7 +2112,6 @@ PART 2 COMPLETE
   their item (Grinch 💚, nativity 🐑, light tunnel 🌀, projector 🔦, nutcracker 💂, five blow-ups 🎪, candy canes 🍭).
 - Light hunt: during a release, a phone still on the previous version cuts a typed `BCDE4` to `BCDE` and deals other
   cards until it updates.
-- Light hunt: on a 320 px phone a 4 × 4 name breaks inside long words ("Gingerbre ad", "Nutcrack er").
 - Date night: the nearest treat may be closed (most close by 9 p.m. in December, ice cream for the season); offer the
   next one; 800 m is straight-line, so a river or freeway can make it a long walk.
 - Date night: the walk is timed with the way back, then ends at the treat, so it can run a few minutes over 30 or 60

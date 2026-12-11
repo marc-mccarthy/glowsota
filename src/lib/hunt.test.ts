@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import {
   carCode, claimHouse, cleanCode, cleanNames, codeSize, dealCards, favoriteChoices, finish, isCode, ITEMS, lastClaimer, lineCount, lines,
-  mark, newCode, newHunt, pickedIds, pickFavorite, pictureSize, rareCount, readHunt, starFavorites, undoHouse,
+  mark, nameSize, newCode, newHunt, pickedIds, pickFavorite, pictureSize, rareCount, readHunt, starFavorites, undoHouse,
 } from '@/lib/hunt';
 import type { RouteStop } from '@/lib/route';
 
@@ -156,6 +156,32 @@ describe('light hunt', () => {
     } as unknown as SupabaseClient;
     await starFavorites(['a', 'b'], 'u1', client);
     expect(rows).toEqual([{ display_id: 'a', user_id: 'u1' }, { display_id: 'b', user_id: 'u1' }]);
+  });
+});
+
+describe('nameSize', () => {
+  it('keeps the usual sizes when the longest word fits', () => {
+    expect(nameSize(358, 4, 'Gingerbread person')).toBe(12);
+    expect(nameSize(288, 3, 'Gingerbread person')).toBe(13);
+    expect(nameSize(288, 4, 'Toy train')).toBe(12);
+  });
+
+  it('shrinks a long word on a narrow 4 × 4 card so it fits one line, never below 10', () => {
+    expect(nameSize(288, 4, 'Peppermint candy')).toBe(10);
+    expect(nameSize(288, 4, 'Snowflake lights')).toBe(11);
+    expect(nameSize(200, 4, 'Gingerbread person')).toBe(10);
+  });
+
+  it('every item fits its longest word at 320 px, measured at 0.54 of the size per letter', () => {
+    const inner = (288 - 6 * 3) / 4 - 4 - 4;
+    for (const { name } of ITEMS) {
+      const longest = Math.max(...name.split(' ').map((w) => w.length));
+      expect(longest * 0.54 * nameSize(288, 4, name)).toBeLessThanOrEqual(inner);
+    }
+  });
+
+  it('uses the usual size before the card is measured', () => {
+    expect(nameSize(0, 4, 'Gingerbread person')).toBe(12);
   });
 });
 

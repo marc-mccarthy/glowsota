@@ -191,6 +191,35 @@ test('on a 320-wide phone a 4 × 4 square holds its picture and a two-line name'
   await page.screenshot({ path: info.outputPath('hunt-narrow.png') });
 });
 
+test('on a 320-wide phone no 4 × 4 name breaks inside a word, marked or not', async ({ page }, info) => {
+  const longest = ['gingerbread', 'peppermint', 'nutcracker', 'twinkle', 'snowflake', 'stockings', 'projector', 'roofline',
+    'dinosaur', 'reindeer', 'presents', 'nativity', 'trunk', 'candles', 'mailbox', 'rainbow'];
+  const hunt = { mode: 'together', size: 4, code: 'BCDE', names: ['Everyone'], cards: [longest], marks: [[0, 2, 5, 7, 8, 10, 13, 15]],
+    winner: null, turn: 0, houses: [0], favorites: [null], choices: [], ended: false };
+  await page.addInitScript((h) => window.localStorage.setItem('light-hunt', h), JSON.stringify(hunt));
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openHunt(page);
+  await expect(squares(page)).toHaveCount(16);
+  // Each word of a name, measured where it is drawn: a word split across two lines has boxes on two lines.
+  const broken = await squares(page).evaluateAll((els) => els.flatMap((e) => {
+    const label = e.children[1];
+    const walker = document.createTreeWalker(label, NodeFilter.SHOW_TEXT);
+    const split: string[] = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      for (const m of (node.textContent ?? '').matchAll(/[^\s­]+(?:­[^\s­]+)*/g)) {
+        const range = document.createRange();
+        range.setStart(node, m.index);
+        range.setEnd(node, m.index + m[0].length);
+        const tops = new Set([...range.getClientRects()].filter((r) => r.width > 0).map((r) => Math.round(r.top)));
+        if (tops.size > 1) split.push(m[0].replace(/­/g, ''));
+      }
+    }
+    return split;
+  }));
+  expect(broken).toEqual([]);
+  await page.screenshot({ path: info.outputPath('hunt-narrow-words.png') });
+});
+
 test('with reduced motion the cheer never pops, not even on the first line', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openHunt(page);
