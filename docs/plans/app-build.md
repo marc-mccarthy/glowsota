@@ -2474,7 +2474,13 @@ PART 3 COMPLETE
   change your alerts". Rebuild the apps after adding the `expo-notifications` plugin (a native module).
 - NEEDS-HUMAN: reseeding DEV demo data sets recent lit times in bulk (`scripts/seed-demo.mjs`), which alerts every
   registered follower once; expect that, or unschedule `send-pushes` while seeding.
-- Next: Part 4 is done; write `PART 4 COMPLETE`, then the final pass (every check once, docs, the owner checklist).
+- After the review fixes, `build:web` and the end-to-end account and social specs ran again on the committed code (38
+  passed).
+
+PART 4 COMPLETE
+
+- Next: the final pass: run every check once, make sure README.md, AGENTS.md and docs/design.md match the code, gather
+  every open `NEEDS-HUMAN:` line into `## Owner checklist`, then `ALL PARTS COMPLETE`.
 
 ## Part 4 checks
 
