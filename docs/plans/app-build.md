@@ -2118,7 +2118,13 @@ PART 2 COMPLETE
   of the functions (the walk farthest first, top rated lowest first in each, no one-block-per-street in the floor
   branch and in the fallback) each failed their tests, and the real ones pass. Checks: test:db (exit 0, 715 PASS, no
   FAIL, test46 8 PASS). Tests only, so no verifier round.
-- Next: the Later pass goes on through `## Later` (25 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 48: two Later items are the owner's choice, so they move to the checklist
+  below. No code change.
+- NEEDS-HUMAN: choose whether idle anonymous accounts (star and check-in only) are cleared after a time, which also
+  removes their stars and check-ins, or counted for less in the score; today they stay and count like any account.
+- NEEDS-HUMAN: choose whether some guide places get the "Photo spot" tag at import (`scripts/load-places.mjs`); today
+  none do, so on PROD Date night favors walk-throughs until people tag their own posts.
+- Next: the Later pass goes on through `## Later` (23 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Part 4 checks
@@ -2152,7 +2158,6 @@ PART 2 COMPLETE
   wait for later runs.
 - Moderation: the photo bucket takes files under the person's folder without an `add_photo` row (expert M4, chunk 14),
   and an upload closed mid-way (or whose `add_photo` reply is lost) leaves its files.
-- Moderation: weighting or clearing idle anonymous accounts waits for a later pass.
 - Tonight: the card's cached plan (5 minutes) uses the time it was planned, and the planner's "Leave at" stays until
   the panel redraws.
 - Tonight: "Best route here", "Plan a lights route" and Go all start routes on the same screen, two of them gold.
@@ -2170,7 +2175,6 @@ PART 2 COMPLETE
 - Date night: the walk is timed with the way back, then ends at the treat, so it can run a few minutes over 30 or 60
   and leaves out the walk back to the car; the treat has no marker on the map and its row reads as part of the last
   stop; the hint promises a cafe on start to finish too; a saved tour drops the treat; "This map area" from outside the area loops back to its middle.
-- Date night: guide places have no `photo_spot` tag, so on PROD it favors walk-throughs alone until posts add it.
 - Scale: the heat map over a metro or state view (120 to 180 ms) and routes over 25 miles (about 300 ms) sum every
   display; a cron-refreshed heat grid and per-street totals would bring them under 50 ms.
 - Scale: rare filters the timing script skips miss 50 ms: a top-rated metro map with `ticketed` (81 ms) or newly added
