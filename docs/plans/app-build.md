@@ -2150,7 +2150,13 @@ PART 2 COMPLETE
   and lights-off chips as two fields with their own Save (`OwnerPanel.tsx`), as the add form does. The text holds what
   the chips cannot (days, dates, "weekends only"), the chips are what Tonight's routes use, and the display page
   already shows both together under Hours (batch 45). No code change.
-- Next: the Later pass goes on through `## Later` (21 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 54: Sentry reports carry the stack as frames, oldest call first, read from
+  the Chrome, Firefox, Safari and Hermes stack shapes with query strings dropped (`frames` in `telemetry.ts`), so
+  reports group by line. Fail-first: the two new `telemetry.test.ts` tests failed (no `frames`), then passed (12
+  passed). Checks: typecheck, lint. Small and test-proved, so no verifier round.
+- NEEDS-HUMAN: to map web code back to source in Sentry, upload source maps with each build (a Sentry auth token in
+  the deploy job); there is no token yet.
+- Next: the Later pass goes on through `## Later` (20 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Part 4 checks
@@ -2207,5 +2213,3 @@ PART 2 COMPLETE
   planner out of the first load. `displays_in_bbox` returns any 2,000 of a metro view, not the best; address search
   is not sorted by distance (it takes 0.3 ms on 1.1 million addresses).
 
-- Analytics: Sentry gets the raw stack text, not parsed frames, so it cannot group by line or map web code back to
-  source; send frames and upload source maps with the builds.
