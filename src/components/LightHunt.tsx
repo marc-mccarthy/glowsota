@@ -87,7 +87,7 @@ export function LightHunt() {
       <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 16 + insets.top, paddingBottom: 16 + insets.bottom, gap: 14, maxWidth: 560, width: '100%', alignSelf: 'center' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <Text role="heading" aria-level={1} style={h1}>Light hunt</Text>
-          <NightButton title="Back" label="Leave the light hunt" onPress={leave} />
+          <NightButton title="Back" label="Back: leave the light hunt" onPress={leave} />
         </View>
         {body}
       </ScrollView>
@@ -188,7 +188,7 @@ function Setup({ stops, onStart }: { stops: RouteStop[]; onStart: (hunt: Hunt) =
   );
 }
 
-/** A short pop when a line is made; still with reduced motion. */
+/** A short pop when a line is made; still with reduced motion. Read out by the live region around it. */
 function Cheer({ message }: { message: string }) {
   const reduced = useReducedMotion();
   const [scale] = useState(() => new Animated.Value(reduced ? 1 : 0.85));
@@ -198,7 +198,7 @@ function Cheer({ message }: { message: string }) {
   }, [message, reduced, scale]);
   return (
     <Animated.View style={[card, { borderColor: night.glow, transform: [{ scale }] }]}>
-      <Text role="status" style={{ color: night.glow, fontSize: 24, fontWeight: '700', textAlign: 'center' }} testID="hunt-cheer">{message}</Text>
+      <Text style={{ color: night.glow, fontSize: 24, fontWeight: '700', textAlign: 'center' }} testID="hunt-cheer">{message}</Text>
     </Animated.View>
   );
 }
@@ -284,7 +284,8 @@ function Play({ hunt, stops, onChange }: { hunt: Hunt; stops: RouteStop[]; onCha
           </View>
         ))}
       </View>
-      {cheer ? <Cheer key={cheer.n} message={cheer.message} /> : null}
+      {/* One live region that stays on the page, so each new cheer put inside it is read out. */}
+      <View role="status" accessibilityLiveRegion="polite" testID="hunt-cheers">{cheer ? <Cheer key={cheer.n} message={cheer.message} /> : null}</View>
       {done}
     </>
   );

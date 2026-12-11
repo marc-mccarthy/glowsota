@@ -157,7 +157,8 @@ export default function TourScreen() {
           <Button title={starText(t.star_count)} label={starLabel(t.star_count)} pressed={t.starred} ghost style={{ flex: 1 }} busy={busy === 'star'} onPress={star} />
           <Button title="Share" icon="share" ghost style={{ flex: 1 }} onPress={share} />
         </View>
-        {note && <Text role="status" style={[s.card, s.text]}>{note}</Text>}
+        {/* Stays on the page, so a note put inside it is read out. */}
+        <View role="status">{note ? <Text style={[s.card, s.text]}>{note}</Text> : null}</View>
         {t.stops.length ? (
           <>
             <Button title="Start" label="Start: go stop by stop in drive mode" onPress={() => startDrive(newTrip(t.stops, t.travel, null, null))} />

@@ -51,9 +51,11 @@ export function PhotoViewer({ photos, title, index, onIndex, onReport }: Props) 
 
   if (!open) return null;
   const p = photos[index];
+  // On the web the Modal is itself the dialog, so it takes the name; on phones the inner view is the dialog.
+  const dialog = { 'aria-label': `Photos of ${title}` };
   return (
-    <Modal visible transparent animationType="none" onRequestClose={() => onIndex(null)}>
-      <View role="dialog" aria-modal aria-label={`Photos of ${title}`} style={{ flex: 1, backgroundColor: '#000' }}>
+    <Modal visible transparent animationType="none" onRequestClose={() => onIndex(null)} {...(Platform.OS === 'web' ? dialog : {})}>
+      <View {...(Platform.OS === 'web' ? {} : { role: 'dialog' as const, 'aria-modal': true, ...dialog })} style={{ flex: 1, backgroundColor: '#000' }}>
         <Image
           source={{ uri: photoUrl(p.full) }}
           placeholder={{ uri: photoUrl(p.thumb) }}

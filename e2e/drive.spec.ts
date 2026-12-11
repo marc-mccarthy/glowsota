@@ -144,9 +144,15 @@ test.describe('with location allowed', () => {
     await context.setGeolocation({ latitude: PIN.lat, longitude: PIN.lng });
     await openDrive(page);
     await expect(page.getByTestId('drive-progress')).toHaveText('Stop 2 of 3');
-    await page.getByRole('button', { name: 'Dark: Maple Street Lights is dark tonight' }).click();
-    await page.getByRole('button', { name: 'No, I am driving' }).click();
+    // By keyboard: the question takes focus from the button it replaced, and the answer hands it on.
+    await page.getByRole('button', { name: 'Dark: Maple Street Lights is dark tonight' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('button', { name: 'Yes, I am a passenger' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('button', { name: 'No, I am driving' })).toBeFocused();
+    await page.keyboard.press('Enter');
     await expect(page.getByRole('button', { name: /^(Lit|Dark):/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Skip to the next stop' })).toBeFocused();
     await page.getByRole('button', { name: 'Skip to the next stop' }).click();
     await expect(page.getByTestId('drive-stop')).toHaveText('Oak Avenue Glow');
     await expect(page.getByRole('button', { name: /^(Lit|Dark):/ })).toHaveCount(0);

@@ -52,10 +52,14 @@ test('opens from the map, deals each player a different card, and the first line
   const ben = await cardNames(page);
   expect([...ava].sort()).not.toEqual([...ben].sort());
 
+  // An empty live region waits on the page, so screen readers say the cheer put inside it.
+  await expect(page.getByTestId('hunt-cheers')).toHaveAttribute('role', 'status');
+  await expect(page.getByTestId('hunt-cheers')).toBeEmpty();
   // Ben marks the top row: a line, and the race is his.
   for (const i of [0, 1, 2]) await squares(page).nth(i).click();
   await expect(squares(page).nth(1)).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByTestId('hunt-cheer')).toHaveText('Ben wins! First line.');
+  await expect(page.getByTestId('hunt-cheers').getByTestId('hunt-cheer')).toHaveCount(1);
   await expect(page.getByTestId('hunt-winner')).toHaveText('🏆 Ben got the first line');
   // A tap again unmarks, and a stray tap's win goes back until the line is made again.
   await squares(page).nth(1).click();
@@ -139,7 +143,7 @@ test('opens from drive mode; at the end each player picks a favorite and the sig
   expect(likes).toEqual([{ display_id: PIN.id, user_id: USER_ID }, { display_id: 'd3', user_id: USER_ID }]);
 
   // Back returns to the drive, which still holds the route.
-  await page.getByRole('button', { name: 'Leave the light hunt' }).click();
+  await page.getByRole('button', { name: 'Back: leave the light hunt' }).click();
   await expect(page.getByTestId('drive-progress')).toHaveText('Stop 1 of 3');
 });
 

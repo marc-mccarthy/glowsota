@@ -177,7 +177,8 @@ export default function ProfileScreen() {
           ))}
         </View>
       )}
-      {note && <Text role="status" style={[s.card, s.text]}>{note}</Text>}
+      {/* Stays on the page, so a note put inside it is read out. */}
+      <View role="status">{note ? <Text style={[s.card, s.text]}>{note}</Text> : null}</View>
 
       {!p.blocked && (
         <View style={{ gap: 6 }}>

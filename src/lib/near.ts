@@ -27,6 +27,11 @@ export function formatMiles(meters: number): string {
   return `${miles < 10 ? miles.toFixed(1) : Math.round(miles)} mi`;
 }
 
+/** "1 mile", "3 miles": the distance chips' words, so their spoken names can contain them. */
+export function milesText(miles: number): string {
+  return `${miles} ${miles === 1 ? 'mile' : 'miles'}`;
+}
+
 /** Names the point the lists measure from, for the section titles. */
 export function nearWhat(from: From, placeLabel?: string): string {
   if (from === 'home') return 'near your home';

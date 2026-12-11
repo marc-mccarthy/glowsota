@@ -79,7 +79,10 @@ test('deleting your account checks it, removes your files, then the account, and
 
   await page.getByRole('button', { name: 'Delete my account' }).click();
   await page.getByRole('button', { name: 'Delete everything' }).click();
-  await expect(page.getByRole('button', { name: 'Deleting…' })).toBeDisabled();
+  // Busy, not disabled, so focus stays on it; a second press sends nothing (the steps below hold one of each).
+  const deleting = page.getByRole('button', { name: 'Deleting…' });
+  await expect(deleting).toHaveAttribute('aria-busy', 'true');
+  await deleting.click();
   await expect(page.getByRole('button', { name: 'Cancel' })).toBeDisabled();
   release();
   await expect(page).toHaveURL(/\/(\?.*)?$/);

@@ -73,8 +73,8 @@ test('Best route here plans the map area in one tap, numbers the stops and draws
   await expect(page.getByText('Times are estimates')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Open in Google Maps' }).click();
-  await page.getByRole('button', { name: 'Open stop 1 of 3 in Apple Maps' }).click();
-  await expect(page.getByRole('button', { name: 'Open stop 2 of 3 in Apple Maps' })).toBeVisible();
+  await page.getByRole('button', { name: 'Apple Maps, stop 1 of 3' }).click();
+  await expect(page.getByRole('button', { name: 'Apple Maps, stop 2 of 3' })).toBeVisible();
   const opened = await page.evaluate(() => (window as unknown as { opened: string[] }).opened);
   const google = new URL(opened[0]);
   expect(google.origin + google.pathname).toBe('https://www.google.com/maps/dir/');

@@ -254,11 +254,11 @@ test('Add to tour on a display adds it to one of your tours', async ({ page }) =
     '/rest/v1/tours': () => ({ status: 200, json: [{ id: TOUR_ID, name: 'Lake loop', stops: [{}, {}] }] }),
   });
   await page.goto('/d/maple-street-lights');
-  await page.getByRole('button', { name: 'Add to one of your tours' }).click();
+  await page.getByRole('button', { name: 'Add to tour', exact: true }).click();
   await page.getByRole('button', { name: 'Add to Lake loop' }).click();
   await expect(page.getByText('Added to Lake loop as stop 2.')).toBeVisible();
   expect(added).toEqual([{ p_tour: TOUR_ID, p_display: PIN.id }]);
-  await page.getByRole('button', { name: 'Add to one of your tours' }).click();
+  await page.getByRole('button', { name: 'Add to tour', exact: true }).click();
   await page.getByRole('button', { name: 'Add to Lake loop' }).click();
   await expect(page.getByText('Already on Lake loop.')).toBeVisible();
   await page.getByRole('link', { name: 'Open the tour' }).click();
@@ -268,13 +268,13 @@ test('Add to tour on a display adds it to one of your tours', async ({ page }) =
 test('Add to tour asks a signed-out visitor to sign in, and a new account to plan a tour first', async ({ page }) => {
   unmocked = await mockBackend(page, { display_detail: DETAIL });
   await page.goto('/d/maple-street-lights');
-  await page.getByRole('button', { name: 'Add to one of your tours' }).click();
+  await page.getByRole('button', { name: 'Add to tour', exact: true }).click();
   await expect(page).toHaveURL(/\/login\?next=%2Fd%2Fmaple-street-lights$/);
 
   const other = await page.context().newPage();
   await signIn(other);
   unmocked = await mockBackend(other, { display_detail: DETAIL }, () => [], { '/rest/v1/tours': () => ({ status: 200, json: [] }) });
   await other.goto('/d/maple-street-lights');
-  await other.getByRole('button', { name: 'Add to one of your tours' }).click();
+  await other.getByRole('button', { name: 'Add to tour', exact: true }).click();
   await expect(other.getByText('You have no tours yet.', { exact: false })).toBeVisible();
 });

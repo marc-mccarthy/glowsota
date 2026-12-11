@@ -1,7 +1,14 @@
-import { formatMiles, nearWhat, origin, roundPoint, rowLabel, widerThan, withoutShown, type NearRow } from './near';
+import { formatMiles, milesText, nearWhat, origin, roundPoint, rowLabel, widerThan, withoutShown, type NearRow } from './near';
 
 const row = (id: string, over: Partial<NearRow> = {}): NearRow => ({
   id, slug: id, title: id, lng: 0, lat: 0, lit_state: 'unknown', confirmed: true, like_count: 0, thumb: null, meters: 1000, ...over,
+});
+
+describe('milesText', () => {
+  it('says mile for one and miles for more', () => {
+    expect(milesText(1)).toBe('1 mile');
+    expect(milesText(25)).toBe('25 miles');
+  });
 });
 
 describe('formatMiles', () => {

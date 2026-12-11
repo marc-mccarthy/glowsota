@@ -259,6 +259,13 @@ device asks for reduced motion.
 - **Do** take colors, text styles and shadows from `src/lib/theme.ts`; add a token there (and a
   row here) before using a new color twice.
 - **Do** give every tap target at least 44x44 and every icon button an accessibility label.
+- **Do** start a control's accessibility label with its visible words (WCAG 2.5.3), so voice control can say
+  them: a chip reading "3 miles" is "Within 3 miles", never "Within 3 mi" or a different phrase.
+- **Do** move focus to whatever replaces the control just pressed (`moveFocus` in `src/lib/focus.ts`), and put
+  messages that appear later inside a live region already on the screen.
+- **Do** keep the browser's focus ring; where a rounded card clips it, draw it inside (`outlineOffset`).
+- **Do** show a busy button as `aria-busy` that ignores presses (`Button`, `NightButton`); never disable it while
+  it works, since a disabled web button drops focus.
 - **Do** keep pins the brightest, warmest thing on the map.
 
 ### Don't

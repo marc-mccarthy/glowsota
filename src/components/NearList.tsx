@@ -9,7 +9,7 @@ import { ChipRow } from '@/components/ChipRow';
 import { activeCount, filterArgs, type Filters } from '@/lib/filters';
 import type { LngLat } from '@/lib/geocoder';
 import type { Located } from '@/lib/location';
-import { DISTANCES, type From, FROM_LABEL, type Miles, type NearRow, nearWhat, roundPoint, type TrendRow, widerThan, withoutShown } from '@/lib/near';
+import { DISTANCES, type From, FROM_LABEL, type Miles, milesText, type NearRow, nearWhat, roundPoint, type TrendRow, widerThan, withoutShown } from '@/lib/near';
 import { loginHref } from '@/lib/next';
 import type { NearStreet } from '@/lib/streets';
 import { configured, supabase } from '@/lib/supabase';
@@ -226,7 +226,7 @@ export function NearList(props: Props) {
         ))}
         <View style={{ width: 1, alignSelf: 'stretch', backgroundColor: c.line }} />
         {DISTANCES.map((d) => (
-          <Chip key={d} label={`${d} mi`} a11y={`Within ${d} ${d === 1 ? 'mile' : 'miles'}`} on={miles === d} onPress={() => onMiles(d)} />
+          <Chip key={d} label={milesText(d)} a11y={`Within ${milesText(d)}`} on={miles === d} onPress={() => onMiles(d)} />
         ))}
       </ChipRow>
       {message && <Text style={s.dim} role="status">{message}</Text>}
@@ -258,7 +258,7 @@ export function NearList(props: Props) {
       ) : litRows.length + otherRows.length === 0 ? (
         <View style={s.card}>
           <Text style={s.text}>
-            {filtered ? 'No displays match your filters' : 'No displays'} within {miles} {miles === 1 ? 'mile' : 'miles'}{filtered ? '.' : ' yet.'}
+            {filtered ? 'No displays match your filters' : 'No displays'} within {milesText(miles)}{filtered ? '.' : ' yet.'}
           </Text>
           {filtered && (
             <Pressable accessibilityRole="button" onPress={onClearFilters} style={[s.btn, s.btnGhost]}>
@@ -277,7 +277,7 @@ export function NearList(props: Props) {
             <Section title={`Lit tonight ${near}`} rows={litRows} props={props} />
           ) : (
             <View style={[s.row, { justifyContent: 'space-between', flexWrap: 'wrap' }]}>
-              <Text style={[s.dim, { flexShrink: 1 }]}>Nobody has seen lights on within {miles} {miles === 1 ? 'mile' : 'miles'} tonight yet.</Text>
+              <Text style={[s.dim, { flexShrink: 1 }]}>Nobody has seen lights on within {milesText(miles)} tonight yet.</Text>
               {wider && (
                 <Pressable accessibilityRole="button" onPress={() => onMiles(wider)} style={[s.btn, s.btnGhost]}>
                   <Text style={s.btnGhostText}>Look within {wider} miles</Text>

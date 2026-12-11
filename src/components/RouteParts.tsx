@@ -62,7 +62,6 @@ export function RouteActions({ points, travel }: { points: LngLat[]; travel: Tra
       <Button
         ghost
         title={`Apple Maps, stop ${at + 1} of ${points.length}`}
-        label={`Open stop ${at + 1} of ${points.length} in Apple Maps`}
         onPress={() => {
           Linking.openURL(appleUrl(points[at], travel));
           setApple((n) => n + 1);

@@ -2,12 +2,13 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Location from 'expo-location';
 import { type Href, router } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, ScrollView, Text, View, type ViewStyle } from 'react-native';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, type HostInstance, Linking, ScrollView, Text, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NightButton } from '@/components/NightButton';
 import { useAwake } from '@/lib/awake';
+import { moveFocus } from '@/lib/focus';
 import { sendCheckIn } from '@/lib/checkin';
 import {
   arrive, awayText, checkStop, displayIds, navApps, readTrip, skip, stationMap, stationText, type Trip, TRIP_KEY,
@@ -104,6 +105,16 @@ export function DriveMode() {
   const [busy, setBusy] = useState<'lit' | 'dark' | null>(null);
   const [note, setNote] = useState<{ text: string; error: boolean } | null>(null);
   const t = trip.data;
+  // The question replaces the tapped Lit or Dark button, and the answer removes the question, so focus is moved on each.
+  const yes = useRef<HostInstance>(null);
+  const after = useRef<HostInstance>(null);
+  const hunt = useRef<HostInstance>(null);
+  const answered = useRef(false);
+  useEffect(() => {
+    if (asking) moveFocus(yes.current);
+    else if (answered.current) moveFocus(after.current ?? hunt.current);
+    answered.current = false;
+  }, [asking]);
 
   const ids = t && !t.stations ? displayIds(t.stops) : [];
   const stations = useQuery({
@@ -175,6 +186,7 @@ export function DriveMode() {
   const tap = (state: 'lit' | 'dark') => (t.passenger === null ? setAsking(state) : void send(state));
   const answer = (yes: boolean) => {
     const state = asking;
+    answered.current = true;
     setAsking(null);
     update((now) => ({ ...now, passenger: yes }));
     if (yes && state) void send(state);
@@ -216,7 +228,7 @@ export function DriveMode() {
           <NightButton title={done && !t.finishName ? 'Navigate back' : 'Navigate'} style={{ flex: 1 }} primary={done} expanded={navOpen} onPress={() => setNavOpen((o) => !o)}
             label={done ? (t.finishName ? `Navigate to ${t.finishName}` : 'Navigate back to the start') : `Navigate to ${stopName(next!)}`} />
         ) : null}
-        {next ? <NightButton title="Next stop" primary style={{ flex: 1 }} onPress={nextStop} label="Skip to the next stop" /> : null}
+        {next ? <NightButton ref={after} title="Next stop" primary style={{ flex: 1 }} onPress={nextStop} label="Skip to the next stop" /> : null}
         {done && !t.finish ? <NightButton title="End the drive" primary style={{ flex: 1 }} onPress={close} /> : null}
       </View>
       {navOpen && target ? (
@@ -232,7 +244,7 @@ export function DriveMode() {
           <Text style={[text, { fontWeight: '700' }]}>Are you a passenger?</Text>
           <Text style={dim}>Drivers keep their eyes on the road.</Text>
           <View style={{ flexDirection: 'row', gap: 10 }}>
-            <NightButton title="Yes" primary style={{ flex: 1 }} label="Yes, I am a passenger" onPress={() => answer(true)} />
+            <NightButton ref={yes} title="Yes" primary style={{ flex: 1 }} label="Yes, I am a passenger" onPress={() => answer(true)} />
             <NightButton title="No" style={{ flex: 1 }} label="No, I am driving" onPress={() => answer(false)} />
           </View>
         </View>
@@ -248,7 +260,7 @@ export function DriveMode() {
       {note ? (
         <Text role={note.error ? 'alert' : 'status'} style={note.error ? { color: c.danger, fontSize: 15 } : text}>{note.text}</Text>
       ) : null}
-      <NightButton title="Light hunt" label="Open the kids' light hunt" onPress={() => router.push('/hunt' as Href)} />
+      <NightButton ref={hunt} title="Light hunt" label="Open the kids' light hunt" onPress={() => router.push('/hunt' as Href)} />
     </>,
   );
 }

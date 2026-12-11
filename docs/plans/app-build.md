@@ -1776,6 +1776,29 @@ PART 2 COMPLETE
   `app.prod.env`, turn on "Discard client IP data" in PostHog and "Prevent storing of IP addresses" in Sentry, and
   set a PostHog billing cap.
 
+- DECISION: a busy button (spinner while it saves) ignores presses and says `aria-busy` instead of being disabled:
+  React Native Web renders a real `<button disabled>`, which drops keyboard and screen-reader focus to the page.
+- DECISION: axe joins the text of a button's inner blocks with no space, so a row named "Maple Street Lights, Lit
+  tonight" fails label-in-name against "Maple Street LightsLit tonight"; `e2e/a11y.spec.ts` checks each such find
+  again against `innerText` and keeps it only when the visible words are not in the name in order.
+- Dropped: the blocked location button's dark icon (verifier, Later): MapLibre disables the button and names it
+  "Location not available" (`maplibre-gl-dev.mjs:64463`), and WCAG 1.4.11 exempts inactive controls.
+- Done: part 3 chunk 8 (accessibility audit, WCAG 2.2 AA): `e2e/a11y.spec.ts` (`@axe-core/playwright`) scans 19
+  screens and states at both sizes (the phone sheet opened fully, since axe skips what sits below it), tabs through
+  five screens checking a focus ring on every stop, checks no sideways scroll at 320 px, and checks focus and
+  announcements. Fixed: label-in-name on the distance chips (now "1 mile", "3 miles"; `milesText`), Add to tour,
+  Apple Maps and the hunt's Back; the search box's focus ring (it was turned off); focus moves to the top of the
+  panel when a display or the planner opens or closes (`moveFocus`, `src/lib/focus.ts`), to the passenger question
+  in drive mode and on after its answer; busy buttons keep focus; a ready route, the hunt's cheers and the tour and
+  profile notes are read from status regions already on the page; search and filters come first in Tab order on
+  both layouts; the photo viewer is one dialog, not two. Fail-first: the scan failed 15 of 36 on label-in-name; the
+  focus-ring test failed on the search box; the busy, panel-focus, route-announcement, Tab-order and passenger tests
+  each failed with their fix switched off. Checks: typecheck, lint, 45 unit tests (near, theme), 198 end-to-end
+  tests (a11y, account, drive, check-in, stars, beta, social, owner) and 232 earlier in the chunk (layout, search,
+  route, tours, display, hunt among them), screenshots at 390x844 and 1440x900. Verifier: FAIL on the Later list
+  (now updated) and the location button (dropped above). The outside expert (WCAG auditor) found the panel focus
+  loss, busy buttons, the silent route and the phone Tab order, all fixed with tests above.
+
 ## Later
 
 - Lit and not-yet-checked pins are close warm hues (`#ffd166`, `#f4a261`); there is no legend; list rows paint "not
@@ -1866,8 +1889,8 @@ PART 2 COMPLETE
   shows the browser's "Failed to fetch"; stations do not load when drive mode first opens without signal.
 - Drive mode: the FM line follows the card, so it switches to the next stop's station as the family pulls up to a
   display; show the station of the display in front of them too.
-- Drive mode: the passenger question takes the focused button away and is not announced (a group, not a live region
-  or dialog); errors use the bright `danger` red on black; the robot check can appear in its light theme.
+- Drive mode: errors use the bright `danger` red on black (4.5:1, but glare); the robot check can appear in its light
+  theme.
 - Drive mode: it asks for location and holds the wake lock on the "No route is loaded" screen; rough first fixes
   (hundreds of meters) can move the card on (ignore `coords.accuracy` over about 50 m); Apple Maps shows on Android
   and Waze on desktop; a stored trip is not checked for a missing `passenger` (`readTrip`).
@@ -1880,8 +1903,7 @@ PART 2 COMPLETE
 - Light hunt: Race another car silently gives different cards when both cars type each other's code, or pick
   different sizes; put the size in the code and say which car's code is in use.
 - Light hunt: no undo in That's my house; the driver still sees drive mode's Light hunt button after "No, I am
-  driving"; the 4 × 4 names are 11 px; the winner line and a fresh cheer banner may not be announced (keep one live
-  region); the cheer can start its 200 ms pop before the reduced-motion setting loads; the Star button stays off
+  driving"; the 4 × 4 names are 11 px; the cheer can start its 200 ms pop before the reduced-motion setting loads; the Star button stays off
   after starring even when picks change; `readHunt` does not check item ids, `winner` or list lengths; the emoji are small on a
   1440-wide 3 × 3 card.
 - Date night: the nearest treat may be closed (most close by 9 p.m. in December, ice cream for the season); offer the
@@ -1909,3 +1931,7 @@ PART 2 COMPLETE
 - Analytics: Sentry gets the raw stack text, not parsed frames, so it cannot group by line or map web code back to
   source; send frames and upload source maps with the builds. A mistyped DSN is only caught at run time; check it in
   `scripts/check-bundle.mjs`.
+- Accessibility: the Tonight card's empty and route states replace its loading row instead of filling a region already
+  on the page (`TonightCard.tsx:80`); on iPhone a status region is not read when it changes (use
+  `AccessibilityInfo.announceForAccessibility` for the hunt's cheers and route ready); on desktop the filter row's
+  scroll arrows half cover a focused chip (2.4.12, AAA) and come after every chip in Tab order (`ChipRow.tsx`).

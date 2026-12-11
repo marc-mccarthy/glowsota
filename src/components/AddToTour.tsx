@@ -41,7 +41,6 @@ export function AddToTour({ displayId, returnTo }: { displayId: string; returnTo
       <Button
         ghost
         title="Add to tour"
-        label="Add to one of your tours"
         pressed={open}
         onPress={() => (userId ? setOpen((v) => !v) : router.push(loginHref(returnTo) as Href))}
       />
