@@ -204,3 +204,11 @@ test.describe('phone bottom sheet', () => {
     }).toPass({ timeout: 5_000 });
   });
 });
+
+test('the about page says what is private and that posts are screened by OpenAI', async ({ page }) => {
+  unmocked = await mockBackend(page, {});
+  await page.goto('/about');
+  await expect(page.getByText('Privacy', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Your email is used only to sign you in/)).toBeVisible();
+  await expect(page.getByText(/checked automatically by the OpenAI moderation service/)).toBeVisible();
+});

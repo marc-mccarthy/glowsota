@@ -15,6 +15,8 @@ export default function About() {
       <Text style={s.text}>Open the listing, choose Report this listing, then This is my home, remove it. It is hidden at once and stays off the map.</Text>
       <Text style={s.h2}>Visiting</Text>
       <Text style={s.text}>Stay on the street, keep driveways clear, and treat lights-off as closed.</Text>
+      <Text style={s.h2}>Privacy</Text>
+      <Text style={s.text}>Your email is used only to sign you in, and nobody else can see it. Check-in locations are never stored. To keep the map safe, new listings, photos and comments are checked automatically by the OpenAI moderation service, which sees only the post itself, never your email or account.</Text>
       <Text style={s.h2}>Contact</Text>
       <Text style={s.text}>{CONTACT ? `${CONTACT}. ` : ''}Reports are reviewed within 24 hours. To delete your account and everything you posted, open your profile and choose Delete my account.</Text>
       <Text style={s.dim}>Map data from OpenStreetMap, tiles by OpenFreeMap.</Text>
