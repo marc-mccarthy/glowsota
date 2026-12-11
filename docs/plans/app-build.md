@@ -1978,6 +1978,10 @@ PART 2 COMPLETE
   near you tonight." without "yet" (`emptyLine` in `src/lib/tonight.ts`, from `DEFAULT_OFF`). Fail-first: the new unit
   test failed with no `emptyLine`. Checks: typecheck, lint, tonight unit tests (9), end-to-end Tonight (20 passed).
   A one-line wording change, so no verifier round.
+- Done: part 3 chunk 8, Later pass, batch 24: DECISION: keep `displays_live_id` (`0040_scale.sql:192`). With
+  `auto_explain` over `supabase/tests/scale.sql` on the 100,235-display scale database, every map view, the near-me
+  lists and trending use it (trending as an index-only scan, 12 times a call), and one timing run added 491 scans; all
+  timings passed as before. No code change.
 - Next: the Later pass goes on through `## Later` (41 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
@@ -2062,8 +2066,7 @@ PART 2 COMPLETE
 - Scale: the timings hold on Postgres 18 and up as measured; run `scale-check.sh` on the major version DEV and PROD use.
 
 - Scale: `test:db` never fills the shortcut paths in `0040_scale.sql` (a full nearest-first walk, a full top-rated
-  2,000, the hot-street floor); add test31 cases that compare each with the full query. `displays_live_id` repeats the
-  primary key; show an EXPLAIN that uses it or drop it.
+  2,000, the hot-street floor); add test31 cases that compare each with the full query.
 - Analytics: Sentry gets the raw stack text, not parsed frames, so it cannot group by line or map web code back to
   source; send frames and upload source maps with the builds.
 - Accessibility: on desktop the filter row's scroll arrows half cover a focused chip (2.4.12, AAA) and come after every
