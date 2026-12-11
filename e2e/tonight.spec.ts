@@ -97,6 +97,20 @@ test.describe('around me', () => {
     await expect(result.getByTestId('route-leave')).toHaveText(/^Leave at 5:\d\d pm, as the lights come on\.$/);
   });
 
+  test('once the time to leave has passed, the card and the planner stop saying "Leave at" without a reload', async ({ page }) => {
+    await start(page, { route_stops: STOPS }, { at: new Date(2026, 11, 20, 16, 20) });
+    const card = page.getByTestId('tonight-card');
+    await expect(card.getByTestId('tonight-line')).toContainText('Leave at 5:');
+    await card.getByRole('button', { name: "Change tonight's route" }).click();
+    await page.getByTestId('route-planner').getByRole('button', { name: 'Plan route' }).click();
+    const result = page.getByTestId('route-result');
+    await expect(result.getByTestId('route-leave')).toBeVisible();
+    await page.clock.fastForward('55:00');
+    await expect(result.getByTestId('route-leave')).toHaveCount(0);
+    await page.getByRole('button', { name: /back/i }).first().click();
+    await expect(page.getByTestId('tonight-line')).not.toContainText('Leave at');
+  });
+
   test('a failed weather call shows no weather line', async ({ page }) => {
     await start(page, { route_stops: STOPS }, { weather: null });
     await expect(page.getByTestId('tonight-line')).toBeVisible();

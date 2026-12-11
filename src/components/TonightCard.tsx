@@ -7,6 +7,7 @@ import { Button } from '@/components/Button';
 import { useStartDrive } from '@/components/DriveMode';
 import { type Opening, usePlan } from '@/components/RoutePlanner';
 import { useAnnounce } from '@/lib/announce';
+import { useNow } from '@/lib/clock';
 import { newTrip } from '@/lib/drive';
 import { moveFocus } from '@/lib/focus';
 import type { Season } from '@/lib/filters';
@@ -65,6 +66,7 @@ export function TonightCard({ start, located, season, onOpen, onHide }: Props) {
   const [miles, setMiles] = useState(NEAR_MILES);
   const req = tonightRequest(start, located, miles);
   const plan = usePlan(req, season);
+  const now = useNow();
   const chill = useQuery({
     queryKey: ['wind-chill', req.start],
     staleTime: 30 * 60_000,
@@ -83,7 +85,6 @@ export function TonightCard({ start, located, season, onOpen, onHide }: Props) {
       driveOnly: cold,
     });
 
-  const now = new Date();
   const line = route?.stops.length ? tonightLine(route, now, located) : emptyLine(now);
   useAnnounce(plan.isError || !route ? null : line, plan.isError ? null : route);
 

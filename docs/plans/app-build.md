@@ -2165,7 +2165,18 @@ PART 2 COMPLETE
   `test46.sql` still finds the same rows as the full query. Verifier: PASS; its coverage note (a held cover) was added
   to `test48.sql`. DECISION: a moderator or claimed owner who blocked a poster no longer sees that poster's place in
   near me, as on the map (batch 52). Checks: test:db (exit 0, 719 PASS, no FAIL), scale-check `--reuse` (exit 0).
-- Next: the Later pass goes on through `## Later` (19 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 56: the Tonight card's line and the planner's "Leave at" note are redrawn at
+  the start of each minute (`useNow` in `src/lib/clock.ts`, `TonightCard.tsx`, `RoutePlanner.tsx`), so "Leave at" goes
+  once its time passes and "home by" stays current with no reload. DECISION: the plan itself stays cached for 5
+  minutes, as the nightly times move in 30-minute steps, so a cached plan can be wrong only at an on or off time for
+  under 5 minutes; Drive mode's Lit and Dark taps cover that. Fail-first: the new `clock.test.ts` failed against a stub
+  (16 h received, 17 expected), and the new `tonight.spec.ts` test failed on both projects with the old components
+  ("Leave at" still shown), then both passed. Checks: typecheck, lint, clock and tonight unit tests (13), build:web,
+  end-to-end tonight, route, drive and date (88 passed). Small and test-proved, so no verifier round.
+- BLOCKED: Antigravity art retry (Part 3 chunk 1 slice (d), Light hunt pictures): `baton run` with `kind: asset`
+  (one test night-house image) ended `stalled` after 355 s with no file; `baton show art-retry-2 --stderr` says
+  `Error: interrupted` and no report was written. The emoji and the drawn art stay.
+- Next: the Later pass goes on through `## Later` (18 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Part 4 checks
@@ -2199,8 +2210,6 @@ PART 2 COMPLETE
   wait for later runs.
 - Moderation: the photo bucket takes files under the person's folder without an `add_photo` row (expert M4, chunk 14),
   and an upload closed mid-way (or whose `add_photo` reply is lost) leaves its files.
-- Tonight: the card's cached plan (5 minutes) uses the time it was planned, and the planner's "Leave at" stays until
-  the panel redraws.
 - Tonight: hot-street stops always use dusk to 10 p.m.; a reversed loop can run slightly over on one-way streets;
   time freed by dropped stops is not refilled; a lit check-in after 10 p.m. does not keep an unknown-hours stop.
 - Drive mode: leaving by the back gesture keeps the trip on the phone, but Start and Go always start a fresh trip

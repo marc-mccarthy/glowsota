@@ -10,6 +10,7 @@ import { RouteActions, StopRow } from '@/components/RouteParts';
 import { SaveTour } from '@/components/SaveTour';
 import { SearchBox } from '@/components/SearchBox';
 import { useAnnounce } from '@/lib/announce';
+import { useNow } from '@/lib/clock';
 import { newTrip } from '@/lib/drive';
 import type { Season } from '@/lib/filters';
 import { findTreat, type LngLat, type Treat } from '@/lib/geocoder';
@@ -129,7 +130,8 @@ function Result({ route, req, season, returnTo, onOpen }: { route: PlannedRoute;
   const startDrive = useStartDrive();
   const back = req.where === 'home' ? 'Then back home' : loop ? 'Then back to the start' : 'Then on to your finish';
   const then = req.goal === 'date' && loop && !route.treat ? `${back}: no cafe or dessert place is a short walk from the last stop.` : back;
-  const leave = leaveNote(route, new Date());
+  const now = useNow();
+  const leave = leaveNote(route, now);
   return (
     <View style={{ gap: 12 }} testID="route-result">
       <View style={{ gap: 4 }}>
