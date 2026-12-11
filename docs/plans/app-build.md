@@ -2108,15 +2108,25 @@ PART 2 COMPLETE
   typecheck, lint, test:db (exit 0, test45 2 PASS), nightly unit tests (11), end-to-end owner, add form and design (82
   passed, 2 skipped as before; the owner test now sees the saved times on the page before and after Save times). One
   small read-only addition, so no verifier round.
-- Next: the Later pass goes on through `## Later` (30 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 46: four Later items can only be checked in the native apps, so they move
+  to `## Part 4 checks` below. DECISION: Part 4 chunk 1 and chunk 4 own them; they do not hold back `PART 3 COMPLETE`.
+  No code change.
+- Next: the Later pass goes on through `## Later` (26 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
+
+## Part 4 checks
+
+- A delete or block message is read only from the comment's card, which the refresh removes at once; check on
+  VoiceOver (Part 4 chunk 4) that it is still read, else let the Post row's copy announce instead.
+- The "‹ Map" header link's 16 px padding adds to the header's margin on native (check in Part 4 chunk 4).
+- Map style: Part 4 chunk 1 needs a full URL (`https://<site>/map-style.json`), as MapLibre React Native cannot read
+  the relative default; a DEV native build would also meet Cloudflare Access.
+- Accessibility: on iPhone the Tonight card reads its line again each time it comes back after a display or the
+  planner closes (`useAnnounce` speaks on mount); check with VoiceOver in Part 4 chunk 4.
 
 ## Later
 
 - With a display or route open, the phone sheet moves only by its handle; a drag on its content scrolls.
-- A delete or block message is read only from the comment's card, which the refresh removes at once; check on
-  VoiceOver (Part 4 chunk 4) that it is still read, else let the Post row's copy announce instead.
-- The "‹ Map" header link's 16 px padding adds to the header's margin on native (check in Part 4 chunk 4).
 - City and tour previews use the app icon, and a display preview gives no `og:image:width` or `height` (photo sizes
   are not stored).
 - Map files: the browser clock (a display's fresh state) is compared with the server's file time
@@ -2128,8 +2138,6 @@ PART 2 COMPLETE
   full secret key where only one bucket needs writing.
 - Map style: the service worker caches one tile host only, so a style with fonts or icons on
   a second host loses them offline; no end-to-end test runs the real `/map-style.json` path offline.
-- Map style: Part 4 chunk 1 needs a full URL (`https://<site>/map-style.json`), as MapLibre React Native cannot read
-  the relative default; a DEV native build would also meet Cloudflare Access.
 - Map style: the file pins OpenFreeMap's versioned sprite (`sprites/ofm_f384`); rerun `scripts/build-map-style.mjs`
   each season; on DEV an expired Access login redirects the style and leaves the base map blank.
 - Moderation: a banned person's profile stays; there is no unban in the app; a new email account starts clean.
@@ -2171,5 +2179,3 @@ PART 2 COMPLETE
   2,000, the hot-street floor); add test31 cases that compare each with the full query.
 - Analytics: Sentry gets the raw stack text, not parsed frames, so it cannot group by line or map web code back to
   source; send frames and upload source maps with the builds.
-- Accessibility: on iPhone the Tonight card reads its line again each time it comes back after a display or the
-  planner closes (`useAnnounce` speaks on mount); check with VoiceOver in Part 4 chunk 4.
