@@ -2224,11 +2224,19 @@ PART 2 COMPLETE
   posted stays hidden and their photos stay deleted (the admin queue lists only pending posts, so set a display back
   to `live` in the Table Editor if it should return). To
   clear stray photo files of a banned account, delete its folder in Storage, `photos/<user id>/`.
-- Next: the Later pass goes on through `## Later` (10 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 62: below full the phone sheet's content goes back to the top
+  (`Sheet.tsx`), so a list scrolled at full no longer opens mid-way at half, where it cannot scroll. New end-to-end
+  tests: the scroll reset, and a tap on Share at half still sharing. Fail-first: the reset test stayed at 330 px
+  scrolled with the old sheet, and the tap test failed with the content capturing every touch; both then passed.
+  Checks: typecheck, lint, layout end-to-end (32 passed). A sideways photo swipe at half needs a real touch screen, so
+  it moves to Part 4 checks.
+- Next: the Later pass goes on through `## Later` (9 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Part 4 checks
 
+- At half, a sideways swipe on the display's photo row moves the photos, not the sheet (`Sheet.tsx` drags only on
+  mostly vertical moves); check on both phones.
 - A delete or block message is read only from the comment's card, which the refresh removes at once; check on
   VoiceOver (Part 4 chunk 4) that it is still read, else let the Post row's copy announce instead.
 - The "‹ Map" header link's 16 px padding adds to the header's margin on native (check in Part 4 chunk 4).
@@ -2239,8 +2247,6 @@ PART 2 COMPLETE
 
 ## Later
 
-- Sheet: content scrolled at full stays scrolled after a drag back to half (reset it to the top); no end-to-end test
-  taps a content button at half or swipes the photo row sideways there.
 - City and tour previews use the app icon, and a display preview gives no `og:image:width` or `height` (photo sizes
   are not stored).
 - Map files: at the 20,000-row cap a pins file is about 4 to 6 MB; lower the cap or split by region before a season

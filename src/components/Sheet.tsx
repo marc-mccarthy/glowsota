@@ -66,6 +66,12 @@ export function Sheet({ snap, onSnap, windowHeight, peek, header, children }: Pr
     return () => node.removeEventListener('wheel', wheel);
   }, [snap, onSnap]);
 
+  // Below full the content cannot scroll, so it starts again from the top.
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    if (snap !== 'full') scroller.current?.scrollTo({ y: 0, animated: false });
+  }, [snap]);
+
   const dragged = (pageY: number) => Math.min(heights.full, Math.max(heights.peek, drag.current.h0 - (pageY - drag.current.y0)));
   const handlers: ViewProps = {
     onStartShouldSetResponderCapture: (e) => {
@@ -122,7 +128,7 @@ export function Sheet({ snap, onSnap, windowHeight, peek, header, children }: Pr
         {header}
       </View>
       <View ref={content} {...(snap === 'full' ? {} : handlers)} style={{ flex: 1 }}>
-        <ScrollView scrollEnabled={snap === 'full'} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32, gap: 12 }}>
+        <ScrollView ref={scroller} scrollEnabled={snap === 'full'} contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 32, gap: 12 }}>
           {children}
         </ScrollView>
       </View>

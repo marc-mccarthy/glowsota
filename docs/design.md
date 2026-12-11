@@ -238,7 +238,7 @@ The phone panel. Its handle is a 40x5 bar inside a 88x44 tap area; tapping it st
 snap points, dragging moves it, and a fast flick moves one stop. While a display or a route is open
 it drops the map screen's title row, as Google Maps does, but keeps a line for a load error, loading
 or a heat map note; Back brings the row back. Its peek is 148 px, or 300 px while it holds the Tonight
-card.
+card. Below full its content goes back to the top, as it cannot scroll there.
 
 ### Photo viewer (`PhotoViewer.tsx`)
 

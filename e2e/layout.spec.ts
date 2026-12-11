@@ -222,6 +222,49 @@ test.describe('phone bottom sheet', () => {
     await expect.poll(() => sheetHeight(page)).toBe(724);
   });
 
+  test('with a display open at half, a tap on a content button still works', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'share', { value: async (d: object) => void ((window as unknown as { shared: object }).shared = d) });
+    });
+    unmocked = await mockBackend(page, { displays_in_bbox: [PIN], display_detail: DETAIL });
+    await page.goto('/');
+    await expect(page.getByText('1 display, 1 lit tonight')).toBeVisible();
+    await expect(async () => {
+      await clickMapCenter(page);
+      await expect(page).toHaveURL(/[?&]d=maple-street-lights(&|$)/, { timeout: 1_000 });
+    }).toPass({ timeout: 20_000 });
+    await expect.poll(() => sheetHeight(page)).toBe(422);
+    await page.getByRole('button', { name: 'Share' }).tap();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { shared?: { title: string } }).shared?.title)).toBe('Maple Street Lights');
+    expect(await sheetHeight(page)).toBe(422);
+  });
+
+  test('content scrolled at full is back at the top after a drag down to half', async ({ page }) => {
+    unmocked = await mockBackend(page, { displays_in_bbox: [PIN], display_detail: DETAIL });
+    await page.goto('/');
+    await expect(page.getByText('1 display, 1 lit tonight')).toBeVisible();
+    await expect(async () => {
+      await clickMapCenter(page);
+      await expect(page).toHaveURL(/[?&]d=maple-street-lights(&|$)/, { timeout: 1_000 });
+    }).toPass({ timeout: 20_000 });
+    await page.getByRole('button', { name: 'Expand the panel' }).click();
+    await expect.poll(() => sheetHeight(page)).toBe(724);
+    const scrolled = () => page.getByTestId('sheet').evaluate((sheet) =>
+      Math.max(...[...sheet.querySelectorAll('*')].map((el) => el.scrollTop)));
+    await page.mouse.move(195, 500);
+    await page.mouse.wheel(0, 400);
+    await expect.poll(scrolled).toBeGreaterThan(0);
+    const handle = await page.getByTestId('sheet-handle').boundingBox();
+    const fromY = handle!.y + handle!.height / 2;
+    await page.mouse.move(195, fromY);
+    await page.mouse.down();
+    for (let i = 1; i <= 20; i++) await page.mouse.move(195, fromY + (300 * i) / 20);
+    await page.waitForTimeout(150);
+    await page.mouse.up();
+    await expect.poll(() => sheetHeight(page)).toBe(422);
+    await expect.poll(scrolled).toBe(0);
+  });
+
   test('opening a pin raises the sheet to half and keeps the pin in view above it', async ({ page }) => {
     unmocked = await mockBackend(page, { displays_in_bbox: [PIN], display_detail: DETAIL });
     await page.goto('/');
