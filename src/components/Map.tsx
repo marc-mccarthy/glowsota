@@ -13,13 +13,13 @@ import {
   UserLocation,
   ViewAnnotation,
 } from '@maplibre/maplibre-react-native';
-import * as Location from 'expo-location';
 import type { Point } from 'geojson';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import type { MapProps } from './Map.types';
 import { heatGeoJSON } from '@/lib/heat';
+import { phonePoint } from '@/lib/location';
 import { mapLayers, nativeStyle, nearestFeature, PINS_CLUSTER, pinsGeoJSON, routeBounds, routeGeoJSON, STAR } from '@/lib/mapLayers';
 import { routeFitPadding } from '@/lib/mapView';
 import { useReducedMotion } from '@/lib/motion';
@@ -58,12 +58,8 @@ function MapButton({ label, pressed, expanded, onPress, children }: { label: str
 
 const ring = (size: number, color: string, opacity = 1) => ({ position: 'absolute' as const, width: size, height: size, borderRadius: size / 2, backgroundColor: color, opacity });
 
-/** Asks for the phone's location and returns it, or null when refused or unavailable. */
-async function whereAmI() {
-  const { granted } = await Location.requestForegroundPermissionsAsync();
-  if (!granted) return null;
-  const p = (await Location.getLastKnownPositionAsync({ maxAge: 60_000 })) ?? (await Location.getCurrentPositionAsync());
-  return [p.coords.longitude, p.coords.latitude] as [number, number];
+function whereAmI() {
+  return phonePoint().then((p) => (p ? ([p.lng, p.lat] as [number, number]) : null));
 }
 
 export default function Map({ pins, route, streets, neighborhoods, heat, onToggleHeat, onPinPress, onPick, picked, marker, center, zoom, locate, onMoveEnd, focus, selectedId, hoveredId, bottomInset = 0 }: MapProps) {

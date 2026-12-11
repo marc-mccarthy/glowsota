@@ -1,4 +1,6 @@
 import { act, renderHook } from '@testing-library/react-native';
+import * as Location from 'expo-location';
+import { Platform } from 'react-native';
 
 import { useLocation } from './location';
 
@@ -11,8 +13,17 @@ function fakeGeolocation() {
   return { geo, calls };
 }
 
+jest.mock('expo-location', () => ({
+  requestForegroundPermissionsAsync: jest.fn(),
+  getLastKnownPositionAsync: jest.fn(),
+  getCurrentPositionAsync: jest.fn(),
+}));
+
+const phone = Location as jest.Mocked<typeof Location>;
+
 afterEach(() => {
   Object.defineProperty(navigator, 'geolocation', { value: undefined, configurable: true });
+  jest.restoreAllMocks();
 });
 
 describe('useLocation', () => {
@@ -45,5 +56,23 @@ describe('useLocation', () => {
   it('counts a browser without location as refused', async () => {
     const { result } = await renderHook(() => useLocation(true));
     expect(result.current.located.state).toBe('refused');
+  });
+
+  it('reads the phone location in the apps, without the browser', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    phone.requestForegroundPermissionsAsync.mockResolvedValue({ granted: true } as Location.LocationPermissionResponse);
+    phone.getLastKnownPositionAsync.mockResolvedValue(null);
+    phone.getCurrentPositionAsync.mockResolvedValue({ coords: { longitude: -93.1, latitude: 45 } } as Location.LocationObject);
+    const { result } = await renderHook(() => useLocation(true));
+    await act(async () => {});
+    expect(result.current.located).toEqual({ state: 'on', point: { lng: -93.1, lat: 45 } });
+  });
+
+  it('counts a refused phone permission as refused', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    phone.requestForegroundPermissionsAsync.mockResolvedValue({ granted: false } as Location.LocationPermissionResponse);
+    const { result } = await renderHook(() => useLocation(false));
+    await act(() => result.current.ask());
+    expect(result.current.located).toEqual({ state: 'refused', point: null });
   });
 });

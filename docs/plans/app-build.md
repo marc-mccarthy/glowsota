@@ -2329,24 +2329,40 @@ PART 3 COMPLETE
 - NEEDS-HUMAN: create the Expo project (`pnpm dlx eas-cli@latest init`, which adds the project id to the app config),
   run `pnpm eas:env`, then `pnpm dlx eas-cli@latest build --profile development|preview|production`; fill
   `submit.production` in `eas.json` once the Apple and Google developer accounts exist under the LLC.
-- Next: Part 4 chunk 4 (every Part 2 feature checked on the simulators, with native fixes from `## Part 4 checks`).
+- Done: part 4 chunk 4, slice (a), native fixes from `## Part 4 checks`: `useLocation` (`src/lib/location.ts`) reads the
+  phone's location through `expo-location` in the apps (`phonePoint`, which the native map now reuses), so Near me,
+  Tonight's start and "around me" use it; the home screen's floating search and chips sit below the status bar, and
+  the sheet's stops leave the same room (safe-area top inset); the root layout uses `useCanGoBack` instead of calling
+  `canGoBack()` during render; the "‹ Map" link drops its left padding in the apps; sign-in links in the apps return to
+  the app's own scheme (`signInRedirect`) and `useSignInLinks` signs in from the opened link (implicit flow tokens after
+  `#`), or alerts when the link expired. README setup step 3 lists the schemes for Supabase's Redirect URLs. Tests:
+  `location.test.ts` (2 new) and `signin.test.ts` (3 new). Fail-first: the old `location.ts` failed the phone test; a
+  parser that took a token without its refresh token and ignored `error_description` failed 1. Android emulator
+  (development build, a throwaway fake backend): search and chips below the status bar, the full sheet stopping below
+  the chips, a `litandfound-dev:///d/<slug>#error=...` link opening the display with the expired-link alert and "‹ Map"
+  (then 32 dp from the edge against 16 dp for the page text, so its app padding was dropped; not seen again since),
+  and a link with tokens signing in (`GET /auth/v1/user`, the profile then loading as signed in). Checks: typecheck, lint, unit tests (`location`, `signin`, `mapLayers`: 30 passed), `build:web`, `test:e2e` (505 passed, 15 skipped). Verifier round 1: FAIL on the missing Redirect URLs step and
+  the stale log lines, both fixed here; its other notes go to `## Later`.
+- NEEDS-HUMAN: add `litandfound://**` to PROD's Redirect URLs and `litandfound-dev://**` and `litandfound-preview://**`
+  to DEV's (Authentication > URL Configuration), or the apps' emailed sign-in links open the website.
+- DECISION: the apps take the session from the sign-in link the same way the web's Supabase client does (implicit
+  flow, tokens after `#`), so one email template serves both; PKCE for the apps is under `## Later`.
+- Next: Part 4 chunk 4, the rest of `## Part 4 checks` and every Part 2 feature on the Android emulator.
 
 ## Part 4 checks
 
-- Near me, Tonight's start and "around me" read `navigator.geolocation` (`src/lib/location.ts:44`), which the native
-  apps lack, so they fall back to the map center; read the location through `expo-location` on native (Part 4
-  chunk 4). The map's own location button already uses it.
-- In the add form, check on both phones that a one-finger pan or pin drag moves the map, not the scrolling form
-  (the web uses two fingers there, `cooperativeGestures`).
-- The home screen's floating search and chips sit under the phone's status bar on native (seen on Android); give them
-  the safe-area top inset (Part 4 chunk 4).
-- Expo Router warns in the native dev build that `navigation.canGoBack()` is called during render; use `useCanGoBack`
-  (Part 4 chunk 4).
+- In the add form on Android, a one-finger drag on the map scrolls the form and the map does not pan (seen on the
+  emulator). Tapping the map, the address search and "Use my location" still place the pin. Tried and backed out:
+  turning the form's scrolling off on touch start (the state change lands after Android's scroll view takes the
+  drag) and claiming the touch with `onStartShouldSetResponder` on the map's wrapper. Next to try: a map-only step
+  outside the `ScrollView`, or gesture-handler's native gesture around the map; check the pin drag on a real phone.
+- Native location was not seen on the emulator: the headless emulator gave Google's location service no fix
+  (`ERR_CURRENT_LOCATION_IS_UNAVAILABLE`, even with `geo fix`), so Near me fell back to the map center as designed.
+  Check on a real phone that Near me and Tonight use the phone's location.
 - At half, a sideways swipe on the display's photo row moves the photos, not the sheet (`Sheet.tsx` drags only on
   mostly vertical moves); check on both phones.
 - A delete or block message is read only from the comment's card, which the refresh removes at once; check on
   VoiceOver (Part 4 chunk 4) that it is still read, else let the Post row's copy announce instead.
-- The "‹ Map" header link's 16 px padding adds to the header's margin on native (check in Part 4 chunk 4).
 - Accessibility: on iPhone the Tonight card reads its line again each time it comes back after a display or the
   planner closes (`useAnnounce` speaks on mount); check with VoiceOver in Part 4 chunk 4.
 
@@ -2358,4 +2374,8 @@ PART 3 COMPLETE
 - Native heat map button reports `selected` where the web reports pressed.
 - `app.config.ts`: a set variant with no `EXPO_PUBLIC_SUPABASE_URL` passes the project check; consider refusing it once EAS env vars exist (chunk 3). A future PROD custom domain would slip past the ref match.
 - `scripts/eas-env.mjs`: a DEV file pointing at an unknown project (neither DEV nor PROD) passes the check.
-- Native sign-in links: `login.tsx` sends no `emailRedirectTo` on the apps; wire the per-variant scheme and add it to each project's Redirect URLs (Part 4 chunk 4).
+- Native sign-in: take the session through PKCE (a code only this app can redeem) rather than tokens after `#`; any app can register the same URL scheme (`src/lib/signin.ts`, `useSignInLinks`).
+- `useSignInLinks` may handle the same opening link again if the root layout remounts; remember the last URL handled.
+- `phonePoint` has no time limit, where the web gives up after 15 s; race it against a timeout so Near me never waits on "Finding your location…".
+- In the apps, the refused-location message still says "blocked for this site … browser settings" (`NearList.tsx`); use app wording.
+- `useSignInLinks` and `signInRedirect` have no tests of their own (only the link parser is tested).

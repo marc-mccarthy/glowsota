@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { type Href, Link, router, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type HostInstance, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useMapStreets } from '@/components/BestStreets';
 import { Button } from '@/components/Button';
@@ -44,7 +45,10 @@ function summary(pins: Pin[], filtered: boolean) {
 export default function MapScreen() {
   const session = useSession();
   const params = useLocalSearchParams<{ at?: string; d?: string; f?: string }>();
-  const { width, height } = useWindowDimensions();
+  const { width, height: windowHeight } = useWindowDimensions();
+  // On the phone apps the map runs under the status bar; the floating search and the sheet's full stop sit below it.
+  const { top: topInset } = useSafeAreaInsets();
+  const height = windowHeight - topInset;
   const phone = width < 768;
   const slug = typeof params.d === 'string' && params.d ? params.d : undefined;
   useEffect(() => track('map_opened'), []);
@@ -323,7 +327,7 @@ export default function MapScreen() {
       {/* Search comes first in Tab and swipe order, as it is first on screen. On phones it sits above the sheet's full
           height, which stops 120 px short of the top so the search and filter chips stay in view. */}
       {phone ? (
-        <View style={{ position: 'absolute', top: 8, left: 12, right: 12, zIndex: 2 }}>
+        <View style={{ position: 'absolute', top: 8 + topInset, left: 12, right: 12, zIndex: 2 }}>
           {/* About five rows, so the list stays above a phone keyboard. */}
           <SearchBox near={center} onChoose={choose} onClear={clearSearch} listHeight={Math.min(290, height * 0.4)} floating />
           <View style={{ marginTop: 8 }}>

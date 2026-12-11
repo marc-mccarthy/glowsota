@@ -1,6 +1,6 @@
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 
-import { sendSignInLink } from './signin';
+import { linkSession, sendSignInLink } from './signin';
 
 const GUEST = { user: { id: 'guest', is_anonymous: true } } as unknown as Session;
 const MEMBER = { user: { id: 'me', is_anonymous: false } } as unknown as Session;
@@ -59,4 +59,21 @@ it('an email account just gets a new link', async () => {
   await sendSignInLink('a@b.co', undefined, MEMBER, m.c, async () => undefined);
   expect(m.auth.updateUser).not.toHaveBeenCalled();
   expect(m.auth.signInWithOtp).toHaveBeenCalled();
+});
+
+describe('linkSession', () => {
+  it('reads the tokens a sign-in link carries after #', () => {
+    expect(linkSession('litandfound-dev:///d/1#access_token=a&expires_in=3600&refresh_token=r&type=magiclink')).toEqual({ access_token: 'a', refresh_token: 'r' });
+  });
+
+  it('reads the error of an expired link', () => {
+    expect(linkSession('litandfound:///#error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired')).toEqual({
+      error: 'Email link is invalid or has expired',
+    });
+  });
+
+  it('ignores ordinary links', () => {
+    expect(linkSession('litandfound:///d/porch-lights')).toBeNull();
+    expect(linkSession('litandfound:///d/1#photos')).toBeNull();
+  });
 });
