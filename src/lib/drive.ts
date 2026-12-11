@@ -14,6 +14,8 @@ export type Trip = {
   /** Where the route starts and ends; null for a tour, which starts at stop 1. */
   start: LngLat | null;
   finish: LngLat | null;
+  /** Date night's finish, a cafe or dessert place, by name; unnamed finishes are the way back. */
+  finishName?: string;
   /** The next stop's index; stops.length once every stop is done. */
   at: number;
   /** Unasked, or the answer to "Are you a passenger?"; "No" hides Lit and Dark for the trip. */
@@ -22,8 +24,8 @@ export type Trip = {
   stations?: Record<string, string>;
 };
 
-export function newTrip(stops: RouteStop[], travel: Travel, start: LngLat | null, finish: LngLat | null): Trip {
-  return { stops, travel, start, finish, at: 0, passenger: null };
+export function newTrip(stops: RouteStop[], travel: Travel, start: LngLat | null, finish: LngLat | null, finishName?: string): Trip {
+  return { stops, travel, start, finish, at: 0, passenger: null, ...(finishName ? { finishName } : {}) };
 }
 
 /** A stored trip, or null for anything that is not one (an old or broken copy). */

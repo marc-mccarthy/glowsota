@@ -108,6 +108,7 @@ export const TAGS: { key: string; label: string }[] = [
   { key: 'drive_by', label: 'Drive-by' },
   { key: 'walk_through', label: 'Walk-through' },
   { key: 'music_sync', label: 'Synced to music' },
+  { key: 'photo_spot', label: 'Photo spot' },
   { key: 'free', label: 'Free' },
   { key: 'ticketed', label: 'Ticketed' },
   { key: 'accessible', label: 'Accessible' },

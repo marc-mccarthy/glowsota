@@ -1,3 +1,6 @@
+import { roundPoint } from '@/lib/near';
+import { meters } from '@/lib/router';
+
 export type LngLat = { lng: number; lat: number };
 
 export type Place = {
@@ -54,8 +57,10 @@ export function photonPlace(f: PhotonFeature): Place | null {
   return { ...place, kind: 'address', city: town ?? '', ...(zip ? { zip } : {}) };
 }
 
+type Fetcher = (url: string, init: { signal?: AbortSignal }) => Promise<Pick<Response, 'ok' | 'status' | 'json'>>;
+
 /** Photon (photon.komoot.io): free, no key, fair use; callers debounce and cache. */
-export function photonGeocoder(base: string, fetcher: (url: string, init: { signal?: AbortSignal }) => Promise<Pick<Response, 'ok' | 'status' | 'json'>> = (url, init) => fetch(url, init)): Geocoder {
+export function photonGeocoder(base: string, fetcher: Fetcher = (url, init) => fetch(url, init)): Geocoder {
   return {
     async search(query, near, signal) {
       const url = new URL('/api/', base);
@@ -75,4 +80,50 @@ export function photonGeocoder(base: string, fetcher: (url: string, init: { sign
   };
 }
 
-export const geocoder = photonGeocoder(process.env.EXPO_PUBLIC_GEOCODER_URL ?? 'https://photon.komoot.io');
+/** Where a date-night walk can end: a cafe, ice cream or dessert place, with a link to check its hours. */
+export type Treat = LngLat & { name: string; address: string; hoursUrl: string };
+
+export const TREAT_METERS = 800;
+const TREAT_TAGS = ['amenity:cafe', 'amenity:ice_cream', 'shop:pastry', 'shop:confectionery', 'shop:chocolate'];
+
+/** The nearest treat within `TREAT_METERS` of the point, or null; a paid provider can replace the free one. */
+export type TreatFinder = (at: LngLat, signal?: AbortSignal) => Promise<Treat | null>;
+
+/** A named Photon place as a treat; Photon rarely has opening hours, so the link searches Google Maps for it. */
+export function photonTreat(f: PhotonFeature): Treat | null {
+  const p = f.properties;
+  const [lng, lat] = f.geometry?.coordinates ?? [];
+  if (typeof lng !== 'number' || typeof lat !== 'number' || !p.name) return null;
+  const street = p.housenumber && p.street ? `${p.housenumber} ${p.street}` : p.street;
+  const address = [street, p.city ?? p.district].filter(Boolean).join(', ');
+  const url = new URL('https://www.google.com/maps/search/');
+  url.searchParams.set('api', '1');
+  url.searchParams.set('query', [p.name, address].filter(Boolean).join(', '));
+  return { name: p.name, address, lng, lat, hoursUrl: url.toString() };
+}
+
+/** Photon's reverse search filtered to treats, asked from about 100 m off the point, as the router is; the 800 m check uses the real point. */
+export function photonTreats(base: string, fetcher: Fetcher = (url, init) => fetch(url, init)): TreatFinder {
+  return async (at, signal) => {
+    const asked = roundPoint(at);
+    const url = new URL('/reverse', base);
+    url.searchParams.set('lat', String(asked.lat));
+    url.searchParams.set('lon', String(asked.lng));
+    url.searchParams.set('radius', '1');
+    url.searchParams.set('limit', '10');
+    url.searchParams.set('lang', 'en');
+    for (const tag of TREAT_TAGS) url.searchParams.append('osm_tag', tag);
+    const res = await fetcher(url.toString(), { signal });
+    if (!res.ok) throw new Error(`Place search failed (${res.status})`);
+    const body = (await res.json()) as { features?: PhotonFeature[] };
+    const near = (body.features ?? [])
+      .map(photonTreat)
+      .filter((t): t is Treat => t !== null && meters(t, at) <= TREAT_METERS)
+      .sort((a, b) => meters(a, at) - meters(b, at));
+    return near[0] ?? null;
+  };
+}
+
+const GEOCODER_URL = process.env.EXPO_PUBLIC_GEOCODER_URL ?? 'https://photon.komoot.io';
+export const geocoder = photonGeocoder(GEOCODER_URL);
+export const findTreat = photonTreats(GEOCODER_URL);

@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
@@ -11,12 +11,12 @@ import { SaveTour } from '@/components/SaveTour';
 import { SearchBox } from '@/components/SearchBox';
 import { newTrip } from '@/lib/drive';
 import type { Season } from '@/lib/filters';
-import type { LngLat } from '@/lib/geocoder';
+import { findTreat, type LngLat, type Treat } from '@/lib/geocoder';
 import type { Located } from '@/lib/location';
 import type { Box } from '@/lib/mapView';
 import { DISTANCES, type Miles } from '@/lib/near';
 import {
-  boxCenter, type Detour, DETOURS, type Goal, MAX_CANDIDATES, type Minutes, type PlannedRoute, planRoute,
+  boxCenter, DATE_TIMES, type Detour, DETOURS, forGoal, type Goal, MAX_CANDIDATES, type Minutes, type PlannedRoute, planRoute,
   type RouteRequest, routeRequest, type RouteStop, routeSummary, type Settings, TIMES, type Where,
 } from '@/lib/route';
 import { router, type Travel, withTimeout } from '@/lib/router';
@@ -34,7 +34,10 @@ const WHERE: { key: Where; label: string }[] = [
 const GOALS: { key: Goal; label: string; hint: string }[] = [
   { key: 'popular', label: 'Most popular', hint: 'The best-loved displays: stars and lit check-ins.' },
   { key: 'lights', label: 'Most lights', hint: 'The most lit houses per minute, so bright streets win.' },
+  { key: 'date', label: 'Date night', hint: 'A walk past walk-throughs and photo spots, ending at a cafe or dessert place nearby.' },
 ];
+
+const TREAT_TIMEOUT_MS = 5000;
 
 export type Place = LngLat & { label: string };
 
@@ -72,6 +75,8 @@ export function usePlan(req: RouteRequest | null, season: Season) {
     queryFn: ({ signal }) =>
       planRoute(req!, {
         router: withTimeout(router, signal),
+        // A slow place search ends the walk back at the start, as a failed one does, instead of holding the route.
+        treat: (at) => findTreat(at, AbortSignal.any([signal, AbortSignal.timeout(TREAT_TIMEOUT_MS)])),
         candidates: async (area, meters, goal, tonight) => {
           const { data, error } = await supabase
             .rpc('route_stops', { p_area: area, p_meters: meters, p_goal: goal, p_season: season, p_limit: MAX_CANDIDATES, p_tonight: tonight })
@@ -92,11 +97,28 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
+/** Date night's finish. Photon rarely knows opening hours, so the person checks them before walking there. */
+function TreatRow({ treat }: { treat: Treat }) {
+  return (
+    <View style={{ paddingLeft: 42, gap: 2 }} testID="route-treat">
+      <Text style={s.dim}>Then warm up at</Text>
+      <Text style={[s.text, { fontWeight: '600' }]}>{treat.name}</Text>
+      {treat.address ? <Text style={s.dim}>{treat.address}</Text> : null}
+      <Pressable accessibilityRole="link" accessibilityLabel={`Check the hours for ${treat.name}`} onPress={() => Linking.openURL(treat.hoursUrl)}
+        style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+        <Text style={[s.text, { color: c.glow, textDecorationLine: 'underline' }]}>Check hours</Text>
+      </Pressable>
+    </View>
+  );
+}
+
 function Result({ route, req, season, returnTo, onOpen }: { route: PlannedRoute; req: RouteRequest; season: Season; returnTo: string; onOpen: (s: RouteStop) => void }) {
-  const points: LngLat[] = [...route.stops, ...(req.finish ? [req.finish] : [])];
+  const end = route.treat ?? req.finish;
+  const points: LngLat[] = [...route.stops, ...(end ? [end] : [])];
   const loop = !!req.finish && req.finish.lng === req.start.lng && req.finish.lat === req.start.lat;
   const startDrive = useStartDrive();
-  const then = req.where === 'home' ? 'Then back home' : loop ? 'Then back to the start' : 'Then on to your finish';
+  const back = req.where === 'home' ? 'Then back home' : loop ? 'Then back to the start' : 'Then on to your finish';
+  const then = req.goal === 'date' && loop && !route.treat ? `${back}: no cafe or dessert place is a short walk from the last stop.` : back;
   return (
     <View style={{ gap: 12 }} testID="route-result">
       <View style={{ gap: 4 }}>
@@ -106,9 +128,9 @@ function Result({ route, req, season, returnTo, onOpen }: { route: PlannedRoute;
       </View>
       <View>
         {route.stops.map((stop, i) => <StopRow key={`${stop.kind}-${stop.id}`} stop={stop} n={i + 1} onOpen={onOpen} />)}
-        {req.finish ? <Text style={[s.dim, { paddingLeft: 42 }]}>{then}</Text> : null}
+        {route.treat ? <TreatRow treat={route.treat} /> : req.finish ? <Text style={[s.dim, { paddingLeft: 42 }]}>{then}</Text> : null}
       </View>
-      <Button title="Start" label="Start: go stop by stop in drive mode" onPress={() => startDrive(newTrip(route.stops, req.travel, req.start, req.finish))} />
+      <Button title="Start" label="Start: go stop by stop in drive mode" onPress={() => startDrive(newTrip(route.stops, req.travel, req.start, end, route.treat?.name))} />
       <RouteActions points={points} travel={req.travel} />
       <SaveTour route={route} req={req} season={season} returnTo={returnTo} />
     </View>
@@ -124,7 +146,7 @@ export function RoutePlanner({ box, located, onAskLocation, home, searched, seas
   const [area, setArea] = useState<Box | null>(null);
   const [asked, setAsked] = useState(false);
   const tonight = opening?.tonight ?? false;
-  const change = (next: Partial<Settings>) => setSet((now) => ({ ...now, ...next }));
+  const change = (next: Partial<Settings>) => setSet((now) => forGoal({ ...now, ...next }));
 
   const [lastQuick, setLastQuick] = useState(0);
   if (quick !== lastQuick) {
@@ -184,17 +206,17 @@ export function RoutePlanner({ box, located, onAskLocation, home, searched, seas
       ) : null}
 
       <Group title="Goal">
-        {GOALS.map((g) => <Chip key={g.key} label={g.label} on={set.goal === g.key} onPress={() => change({ goal: g.key })} />)}
+        {GOALS.filter((g) => g.key !== 'date' || !opening?.driveOnly).map((g) => <Chip key={g.key} label={g.label} on={set.goal === g.key} onPress={() => change({ goal: g.key })} />)}
       </Group>
       <Text style={s.dim}>{GOALS.find((g) => g.key === set.goal)!.hint}</Text>
       <Group title="Time">
-        {TIMES.map((m: Minutes) => (
+        {(set.goal === 'date' ? DATE_TIMES : TIMES).map((m: Minutes) => (
           <Chip key={String(m)} label={m ? `${m} min` : 'No limit'} on={set.minutes === m} onPress={() => change({ minutes: m })} />
         ))}
       </Group>
       {tonight ? <Text style={s.dim}>Tonight: only lights seen this season, not reported dark, and on when you get there.</Text> : null}
       <Group title="Travel">
-        {((opening?.driveOnly ? ['drive'] : ['drive', 'walk']) as Travel[]).map((t) => (
+        {((opening?.driveOnly ? ['drive'] : set.goal === 'date' ? ['walk'] : ['drive', 'walk']) as Travel[]).map((t) => (
           <Chip key={t} label={t === 'drive' ? 'Drive' : 'Walk'} on={set.travel === t} onPress={() => change({ travel: t })} />
         ))}
       </Group>

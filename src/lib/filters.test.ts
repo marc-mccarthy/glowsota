@@ -5,6 +5,10 @@ describe('filters in the URL', () => {
     expect(parseFilters('halloween,lit,music_sync,nope,top')).toEqual({ season: 'halloween', flags: ['lit', 'top'], tags: ['music_sync'] });
   });
 
+  it('knows the photo spot tag, which date night favors', () => {
+    expect(parseFilters('photo_spot,walk_through')).toEqual({ ...NO_FILTERS, tags: ['walk_through', 'photo_spot'] });
+  });
+
   it('gives no filters for a missing, empty or odd value', () => {
     expect(parseFilters(undefined)).toEqual(NO_FILTERS);
     expect(parseFilters('')).toEqual(NO_FILTERS);

@@ -1,4 +1,4 @@
-import { photonGeocoder, photonPlace } from './geocoder';
+import { photonGeocoder, photonPlace, photonTreats } from './geocoder';
 
 const feature = (type: string, props: Record<string, string>, coordinates: [number, number] = [-93.27, 44.98]) => ({
   geometry: { coordinates },
@@ -57,5 +57,36 @@ describe('photonGeocoder', () => {
   it('fails loudly when the service answers with an error', async () => {
     const fetcher = jest.fn(async () => ({ ok: false, status: 429, json: async () => ({}) }));
     await expect(photonGeocoder('http://geo.test', fetcher).search('edina', null)).rejects.toThrow('Place search failed (429)');
+  });
+});
+
+describe('photonTreats', () => {
+  const cafe = (name: string, coordinates: [number, number], props: Record<string, string> = {}) => ({ geometry: { coordinates }, properties: { name, ...props } });
+  const at = { lng: -93.2812345, lat: 44.9498765 };
+
+  it('asks near the point, rounded to about 100 m, for cafes, ice cream and dessert places', async () => {
+    const fetcher = jest.fn(async (_url: string) => ({ ok: true, status: 200, json: async () => ({ features: [] }) }));
+    expect(await photonTreats('http://geo.test', fetcher)(at)).toBeNull();
+    const url = new URL(fetcher.mock.calls[0][0]);
+    expect(url.origin + url.pathname).toBe('http://geo.test/reverse');
+    expect(url.searchParams.get('lat')).toBe('44.95');
+    expect(url.searchParams.get('lon')).toBe('-93.281');
+    expect(url.searchParams.getAll('osm_tag')).toEqual(expect.arrayContaining(['amenity:cafe', 'amenity:ice_cream', 'shop:pastry']));
+  });
+
+  it('picks the nearest within 800 m of the real point, with a link to check its hours', async () => {
+    // 0.001 degrees of latitude is about 111 m.
+    const features = [cafe('Far Cafe', [at.lng, at.lat + 0.009]), cafe('Second', [at.lng, at.lat + 0.004]), cafe('Cocoa Corner', [at.lng, at.lat + 0.002], { housenumber: '12', street: 'Main St', city: 'Edina' }), { geometry: { coordinates: [at.lng, at.lat] }, properties: {} }];
+    const fetcher = jest.fn(async () => ({ ok: true, status: 200, json: async () => ({ features }) }));
+    const treat = await photonTreats('http://geo.test', fetcher)(at);
+    expect(treat).toMatchObject({ name: 'Cocoa Corner', address: '12 Main St, Edina', lng: at.lng, lat: at.lat + 0.002 });
+    expect(new URL(treat!.hoursUrl).searchParams.get('query')).toBe('Cocoa Corner, 12 Main St, Edina');
+    const far = jest.fn(async () => ({ ok: true, status: 200, json: async () => ({ features: [features[0]] }) }));
+    expect(await photonTreats('http://geo.test', far)(at)).toBeNull();
+  });
+
+  it('fails loudly when the service answers with an error', async () => {
+    const fetcher = jest.fn(async () => ({ ok: false, status: 503, json: async () => ({}) }));
+    await expect(photonTreats('http://geo.test', fetcher)(at)).rejects.toThrow('Place search failed (503)');
   });
 });

@@ -79,8 +79,8 @@ function isError(v: unknown): v is RpcError {
   return typeof v === 'object' && v !== null && 'status' in v && 'body' in v;
 }
 
-/** A Photon search answer: features or an HTTP status, given the query. */
-export type Geocode = (query: string) => object[] | number;
+/** A Photon answer: features or an HTTP status, given the query ('' for a reverse lookup) and the whole URL. */
+export type Geocode = (query: string, url: URL) => object[] | number;
 
 /** Every map page asks for the near-me lists; tests that do not care get empty ones. */
 const QUIET: Mocks = { admin_words: [], popular_tours: [], nearby_displays: [], my_home: [], hot_streets_in_bbox: [], light_neighborhoods_in_bbox: [], hot_streets_near: [], trending_near: [] };
@@ -125,7 +125,8 @@ export async function mockBackend(page: Page, given: Mocks = {}, geocode: Geocod
     route.request().url().endsWith('/style.json') ? route.fulfill({ json: NIGHT_STYLE }) : route.fulfill({ status: 200, body: '' }),
   );
   await page.route(`${MOCK_GEOCODER}/**`, (route) => {
-    const answer = geocode(new URL(route.request().url()).searchParams.get('q') ?? '');
+    const url = new URL(route.request().url());
+    const answer = geocode(url.searchParams.get('q') ?? '', url);
     return typeof answer === 'number' ? route.fulfill({ status: answer, body: '' }) : route.fulfill({ json: { features: answer } });
   });
   await page.route(`${MOCK_SUPABASE}/**`, async (route: Route) => {

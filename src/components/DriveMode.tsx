@@ -204,15 +204,15 @@ export function DriveMode() {
         ) : (
           <>
             <Text style={{ color: night.text, fontSize: 28, fontWeight: '700', lineHeight: 34 }}>That&apos;s every stop.</Text>
-            <Text style={text}>{t.finish ? 'Time to head back.' : 'Thanks for driving the lights.'}</Text>
+            <Text style={text}>{t.finishName ? `Time to warm up at ${t.finishName}.` : t.finish ? 'Time to head back.' : 'Thanks for driving the lights.'}</Text>
           </>
         )}
       </View>
 
       <View style={{ flexDirection: 'row', gap: 10 }}>
         {target ? (
-          <NightButton title={done ? 'Navigate back' : 'Navigate'} style={{ flex: 1 }} primary={done} expanded={navOpen} onPress={() => setNavOpen((o) => !o)}
-            label={done ? 'Navigate back to the start' : `Navigate to ${stopName(next!)}`} />
+          <NightButton title={done && !t.finishName ? 'Navigate back' : 'Navigate'} style={{ flex: 1 }} primary={done} expanded={navOpen} onPress={() => setNavOpen((o) => !o)}
+            label={done ? (t.finishName ? `Navigate to ${t.finishName}` : 'Navigate back to the start') : `Navigate to ${stopName(next!)}`} />
         ) : null}
         {next ? <NightButton title="Next stop" primary style={{ flex: 1 }} onPress={nextStop} label="Skip to the next stop" /> : null}
         {done && !t.finish ? <NightButton title="End the drive" primary style={{ flex: 1 }} onPress={close} /> : null}

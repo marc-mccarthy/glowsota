@@ -19,6 +19,7 @@ export const CHIPS: { key: Flag | string; label: string; kind: 'flag' | 'tag' }[
   { key: 'drive_by', label: 'Drive-by', kind: 'tag' },
   { key: 'walk_through', label: 'Walk-through', kind: 'tag' },
   { key: 'music_sync', label: 'Synced to music', kind: 'tag' },
+  { key: 'photo_spot', label: 'Photo spot', kind: 'tag' },
   { key: 'free', label: 'Free', kind: 'tag' },
   { key: 'ticketed', label: 'Ticketed', kind: 'tag' },
   { key: 'photos', label: 'Has photos', kind: 'flag' },
