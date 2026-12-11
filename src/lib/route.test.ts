@@ -1,7 +1,7 @@
 import type { Matrix, Router } from '@/lib/router';
 import { estimateTable } from '@/lib/router';
 import {
-  appleUrl, bestFirst, boxTooBig, keepOn, type Places, routeRequest, formatMinutes, googleLegs, MAX_STOPS, planRoute, type RouteRequest, routeSeconds,
+  appleUrl, bestFirst, boxTooBig, forGoal, keepOn, type Places, routeRequest, formatMinutes, googleLegs, MAX_STOPS, planRoute, type RouteRequest, routeSeconds,
   type RouteStop, routeSummary, solve, STOP_SECONDS, stopLabel, stopName, twoOpt,
 } from '@/lib/route';
 
@@ -348,5 +348,66 @@ describe('routeRequest', () => {
     // Minneapolis to Duluth is about 220 km, past what the database plans along.
     expect(routeRequest({ ...set, where: 'trip' }, { ...none, from: { lng: -93.27, lat: 44.98 }, to: { lng: -92.1, lat: 46.78 } }))
       .toEqual({ problem: 'This trip is too long to plan stops along. Choose a closer start or finish.' });
+  });
+});
+
+describe('date night', () => {
+  const set = { where: 'area' as const, goal: 'date' as const, minutes: 90 as const, travel: 'drive' as const, miles: 1, detour: 1 as const };
+  const none: Places = { box: null, me: null, home: null, place: null, from: null, to: null };
+  const start = { lng: -93, lat: 45 };
+  const DATE: RouteRequest = { ...REQ, goal: 'date', travel: 'walk', start, finish: start };
+  const WALK = [stop('a', { lng: -92.998, lat: 45, popular: 3 }), stop('b', { lng: -92.996, lat: 45, popular: 1 })];
+  const cafe = { name: 'Cocoa Corner', address: '1 Main St, Edina', lng: -92.995, lat: 45.001, hoursUrl: 'https://example.test/cocoa' };
+  const paths: { lng: number; lat: number }[][] = [];
+  const router: Router = {
+    table: async (points) => estimateTable(points, 'walk'),
+    path: async (points) => {
+      paths.push(points);
+      return { seconds: 600, meters: 900, line: { type: 'LineString', coordinates: [] } };
+    },
+  };
+  beforeEach(() => {
+    paths.length = 0;
+  });
+
+  it('is a walk of 30 or 60 minutes, and other goals keep their settings', () => {
+    expect(forGoal(set)).toMatchObject({ travel: 'walk', minutes: 60 });
+    expect(forGoal({ ...set, minutes: 30 })).toMatchObject({ travel: 'walk', minutes: 30 });
+    expect(forGoal({ ...set, minutes: null })).toMatchObject({ minutes: 60 });
+    expect(forGoal({ ...set, goal: 'lights' })).toEqual({ ...set, goal: 'lights' });
+  });
+
+  it('plans this map area and around a place as walks that can come back to the start', () => {
+    const box = { minLng: -93.3, minLat: 44.9, maxLng: -93.1, maxLat: 45 };
+    const area = routeRequest(set, { ...none, box }) as RouteRequest;
+    expect(area.finish).toEqual(area.start);
+    const place = { lng: -93.1, lat: 44.9 };
+    expect((routeRequest({ ...set, where: 'place' }, { ...none, place }) as RouteRequest).finish).toEqual(place);
+    expect((routeRequest({ ...set, goal: 'popular', where: 'place' }, { ...none, place }) as RouteRequest).finish).toBeNull();
+  });
+
+  it('ends at the treat found near the last stop instead of going back', async () => {
+    const asked: { lng: number; lat: number }[] = [];
+    const r = await planRoute(DATE, { candidates: async () => WALK, router, treat: async (at) => (asked.push(at), cafe) });
+    const last = r.stops.at(-1)!;
+    expect(asked).toEqual([last]);
+    expect(r.treat).toEqual(cafe);
+    expect(paths[0].at(-1)).toEqual(cafe);
+  });
+
+  it('loops back to the start when no treat is found or the lookup fails', async () => {
+    const none = await planRoute(DATE, { candidates: async () => WALK, router, treat: async () => null });
+    expect(none.treat).toBeUndefined();
+    expect(paths[0].at(-1)).toEqual(start);
+    const failed = await planRoute(DATE, { candidates: async () => WALK, router, treat: async () => { throw new Error('down'); } });
+    expect(failed.stops.length).toBe(2);
+    expect(failed.treat).toBeUndefined();
+  });
+
+  it('never looks for a treat on other goals or on a start-to-finish walk', async () => {
+    const treat = jest.fn(async () => cafe);
+    await planRoute({ ...DATE, goal: 'popular' }, { candidates: async () => WALK, router, treat });
+    await planRoute({ ...DATE, where: 'trip', finish: { lng: -92.9, lat: 45.1 } }, { candidates: async () => WALK, router, treat });
+    expect(treat).not.toHaveBeenCalled();
   });
 });

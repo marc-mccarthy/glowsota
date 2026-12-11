@@ -1714,6 +1714,27 @@ PART 2 COMPLETE
   (`hunt.ts` `mark`). Their other findings are under `## Later`. Dropped: "kids can star on their own"; anyone may
   star with one tap anywhere in the app, and the button is the grown-up's, labeled so.
 
+- DECISION: date night favors walk-through and photo-spot displays in `route_stops` itself (goal `date`: such a
+  display's score counts twice plus one), so the function keeps its arguments and columns for the previous release.
+- DECISION: date night plans "this map area" and "around a place" as loops too, then swaps the way back for the treat
+  found near the last stop, so the fallback loop is planned and timed; start to finish keeps its chosen finish. The
+  "Check hours" link is a Google Maps search for the place's name and address, since Photon has no opening hours.
+- DECISION: the treat lookup has a 5-second limit, like the router's 8; a slow, failed or empty answer all loop back.
+- Done: Night out chunk 4 (Date-night route): `0039_date_night.sql` (the `date` goal in `route_stops`, the
+  `photo_spot` tag in `create_display`), `test30.sql`, `photonTreats` in `src/lib/geocoder.ts` (Photon `/reverse`
+  with cafe, ice cream, pastry, confectionery and chocolate tags, asked from about 100 m off the last stop, nearest
+  within 800 m of the real one), `forGoal` and the treat finish in `src/lib/route.ts`, the Date night chip, walk-only
+  30 and 60 minute choices and the treat row in `RoutePlanner.tsx`, drive mode's "Time to warm up at …", the Photo
+  spot chip and add-form tag, `e2e/date.spec.ts` and date-night screenshots. Fail-first: test30 failed on "Unknown
+  route goal: date" against 0038's functions; the route unit tests failed 2 of 36 with the treat lookup on the wrong
+  goal and `forGoal` a no-op, the geocoder tests 2 of 11 with no 800 m check and an unrounded point, the filters test
+  with no photo spot chip; `e2e/date.spec.ts` failed the cafe test with no treat lookup, and the never-answers test
+  against a build without the time limit. Checks: typecheck, lint, 71 unit tests, 647 database checks, 78 end-to-end
+  tests (date, route, drive, tonight, search) plus 143 earlier (beta, filters, tours among them), screenshots at
+  390x844 and 1440x900. Verifier round 1: PASS. The outside expert (mobile maps UX designer and walking-route
+  engineer) found nothing blocking; their first point, a hung place search holding the route, was fixed with the
+  time limit and a test. Photon's `/reverse` with `osm_tag` and `radius` was checked once against the live service.
+
 ## Later
 
 - Lit and not-yet-checked pins are close warm hues (`#ffd166`, `#f4a261`); there is no legend; list rows paint "not
@@ -1822,3 +1843,10 @@ PART 2 COMPLETE
   region); the cheer can start its 200 ms pop before the reduced-motion setting loads; the Star button stays off
   after starring even when picks change; `readHunt` does not check item ids, `winner` or list lengths; the emoji are small on a
   1440-wide 3 × 3 card.
+- Date night: the nearest treat may be closed (most close by 9 p.m. in December, ice cream for the season); offer the
+  next one, and add bakeries (`shop:bakery`); 800 m is straight-line, so a river or freeway can make it a long walk.
+- Date night: the walk is timed with the way back, then ends at the treat, so it can run a few minutes over 30 or 60
+  and leaves out the walk back to the car; the treat has no marker on the map and its row reads as part of the last
+  stop; the hint promises a cafe on start to finish too; a saved tour drops the treat; the chip hides on cold nights
+  without saying why; "This map area" from outside the area loops back to its middle.
+- Date night: guide places have no `photo_spot` tag, so on PROD it favors walk-throughs alone until posts add it.

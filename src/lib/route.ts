@@ -1,13 +1,13 @@
 import type { Geometry, LineString } from 'geojson';
 
-import type { LngLat } from '@/lib/geocoder';
+import type { LngLat, Treat, TreatFinder } from '@/lib/geocoder';
 import type { Box } from '@/lib/mapView';
 import { formatMiles, roundPoint } from '@/lib/near';
 import { duskMinutes, isOn, minutesOf } from '@/lib/nightly';
 import { estimatePath, estimateTable, meters, type Matrix, type Router, type Travel } from '@/lib/router';
 import { streetName } from '@/lib/streets';
 
-export type Goal = 'popular' | 'lights';
+export type Goal = 'popular' | 'lights' | 'date';
 export type Where = 'area' | 'me' | 'home' | 'place' | 'trip';
 export type Minutes = 30 | 60 | 90 | null;
 
@@ -57,6 +57,8 @@ export type PlannedRoute = {
   lit: number;
   /** True when the times are the straight-line estimate, not the road network's. */
   estimated: boolean;
+  /** Date night: the cafe or dessert place the walk ends at, instead of going back to the start. */
+  treat?: Treat;
 };
 
 export const STOP_SECONDS = 180;
@@ -183,6 +185,8 @@ export function solve(p: Problem): number[] {
 export type Planner = {
   candidates: (area: Geometry, meters: number, goal: Goal, tonight: boolean, signal?: AbortSignal) => Promise<RouteStop[]>;
   router: Router;
+  /** Date night's finish; without it the walk loops back to the start. */
+  treat?: TreatFinder;
   /** When the family leaves; now unless a test says otherwise. */
   now?: Date;
 };
@@ -230,12 +234,12 @@ export async function planRoute(req: RouteRequest, deps: Planner, signal?: Abort
   let order = solve({ stops, matrix, goal: req.goal, budget: req.minutes === null ? null : req.minutes * 60, finish: !!req.finish });
   if (req.tonight) {
     const leave = deps.now ?? new Date();
-    const loop = !!req.finish && req.finish.lng === req.start.lng && req.finish.lat === req.start.lat;
-    order = keepOn(loop ? bestFirst(order, stops, req.goal) : order, stops, matrix, leave, duskMinutes(leave, req.start));
+    order = keepOn(isLoop(req) ? bestFirst(order, stops, req.goal) : order, stops, matrix, leave, duskMinutes(leave, req.start));
   }
   const chosen = order.map((i) => stops[i]);
   if (!chosen.length) return { stops: [], seconds: 0, meters: 0, line: { type: 'LineString', coordinates: [] }, displays: 0, lit: 0, estimated };
-  const along = [start, ...chosen, ...finish];
+  const treat = req.goal === 'date' && isLoop(req) ? await nearTreat(chosen[chosen.length - 1], deps.treat, signal) : null;
+  const along = [start, ...chosen, ...(treat ? [treat] : finish)];
   let path;
   try {
     // When the times already failed, waiting on the same service again only delays the estimate.
@@ -253,10 +257,33 @@ export async function planRoute(req: RouteRequest, deps: Planner, signal?: Abort
     displays: chosen.reduce((n, s) => n + s.displays, 0),
     lit: chosen.reduce((n, s) => n + s.lit, 0),
     estimated: estimated || req.travel === 'walk',
+    ...(treat ? { treat } : {}),
   };
 }
 
+const isLoop = (req: RouteRequest) => !!req.finish && req.finish.lng === req.start.lng && req.finish.lat === req.start.lat;
+
+/** The treat near the last stop; when the lookup fails the walk loops back, as when none is found. */
+async function nearTreat(last: LngLat, find: TreatFinder | undefined, signal?: AbortSignal): Promise<Treat | null> {
+  if (!find) return null;
+  try {
+    return await find(last, signal);
+  } catch (e) {
+    if (signal?.aborted) throw e;
+    return null;
+  }
+}
+
 export type Settings = { where: Where; goal: Goal; minutes: Minutes; travel: Travel; miles: number; detour: Detour };
+
+/** The times a date-night walk can take. */
+export const DATE_TIMES: Minutes[] = [30, 60];
+
+/** Date night is a walk of 30 or 60 minutes; other goals keep what the person chose. */
+export function forGoal(set: Settings): Settings {
+  if (set.goal !== 'date') return set;
+  return { ...set, travel: 'walk', minutes: set.minutes !== null && DATE_TIMES.includes(set.minutes) ? set.minutes : 60 };
+}
 
 /** The points a route can start from or plan around; null when not known. */
 export type Places = {
@@ -281,7 +308,7 @@ export function routeRequest(set: Settings, at: Places): RouteRequest | { proble
       if (boxTooBig(b)) return { problem: 'Zoom in to plan a route for this area.' };
       // From where the family is when they are in the area, otherwise from its middle.
       const start = at.me && inBox(at.me, b) ? at.me : boxCenter(b);
-      return { ...base, start, area: boxPolygon(b), meters: 0 };
+      return { ...base, start, area: boxPolygon(b), meters: 0, finish: set.goal === 'date' ? start : null };
     }
     case 'me':
     case 'home': {
@@ -291,8 +318,11 @@ export function routeRequest(set: Settings, at: Places): RouteRequest | { proble
         : around(at.home, 'Save your home in the near-you list to plan around it.');
       return 'problem' in r ? r : { ...r, finish: r.start };
     }
-    case 'place':
-      return around(at.place, 'Search for a place to plan around.');
+    case 'place': {
+      const r = around(at.place, 'Search for a place to plan around.');
+      // A date-night walk needs an end: the loop's way back, which a nearby treat may replace.
+      return 'problem' in r || set.goal !== 'date' ? r : { ...r, finish: r.start };
+    }
     case 'trip': {
       const start = at.from ?? at.me;
       if (!start) return { problem: 'Choose where you start, or turn on your location.' };
