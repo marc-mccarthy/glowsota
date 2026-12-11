@@ -87,4 +87,37 @@ test.describe('map files', () => {
     await page.getByRole('button', { name: '‹ Back to the map' }).click();
     await expect(page.getByText('1 display, 1 lit tonight')).toBeVisible();
   });
+
+  test('a pins file of 20,000 displays, the most the database writes, draws at most 2,000 and the map still pans', async ({ page }) => {
+    const now = Date.now();
+    const many = Array.from({ length: 20_000 }, (_, i) => ({
+      ...PIN,
+      id: `10000000-0000-4000-8000-${String(i).padStart(12, '0')}`,
+      slug: `display-${i}`,
+      lng: PIN.lng - 0.3 + ((i * 7919) % 20_000) / 33_333,
+      lat: PIN.lat - 0.2 + ((i * 104_729) % 20_000) / 50_000,
+      lit_state: 'unknown' as const,
+    }));
+    await serve(page, pinsFile(many, now), { at: now - 60_000, lit: [], dark: [] });
+    await page.goto('/?at=44.97000,-93.20000,10.00');
+    await expect(page.getByText('2000 displays, 0 lit tonight')).toBeVisible();
+
+    const before = new URL(page.url()).searchParams.get('at');
+    await page.evaluate(() => {
+      const w = window as unknown as { frameGaps: number[] };
+      w.frameGaps = [];
+      let last = performance.now();
+      const tick = (t: number) => {
+        w.frameGaps.push(t - last);
+        last = t;
+        if (w.frameGaps.length < 120) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    await page.getByRole('region', { name: 'Map' }).focus();
+    for (let i = 0; i < 6; i++) await page.keyboard.press('ArrowRight');
+    await expect.poll(() => new URL(page.url()).searchParams.get('at')).not.toBe(before);
+    const worst = await page.evaluate(() => Math.max(...(window as unknown as { frameGaps: number[] }).frameGaps));
+    expect(worst, 'longest frame while panning, in ms').toBeLessThan(500);
+  });
 });

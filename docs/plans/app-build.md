@@ -1734,6 +1734,29 @@ PART 2 COMPLETE
   390x844 and 1440x900. Verifier round 1: PASS. The outside expert (mobile maps UX designer and walking-route
   engineer) found nothing blocking; their first point, a hung place search holding the route, was fixed with the
   time limit and a test. Photon's `/reverse` with `osm_tag` and `radius` was checked once against the live service.
+- DECISION: queries that add up every display in an area get their own limits in `scale.sql`: routes 400 ms, the heat
+  map over a metro or state view 200 ms, a city page and its Best block 100 ms. They sum 10,000 to 90,000 rows; one
+  route or city page per tap is fine at that speed, and every map, list and search query stays under 50 ms.
+- DECISION: the map, heat, search and city reads run as `security definer` over one private view, `shown_displays`
+  (the live branch of the displays and photos read policies), because row security kept the spatial and title indexes
+  out of their filters. The read functions are plpgsql with `force_custom_plan`: before Postgres 18 a `language sql`
+  function is planned without its arguments, which the expert measured at about 80 ms for the map and best streets.
+- Done: part 3 chunk 6 (scale): `0040_scale.sql` (the reads above; `season_year()` once per query, not per row; the
+  ranking score in float8 instead of numeric, 10 s to under 1 s at 100,000 displays with the same scores to 1e-13;
+  top-rated and nearest-first shortcuts with a full fallback; indexes on hot streets), `supabase/tests/migrate.sh`,
+  `supabase/tests/scale.sql` and `scripts/scale-check.sh` (100,000 demo displays on 1.1 million real addresses and
+  200,000 road blocks; 33 queries and 5 scheduled jobs, best of 3 as a signed-out visitor), `test31.sql` (blocks,
+  photos and pending displays across the four reads, the view closed to the API, the float8 score), and a 20,000-pin
+  end-to-end test (the most the pins file holds: at most 2,000 drawn and the map still pans). Fail-first: scale-check
+  failed 10 queries before the fixes (search 84 ms, heat 94 to 144 ms, city page 59 ms, a top-rated map 121 ms from a
+  generic plan, the scores job 10.8 s) and passes all 38 twice after; test31 failed 4 of 6 against a view with no
+  block rule, granted to the API, and a wrong decay; the 20,000-pin test failed with the 2,000 cap lifted.
+  `scale.sql`'s walk-through query used `walk-through`, a tag that does not exist, so it timed an empty map; fixed to
+  `walk_through`. Checks: typecheck, lint, 653 database checks, `e2e/map-files.spec.ts` 16 of 16. Expert (Postgres
+  performance and Supabase row security): no leak; its blocking point, plans before Postgres 18, was fixed with
+  plpgsql; it suggested `security_invoker` on the view as a second lock, done.
+- Done: the chunk's OPEN items: poster ids are withheld from the API since `0030_hide_posters.sql`; `recent_people`
+  takes 0.5 to 3.2 s as a 5-minute job; heat at state zoom is in the 200 ms limit above (a cron grid is under Later).
 
 ## Later
 
@@ -1850,3 +1873,18 @@ PART 2 COMPLETE
   stop; the hint promises a cafe on start to finish too; a saved tour drops the treat; the chip hides on cold nights
   without saying why; "This map area" from outside the area loops back to its middle.
 - Date night: guide places have no `photo_spot` tag, so on PROD it favors walk-throughs alone until posts add it.
+- Scale: the heat map over a metro or state view (120 to 180 ms) and routes over 25 miles (about 300 ms) sum every
+  display; a cron-refreshed heat grid and per-street totals would bring them under 50 ms.
+- Scale: rare filters the timing script skips miss 50 ms: a top-rated metro map with `ticketed` (81 ms) or newly added
+  (52 ms), near me with a rare tag (up to 59 ms, `nearby_displays` still runs as the caller), trending far from any
+  busy display (55 ms). Moving `nearby_displays` onto `shown_displays` would fix the near-me case.
+- Scale: moderators no longer see displays and photos of people they blocked on the map, heat, search and city page
+  (the view has no moderator branch); test31 does not cover a home owner's cover photo for someone who blocked them.
+- Scale: the app code is 2.7 MB before compression; check the Worker compresses it and split the map and route
+  planner out of the first load. `displays_in_bbox` returns any 2,000 of a metro view, not the best; address search
+  is not sorted by distance (it takes 0.3 ms on 1.1 million addresses).
+- Scale: the timings hold on Postgres 18 and up as measured; run `scale-check.sh` on the major version DEV and PROD use.
+
+- Scale: `test:db` never fills the shortcut paths in `0040_scale.sql` (a full nearest-first walk, a full top-rated
+  2,000, the hot-street floor); add test31 cases that compare each with the full query. `displays_live_id` repeats the
+  primary key; show an EXPLAIN that uses it or drop it.
