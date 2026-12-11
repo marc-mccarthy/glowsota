@@ -2087,7 +2087,14 @@ PART 2 COMPLETE
   DECISION: "home by" stays for a located start, as the design's card says; the time is counted from each redraw.
   Fail-first: the new unit test got the exact line with the old code. Checks: typecheck, lint, tonight unit tests
   (12), end-to-end Tonight (26 passed). One line of text, so no verifier round.
-- Next: the Later pass goes on through `## Later` (32 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 43: two Later items close without code. DECISION: a phone still on the
+  release before the 5-character game code cannot be changed by new code; it updates when the page reloads, and the
+  offline service worker holds it on the old release for one session at most (AGENTS.md), so both cars reload and
+  play the same cards. The other item needs the live databases, so it moves to the owner below.
+- NEEDS-HUMAN: check the Postgres major version DEV and PROD run (`select version()`); the timings in
+  `scripts/scale-check.sh` were measured on Postgres 18, so if either runs an older major, rerun the script on a local
+  database of that version and add any index it needs.
+- Next: the Later pass goes on through `## Later` (30 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Later
@@ -2130,8 +2137,6 @@ PART 2 COMPLETE
   trip keeps the exact start (the phone's position) in `drive-trip` until End, where Tonight rounds it to about 100 m.
 - Light hunt: replace the emoji with Antigravity art (one picture per item, no text); several emoji only hint at
   their item (Grinch 💚, nativity 🐑, light tunnel 🌀, projector 🔦, nutcracker 💂, five blow-ups 🎪, candy canes 🍭).
-- Light hunt: during a release, a phone still on the previous version cuts a typed `BCDE4` to `BCDE` and deals other
-  cards until it updates.
 - Date night: the nearest treat may be closed (most close by 9 p.m. in December, ice cream for the season); offer the
   next one; 800 m is straight-line, so a river or freeway can make it a long walk.
 - Date night: the walk is timed with the way back, then ends at the treat, so it can run a few minutes over 30 or 60
@@ -2148,7 +2153,6 @@ PART 2 COMPLETE
 - Scale: the app code is 2.7 MB before compression; check the Worker compresses it and split the map and route
   planner out of the first load. `displays_in_bbox` returns any 2,000 of a metro view, not the best; address search
   is not sorted by distance (it takes 0.3 ms on 1.1 million addresses).
-- Scale: the timings hold on Postgres 18 and up as measured; run `scale-check.sh` on the major version DEV and PROD use.
 
 - Scale: `test:db` never fills the shortcut paths in `0040_scale.sql` (a full nearest-first walk, a full top-rated
   2,000, the hot-street floor); add test31 cases that compare each with the full query.
