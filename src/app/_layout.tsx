@@ -46,6 +46,7 @@ export default function RootLayout() {
           <Stack.Screen name="login" options={{ title: 'Sign in' }} />
           <Stack.Screen name="admin" options={{ title: 'Moderation' }} />
           <Stack.Screen name="about" options={{ title: 'About and rules' }} />
+          <Stack.Screen name="drive" options={{ headerShown: false, title: 'Drive mode' }} />
         </Stack>
       </ThemeProvider>
     </QueryClientProvider>

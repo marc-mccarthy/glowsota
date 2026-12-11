@@ -1,4 +1,4 @@
-import { c, s, shadow } from './theme';
+import { c, night, s, shadow } from './theme';
 
 function luminance(hex: string) {
   const [r, g, b] = [1, 3, 5].map((i) => {
@@ -67,6 +67,23 @@ test('every error text is announced to screen readers', () => {
     return lines.flatMap((line, i) => (/<Text\b[^>]*s\.error/.test(line) && !/role=/.test(line) ? [`${f}:${i + 1}`] : []));
   });
   expect(silent).toEqual([]);
+});
+
+test.each([
+  ['text on screen', night.text, night.bg],
+  ['text on card', night.text, night.card],
+  ['dim on card', night.dim, night.card],
+  ['gold on card', night.glow, night.card],
+  ['button label on gold', night.onGlow, night.glow],
+  ['error on card', c.danger, night.card],
+])('drive mode %s meets 4.5:1', (_name, fg, bg) => {
+  expect(contrast(fg, bg)).toBeGreaterThanOrEqual(4.5);
+});
+
+test('drive mode glares less than the map: dimmer text and gold', () => {
+  expect(luminance(night.text)).toBeLessThan(luminance(c.text));
+  expect(luminance(night.glow)).toBeLessThan(luminance(c.glow));
+  expect(luminance(night.bg)).toBeLessThanOrEqual(luminance(c.bg));
 });
 
 test('labels on the glow color meet 4.5:1', () => {

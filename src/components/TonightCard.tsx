@@ -4,7 +4,9 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { useStartDrive } from '@/components/DriveMode';
 import { type Opening, usePlan } from '@/components/RoutePlanner';
+import { newTrip } from '@/lib/drive';
 import type { Season } from '@/lib/filters';
 import type { LngLat } from '@/lib/geocoder';
 import { c, s } from '@/lib/theme';
@@ -16,7 +18,7 @@ type Props = {
   start: LngLat;
   located: boolean;
   season: Season;
-  /** Opens the planner: with the route (Go) or with its settings to change (Change). */
+  /** Change: opens the planner with the card's settings. */
   onOpen: (opening: Opening) => void;
   onHide: () => void;
 };
@@ -48,13 +50,13 @@ export function TonightCard({ start, located, season, onOpen, onHide }: Props) {
   // A failed weather call shows no weather line.
   const cold = isCold(chill.data);
   const route = plan.data;
-  const open = (go: boolean) =>
+  const startDrive = useStartDrive();
+  const change = () =>
     onOpen({
       settings: tonightSettings(located, miles),
       place: located ? null : { ...req.start, label: 'The map center' },
       tonight: true,
       driveOnly: cold,
-      request: go ? req : null,
     });
 
   let body: React.ReactNode;
@@ -84,8 +86,9 @@ export function TonightCard({ start, located, season, onOpen, onHide }: Props) {
       <View style={{ gap: 8 }}>
         <Text style={s.text} testID="tonight-line">{tonightLine(route, new Date(), located)}</Text>
         <View style={[s.row, { flexWrap: 'nowrap' }]}>
-          <Button title="Go" label="Go: show tonight's route" style={{ flex: 1 }} busy={plan.isFetching} onPress={() => open(true)} />
-          <Button title="Change" label="Change tonight's route" ghost style={{ flex: 1 }} onPress={() => open(false)} />
+          <Button title="Go" label="Go: start tonight's drive" style={{ flex: 1 }} busy={plan.isFetching}
+            onPress={() => startDrive(newTrip(route.stops, req.travel, req.start, req.finish))} />
+          <Button title="Change" label="Change tonight's route" ghost style={{ flex: 1 }} onPress={change} />
         </View>
       </View>
     );

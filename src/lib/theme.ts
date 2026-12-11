@@ -1,8 +1,8 @@
 import { StyleSheet } from 'react-native';
 
-import { c } from './colors';
+import { c, night } from './colors';
 
-export { c };
+export { c, night };
 
 export const shadow = {
   low: '0 2px 8px rgba(0, 0, 0, 0.45)',

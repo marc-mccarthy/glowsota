@@ -4,10 +4,12 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Chip } from '@/components/Chip';
+import { useStartDrive } from '@/components/DriveMode';
 import { PopularTours, YourTours } from '@/components/PopularTours';
 import { RouteActions, StopRow } from '@/components/RouteParts';
 import { SaveTour } from '@/components/SaveTour';
 import { SearchBox } from '@/components/SearchBox';
+import { newTrip } from '@/lib/drive';
 import type { Season } from '@/lib/filters';
 import type { LngLat } from '@/lib/geocoder';
 import type { Located } from '@/lib/location';
@@ -36,8 +38,8 @@ const GOALS: { key: Goal; label: string; hint: string }[] = [
 
 export type Place = LngLat & { label: string };
 
-/** How the planner opens from the Tonight card: its settings, and with Go the card's own route, shown until a choice changes. */
-export type Opening = { settings: Settings; place: Place | null; tonight: boolean; driveOnly: boolean; request: RouteRequest | null };
+/** How the planner opens from the Tonight card's Change: its settings, tonight's rules, and driving only on a cold night. */
+export type Opening = { settings: Settings; place: Place | null; tonight: boolean; driveOnly: boolean };
 
 type Props = {
   /** The map's visible area right now. */
@@ -93,6 +95,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
 function Result({ route, req, season, returnTo, onOpen }: { route: PlannedRoute; req: RouteRequest; season: Season; returnTo: string; onOpen: (s: RouteStop) => void }) {
   const points: LngLat[] = [...route.stops, ...(req.finish ? [req.finish] : [])];
   const loop = !!req.finish && req.finish.lng === req.start.lng && req.finish.lat === req.start.lat;
+  const startDrive = useStartDrive();
   const then = req.where === 'home' ? 'Then back home' : loop ? 'Then back to the start' : 'Then on to your finish';
   return (
     <View style={{ gap: 12 }} testID="route-result">
@@ -105,6 +108,7 @@ function Result({ route, req, season, returnTo, onOpen }: { route: PlannedRoute;
         {route.stops.map((stop, i) => <StopRow key={`${stop.kind}-${stop.id}`} stop={stop} n={i + 1} onOpen={onOpen} />)}
         {req.finish ? <Text style={[s.dim, { paddingLeft: 42 }]}>{then}</Text> : null}
       </View>
+      <Button title="Start" label="Start: go stop by stop in drive mode" onPress={() => startDrive(newTrip(route.stops, req.travel, req.start, req.finish))} />
       <RouteActions points={points} travel={req.travel} />
       <SaveTour route={route} req={req} season={season} returnTo={returnTo} />
     </View>
@@ -118,13 +122,9 @@ export function RoutePlanner({ box, located, onAskLocation, home, searched, seas
   const [to, setTo] = useState<Place | null>(null);
   // The map area is taken when the person asks, so the map moving to show the route never plans again.
   const [area, setArea] = useState<Box | null>(null);
-  const [asked, setAsked] = useState(!!opening?.request);
-  const [shown, setShown] = useState(opening?.request ?? null);
+  const [asked, setAsked] = useState(false);
   const tonight = opening?.tonight ?? false;
-  const change = (next: Partial<Settings>) => {
-    setShown(null);
-    setSet((now) => ({ ...now, ...next }));
-  };
+  const change = (next: Partial<Settings>) => setSet((now) => ({ ...now, ...next }));
 
   const [lastQuick, setLastQuick] = useState(0);
   if (quick !== lastQuick) {
@@ -135,7 +135,7 @@ export function RoutePlanner({ box, located, onAskLocation, home, searched, seas
   }
 
   const wanted = routeRequest(set, { box: area, me: located.point, home, place, from, to });
-  const req = shown ?? (asked && !('problem' in wanted) ? (tonight ? { ...wanted, tonight } : wanted) : null);
+  const req = asked && !('problem' in wanted) ? (tonight ? { ...wanted, tonight } : wanted) : null;
   const plan = usePlan(req, season);
   const route = req ? plan.data ?? null : null;
 
@@ -144,12 +144,7 @@ export function RoutePlanner({ box, located, onAskLocation, home, searched, seas
   }, [route, onRoute]);
   useEffect(() => () => onRoute(null), [onRoute]);
 
-  const pickPlace = (next: Place | null) => {
-    setShown(null);
-    setPlace(next);
-  };
   const go = () => {
-    setShown(null);
     setArea(box);
     setAsked(true);
   };
@@ -164,7 +159,7 @@ export function RoutePlanner({ box, located, onAskLocation, home, searched, seas
       </Group>
       {set.where === 'place' ? (
         <SearchBox near={place ?? located.point} label="Place to plan around" placeholder="Search a place or address" listHeight={260}
-          onChoose={(row) => pickPlace({ lng: row.lng, lat: row.lat, label: row.label })} onClear={() => pickPlace(null)} />
+          onChoose={(row) => setPlace({ lng: row.lng, lat: row.lat, label: row.label })} onClear={() => setPlace(null)} />
       ) : null}
       {set.where === 'trip' ? (
         <View style={{ gap: 8 }}>

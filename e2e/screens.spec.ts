@@ -177,6 +177,22 @@ for (const step of ['card', 'cold']) {
   });
 }
 
+for (const step of ['next', 'passenger', 'navigate']) {
+  test(`drive mode, ${step} @screens`, async ({ page, context }, info) => {
+    // Standing at the first house: the card shows the next stop and Lit and Dark ask about this one.
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: PIN.lat, longitude: PIN.lng });
+    const trip = { stops: [ROUTE_STOPS[1], { ...ROUTE_STOPS[1], id: 'd4', slug: 'elm-glow', title: 'Elm Street Glow', lng: -93.212, lat: 44.966 }, ROUTE_STOPS[2]], travel: 'drive', start: { lng: -93.21, lat: 44.96 }, finish: { lng: -93.21, lat: 44.96 }, at: 0, passenger: null };
+    await page.addInitScript((t) => window.localStorage.setItem('drive-trip', t), JSON.stringify(trip));
+    await mockBackend(page, {}, () => [], { '/rest/v1/displays': () => ({ status: 200, json: [{ id: 'd4', fm_station: '106.7' }] }) });
+    await page.goto('/drive');
+    await page.getByTestId('drive-fm').waitFor();
+    if (step === 'passenger') await page.getByRole('button', { name: /^Lit:/ }).click();
+    if (step === 'navigate') await page.getByRole('button', { name: /^Navigate to/ }).click();
+    await page.screenshot({ path: `test-results/screens/${info.project.name}-drive-${step}.png` });
+  });
+}
+
 test('owner panel @screens', async ({ page }, info) => {
   await signIn(page);
   await mockBackend(page, { displays_in_bbox: PINS, display_detail: { ...DETAIL, owner: true, owner_listed: true, hours: '5 to 10 pm' } });

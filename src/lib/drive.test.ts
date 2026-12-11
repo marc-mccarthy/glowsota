@@ -1,0 +1,83 @@
+import { arrive, awayText, checkStop, displayIds, navApps, newTrip, readTrip, skip, stationMap, stationText } from '@/lib/drive';
+import type { RouteStop } from '@/lib/route';
+
+const stop = (id: string, kind: RouteStop['kind'], lng: number, lat: number): RouteStop => ({
+  kind, id, slug: kind === 'display' ? id : null, title: id, city: 'Edina', lng, lat, displays: 1, lit: 0, popular: 1, lights: 1,
+});
+
+// About 1.1 km apart along a meridian: 0.01° of latitude.
+const STOPS = [stop('a', 'display', -93.2, 44.97), stop('s', 'street', -93.2, 44.98), stop('b', 'display', -93.2, 44.99)];
+const START = { lng: -93.2, lat: 44.96 };
+
+describe('drive mode', () => {
+  it('moves on by itself within 150 m of the next stop, and not farther out', () => {
+    const trip = newTrip(STOPS, 'drive', START, START);
+    // 0.0012° of latitude is about 133 m; 0.0015° about 167 m.
+    expect(arrive(trip, { lng: -93.2, lat: 44.9685 })).toBe(trip);
+    const moved = arrive(trip, { lng: -93.2, lat: 44.9688 });
+    expect(moved.at).toBe(1);
+    // Standing at stop 1 does not skip stop 2.
+    expect(arrive(moved, { lng: -93.2, lat: 44.97 })).toBe(moved);
+    const done = { ...trip, at: 3 };
+    expect(arrive(done, STOPS[2])).toBe(done);
+  });
+
+  it('Next stop skips by hand and stops at the end', () => {
+    const trip = newTrip(STOPS, 'drive', null, null);
+    expect(skip(trip).at).toBe(1);
+    expect(skip({ ...trip, at: 3 }).at).toBe(3);
+  });
+
+  it('checks in to the nearest display within 150 m of the phone, wherever the card has got to, and never a street', () => {
+    // Two displays about 100 m apart: the card has moved past both, but the family is at the first.
+    const a = stop('a', 'display', -93.2, 44.97);
+    const b = stop('b', 'display', -93.2, 44.9709);
+    const near = { ...newTrip([a, b, STOPS[2]], 'drive', null, null), at: 2 };
+    expect(checkStop(near, { lng: -93.2, lat: 44.9701 })?.id).toBe('a');
+    expect(checkStop(near, { lng: -93.2, lat: 44.9708 })?.id).toBe('b');
+    // After Next stop by hand, still the display in front of the family.
+    expect(checkStop({ ...near, at: 1 }, { lng: -93.2, lat: 44.97 })?.id).toBe('a');
+    // Nothing within 150 m, no location, or only a street: no check-in.
+    expect(checkStop(near, { lng: -93.2, lat: 44.96 })).toBeNull();
+    expect(checkStop(near, null)).toBeNull();
+    expect(checkStop(newTrip(STOPS, 'drive', null, null), { lng: -93.2, lat: 44.98 })).toBeNull();
+  });
+
+  it('says how far the next stop is from the family, the stop before, or the start', () => {
+    const trip = newTrip(STOPS, 'drive', START, START);
+    // 1.11 km × 1.4 at 25 km/h is about 3.7 minutes.
+    expect(awayText(trip, null)).toBe('About 4 min away');
+    expect(awayText({ ...trip, at: 1 }, null)).toBe('About 4 min away');
+    expect(awayText(trip, { lng: -93.2, lat: 44.9699 })).toBe('About 1 min away');
+    expect(awayText({ ...trip, start: null }, null)).toBeNull();
+    expect(awayText({ ...trip, at: 3 }, null)).toBeNull();
+    expect(awayText(newTrip(STOPS, 'walk', START, START), null)).toBe('About 21 min away');
+  });
+
+  it('shows a display stop\'s FM station from the stored trip', () => {
+    const stations = stationMap([{ id: 'a', fm_station: ' 106.7 ' }, { id: 'b', fm_station: null }, { id: 'c', fm_station: '  ' }]);
+    expect(stations).toEqual({ a: '106.7' });
+    const trip = { ...newTrip(STOPS, 'drive', null, null), stations };
+    expect(stationText(trip, STOPS[0])).toBe('Tune to 106.7 FM');
+    expect(stationText(trip, STOPS[2])).toBeNull();
+    expect(stationText(newTrip(STOPS, 'drive', null, null), STOPS[0])).toBeNull();
+    expect(displayIds(STOPS)).toEqual(['a', 'b']);
+  });
+
+  it('links one stop in Google Maps, Apple Maps and Waze, and leaves Waze out on foot', () => {
+    expect(navApps(STOPS[0], 'drive')).toEqual([
+      { name: 'Google Maps', url: 'https://www.google.com/maps/dir/?api=1&destination=44.970000%2C-93.200000&travelmode=driving' },
+      { name: 'Apple Maps', url: 'https://maps.apple.com/?daddr=44.970000,-93.200000&dirflg=d' },
+      { name: 'Waze', url: 'https://waze.com/ul?ll=44.970000,-93.200000&navigate=yes' },
+    ]);
+    expect(navApps(STOPS[0], 'walk').map((a) => a.name)).toEqual(['Google Maps', 'Apple Maps']);
+  });
+
+  it('reads back a stored trip and refuses anything else', () => {
+    const trip = newTrip(STOPS, 'drive', START, null);
+    expect(readTrip(JSON.stringify(trip))).toEqual(trip);
+    expect(readTrip(null)).toBeNull();
+    expect(readTrip('{"stops":3}')).toBeNull();
+    expect(readTrip(JSON.stringify({ ...trip, travel: 'fly' }))).toBeNull();
+  });
+});

@@ -50,7 +50,8 @@ The palette lives in `src/lib/colors.ts`. The map's colors are baked into `publi
 
 **The one warm light rule.** Gold means "light" or "do this". Never use it for decoration,
 headings, links or borders that are not chosen. A screen has at most one solid gold button: "Best
-route here" on the map, Directions on an open display; "+ Add lights" stays an outline button.
+route here" on the map, Directions on an open display, Start on a planned route or tour (the maps
+buttons beside it are outlines); "+ Add lights" stays an outline button.
 
 **The cool route rule.** The route is the only bright blue, so it never competes with the
 gold pins it passes.
@@ -177,6 +178,26 @@ an optional cold-night line in `dim`, the one-line summary in `text`, then **Go*
 primary action) and **Change** (outline) side by side. Loading, error with Try again, and the empty
 line with "Look 10 miles out" take the summary's place. Owners and posters pick the nightly times with
 chips (`LightsTimes.tsx`), never by typing.
+
+### Drive mode (`DriveMode.tsx`)
+
+The screen used in a moving car, so it is darker and bigger than the rest. A black screen with no
+header (inside the phone's safe area), a 560 px column on desktop. At the top "Stop 2 of 12" in
+`dim` and an End button; then one card with "Next stop", the name in 28 px bold, the city and lit
+line, "About 4 min away" and the FM station in 30 px dim gold. Below it Navigate (outline, opening
+a list of maps apps) and Next stop (the one solid button), then "Is … lit?" with Lit and Dark. Every
+button is at least 56 px tall with 18 px bold labels, and nothing needs typing. It uses its own
+`night` palette (in `colors.ts`, checked for contrast in `theme.test.ts`):
+
+| Drive token | Value | Use |
+| --- | --- | --- |
+| `night.bg` | `#000000` | The screen. |
+| `night.card` | `#080b14` | The card and outline buttons. |
+| `night.line` | `#1c2338` | Borders. |
+| `night.text` | `#cfd6e6` | Text: dimmer than `text`, so it does not glare. |
+| `night.dim` | `#8b96b0` | Secondary text. |
+| `night.glow` | `#c99a3a` | The solid button and the FM line: a dimmer gold. |
+| `night.onGlow` | `#000000` | Labels on `night.glow`. |
 
 ### Display rows (`DisplayRow.tsx`)
 

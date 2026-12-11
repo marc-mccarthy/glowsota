@@ -2,7 +2,6 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import * as Linking from 'expo-linking';
-import * as Location from 'expo-location';
 import { type Href, Link, router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -15,7 +14,7 @@ import { Comments } from '@/components/Comments';
 import { OwnerPanel } from '@/components/OwnerPanel';
 import { PhotoViewer } from '@/components/PhotoViewer';
 import { cityHref, cityName } from '@/lib/city';
-import { checkInError, checkInMessage, type CheckInResult } from '@/lib/checkin';
+import { sendCheckIn } from '@/lib/checkin';
 import { directionsUrl, displayLink, fmText, litLine, noteSpot, shareLink, toggleSave } from '@/lib/display';
 import { loginHref } from '@/lib/next';
 import { profileHref, reportItem, shownName, toggleFollowDisplay } from '@/lib/social';
@@ -103,12 +102,7 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
   const checkIn = (state: 'lit' | 'dark') =>
     run(state, async () => {
       if (!(await visitorSession())) return void toLogin();
-      const perm = await Location.requestForegroundPermissionsAsync();
-      if (!perm.granted) throw new Error('Location is needed to check in: you have to be at the display.');
-      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.High });
-      const { data, error } = await supabase.rpc('check_in', { p_display: d!.id, p_lng: pos.coords.longitude, p_lat: pos.coords.latitude, p_state: state });
-      if (error) throw new Error(checkInError(error.message));
-      return checkInMessage(data as CheckInResult);
+      return sendCheckIn(d!.id, state);
     });
 
   const star = () =>

@@ -47,7 +47,7 @@ const stops = (asked: Asked, rows: unknown = STOPS) => (args: Record<string, unk
 test.describe('around me', () => {
   test.use({ geolocation: { latitude: 44.971234, longitude: -93.201234 }, permissions: ['geolocation'] });
 
-  test('after 4 p.m. the card plans a 60-minute drive past lights that are on, back home, and Go shows it', async ({ page }) => {
+  test('after 4 p.m. the card plans a 60-minute drive past lights that are on, back home, and Go starts drive mode', async ({ page }) => {
     const asked: Asked = [];
     const { routing, weather } = await start(page, { route_stops: stops(asked) });
     const card = page.getByTestId('tonight-card');
@@ -60,12 +60,14 @@ test.describe('around me', () => {
     expect([w.searchParams.get('latitude'), w.searchParams.get('longitude')], 'the weather service gets about 1 km').toEqual(['44.97', '-93.20']);
     await expect(card.getByTestId('tonight-cold')).toHaveCount(0);
 
-    await card.getByRole('button', { name: "Go: show tonight's route" }).click();
-    await expect(page.getByTestId('route-summary')).toHaveText('2 stops · 31 min · 6.1 mi · 7 displays, 5 lit tonight');
-    await expect(page.getByText('Then back to the start')).toBeVisible();
-    await expect(page.getByRole('button', { name: /Oak Avenue Glow/ })).toHaveCount(0);
-    expect(routing, 'Go shows the route already planned').toEqual(['table', 'route']);
-    await expect(page.getByTestId('tonight-card')).toHaveCount(0);
+    await card.getByRole('button', { name: "Go: start tonight's drive" }).click();
+    await expect(page).toHaveURL(/\/drive$/);
+    await expect(page.getByTestId('drive-progress')).toHaveText('Stop 1 of 2');
+    await expect(page.getByTestId('drive-stop')).not.toHaveText('Oak Avenue Glow');
+    expect(routing, 'Go drives the route already planned').toEqual(['table', 'route']);
+    const trip = await page.evaluate(() => JSON.parse(window.localStorage.getItem('drive-trip')!));
+    expect(trip.stops).toHaveLength(2);
+    expect(trip.finish, 'the drive ends back at the start').toEqual(trip.start);
   });
 
   test('a cold night says so, and Change opens the planner with tonight\'s settings and only driving', async ({ page }) => {
