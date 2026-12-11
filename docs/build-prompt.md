@@ -72,6 +72,31 @@ ORCHESTRATOR REQUESTS
 
 None right now.
 
+### NIGHT OUT (build these first, before the rest of Part 3)
+
+The owner chose these four on 2026-12-10. The design doc's "Night out: Tonight, drive mode, light
+hunt and date night" section is the spec; build only what it describes. Build them in this order,
+because each uses the one before. Each gets unit tests, end-to-end tests and works at 390x844 and
+1440x900. The unfinished `supabase/tests/scale.sql` in the working tree is Part 3 chunk 6 work:
+leave it uncommitted and untouched until you return to chunk 6.
+
+1. Tonight in one tap: the "Tonight" card with Go and Change; routes that end back at the start for
+   "around me" and "around home"; only displays confirmed this season and not dark tonight; new
+   `lights_on` and `lights_off` columns (with their `grant select`) set in the add form and owner
+   panel, and stops dropped outside them; best stops first; the cold-night line behind a weather
+   interface (Open-Meteo by default, a fake in tests); the empty state.
+2. Drive mode: the next-stop card with the FM station, Navigate (Google Maps, Apple Maps, Waze),
+   Next stop, Lit, Dark and Light hunt; the "Are you a passenger?" check; moving on within 150 m;
+   the darkest theme; the screen kept awake; working offline once loaded.
+3. Kids' light hunt: players, 3x3 and 4x4 cards from a fixed list of about 40 items with pictures,
+   the four modes (together, race, race another car with a shared code, that's my house), the
+   end-of-route favorite pick that the signed-in adult can star; everything on the device.
+4. Date-night route: the "Date night" goal, the finish at the nearest cafe, ice cream or dessert
+   place through the geocoder interface (fake in tests), the "Photo spot" tag.
+
+Pictures for the light hunt use the app's icon set until Antigravity art is possible; record the
+art under `## Later`.
+
 ### PART 1: WEB BETA FOUNDATION (must work by December 20) (DONE)
 
 1. Sign-in returns people to the page they started on, not only to `/`.
@@ -178,31 +203,6 @@ Build these in this order. Each gets unit tests, end-to-end tests and works at 3
     posted, including photo files.
 18. Installable web app (PWA): manifest, icons (made with Antigravity), offline shell, recent
     map area cached.
-
-### NIGHT OUT (build next, before the rest of Part 3)
-
-The owner chose these four on 2026-12-10. The design doc's "Night out: Tonight, drive mode, light
-hunt and date night" section is the spec; build only what it describes. Build them in this order,
-because each uses the one before. Each gets unit tests, end-to-end tests and works at 390x844 and
-1440x900. The unfinished `supabase/tests/scale.sql` in the working tree is Part 3 chunk 6 work:
-leave it uncommitted and untouched until you return to chunk 6.
-
-1. Tonight in one tap: the "Tonight" card with Go and Change; routes that end back at the start for
-   "around me" and "around home"; only displays confirmed this season and not dark tonight; new
-   `lights_on` and `lights_off` columns (with their `grant select`) set in the add form and owner
-   panel, and stops dropped outside them; best stops first; the cold-night line behind a weather
-   interface (Open-Meteo by default, a fake in tests); the empty state.
-2. Drive mode: the next-stop card with the FM station, Navigate (Google Maps, Apple Maps, Waze),
-   Next stop, Lit, Dark and Light hunt; the "Are you a passenger?" check; moving on within 150 m;
-   the darkest theme; the screen kept awake; working offline once loaded.
-3. Kids' light hunt: players, 3x3 and 4x4 cards from a fixed list of about 40 items with pictures,
-   the four modes (together, race, race another car with a shared code, that's my house), the
-   end-of-route favorite pick that the signed-in adult can star; everything on the device.
-4. Date-night route: the "Date night" goal, the finish at the nearest cafe, ice cream or dessert
-   place through the geocoder interface (fake in tests), the "Photo spot" tag.
-
-Pictures for the light hunt use the app's icon set until Antigravity art is possible; record the
-art under `## Later`.
 
 ### PART 3: WEB LAUNCH, DESIGN AND SCALE
 
