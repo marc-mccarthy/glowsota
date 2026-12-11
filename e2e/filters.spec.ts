@@ -118,3 +118,32 @@ test('on a wide screen, arrow buttons scroll the filter row', async ({ page }, i
   expect(await inRow(page, 'filter-bar', 'Accessible')).toBe(true);
   await expect(page.getByRole('button', { name: 'Scroll filters left' })).toBeVisible();
 });
+
+test('on a wide screen, Tab goes chip to chip and the arrows never cover the focused chip', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'phones have no arrows');
+  unmocked = await mockBackend(page, { displays_in_bbox: [PIN], nearby_displays: answer([], [LIT]) });
+  await page.goto('/');
+  const bar = page.getByTestId('filter-bar');
+  await expect(bar.getByRole('button', { name: 'Accessible', exact: true })).toBeAttached();
+  const chips = await bar.getByRole('button').count();
+  await bar.getByRole('button').first().focus();
+  // One Tab past the last chip too: the arrows come after the chips in the page, and must be skipped there as well.
+  for (let i = 1; i <= chips; i += 1) {
+    await page.keyboard.press('Tab');
+    const focused = await page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent ?? '');
+    expect(focused, 'an arrow took focus').not.toMatch(/^Scroll filters/);
+    // The browser's own scroll to the chip runs before the row reports it and the arrows move.
+    await page.waitForTimeout(100);
+    if (i === chips) break;
+    const chip = await page.evaluate(() => {
+      const r = document.activeElement!.getBoundingClientRect();
+      return { x: r.x, right: r.right };
+    });
+    for (const name of ['Scroll filters left', 'Scroll filters right']) {
+      const arrow = page.getByRole('button', { name });
+      if (!(await arrow.count())) continue;
+      const a = (await arrow.boundingBox())!;
+      expect(chip.right <= a.x || chip.x >= a.x + a.width, `${name} covers "${focused}"`).toBe(true);
+    }
+  }
+});

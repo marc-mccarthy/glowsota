@@ -131,7 +131,8 @@ All shared components live in `src/components/`.
 
 Round, `line` border, 44 px tall. Chosen: solid gold with bold `onGlow` text. Over the map they
 float on `card` with the `low` shadow. A row of chips scrolls sideways; on a screen 768 px or wider,
-round 44 px `card` arrow buttons scroll it at an end with more chips past it. Filters already on
+round 44 px `card` arrow buttons scroll it at an end with more chips past it. The arrows are for the
+mouse: Tab skips them, and a chip that takes focus scrolls clear of them. Filters already on
 when the map opens (a shared link) come first in the row, and the order then stays put.
 
 ### Links (`s.link`)

@@ -1987,7 +1987,13 @@ PART 2 COMPLETE
   (`refreshShell` in `public/sw.js`, README). Fail-first: the new end-to-end PWA test found the kept copy came from
   `/about` with the old worker. Checks: typecheck, lint, end-to-end PWA (14 passed). One small worker change, so no
   verifier round.
-- Next: the Later pass goes on through `## Later` (40 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 26: on desktop the chip rows' scroll arrows leave the Tab order (`tabIndex
+  -1`; they stay buttons for the mouse and screen readers), and a chip that takes focus scrolls clear of them
+  (`scrollPaddingInline` 52 and `scrollIntoView` on focus, as Chrome leaves a half-shown chip where it is;
+  `ChipRow.tsx`, `docs/design.md`). Fail-first: the new end-to-end filters test found the right arrow over "Drive-by"
+  and, after the scroll fix, the left arrow taking focus. Checks: typecheck, lint, end-to-end filters (10 passed),
+  a11y and near me (83 passed). A small component change, so no verifier round.
+- Next: the Later pass goes on through `## Later` (39 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Later
@@ -2072,7 +2078,5 @@ PART 2 COMPLETE
   2,000, the hot-street floor); add test31 cases that compare each with the full query.
 - Analytics: Sentry gets the raw stack text, not parsed frames, so it cannot group by line or map web code back to
   source; send frames and upload source maps with the builds.
-- Accessibility: on desktop the filter row's scroll arrows half cover a focused chip (2.4.12, AAA) and come after every
-  chip in Tab order (`ChipRow.tsx`).
 - Accessibility: on iPhone the Tonight card reads its line again each time it comes back after a display or the
   planner closes (`useAnnounce` speaks on mount); check with VoiceOver in Part 4 chunk 4.
