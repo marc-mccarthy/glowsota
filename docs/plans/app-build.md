@@ -2,17 +2,9 @@
 
 Created: 2026-12-09 · Last updated: 2026-12-11
 
-The progress log for `npm run build-loop`. The brief, with the parts and rules, is
+The progress log for `pnpm build-loop`. The brief, with the parts and rules, is
 `docs/build-prompt.md`. Sessions append below; the loop stops at the line `ALL PARTS COMPLETE`.
-
-## Owner steps (interactive, not the loop)
-
-1. Done: Supabase login; project `Glowsota` (ref `jmsosrmkkvepxkytlzbk`) linked; migrations
-   0001-0005 pushed; settings in the 1Password item `Glowsota` (vault `Glowsota`) via `app.env`.
-2. Set Site URL and redirect URLs, then make the owner a moderator.
-3. Smoke-test against the live project: sign-in, add a display, photo, approve, check-in, report.
-4. Connect an email sender (Resend, Postmark or SES) before inviting the public.
-5. Deploy with `npm run build:prod` and `npx eas-cli@latest deploy --prod`.
+What is left for the owner is in `## Owner checklist` at the end.
 
 ## Log
 
@@ -2479,8 +2471,21 @@ PART 3 COMPLETE
 
 PART 4 COMPLETE
 
-- Next: the final pass: run every check once, make sure README.md, AGENTS.md and docs/design.md match the code, gather
-  every open `NEEDS-HUMAN:` line into `## Owner checklist`, then `ALL PARTS COMPLETE`.
+- Done: the final pass. Every check ran once on the committed code: typecheck, lint, `test:loop` (76 passed),
+  `test:db` (exit 0, 752 PASS lines), `build:web`, `test:e2e` (507 passed, 15 skipped) all passed; `test:app` failed 1
+  of 550: `theme.test.ts` "every error text is announced to screen readers" named `components/Alerts.tsx:79`, the
+  "Could not change your alerts" line, which had no `role` (it sat inside a polite status region). Fixed with
+  `role="alert"`, as every other error text has; `test:app` then passed (550), with typecheck and lint. The card shows
+  only in the apps (`pushSupported`, `src/app/u/[handle].tsx:208`), so the web build and its end-to-end run stand.
+- Docs: every file path and `pnpm` script named in README.md, CLAUDE.md (AGENTS.md is its link) and docs/design.md
+  exists. README dropped its stale "Not in yet: AI photo screening, push" line (both are built: `0037_moderation.sql`,
+  `0058_push.sql`). This file's old "Owner steps" (written before the DEV and PROD split, naming the Glowsota vault and
+  an EAS web deploy) gave way to `## Owner checklist` below, which carries the steps still open.
+- DECISION: the checklist leaves out what the log shows closed: `next.test.mjs` removed, the branch pushed and CI run,
+  the 1Password service account and DEV database password replaced, the seed scripts using the season year
+  (`scripts/seed-demo.mjs:202`, `scripts/load-places.mjs:78`), anonymous sign-in and Turnstile switched on, and the
+  migrations through `0057`, which are on `origin/feat/beta-setup` and so reached DEV with that push's deploy job. The
+  loop cannot look at DEV or PROD, so items the owner may already have done are worded as "check".
 
 ## Part 4 checks
 
@@ -2542,3 +2547,117 @@ PART 4 COMPLETE
   allow" gets the settings card straight away; a tap on an alert for the page already open stacks a second copy.
 - Alerts: `Alerts.tsx` and `pushDevice.ts` have no unit tests; no notification icon is set for Android (`app.json`).
 - Alerts fire only on a lit check-in or the owner's switch, not on a display's nightly hours.
+
+## Owner checklist
+
+Every open `NEEDS-HUMAN:` line above, gathered once. The loop cannot see DEV or PROD, so "check" means the owner may
+already have done it.
+
+### Push and deploy
+
+- Push the branch: the commits after `origin/feat/beta-setup` include `0058_push.sql`; the deploy job migrates and
+  deploys DEV. Merging to `main` does the same for PROD. PROD was last recorded at `0033`
+  (`docs/plans/dev-prod-split.md`); check with `supabase migration list --remote=iyxxyjqfchbumpilwdyl`. The database
+  migrates before the web deploy.
+- After the DEV deploy: check `curl -s <DEV site>/d/<a live slug>` (through Cloudflare Access) has the display's
+  `og:title`, `/sitemap.xml` lists displays, and the Worker log shows no `page head for` errors.
+- Delete a test account on DEV once: `delete_my_account` deletes from `auth.users` as the migration owner, the one
+  step the local tests cannot prove.
+- A release later: drop the old `delete_my_account()` (no arguments) in a new migration, once no installed app runs the
+  release before `0033`.
+
+### Supabase settings (DEV, then PROD)
+
+- Authentication > URL Configuration: `https://<site>/**` (and `http://localhost:8081/**` on DEV) in Redirect URLs,
+  plus the app schemes: `litandfound://**` on PROD, `litandfound-dev://**` and `litandfound-preview://**` on DEV
+  (README step 3). Without them emailed sign-in links open the website, not the app or the page you started on.
+- Connect an email sender (Resend, Postmark or SES) before inviting the public; the built-in one sends 2 an hour
+  (README step 2).
+- Make the owner a moderator (README step 6), then add slurs to the blocked-words list on `/admin` (the seed has spam
+  words only).
+- Vault secrets `project_url` and `map_files_key` (README step 7); then check
+  `select status_code, content from net._http_response order by created desc limit 6` shows 200s and
+  `curl -sI <project URL>/storage/v1/object/public/map/status.json` has `cache-control: max-age=60`. Until then
+  signed-out visitors use the database call.
+- Check `select * from cron.job` lists the scheduled jobs (`refresh-display-scores`, `refresh-recent-people`,
+  `publish-map-files`, `send-pushes`); enable `pg_cron` under Database > Extensions if a migration could not.
+- Vault secret `moderation_key` (an OpenAI API key) to switch on the screening of new posts, and cover sending photos
+  of homes to OpenAI in the privacy policy. Until then nothing is screened.
+- Check the Postgres major version (`select version()`); `scripts/scale-check.sh` was timed on Postgres 18. On an
+  older major, rerun it on a local database of that version and add any index it needs.
+- To undo a ban: clear the person's ban in the dashboard (Authentication, Users). What they posted stays hidden and
+  their photos stay deleted; set a display back to `live` in the Table Editor if it should return. Stray photo files
+  of a banned account: delete its folder in Storage, `photos/<user id>/`.
+
+### Data
+
+- Check `address_points` and `street_segments` hold rows on DEV and PROD; if not, run
+  `bash scripts/load-addresses.sh <database URL>` (about 1.1 million rows, needs GDAL) and
+  `bash scripts/load-streets.sh <database URL>`. Both are public data, fine on PROD.
+- Rerun `scripts/load-places.mjs` on DEV and PROD (README "Places"): the guide account's name becomes Lit & Found and
+  the guide places get their nightly times.
+- Reseed DEV demo data (`scripts/seed-demo.mjs`) to get demo tours. It sets recent lit times in bulk, which alerts
+  every registered follower once: expect that, or unschedule `send-pushes` while seeding. Demo displays on made-up
+  streets glow only within 60 m of a real road. DEV "My house" posts made between `0024` and `0029` still name their
+  poster (DEV only, demo data).
+- Choose whether some guide places get the "Photo spot" tag at import; today none do, so on PROD Date night favors
+  walk-throughs until people tag their own posts.
+
+### Before the public and store launch (paid or keyed services)
+
+- Place search: the public Photon server now allows only "very occasional searches" (2026-12-07), and the search box
+  sends one per typing pause. Run a Photon instance or switch `src/lib/geocoder.ts` to a paid geocoder (Geocodio, per
+  the design), and set `EXPO_PUBLIC_GEOCODER_URL` or the provider's key. This is the most pressing one.
+- Routes: the public OSRM server is fair use, 1 request a second, not for commercial apps. Run OSRM on Minnesota data
+  or use a paid router, and set `EXPO_PUBLIC_ROUTER_URL`; a foot profile can replace the straight-line walk estimate.
+- Weather: Open-Meteo's free API is for non-commercial use. Take its paid plan or point `EXPO_PUBLIC_WEATHER_URL` at
+  another forecast server.
+- Analytics and errors: make PostHog and Sentry projects; add `POSTHOG_KEY`, `SENTRY_DSN` and `ENVIRONMENT` (`dev` or
+  `production`) to both 1Password items with their `EXPO_PUBLIC_POSTHOG_KEY`, `EXPO_PUBLIC_SENTRY_DSN` and
+  `EXPO_PUBLIC_ENVIRONMENT` lines in `app.dev.env` and `app.prod.env`; turn on "Discard client IP data" in PostHog and
+  "Prevent storing of IP addresses" in Sentry; set a PostHog billing cap. For readable web stack traces, upload source
+  maps with each build (a Sentry auth token in the deploy job).
+- Optional: a places provider with opening hours, so date night skips a closed treat; a postcard service such as Lob,
+  for a claim code mailed to the address; paid CDN purging of the map files (on the free plan lit status can be 2 to 4
+  minutes old); a Supabase key narrower than the full secret `map_files_key` for the one map-files bucket
+  (`0036_map_files.sql:69`).
+
+### iPhone and Android
+
+- Confirm the bundle ids `com.litandfound.app[.dev|.preview]` before the first store build; they cannot change once an
+  app is in a store. After a variant change, rerun `pnpm expo prebuild --clean`.
+- Create the Expo project (`pnpm dlx eas-cli@latest init`, which adds the project id to the app config), run
+  `pnpm eas:env`, then `pnpm dlx eas-cli@latest build --profile development|preview|production`; fill
+  `submit.production` in `eas.json` once the Apple and Google developer accounts exist under the LLC.
+- Alerts: give EAS the Android FCM V1 key (with `google-services.json`) and the iOS APNs key, and rebuild the apps
+  (`expo-notifications` is a native module). Until then a switch says "Could not change your alerts".
+- iPhone has not been run at all: this Mac has no Xcode. Install it, or build with EAS, and go through every feature
+  as was done on the Android emulator.
+- Go through `## Part 4 checks` above on real phones.
+
+### Choices
+
+- Whether the sitemap lists user-posted homes as well as public places (today every public display, as the design
+  says; public places only is `home_of is null` in `sitemap_entries()`, `0035_sitemap.sql`).
+- Whether idle anonymous accounts (star and check-in only) are cleared after a time, which removes their stars and
+  check-ins, or count for less in the score; today they stay and count like any account.
+- Once the site has its own domain, check in Google Search Console which page titles Google keeps; if the app's tab
+  titles differ from the Worker's, the two should share one title builder.
+
+### Art and tools
+
+- Antigravity's image backend failed with HTTP 500 on every try. When it works: the app icon, pin and cluster sprites,
+  empty-state and onboarding pictures, share images for city and tour previews, one picture per light hunt item in
+  place of the emoji, and real night photos for the DEV demo pool (now 48 drawn placeholders). No text, logos or
+  faces.
+- mj-baton's default agy model `gemini-3.8-flash-high` is no longer offered, and Gemini 4 Hydrogen runs were
+  interrupted at 330 s; update baton's model and timeout.
+
+### Each season
+
+- Rerun `scripts/build-map-style.mjs` and commit the style; it pins OpenFreeMap's versioned sprite
+  (`sprites/ofm_f384`), which may be retired.
+- If a season's displays near 20,000 in one project, lower the map files' cap or split them by region (a full pins
+  file is about 4 to 6 MB).
+
+ALL PARTS COMPLETE
