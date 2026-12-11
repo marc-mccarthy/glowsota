@@ -1829,8 +1829,10 @@ PART 2 COMPLETE
   test got `undefined`; the drive end-to-end test saw the hunt button and a screen lock with the old code; the design
   test found the gold status block. Checks: typecheck, lint, drive unit tests (8), end-to-end drive, hunt, design and
   display (60 passed, 2 skipped).
-- Next: the Later pass goes on from the top of `## Later`: fix each item or move it to the owner checklist with a
-  reason, then write `PART 3 COMPLETE`.
+- Next: the Later pass goes on through `## Later` (61 items left): fix each or move it to the owner checklist with a
+  reason, then write `PART 3 COMPLETE`. Start with the photo and comment report reasons: both always send
+  "offensive" (`DisplayView.tsx:100`, `Comments.tsx:80`), so a photo showing people or a home's inside cannot be
+  flagged as "safety"; the display report's reason list (`DisplayView.tsx:30`) is the pattern.
 
 ## Later
 
