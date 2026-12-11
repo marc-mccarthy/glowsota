@@ -2140,7 +2140,13 @@ PART 2 COMPLETE
   `docs/design.md`). Fail-first: the extended `date.spec.ts` tests found no `data-route-end` and no "Finish" with the
   old code (4 failed), then passed. Screenshots at 390x844 and 1440x900 checked. Checks: typecheck, lint, end-to-end
   date and route (34 passed). A small screen change, so no verifier round.
-- Next: the Later pass goes on through `## Later` (23 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 52: `test47.sql` checks that someone who blocked a home's owner still sees
+  the home and the owner's cover photo on the map, heat, search and city page, while the owner's post of a place stays
+  hidden (`shown_displays` in `0040_scale.sql`). Fail-first: a broken copy of the view without the home exceptions
+  failed it, and the real one passes. DECISION: moderators keep the map's block, as the block promises; reports on a
+  blocked person's posts still reach them through `admin_queue`, which does not read `shown_displays`. Checks:
+  test:db (exit 0, 716 PASS, no FAIL). Tests only, so no verifier round.
+- Next: the Later pass goes on through `## Later` (22 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Part 4 checks
@@ -2194,8 +2200,6 @@ PART 2 COMPLETE
 - Scale: rare filters the timing script skips miss 50 ms: a top-rated metro map with `ticketed` (81 ms) or newly added
   (52 ms), near me with a rare tag (up to 59 ms, `nearby_displays` still runs as the caller), trending far from any
   busy display (55 ms). Moving `nearby_displays` onto `shown_displays` would fix the near-me case.
-- Scale: moderators no longer see displays and photos of people they blocked on the map, heat, search and city page
-  (the view has no moderator branch); test31 does not cover a home owner's cover photo for someone who blocked them.
 - Scale: the app code is 2.7 MB before compression; check the Worker compresses it and split the map and route
   planner out of the first load. `displays_in_bbox` returns any 2,000 of a metro view, not the best; address search
   is not sorted by distance (it takes 0.3 ms on 1.1 million addresses).
