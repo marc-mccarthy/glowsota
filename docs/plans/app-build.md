@@ -2009,7 +2009,13 @@ PART 2 COMPLETE
   failed on "a reload keeps the times an owner set" with the first version, which overwrote them. Checks: lint,
   script tests (65), `test:db` (696 passes, no failures). A parser and one SQL statement, so no verifier round.
 - NEEDS-HUMAN: rerun `scripts/load-places.mjs` on DEV and PROD so the guide places get their nightly times.
-- Next: the Later pass goes on through `## Later` (38 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 29: a ban refuses the person's writes at once, though their sign-in stays
+  valid for up to an hour: `is_anonymous()`, which every refused-to-anonymous write checks, is also true for a banned
+  person (`0051_ban_now.sql`, same arguments as 0011; `test42.sql`, README). DECISION: in that hour they may still star
+  and check in, as anonymous accounts may, and their dark check-ins count as anonymous. Fail-first: test42 failed on
+  "a banned person cannot comment" with the 0011 function. Checks: `test:db` (700 passes, no failures). One SQL
+  function, so no verifier round.
+- Next: the Later pass goes on through `## Later` (37 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Later
@@ -2038,8 +2044,7 @@ PART 2 COMPLETE
   the relative default; a DEV native build would also meet Cloudflare Access.
 - Map style: the file pins OpenFreeMap's versioned sprite (`sprites/ofm_f384`); rerun `scripts/build-map-style.mjs`
   each season; on DEV an expired Access login redirects the style and leaves the base map blank.
-- Moderation: a banned person's current session works until it expires (about an hour), and their profile stays;
-  there is no unban in the app; a new email account starts clean.
+- Moderation: a banned person's profile stays; there is no unban in the app; a new email account starts clean.
 - Moderation: a trusted poster's post is in the map files until the screen answers; more than 50 new posts a minute
   wait for later runs.
 - Moderation: the photo bucket takes files under the person's folder without an `add_photo` row (expert M4, chunk 14),
