@@ -11,7 +11,7 @@ import { newTrip } from '@/lib/drive';
 import type { Season } from '@/lib/filters';
 import type { LngLat } from '@/lib/geocoder';
 import { c, s } from '@/lib/theme';
-import { coldLine, HIDDEN_KEY, isCold, NEAR_MILES, nightOf, tonightLine, tonightRequest, tonightSettings, WIDER_MILES } from '@/lib/tonight';
+import { coldLine, emptyLine, HIDDEN_KEY, isCold, NEAR_MILES, nightOf, tonightLine, tonightRequest, tonightSettings, WIDER_MILES } from '@/lib/tonight';
 import { weather } from '@/lib/weather';
 
 type Props = {
@@ -23,8 +23,6 @@ type Props = {
   onOpen: (opening: Opening) => void;
   onHide: () => void;
 };
-
-const EMPTY = 'Nothing confirmed lit near you yet tonight.';
 
 /** Whether "Not tonight" hid the card for this night; undefined until the device answers. */
 export function useTonightHidden() {
@@ -62,8 +60,9 @@ export function TonightCard({ start, located, season, onOpen, onHide }: Props) {
       driveOnly: cold,
     });
 
-  const line = route?.stops.length ? tonightLine(route, new Date(), located) : null;
-  useAnnounce(plan.isError ? null : route ? (line ?? EMPTY) : null, plan.isError ? null : route);
+  const now = new Date();
+  const line = route?.stops.length ? tonightLine(route, now, located) : emptyLine(now);
+  useAnnounce(plan.isError || !route ? null : line, plan.isError ? null : route);
 
   let message: React.ReactNode = null;
   let actions: React.ReactNode = null;
@@ -82,7 +81,7 @@ export function TonightCard({ start, located, season, onOpen, onHide }: Props) {
       </View>
     );
   } else if (!route.stops.length) {
-    message = <Text style={s.text}>{EMPTY}</Text>;
+    message = <Text style={s.text}>{line}</Text>;
     if (miles < WIDER_MILES) actions = <Button title={`Look ${WIDER_MILES} miles out`} ghost style={{ alignSelf: 'flex-start' }} busy={plan.isFetching} onPress={() => setMiles(WIDER_MILES)} />;
   } else {
     message = <Text style={s.text} testID="tonight-line">{line}</Text>;

@@ -1,5 +1,6 @@
 import type { LngLat } from '@/lib/geocoder';
 import { roundPoint } from '@/lib/near';
+import { DEFAULT_OFF } from '@/lib/nightly';
 import { milesToMeters, type PlannedRoute, type RouteRequest, type Settings } from '@/lib/route';
 
 /** The card shows from 4 p.m. local time. */
@@ -48,6 +49,12 @@ export function tonightLine(route: PlannedRoute, now: Date, located: boolean): s
   const displays = `${route.displays} ${route.displays === 1 ? 'display' : 'displays'}`;
   const leave = wait ? [`Leave at ${clock(new Date(wait))}`] : [];
   return [...leave, `${minutes}-minute drive`, displays, `${located ? 'home' : 'back'} by ${back}`].join(' · ');
+}
+
+/** The card's line when nothing near is confirmed lit; after 10 p.m. more are unlikely to come on. */
+export function emptyLine(now: Date): string {
+  const late = now.getHours() * 60 + now.getMinutes() >= DEFAULT_OFF;
+  return `Nothing confirmed lit near you ${late ? '' : 'yet '}tonight.`;
 }
 
 /** The planner's line for a tonight route planned before dusk. */

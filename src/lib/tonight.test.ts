@@ -1,5 +1,5 @@
 import type { PlannedRoute } from '@/lib/route';
-import { clock, coldLine, isCold, isEvening, leaveNote, nightOf, tonightLine, tonightRequest, tonightSettings } from '@/lib/tonight';
+import { clock, coldLine, emptyLine, isCold, isEvening, leaveNote, nightOf, tonightLine, tonightRequest, tonightSettings } from '@/lib/tonight';
 
 const route = (seconds: number, displays: number): PlannedRoute => ({
   stops: [], seconds, meters: 1, line: { type: 'LineString', coordinates: [] }, displays, lit: 0, estimated: false,
@@ -44,6 +44,11 @@ describe('tonight', () => {
     expect(leaveNote({ ...route(600, 3), leave }, new Date(2026, 11, 20, 16, 20))).toBe('Leave at 5:05 pm, as the lights come on.');
     expect(leaveNote({ ...route(600, 3), leave }, new Date(2026, 11, 20, 17, 30))).toBeNull();
     expect(leaveNote(route(600, 3), new Date(2026, 11, 20, 16, 20))).toBeNull();
+  });
+
+  it('says "yet" about an empty night only before 10 p.m.', () => {
+    expect(emptyLine(new Date(2026, 11, 20, 21, 59))).toBe('Nothing confirmed lit near you yet tonight.');
+    expect(emptyLine(new Date(2026, 11, 20, 22, 0))).toBe('Nothing confirmed lit near you tonight.');
   });
 
   it('names the night "Not tonight" hides the card for', () => {
