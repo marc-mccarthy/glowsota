@@ -1982,7 +1982,12 @@ PART 2 COMPLETE
   `auto_explain` over `supabase/tests/scale.sql` on the 100,235-display scale database, every map view, the near-me
   lists and trending use it (trending as an index-only scan, 12 times a call), and one timing run added 491 scans; all
   timings passed as before. No code change.
-- Next: the Later pass goes on through `## Later` (41 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 25: the service worker keeps `/` itself as its offline page; a visit to
+  another path fetches `/` to keep, so the offline copy never carries a display's title and preview tags
+  (`refreshShell` in `public/sw.js`, README). Fail-first: the new end-to-end PWA test found the kept copy came from
+  `/about` with the old worker. Checks: typecheck, lint, end-to-end PWA (14 passed). One small worker change, so no
+  verifier round.
+- Next: the Later pass goes on through `## Later` (40 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Later
@@ -1996,8 +2001,6 @@ PART 2 COMPLETE
   title; check what Google indexes in Search Console and use one title builder if they differ.
 - City and tour previews use the app icon, and a display preview gives no `og:image:width` or `height` (photo sizes
   are not stored).
-- The service worker keeps the last page it opened as its offline copy of `/`, with that page's head tags
-  (`public/sw.js` `keepShell`).
 - The sitemap lists user-posted homes as well as public places, as the design says ("every public display"); the
   owner may prefer public places only (`home_of is null`).
 - Map files: the browser clock (a display's fresh state) is compared with the server's file time

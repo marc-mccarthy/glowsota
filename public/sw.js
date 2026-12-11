@@ -115,10 +115,16 @@ async function precacheShell() {
   await keepShell(response);
 }
 
+/** Keeps the app page after a visit; another path's page carries its own head tags (title, preview), so `/` is fetched instead. */
+function refreshShell(url, response) {
+  // Opening the manifest or an icon directly is a page visit too; only the app page itself is kept.
+  if (!response.ok || !isHtml(response)) return undefined;
+  return new URL(url).pathname === '/' ? keepShell(response.clone()) : precacheShell();
+}
+
 function page(event) {
   const fetching = fetch(event.request);
-  // Opening the manifest or an icon directly is a page visit too; only the app page itself is kept.
-  event.waitUntil(fetching.then((response) => (response.ok && isHtml(response) ? keepShell(response.clone()) : undefined)));
+  event.waitUntil(fetching.then((response) => refreshShell(event.request.url, response)));
   return freshOrKept(fetching, caches.match('/', { cacheName: SHELL }), SLOW_MS);
 }
 

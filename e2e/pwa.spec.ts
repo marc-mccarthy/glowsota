@@ -94,6 +94,18 @@ test('opening the manifest directly never replaces the kept app page', async ({ 
   await context.setOffline(false);
 });
 
+test('a visit to another page keeps the app page itself, not that page with its own head tags', async ({ page }) => {
+  unmocked = await mockBackend(page, { displays_in_bbox: [] });
+  await page.goto('/');
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller), { timeout: 15_000 }).toBe(true);
+  await page.goto('/about');
+  await expect(page.getByText('Lit & Found beta')).toBeVisible();
+  const keptFrom = () => page.evaluate(async () => new URL((await (await caches.open('shell-v1')).match('/'))?.url ?? 'http://x/none').pathname);
+  // Give the worker's background save time to run, then check which page it kept.
+  await page.waitForTimeout(1_000);
+  expect(await keptFrom()).toBe('/');
+});
+
 test('data calls never go through the worker cache', async ({ page, context }) => {
   let calls = 0;
   unmocked = await mockBackend(page, {
