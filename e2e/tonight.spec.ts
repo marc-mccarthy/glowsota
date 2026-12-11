@@ -156,6 +156,16 @@ test.describe('around me', () => {
     expect(await page.evaluate(() => window.localStorage.getItem('tonight-hidden'))).toBeNull();
   });
 
+  test('with the card up, Go is the one gold button; Best route here turns gold once the card is hidden', async ({ page }) => {
+    await start(page, { route_stops: STOPS });
+    const gold = 'rgb(255, 209, 102)';
+    const best = page.getByRole('button', { name: 'Best route here' });
+    await expect(page.getByRole('button', { name: "Go: start tonight's drive" })).toHaveCSS('background-color', gold);
+    await expect(best).not.toHaveCSS('background-color', gold);
+    await page.getByRole('button', { name: 'Not tonight: hide this until tomorrow' }).click();
+    await expect(best).toHaveCSS('background-color', gold);
+  });
+
   test('before 4 p.m. there is no card', async ({ page }) => {
     await start(page, { route_stops: STOPS }, { at: new Date(2026, 11, 20, 15, 0) });
     await expect(page.getByRole('button', { name: 'Best route here' })).toBeVisible();

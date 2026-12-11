@@ -2128,7 +2128,13 @@ PART 2 COMPLETE
   as only a walk that loops looks for a cafe or dessert place (`route.ts` `isLoop`). Fail-first: the new `date.spec.ts`
   test failed on both projects (hint not found), then passed. Checks: typecheck, lint, build:web, test:e2e date and
   route (34 passed).
-- Next: the Later pass goes on through `## Later` (23 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 50: while the Tonight card shows, "Best route here" is an outline pill on the
+  card colour, so Go is the one gold button; it turns gold again once the card is hidden. DECISION: the three ways to
+  start a route stay, as each answers a different ask (tonight's drive, this view, a custom plan), and "Plan a lights
+  route" was already outline. Fail-first: the new `tonight.spec.ts` test failed on both projects (gold received), then
+  passed. Screenshots at 390x844 and 1440x900 checked. Checks: typecheck, lint, build:web, test:e2e tonight, route,
+  drive, a11y and design (168 passed).
+- Next: the Later pass goes on through `## Later` (21 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Part 4 checks
@@ -2164,7 +2170,6 @@ PART 2 COMPLETE
   and an upload closed mid-way (or whose `add_photo` reply is lost) leaves its files.
 - Tonight: the card's cached plan (5 minutes) uses the time it was planned, and the planner's "Leave at" stays until
   the panel redraws.
-- Tonight: "Best route here", "Plan a lights route" and Go all start routes on the same screen, two of them gold.
 - Tonight: hot-street stops always use dusk to 10 p.m.; a reversed loop can run slightly over on one-way streets;
   time freed by dropped stops is not refilled; a lit check-in after 10 p.m. does not keep an unknown-hours stop.
 - Tonight: the owner panel's free-text hours and the chip times sit apart.

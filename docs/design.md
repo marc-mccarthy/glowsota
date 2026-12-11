@@ -179,7 +179,8 @@ region, so it is not read a second time.
 
 A card under the title row, after 4 p.m.: "Tonight" with a quiet underlined "Not tonight" on the right,
 an optional cold-night line in `dim`, the one-line summary in `text`, then **Go** (solid, the card's one
-primary action) and **Change** (outline) side by side. Loading, error with Try again, and the empty
+primary action) and **Change** (outline) side by side. While the card shows, "Best route here" turns outline
+(`card` fill), so Go is the screen's one gold button. Loading, error with Try again, and the empty
 line with "Look 10 miles out" take the summary's place. Not tonight leaves one `dim` row, "Hidden until
 tomorrow." with an underlined Undo on the right that takes focus, until the page is left. Owners and posters pick the nightly times with
 chips (`LightsTimes.tsx`), never by typing.

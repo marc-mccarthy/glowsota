@@ -380,8 +380,9 @@ export default function MapScreen() {
           <Pressable
             accessibilityRole="button"
             onPress={planHere}
-            style={[s.btn, { borderRadius: 999, paddingHorizontal: 18, boxShadow: shadow.low }]}>
-            <Text style={s.btnText}>Best route here</Text>
+            style={[s.btn, tonightStart && [s.btnGhost, { backgroundColor: c.card }], { borderRadius: 999, paddingHorizontal: 18, boxShadow: shadow.low }]}>
+            {/* With the Tonight card up, its Go stays the one gold action. */}
+            <Text style={tonightStart ? s.btnGhostText : s.btnText}>Best route here</Text>
           </Pressable>
         </View>
       ) : null}
