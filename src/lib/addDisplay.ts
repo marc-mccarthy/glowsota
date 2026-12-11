@@ -4,6 +4,7 @@ import { hoursProblem } from './claims';
 import type { LngLat, Place } from './geocoder';
 import type { Times } from './nightly';
 import type { Suggestion } from './search';
+import { track } from './telemetry';
 
 /** "My house" or "A place I saw": the first question of the add flow. */
 export type Kind = 'mine' | 'seen';
@@ -102,5 +103,6 @@ export async function postDisplay(db: SupabaseClient, f: AddForm, self: boolean)
     p_lights_off: f.times.off,
   });
   if (error) throw postError(error.message);
+  track('display_posted');
   return (data as Posted[])[0];
 }

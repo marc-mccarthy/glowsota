@@ -26,6 +26,7 @@ import type { Suggestion } from '@/lib/search';
 import type { PlannedRoute, RouteStop } from '@/lib/route';
 import { configured, hasEmail, supabase, useSession } from '@/lib/supabase';
 import { c, s, shadow } from '@/lib/theme';
+import { track } from '@/lib/telemetry';
 import { isEvening } from '@/lib/tonight';
 import type { Pin } from '@/lib/types';
 
@@ -45,6 +46,7 @@ export default function MapScreen() {
   const { width, height } = useWindowDimensions();
   const phone = width < 768;
   const slug = typeof params.d === 'string' && params.d ? params.d : undefined;
+  useEffect(() => track('map_opened'), []);
 
   // The view in the URL is read once; after that the map owns it and writes it back.
   const [start] = useState(() => parseAt(params.at));

@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import * as Linking from 'expo-linking';
 import { type Href, Link, router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ActionNote, type Note } from '@/components/ActionNote';
@@ -21,6 +21,7 @@ import { profileHref, reportItem, shownName, toggleFollowDisplay } from '@/lib/s
 import { lightsText, originLine, seasonDates } from '@/lib/source';
 import { starLabel, starText, toggleStar, visitorSession } from '@/lib/stars';
 import { hasEmail, photoUrl, supabase, useSession } from '@/lib/supabase';
+import { track } from '@/lib/telemetry';
 import { c, s } from '@/lib/theme';
 import { TAGS, type DisplayDetail } from '@/lib/types';
 import { uploadPhoto } from '@/lib/upload';
@@ -66,6 +67,7 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
   const [viewing, setViewing] = useState<number | null>(null);
 
   const q = useDisplay(slug);
+  useEffect(() => track('display_opened'), [slug]);
   const d = q.data;
 
   const refresh = () => Promise.all([q.refetch(), qc.invalidateQueries({ queryKey: ['pins'] }), qc.invalidateQueries({ queryKey: ['near'] })]);

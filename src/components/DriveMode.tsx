@@ -15,6 +15,7 @@ import {
 import type { LngLat } from '@/lib/geocoder';
 import { loginHref } from '@/lib/next';
 import { stopLabel, stopName } from '@/lib/route';
+import { track } from '@/lib/telemetry';
 import { visitorSession } from '@/lib/stars';
 import { configured, supabase } from '@/lib/supabase';
 import { c, night } from '@/lib/theme';
@@ -30,6 +31,7 @@ export function useStartDrive() {
   return (trip: Trip) => {
     client.setQueryData([TRIP_KEY], trip);
     void keep(trip);
+    track('tour_started');
     router.push('/drive' as Href);
   };
 }
