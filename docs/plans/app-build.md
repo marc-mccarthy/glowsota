@@ -2049,6 +2049,10 @@ PART 2 COMPLETE
   shows on a later visit, so the map stays clear. Fail-first: the new end-to-end test found no "Hidden until
   tomorrow." with the old code. Checks: typecheck, lint, end-to-end Tonight (22 passed), screenshots at 390x844 and
   1440x900. A small screen change, so no verifier round.
+- Done: part 3 chunk 8, Later pass, batch 36: on a cold night the planner opened from Tonight says "Too cold to walk
+  tonight, so walking and Date night are off." under Travel (`RoutePlanner.tsx`, README). Fail-first: the extended
+  end-to-end cold-night test found no such line with the old code. Checks: typecheck, lint, end-to-end Tonight and
+  route (48 passed). One line of text, so no verifier round.
 - Next: the Later pass goes on through `## Later` (38 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
@@ -2106,8 +2110,7 @@ PART 2 COMPLETE
   next one; 800 m is straight-line, so a river or freeway can make it a long walk.
 - Date night: the walk is timed with the way back, then ends at the treat, so it can run a few minutes over 30 or 60
   and leaves out the walk back to the car; the treat has no marker on the map and its row reads as part of the last
-  stop; the hint promises a cafe on start to finish too; a saved tour drops the treat; the chip hides on cold nights
-  without saying why; "This map area" from outside the area loops back to its middle.
+  stop; the hint promises a cafe on start to finish too; a saved tour drops the treat; "This map area" from outside the area loops back to its middle.
 - Date night: guide places have no `photo_spot` tag, so on PROD it favors walk-throughs alone until posts add it.
 - Scale: the heat map over a metro or state view (120 to 180 ms) and routes over 25 miles (about 300 ms) sum every
   display; a cron-refreshed heat grid and per-street totals would bring them under 50 ms.

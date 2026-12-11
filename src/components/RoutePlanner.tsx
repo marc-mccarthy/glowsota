@@ -231,6 +231,7 @@ export function RoutePlanner({ box, located, onAskLocation, home, searched, seas
           <Chip key={t} label={t === 'drive' ? 'Drive' : 'Walk'} on={set.travel === t} onPress={() => change({ travel: t })} />
         ))}
       </Group>
+      {opening?.driveOnly ? <Text style={s.dim}>Too cold to walk tonight, so walking and Date night are off.</Text> : null}
 
       <Button title={set.where === 'area' && route ? 'Plan for this map area again' : 'Plan route'} onPress={go} busy={plan.isFetching} />
     </View>

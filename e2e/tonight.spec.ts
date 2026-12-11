@@ -81,6 +81,8 @@ test.describe('around me', () => {
     await expect(planner.getByRole('button', { name: '60 min' })).toHaveAttribute('aria-pressed', 'true');
     await expect(planner.getByRole('button', { name: 'Drive', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(planner.getByRole('button', { name: 'Walk', exact: true })).toHaveCount(0);
+    await expect(planner.getByRole('button', { name: 'Date night' })).toHaveCount(0);
+    await expect(planner.getByText('Too cold to walk tonight, so walking and Date night are off.')).toBeVisible();
     await expect(planner.getByText('Tonight: only lights seen this season')).toBeVisible();
   });
 
