@@ -2297,8 +2297,24 @@ PART 3 COMPLETE
   shows the person's dot once allowed.
 - NEEDS-HUMAN: an iPhone development build needs Xcode, which this Mac does not have (`xcode-select` points at the
   Command Line Tools); install Xcode, or build with EAS, to check the native map on iOS.
-- Next: Part 4 chunk 2 (`app.config.ts` with `APP_VARIANT`). `expo prebuild` writes a placeholder
-  `com.anonymous.litandfound` package into `app.json`; chunk 2 sets the real ids per variant.
+- Done: part 4 chunk 2, app variants: `app.config.ts` reads `APP_VARIANT` (`development`, `preview`, `production`) on
+  top of `app.json` and sets the app name, iOS bundle id, Android package and link scheme per variant, so the three
+  install side by side. Supabase settings stay `EXPO_PUBLIC_*` values (1Password locally, EAS env vars in chunk 3); the
+  config refuses a variant pointing at the wrong project (only `production` may use the PROD ref from
+  `scripts/projects.mjs`) and an unknown variant. `pnpm start`, `ios` and `android` set `development`; `scheme` moved
+  out of `app.json`. Tests: `app.config.test.mjs` (5, in `test:loop`). Fail-first: a broken copy (no project check, the
+  dev id equal to production's) failed 2; the real code passes 5. `expo config` printed the right name, scheme and ids
+  for each variant and refused production with the DEV URL. Checks: `test:loop` (70 passed), typecheck, lint. Verifier:
+  PASS; its stale README build command was fixed, the rest go to `## Later` and chunk 3.
+- DECISION: bundle ids `com.litandfound.app`, `.dev` and `.preview`; names "Lit & Found", "Lit & Found Dev" and "Lit &
+  Found Test"; schemes `litandfound`, `litandfound-dev`, `litandfound-preview`. Distinct schemes stop a sign-in or
+  shared link opening the wrong app when two are installed.
+- DECISION: an unset `APP_VARIANT` is the web build: named as production and not project-checked by the config,
+  because `scripts/check-bundle.mjs` already checks the web bundle. Every EAS profile sets the variant (chunk 3).
+- NEEDS-HUMAN: confirm the bundle ids `com.litandfound.app[.dev|.preview]` before the first store build; they cannot
+  change once an app is in the App Store or Play Store. After a variant change, rerun `pnpm expo prebuild --clean`
+  (the local `android/` folder still holds the old placeholder package).
+- Next: Part 4 chunk 3 (`eas.json` profiles with their EAS environment variables).
 
 ## Part 4 checks
 
@@ -2325,3 +2341,5 @@ PART 3 COMPLETE
 - Native map: no zoom buttons; pinch and double-tap only (the web has + and −).
 - Map groups under 10 displays are 32 px across, under the 44 px target (web and native, `mapLayers.ts`).
 - Native heat map button reports `selected` where the web reports pressed.
+- `app.config.ts`: a set variant with no `EXPO_PUBLIC_SUPABASE_URL` passes the project check; consider refusing it once EAS env vars exist (chunk 3). A future PROD custom domain would slip past the ref match.
+- Native sign-in links: `login.tsx` sends no `emailRedirectTo` on the apps; wire the per-variant scheme and add it to each project's Redirect URLs (Part 4 chunk 4).
