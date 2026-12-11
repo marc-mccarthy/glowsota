@@ -1993,6 +1993,12 @@ PART 2 COMPLETE
   `ChipRow.tsx`, `docs/design.md`). Fail-first: the new end-to-end filters test found the right arrow over "Drive-by"
   and, after the scroll fix, the left arrow taking focus. Checks: typecheck, lint, end-to-end filters (10 passed),
   a11y and near me (83 passed). A small component change, so no verifier round.
+- Done: part 3 chunk 8, Later pass, batch 27: a tonight route drops displays whose season dates leave tonight out
+  (`starts_on` after it or `ends_on` before it; tonight is the date of the last Minnesota noon, from `trend_since()`, so
+  a show's last night stays on after midnight; `0050_season_dates.sql`, same arguments as 0040; `test41.sql`, README).
+  The guide hours text stays in Later. Fail-first: test41 failed with the 0040 function; a first try dropped every
+  display with no dates (a null check), which test29 caught, fixed with `coalesce`. Checks: `test:db` (694 passes, no
+  failures). One filter line in SQL, so no verifier round.
 - Next: the Later pass goes on through `## Later` (39 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
@@ -2029,8 +2035,8 @@ PART 2 COMPLETE
 - Moderation: the photo bucket takes files under the person's folder without an `add_photo` row (expert M4, chunk 14),
   and an upload closed mid-way (or whose `add_photo` reply is lost) leaves its files.
 - Moderation: weighting or clearing idle anonymous accounts waits for a later pass.
-- Tonight: `route_stops` ignores `starts_on`, `ends_on` and guide hours text ("Fri–Sun", "5–9 pm"); parse the common
-  forms into `lights_on` and `lights_off` at import, and drop displays out of their dates.
+- Tonight: `route_stops` ignores guide hours text ("Fri–Sun", "5–9 pm"); parse the common forms into `lights_on` and
+  `lights_off` at import.
 - Tonight: with location refused, Change (or any chip after Go) plans "around a place" without the way back; give
   `place` the return leg or say so. The card's start stays the first map center after the map pans.
 - Tonight: the card's "home by" is exact even when the times are the straight-line estimate; its cached plan
