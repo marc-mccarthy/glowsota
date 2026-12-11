@@ -80,7 +80,13 @@ export const TOUR_REPORTS = [
 /** Reports a photo, a comment, a person or a tour to the moderators. */
 export async function reportItem(type: 'photo' | 'comment' | 'user' | 'tour', id: string, reason: string, client: SupabaseClient = supabase) {
   const { error } = await client.rpc('report', { p_target_type: type, p_target_id: id, p_reason: reason });
-  if (error) throw error;
+  if (error) throw new Error(reportProblem(error));
+}
+
+function reportProblem(error: { code?: string; message: string }) {
+  if (/report limit/.test(error.message)) return 'You have sent 20 reports today. Try again tomorrow.';
+  if (error.code === '42501' || /login required/.test(error.message)) return 'Sign in with your email to report.';
+  return 'Could not send the report. Check your connection and try again.';
 }
 
 /** Follows the display, or stops following it. A follow already there counts as done. */

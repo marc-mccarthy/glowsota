@@ -1892,7 +1892,14 @@ PART 2 COMPLETE
   the old code (no home tags, canonical as typed, no alt, no wrangler rule, the file fetched before the call); the
   `pageFor` test now lists `/` as the home page. Checks: typecheck, lint, Worker and script tests (59), end-to-end pwa,
   first-paint, beta and map-style (54 passed). Verifier: PASS; its two notes fixed with a fail-first test.
-- Next: the Later pass goes on through `## Later` (53 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 12 (moderation): a refused report of a tour, photo, comment or person says
+  "You have sent 20 reports today. Try again tomorrow.", "Sign in with your email to report." or a connection message
+  instead of the database's text (`reportItem` in `src/lib/social.ts`); in `/admin` a claim photo left by a ban says
+  "Claim turned down when its sender was banned." (`0047_claim_queue_wording.sql`, `test38.sql`, which also checks
+  both claims reach the queue). Fail-first: the new unit test got the raw "report limit reached"; test38 failed on
+  "a claim a ban turned down … says its sender was banned" before 0047. Checks: typecheck, lint, social unit tests
+  (15), `test:db` (688 passes), end-to-end tours, owner, social and moderation (92 passed). Verifier: PASS.
+- Next: the Later pass goes on through `## Later` (52 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Later
@@ -1938,9 +1945,6 @@ PART 2 COMPLETE
 - Moderation: the photo bucket takes files under the person's folder without an `add_photo` row (expert M4, chunk 14),
   and an upload closed mid-way (or whose `add_photo` reply is lost) leaves its files.
 - Moderation: weighting or clearing idle anonymous accounts waits for a later pass.
-- Moderation: a claim a ban turned down says "turned down when the listing left the map" in the queue; a failed tour
-  report shows the raw database message (`tour/[id].tsx` report); test37 does not check that claim reaches the queue
-  (verifier, batch 9).
 - Tonight: `route_stops` ignores `starts_on`, `ends_on` and guide hours text ("Fri–Sun", "5–9 pm"); parse the common
   forms into `lights_on` and `lights_off` at import, and drop displays out of their dates.
 - Tonight: with location refused, Change (or any chip after Go) plans "around a place" without the way back; give

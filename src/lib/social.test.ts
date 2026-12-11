@@ -95,8 +95,19 @@ describe('writes', () => {
       ['report', { p_target_type: 'comment', p_target_id: 'c1', p_reason: 'spam' }],
       ['report', { p_target_type: 'user', p_target_id: 'u1', p_reason: 'safety' }],
     ]);
-    rpc.mockResolvedValueOnce({ error: { message: 'report limit reached' } });
-    await expect(reportItem('photo', 'p1', 'offensive', client)).rejects.toEqual({ message: 'report limit reached' });
+  });
+
+  it('turns a refused report into a plain message', async () => {
+    const rpc = jest.fn();
+    const client = { rpc } as unknown as SupabaseClient;
+    const said = async (error: { code?: string; message: string }) => {
+      rpc.mockResolvedValueOnce({ error });
+      return reportItem('tour', 't1', 'spam', client).then(() => null, (e: Error) => e.message);
+    };
+    expect(await said({ message: 'report limit reached' })).toBe('You have sent 20 reports today. Try again tomorrow.');
+    expect(await said({ code: '42501', message: 'Sign in with your email to do this' })).toBe('Sign in with your email to report.');
+    expect(await said({ message: 'login required' })).toBe('Sign in with your email to report.');
+    expect(await said({ message: 'TypeError: Failed to fetch' })).toBe('Could not send the report. Check your connection and try again.');
   });
 
   it('follows and unfollows a display', async () => {
