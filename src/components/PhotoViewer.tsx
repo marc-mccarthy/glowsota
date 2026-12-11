@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { useEffect, useMemo, useState } from 'react';
 import { Modal, PanResponder, Platform, Pressable, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '@/components/Icon';
 import type { IconProps } from '@/components/Icon.types';
@@ -35,6 +36,7 @@ function RoundButton({ icon, label, onPress }: { icon: IconProps['name']; label:
 
 /** A display's photos one at a time on a black screen. Escape closes it; a swipe moves, and the arrow keys on the web. */
 export function PhotoViewer({ photos, title, index, onIndex, onReport }: Props) {
+  const insets = useSafeAreaInsets();
   const count = photos.length;
   // The list can shrink while open, when a refetch drops a removed photo.
   const open = index !== null && index < count;
@@ -84,7 +86,7 @@ export function PhotoViewer({ photos, title, index, onIndex, onReport }: Props) 
             accessibilityLabel={`Photo ${index + 1} of ${count} of ${title}`}
           />
         </View>
-        <View style={{ position: 'absolute', top: 12, left: 12, right: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <View style={{ position: 'absolute', top: 12 + insets.top, left: 12, right: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <Text style={{ color: c.text, fontSize: 15, fontWeight: '600', backgroundColor: 'rgba(11,16,32,0.75)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 }}>
             {index + 1} of {count}
           </Text>
@@ -103,7 +105,7 @@ export function PhotoViewer({ photos, title, index, onIndex, onReport }: Props) 
           </View>
         </View>
         {onReport && reporting && (
-          <View style={{ position: 'absolute', top: 72, right: 12, left: 12, alignItems: 'flex-end', gap: 8 }}>
+          <View style={{ position: 'absolute', top: 72 + insets.top, right: 12, left: 12, alignItems: 'flex-end', gap: 8 }}>
             {PHOTO_REPORTS.map((r) => (
               <Pressable
                 key={r.key}
@@ -119,7 +121,7 @@ export function PhotoViewer({ photos, title, index, onIndex, onReport }: Props) 
           </View>
         )}
         {count > 1 && (
-          <View style={{ position: 'absolute', bottom: 24, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 24 }}>
+          <View style={{ position: 'absolute', bottom: 24 + insets.bottom, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 24 }}>
             <RoundButton icon="back" label="Previous photo" onPress={() => step(-1)} />
             <RoundButton icon="forward" label="Next photo" onPress={() => step(1)} />
           </View>

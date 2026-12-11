@@ -2364,6 +2364,11 @@ PART 3 COMPLETE
   failed 11 of 11 against the placeholder and passes with the real file. Android emulator (a new development build,
   fake backend): Directions, Save, Share, the viewer's close and arrows all drawn. Checks: typecheck, lint,
   `build:web`, `display` and `search` end-to-end specs (26 passed).
+- Done: part 4 chunk 4, slice (d), the photo viewer clears the phone's bars: its count, Report and close buttons sat
+  under the Android status bar and its arrows near the gesture bar; they now add the safe-area insets. Emulator: the top
+  row moved from 12 dp to 65 dp from the top, below the clock, and next and close work. No unit test: the repo's web
+  test preset cannot render react-native-web views (`textComponentTypes` error in `test-renderer`), so the emulator
+  check stands. Checks: typecheck, lint, `build:web`, `display` end-to-end spec.
 - Next: Part 4 chunk 4, the rest of `## Part 4 checks` and every Part 2 feature on the Android emulator.
 
 ## Part 4 checks
