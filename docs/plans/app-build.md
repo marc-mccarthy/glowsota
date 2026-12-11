@@ -1884,7 +1884,15 @@ PART 2 COMPLETE
   line, the station in front, the double Start with two drive screens) failed with the old code; the focus check
   failed with its line switched off. Checks: typecheck, lint, drive unit tests (11), end-to-end drive, Tonight, route
   and a11y (132 passed), screenshot at 390x844. Verifier: PASS; its focus note fixed above.
-- Next: the Later pass goes on through `## Later` (55 items left): fix each or move it to the owner checklist with a
+- Done: part 3 chunk 8, Later pass, batch 11 (link previews): the home page gets its own description and preview
+  (`wrangler.jsonc` sends `/` to the Worker with `run_worker_first`, and `e2e/serve.mjs` does the same); the
+  canonical link and `og:url` are built from the row (`/d/<slug>`, `/<state>/<city slug>`, `/tour/<id>`) on
+  `SITE_ORIGIN` when set, else the request's host; every preview image has `og:image:alt`, and the icon gives its
+  512 px size; the page file and the database call start together; the sitemap and robots.txt use `SITE_ORIGIN` too, and a trailing slash on it is dropped (verifier notes). Fail-first: the five new Worker tests failed with
+  the old code (no home tags, canonical as typed, no alt, no wrangler rule, the file fetched before the call); the
+  `pageFor` test now lists `/` as the home page. Checks: typecheck, lint, Worker and script tests (59), end-to-end pwa,
+  first-paint, beta and map-style (54 passed). Verifier: PASS; its two notes fixed with a fail-first test.
+- Next: the Later pass goes on through `## Later` (53 items left): fix each or move it to the owner checklist with a
   reason, then write `PART 3 COMPLETE`.
 
 ## Later
@@ -1898,16 +1906,13 @@ PART 2 COMPLETE
 - The photo viewer has no swipe (`PhotoViewer.tsx`).
 - After a comment delete or block, the success text can be read twice by a screen reader (card, then the Post row).
 - The "‹ Map" header link's 16 px padding adds to the header's margin on native (check in Part 4 chunk 4).
-- The home page `/` is served as a file, so a shared home link has no description or preview image (add static tags
-  to `public/index.html`, or run the Worker first for `/`).
 - The app sets its own tab titles after it loads (`_layout.tsx`, `d/[slug].tsx`), which may differ from the Worker's
   title; check what Google indexes in Search Console and use one title builder if they differ.
 - Each display, city or tour page load waits on one database call (up to 2.5 s) and nothing is cached at the edge;
-  run the shell fetch and the call together and keep heads in `caches.default` for a few minutes.
+  keep heads in `caches.default` for a few minutes.
 - City and tour previews use the app icon; a display preview takes its oldest approved photo, not the chosen cover
-  (`display_detail` does not return `cover_photo_id`), and has no `og:image:width`, `height` or `alt`.
-- The canonical link and `og:url` follow the address as typed (`/MN/Saint-Paul`, a trailing slash, the
-  `workers.dev` host); build them from the row and a `SITE_ORIGIN` setting before the custom domain.
+  (`display_detail` does not return `cover_photo_id`), and gives no `og:image:width` or `height` (photo sizes are not
+  stored).
 - The service worker keeps the last page it opened as its offline copy of `/`, with that page's head tags
   (`public/sw.js` `keepShell`).
 - The sitemap lists user-posted homes as well as public places, as the design says ("every public display"); the

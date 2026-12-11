@@ -1,5 +1,5 @@
-// The site's Worker. Files in dist are served before it runs; every other path reaches it: the app page (with a
-// page's own head for display, city and tour links), /sitemap.xml and /robots.txt.
+// The site's Worker. Files in dist are served before it runs, except `/` (wrangler.jsonc); every other path reaches
+// it: the app page (with a page's own head for the home, display, city and tour links), /sitemap.xml and /robots.txt.
 import { headFor, headTags, pageFor, robotsTxt, sitemapXml, withHead } from './meta.mjs';
 
 // Responses made here skip public/_headers, so the page gets its `/*` headers here (a test keeps them equal).
@@ -24,26 +24,28 @@ async function rpc(env, name, args) {
 }
 
 const configured = (env) => !!(env.SUPABASE_URL && env.SUPABASE_KEY);
+// The custom domain once there is one, so every host files its pages under it.
+const siteOrigin = (env, url) => (env.SITE_ORIGIN || url.origin).replace(/\/+$/, '');
+
+/** The page's own head, or null for a plain app path, an unset database or a failed call. */
+async function headOf(page, env, url) {
+  if (!page || (page.rpc && !configured(env))) return null;
+  try {
+    const row = page.rpc ? await rpc(env, page.rpc, page.args) : null;
+    return headFor(page, row, { origin: siteOrigin(env, url), supabaseUrl: env.SUPABASE_URL });
+  } catch (error) {
+    console.error(`page head for ${url.pathname}: ${error.message}`);
+    return null;
+  }
+}
 
 async function appPage(request, env, url) {
-  const shell = await env.ASSETS.fetch(new Request(new URL('/', url)));
+  const [shell, head] = await Promise.all([env.ASSETS.fetch(new Request(new URL('/', url))), headOf(pageFor(url.pathname), env, url)]);
   if (!shell.ok) return shell;
-  let html = await shell.text();
-  const page = pageFor(url.pathname);
-  let status = 200;
-  if (page && configured(env)) {
-    try {
-      const row = await rpc(env, page.rpc, page.args);
-      const head = headFor(page, row, { origin: url.origin, supabaseUrl: env.SUPABASE_URL, pathname: url.pathname });
-      // A missing or unlisted page still sends the app, which says so, but crawlers drop the link.
-      if (head.noindex) status = 404;
-      html = withHead(html, headTags(head));
-    } catch (error) {
-      console.error(`page head for ${url.pathname}: ${error.message}`);
-    }
-  }
+  const html = head ? withHead(await shell.text(), headTags(head)) : await shell.text();
+  // A missing or unlisted page still sends the app, which says so, but crawlers drop the link.
   return new Response(request.method === 'HEAD' ? null : html, {
-    status,
+    status: head?.noindex ? 404 : 200,
     headers: { ...PAGE_HEADERS, 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' },
   });
 }
@@ -52,7 +54,7 @@ async function sitemap(env, url) {
   if (!configured(env)) return new Response('The sitemap is not set up here.', { status: 404 });
   try {
     const entries = await rpc(env, 'sitemap_entries', {});
-    return new Response(sitemapXml(url.origin, entries), {
+    return new Response(sitemapXml(siteOrigin(env, url), entries), {
       headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' },
     });
   } catch (error) {
@@ -65,7 +67,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname === '/sitemap.xml') return sitemap(env, url);
-    if (url.pathname === '/robots.txt') return new Response(robotsTxt(url.origin), { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+    if (url.pathname === '/robots.txt') return new Response(robotsTxt(siteOrigin(env, url)), { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
     // A missing file (a stale bundle name) is a 404, not the app page.
     if (/\.[a-z0-9]+$/i.test(url.pathname.split('/').pop())) return new Response('Not found', { status: 404 });
     return appPage(request, env, url);

@@ -2,11 +2,12 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "lit-and-found",
   "compatibility_date": "2026-11-10",
-  // Files in dist are served first; every other path runs the Worker, which sends the app page.
+  // Files in dist are served first; `/` and every other path run the Worker, which sends the app page with its head.
   "main": "worker/index.mjs",
   "assets": {
     "directory": "./dist",
-    "binding": "ASSETS"
+    "binding": "ASSETS",
+    "run_worker_first": ["/"]
   },
   "workers_dev": true,
   "preview_urls": false,

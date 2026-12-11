@@ -39,7 +39,7 @@ function fileFor(pathname) {
 
 const fileResponse = (file) => new Response(readFileSync(file), { headers: { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream' } });
 
-// As on Cloudflare: a file is served as it is, and every other path goes to the site's Worker. The Worker gets no
+// As on Cloudflare: a file is served as it is, and `/` and every other path go to the site's Worker. The Worker gets no
 // database settings, so it sends the plain app page (worker/index.test.mjs covers page heads).
 const env = {
   ASSETS: {
@@ -54,7 +54,7 @@ createServer(async (req, res) => {
   let response;
   try {
     const url = new URL(req.url, `http://127.0.0.1:${port}`);
-    const file = fileFor(url.pathname);
+    const file = url.pathname === '/' ? null : fileFor(url.pathname);
     response = file ? fileResponse(file) : await worker.fetch(new Request(url, { method: req.method }), env);
   } catch {
     res.writeHead(400).end('bad request path');
