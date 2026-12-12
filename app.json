@@ -2,6 +2,7 @@
   "expo": {
     "name": "Lit & Found",
     "slug": "lit-and-found",
+    "owner": "mccarthy-labs",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
@@ -62,6 +63,11 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "9f288daf-187d-4525-a66d-432e1a008924"
+      }
     }
   }
 }
