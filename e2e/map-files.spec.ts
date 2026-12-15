@@ -100,7 +100,7 @@ test.describe('map files', () => {
     }));
     await serve(page, pinsFile(many, now), { at: now - 60_000, lit: [], dark: [] });
     await page.goto('/?at=44.97000,-93.20000,10.00');
-    await expect(page.getByText('2000 displays, 0 lit tonight')).toBeVisible();
+    await expect(page.getByText('Over 2000 displays here. Zoom in to see them all.'), 'the count never stops at the drawing limit').toBeVisible();
 
     const before = new URL(page.url()).searchParams.get('at');
     await page.evaluate(() => {

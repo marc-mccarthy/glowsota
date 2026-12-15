@@ -50,7 +50,9 @@ const CONTROL_CSS =
   `.maplibregl-ctrl-group button:focus:focus-visible{box-shadow:inset 0 0 0 2px ${c.text}}` +
   '@media (forced-colors:none){.maplibregl-ctrl-zoom-in .maplibregl-ctrl-icon,.maplibregl-ctrl-zoom-out .maplibregl-ctrl-icon,' +
   '.maplibregl-ctrl-geolocate:not(:disabled):not([class*="-active"]):not([class*="-background"]) .maplibregl-ctrl-icon{filter:invert(1)}}' +
-  '@media (max-width:767px){.maplibregl-ctrl-top-left,.maplibregl-ctrl-top-right{top:116px}}';
+  '@media (max-width:767px){.maplibregl-ctrl-top-left,.maplibregl-ctrl-top-right{top:116px}' +
+  // The map credits wrap before the button column (10 px margins, 46 px buttons) instead of running under it.
+  '.maplibregl-ctrl-top-left .maplibregl-ctrl-attrib{box-sizing:border-box;max-width:calc(100vw - 84px)}}';
 
 function addControlCss() {
   if (document.getElementById('glowsota-map-css')) return;

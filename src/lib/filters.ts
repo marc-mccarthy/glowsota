@@ -72,8 +72,13 @@ export function toggle(f: Filters, key: string): Filters {
     return { ...f, flags: f.flags.includes(flag) ? f.flags.filter((x) => x !== flag) : [...f.flags, flag] };
   }
   if (!TAG_KEYS.includes(key)) return f;
-  if (f.tags.includes(key)) return { ...f, tags: f.tags.filter((x) => x !== key) };
-  return { ...f, tags: [...f.tags.filter((x) => x !== partner(key)), key] };
+  return { ...f, tags: toggleTag(f.tags, key) };
+}
+
+/** Turns a tag on or off; turning one of a pair on turns its partner off, in the filters and on a new display alike. */
+export function toggleTag(tags: string[], key: string): string[] {
+  if (tags.includes(key)) return tags.filter((x) => x !== key);
+  return [...tags.filter((x) => x !== partner(key)), key];
 }
 
 /** How many chips are on; a season other than Christmas counts as one. */

@@ -20,6 +20,7 @@ import type { LngLat } from '@/lib/geocoder';
 import { moveFocus } from '@/lib/focus';
 import { HEAT_MAX_ZOOM, type HeatCell, heatCell, heatTooWide } from '@/lib/heat';
 import { useLocation } from '@/lib/location';
+import { MAX_PINS } from '@/lib/mapFiles';
 import { useMapPins } from '@/lib/useMapPins';
 import { type Box, formatAt, paddedBox, parseAt, PEEK, type Snap, snapHeights, TONIGHT_PEEK } from '@/lib/mapView';
 import { type From, type Miles, type NearRow, origin } from '@/lib/near';
@@ -38,6 +39,8 @@ type Focus = { lng: number; lat: number; zoom?: number };
 
 function summary(pins: Pin[], filtered: boolean) {
   if (filtered && !pins.length) return 'No displays here match your filters';
+  // At the drawing limit the true count and its lit ones are unknown, so the line says so instead of a wrong number.
+  if (pins.length >= MAX_PINS) return `Over ${MAX_PINS} ${filtered ? 'matching ' : ''}displays here. Zoom in to see them all.`;
   const lit = pins.filter((p) => p.lit_state === 'lit').length;
   return `${pins.length} ${filtered ? 'matching ' : ''}${pins.length === 1 ? 'display' : 'displays'}, ${lit} lit tonight`;
 }

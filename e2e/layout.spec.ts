@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
 import type { Pin } from '../src/lib/types';
-import { CENTER, clickMapCenter, DETAIL, mockBackend, PIN } from './mock';
+import { CENTER, clickMapCenter, DETAIL, MOCK_TILES, mockBackend, PIN } from './mock';
 
 let unmocked: string[] = [];
 test.afterEach(() => expect(unmocked, 'requests without a mock').toEqual([]));
@@ -318,4 +318,39 @@ test('a group is gold only when a display in it is lit tonight, and the map key 
   await page.mouse.click(10, 500);
   await expect(key).toBeHidden();
   await expect(button).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('an address the app does not have says so and leads back to the map', async ({ page }) => {
+  unmocked = await mockBackend(page, { displays_in_bbox: [PIN] });
+  await page.goto('/no/such/page');
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+  await expect(page.getByText('This page is not on Lit & Found. The link may be old or mistyped.')).toBeVisible();
+  await expect(page.getByText('Unmatched Route'), 'never the developer page').toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Sitemap' }), 'the route list stays hidden').toHaveCount(0);
+  await page.getByRole('button', { name: 'Back to the map' }).click();
+  await expect(page.getByRole('heading', { name: 'Lit & Found' })).toBeVisible();
+});
+
+test('on a phone the map credits wrap clear of the map buttons', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'the map buttons float over the map only on phones');
+  unmocked = await mockBackend(page, { displays_in_bbox: [PIN] });
+  const credits = 'OpenFreeMap © OpenMapTiles Data from OpenStreetMap';
+  await page.route(`${MOCK_TILES}/style.json`, (route) =>
+    route.fulfill({
+      json: {
+        version: 8,
+        sources: { credits: { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, attribution: credits } },
+        layers: [
+          { id: 'background', type: 'background', paint: { 'background-color': '#0b1020' } },
+          { id: 'credits', type: 'circle', source: 'credits' },
+        ],
+      },
+    }),
+  );
+  await page.goto('/');
+  const line = page.locator('.maplibregl-ctrl-attrib');
+  await expect(line).toContainText('OpenStreetMap');
+  const box = (await line.boundingBox())!;
+  const buttons = (await page.locator('.maplibregl-ctrl-top-right').boundingBox())!;
+  expect(box.x + box.width, 'the credits end before the buttons begin').toBeLessThanOrEqual(buttons.x);
 });

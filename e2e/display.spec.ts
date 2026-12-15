@@ -115,3 +115,23 @@ test('the phone share sheet gets the display title and link', async ({ page }) =
   await page.getByRole('button', { name: 'Share' }).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { shared?: { title: string } }).shared?.title)).toBe('Maple Street Lights');
 });
+
+test('Directions, the website and the guide open in a new tab, so the app stays open', async ({ page }) => {
+  unmocked = await mockBackend(page, { display_detail: { ...DETAIL, website: 'https://lights.example.com/', source: 'givemethemike-2026' } });
+  await page.context().route(/^https:\/\/(www\.google\.com|lights\.example\.com|givemethemike\.com)\//, (route) => route.fulfill({ status: 200, body: 'outside' }));
+  await page.goto('/d/maple-street-lights');
+  const links: [ReturnType<typeof page.getByRole>, string][] = [
+    [page.getByRole('button', { name: 'Directions' }), 'www.google.com'],
+    [page.getByRole('link', { name: 'Website' }), 'lights.example.com'],
+    [page.getByRole('link', { name: 'Visit the guide' }), 'givemethemike.com'],
+  ];
+  for (const [link, host] of links) {
+    const popup = page.waitForEvent('popup');
+    await link.click();
+    const tab = await popup;
+    await tab.waitForURL(`https://${host}/**`);
+    await tab.close();
+  }
+  await expect(page).toHaveURL(/\/d\/maple-street-lights$/);
+  await expect(page.getByText('123 Maple St, Minneapolis')).toBeVisible();
+});

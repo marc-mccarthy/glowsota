@@ -250,6 +250,23 @@ test.describe('add a display', () => {
     await expect(page.getByText('Sign in to add a display.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Post display' })).toHaveCount(0);
   });
+
+  test('drive-by or walk-through, and free or ticketed, are one or the other, as in the filters', async ({ page }) => {
+    await signIn(page);
+    unmocked = await mockBackend(page);
+    await page.goto('/add');
+    await page.getByRole('button', { name: 'A place I saw' }).click();
+    const tag = (name: string) => page.getByRole('button', { name, exact: true });
+    await expect(tag('Drive-by')).toHaveAttribute('aria-pressed', 'true');
+    await expect(tag('Free')).toHaveAttribute('aria-pressed', 'true');
+    await tag('Ticketed').click();
+    await expect(tag('Ticketed')).toHaveAttribute('aria-pressed', 'true');
+    await expect(tag('Free'), 'turning on Ticketed turns off Free').toHaveAttribute('aria-pressed', 'false');
+    await tag('Walk-through').click();
+    await expect(tag('Drive-by'), 'turning on Walk-through turns off Drive-by').toHaveAttribute('aria-pressed', 'false');
+    await tag('Walk-through').click();
+    await expect(tag('Walk-through'), 'a tag still turns off on its own').toHaveAttribute('aria-pressed', 'false');
+  });
 });
 
 test.describe('admin gate', () => {
