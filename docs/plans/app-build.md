@@ -2584,6 +2584,9 @@ PART 4 COMPLETE
 - After a tour stop is taken off, keyboard focus falls back to the top of the page (the change is now read out).
 - Drive mode: where stops sit closer than 150 m (a street of lit houses), each new location moves the card on, so
   it can name a stop two or three ahead while the family is still at the first (`arrive` in `src/lib/drive.ts`).
+- An email account's map count includes pins up to about 130 m past the screen edge ("356 displays" where the
+  signed-out map says 349): `displays_in_bbox` tests the view as a geography box, which is wider than the
+  longitude and latitude box the files are cut by.
 
 ## Owner checklist
 
@@ -2799,5 +2802,12 @@ Slice by slice, deepest risk first; the tracker is `docs/plans/qa-sweep.md`.
   each link to that stop); Next stop to "That's every stop." and Previous stop; End; no route kept; a reload with the
   server down keeping the place; phone, 320 px (every button 56 px tall, no sideways scroll) and desktop, all worked
   on DEV. No blocking bug.
+- Map, pins and map files (deep): the pins file holds every live, current display (4,833, the same as
+  `map_pins`) with nothing that names a poster, and the job writes both files each minute; signed out (files) and as
+  an email account (`displays_in_bbox`) the map showed the same pins in view at three places and six filters (owner,
+  photos, a tag, new, lit, none), "Over 2000 displays here" on a wide view, and "No displays here match your filters";
+  a cluster tap zoomed in; the map key opened, listed every color and closed with Escape; the heat map drew one
+  `display_heat` call with the halos labeled and went off again; two stars made "Trending tonight near you" show
+  "2 people tonight" for both kinds of visitor within one 5-minute refresh. No blocking bug.
 
 ALL PARTS COMPLETE
