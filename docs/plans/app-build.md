@@ -2551,8 +2551,6 @@ PART 4 COMPLETE
   `scope: 'local'`.
 - A planned route can show a few minutes over its time limit (60 min planned as "1 hr 3 min"): `planRoute` fits stops
   with the router's time table but shows the drawn path's time, and the two differ.
-- The Tonight card does not appear at 4 p.m. on a map left open since the afternoon; `isEvening(new Date())` in
-  `src/app/index.tsx` is read only when the screen draws again (a pan or a reload).
 - On the web the Tonight card waits while the location prompt is open, and Firefox never answers a prompt closed by
   clicking away, so the card never shows there (`located.state === 'asking'` in `src/app/index.tsx`).
 - The route solver's greedy first step can spend a 60-minute loop on one far display: from Stillwater at 10 miles the
@@ -2928,5 +2926,8 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
   expected both; fail-first: the waiting note was there too).
 - With only another season chosen, the map line now says "27 displays", not "27 matching displays": a season is
   which lights the map shows, not a filter (`src/app/index.tsx`, `e2e/filters.spec.ts`; fail-first: "matching").
+- The Tonight card now appears at 4 p.m. on a map left open since the afternoon: `useEvening` in `src/lib/tonight.ts`
+  changes on its own at 4 p.m. and at midnight, so the map screen draws again only then (`src/app/index.tsx`,
+  `e2e/tonight.spec.ts`; fail-first: no card three minutes after 3:58 p.m.).
 
 ALL PARTS COMPLETE

@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+
 import type { LngLat } from '@/lib/geocoder';
 import { roundPoint } from '@/lib/near';
 import { DEFAULT_OFF } from '@/lib/nightly';
@@ -12,6 +14,19 @@ export const NEAR_MILES = 5;
 export const WIDER_MILES = 10;
 
 export const isEvening = (now: Date) => now.getHours() >= EVENING_HOUR;
+
+/** Whether it is evening, changing on its own at 4 p.m. and at midnight, so a map left open shows the card on time. */
+export function useEvening(): boolean {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const next = new Date(now);
+    next.setHours(isEvening(now) ? 24 : EVENING_HOUR, 0, 0, 0);
+    // A new Date each time, so a timer that fires a moment early still sets the next one.
+    const timer = setTimeout(() => setNow(new Date()), next.getTime() - now.getTime() + 100);
+    return () => clearTimeout(timer);
+  }, [now]);
+  return isEvening(now);
+}
 
 export const isCold = (chill: number | null | undefined) => typeof chill === 'number' && chill < COLD;
 

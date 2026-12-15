@@ -185,6 +185,14 @@ test.describe('around me', () => {
     await expect(page.getByRole('button', { name: 'Best route here' })).toBeVisible();
     await expect(page.getByTestId('tonight-card')).toHaveCount(0);
   });
+
+  test('a map left open through 4 p.m. shows the card then, without a reload or a pan', async ({ page }) => {
+    await start(page, { route_stops: STOPS }, { at: new Date(2026, 11, 20, 15, 58) });
+    await expect(page.getByRole('button', { name: 'Best route here' })).toBeVisible();
+    await expect(page.getByTestId('tonight-card')).toHaveCount(0);
+    await page.clock.fastForward('03:00');
+    await expect(page.getByTestId('tonight-card')).toBeVisible();
+  });
 });
 
 test('with location refused, the card plans around the map center and says "back by"', async ({ page }) => {

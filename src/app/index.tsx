@@ -30,7 +30,7 @@ import type { PlannedRoute, RouteStop } from '@/lib/route';
 import { configured, hasEmail, supabase, useSession } from '@/lib/supabase';
 import { c, s, shadow } from '@/lib/theme';
 import { track } from '@/lib/telemetry';
-import { followCenter, isEvening } from '@/lib/tonight';
+import { followCenter, useEvening } from '@/lib/tonight';
 import type { Pin } from '@/lib/types';
 
 const PANEL_WIDTH = 400;
@@ -193,8 +193,9 @@ export default function MapScreen() {
   ) : null;
 
   const tonight = useTonightHidden();
+  const evening = useEvening();
   // After 4 p.m., from the family's location, or the map center once location is refused.
-  const tonightStart = configured && isEvening(new Date()) && tonight.hidden === false && !slug && !planning
+  const tonightStart = configured && evening && tonight.hidden === false && !slug && !planning
     ? located.point ?? (located.state === 'asking' ? null : tonightCenter)
     : null;
   const openTonight = (next: Opening) => {
