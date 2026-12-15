@@ -149,3 +149,29 @@ test('moderators open and remove a reported tour', async ({ page }) => {
   await expect(page.getByText('Nothing waiting.')).toBeVisible();
   expect(calls).toEqual(['remove tour-1']);
 });
+
+test('removing a listing for good blocks its address only when the homeowner asked', async ({ page }) => {
+  await signIn(page);
+  const removed: unknown[] = [];
+  const report = (id: string, reason: string) =>
+    ({ ...QUEUED, kind: 'report', id, display_id: `d-${id}`, title: reason, detail: 'display', slug: PIN.slug, thumb: null, target_type: 'display', target_id: `d-${id}` });
+  let queue: object[] = [report('51', 'my_home_remove'), report('52', 'spam')];
+  unmocked = await mockBackend(page, {
+    admin_queue: () => queue,
+    admin_words: () => [],
+    admin_set_display: (args) => {
+      removed.push(args);
+      queue = queue.slice(1);
+      return [];
+    },
+  });
+  await page.goto('/admin');
+  await page.getByRole('button', { name: 'Remove for good' }).first().click();
+  await expect(page.getByRole('button', { name: 'Remove for good' })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Remove for good' }).click();
+  await expect(page.getByText('Nothing waiting.')).toBeVisible();
+  expect(removed).toEqual([
+    { p_display: 'd-51', p_status: 'removed', p_optout: true },
+    { p_display: 'd-52', p_status: 'removed', p_optout: false },
+  ]);
+});

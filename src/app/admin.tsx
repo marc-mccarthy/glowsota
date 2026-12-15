@@ -141,7 +141,8 @@ export default function Admin() {
               <>
                 {it.target_type === 'display' && it.display_id && (
                   <>
-                    <Button title="Remove for good" onPress={() => act('admin_set_display', { p_display: it.display_id, p_status: 'removed', p_optout: true })} />
+                    {/* Only the homeowner's own request blocks the address: a spam or wrong-address removal must not. */}
+                    <Button title="Remove for good" onPress={() => act('admin_set_display', { p_display: it.display_id, p_status: 'removed', p_optout: it.title === 'my_home_remove' })} />
                     <Button title="Hide" ghost onPress={() => act('admin_set_display', { p_display: it.display_id, p_status: 'hidden' })} />
                     <Button title="Restore" ghost onPress={() => act('admin_set_display', { p_display: it.display_id, p_status: 'live' })} />
                   </>

@@ -2726,5 +2726,9 @@ Slice by slice, deepest risk first; the tracker is `docs/plans/qa-sweep.md`.
   user list and loading that account (HTTP 500 "Database error finding users"); a ban now runs 100 years, and
   existing bans are moved to that date (`0059_ban_until.sql`, `test28.sql`). Not yet applied to DEV: it goes with the
   next push.
+- DECISION (owner): "Remove for good" adds the address to `location_optouts` only for a "This is my home, remove it"
+  report; a spam, wrong-address or other removal leaves the address open, as an opt-out tells later posters the
+  residents asked not to be listed and stops them ever listing (`src/app/admin.tsx`, `e2e/moderation.spec.ts`; seen
+  on DEV: a spam removal left no opt-out, a homeowner's removal left one).
 
 ALL PARTS COMPLETE
