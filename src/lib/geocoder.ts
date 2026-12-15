@@ -76,7 +76,9 @@ export function photonGeocoder(base: string, fetcher: Fetcher = outsideFetch): G
       const res = await fetcher(url.toString(), { signal });
       if (!res.ok) throw new Error(`Place search failed (${res.status})`);
       const body = (await res.json()) as { features?: PhotonFeature[] };
-      return (body.features ?? []).map(photonPlace).filter((p): p is Place => p !== null);
+      // Photon searches the world; a match in another country is never the house someone means here.
+      const here = (body.features ?? []).filter((f) => !f.properties.countrycode || f.properties.countrycode.toUpperCase() === 'US');
+      return here.map(photonPlace).filter((p): p is Place => p !== null);
     },
   };
 }

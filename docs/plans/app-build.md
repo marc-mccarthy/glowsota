@@ -2548,8 +2548,6 @@ PART 4 COMPLETE
   credits instead of placing the pin; start the controls at the top on maps with nothing floating over them.
 - Add form: after a search fills the address, a tap far away with no address point within 40 m moves the pin but keeps
   the searched address; consider clearing it after a long move.
-- Address search falls back to Photon worldwide, so a Twin Cities address can list matches in Canada, England or India;
-  limit Photon to the US or Minnesota, or rank by distance.
 - Sign out signs out every device the account uses (`auth.signOut()` defaults to `scope: 'global'`); consider
   `scope: 'local'`.
 - A planned route can show a few minutes over its time limit (60 min planned as "1 hr 3 min"): `planRoute` fits stops
@@ -2924,5 +2922,8 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
 - After a save or follow on a display, your profile's Saved and Follow lists now catch up: every display action marks
   `my-social` stale, as the profile can stay open under the display (the web does this too; `src/components/DisplayView.tsx`,
   `e2e/social.spec.ts`; fail-first: the unfollowed display was still listed after Back).
+- Place search now leaves out Photon matches outside the US (Photon tags each with its country; "Minnehaha Falls"
+  no longer lists New South Wales or Ontario), still ranked near the map (`src/lib/geocoder.ts`,
+  `src/lib/geocoder.test.ts`; fail-first: Toronto and Leeds were kept).
 
 ALL PARTS COMPLETE
