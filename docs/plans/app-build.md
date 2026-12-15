@@ -2600,6 +2600,8 @@ PART 4 COMPLETE
   closes it (`AttributionControl({ compact: true })` in `Map.web.tsx`).
 - `/about` on a short screen (320 x 640): its scroll area holds nothing focusable, so a browser that does not focus
   scroll areas itself cannot scroll it by keyboard (Firefox and current Chrome do; axe's scrollable-region-focusable).
+- Worker: an unknown path such as `/xyz` answers 200 with the plain app page and no `noindex`, so a search engine
+  can keep a mistyped link that the app shows as "Page not found".
 
 ## Owner checklist
 
@@ -2878,5 +2880,14 @@ Slice by slice, deepest risk first; the tracker is `docs/plans/qa-sweep.md`.
   voice control could not press it by what it says; it is now "Ava claims it: the next house"
   (`src/components/LightHunt.tsx`; `e2e/a11y.spec.ts` covers both and the house mode; `e2e/hunt.spec.ts` uses the new
   name).
+- PWA offline, link previews and sitemap (deep): the Worker, run locally against DEV with the built site, gave the
+  home, a display ("Icicle House · Holiday lights in Edina, MN", its cover photo and description), a home listing
+  (nothing naming its poster) and a city page ("466 holiday light displays in St Paul, MN"; `/MN/St.%20Paul/` with the
+  same canonical link) their own title, canonical link and preview tags; a missing display, city or tour answered 404
+  with `noindex`; a missing bundle file 404; robots.txt points at the sitemap; the sitemap listed the home, all 112
+  city pages and the 235 live, current displays that are not demo data, and no demo, hidden or home row. The
+  manifest and its three icons load; after one visit the app opened with the server stopped on the map, the light
+  hunt, drive mode, a city page and the rules; the service worker keeps only the app files and map tiles, never a
+  data call; and the lists came back after the connection returned. No blocking bug.
 
 ALL PARTS COMPLETE
