@@ -2569,6 +2569,8 @@ PART 4 COMPLETE
 - The sign-in email box has no label of its own (its placeholder stands in as its name).
 - Sign out signs out every device the account uses (`auth.signOut()` defaults to `scope: 'global'`); consider
   `scope: 'local'`.
+- A planned route can show a few minutes over its time limit (60 min planned as "1 hr 3 min"): `planRoute` fits stops
+  with the router's time table but shows the drawn path's time, and the two differ.
 
 ## Owner checklist
 
@@ -2751,4 +2753,12 @@ Slice by slice, deepest risk first; the tracker is `docs/plans/qa-sweep.md`.
   a display it posted that another person owned stayed live with them; the other person's files waited in
   `file_trash` and the moderator's "Files left by deleted accounts" deleted them; the app landed signed out on the
   map) all worked on DEV. No blocking bug.
+- Route planner and date night (deep): signed out, "Best route here"; Most popular and Most lights; 30, 60 minutes
+  and no limit (capped at 25 stops); Drive and Walk; Date night (walk only, 30 or 60 minutes, ending at a cafe with
+  Check hours); This map area, Around a place (asks for a place first, then 3 miles around Lake Harriet), Start to
+  finish (asks for a start first, then Lake Street to Nicollet with "Then on to your finish"), Around me (asks for
+  location first, then plans with it); the router down (estimated times with the maps-app note); and the Google and
+  Apple Maps parts (two parts each, the first ending at stop 9) all worked on DEV, on phone and desktop. Around home
+  is the same path with the saved home (slice 13). No blocking bug.
+
 ALL PARTS COMPLETE
