@@ -2582,8 +2582,6 @@ PART 4 COMPLETE
   signed-out map says 349): `displays_in_bbox` tests the view as a geography box, which is wider than the
   longitude and latitude box the files are cut by.
 - With only a season other than Christmas chosen, the map line says "27 matching displays", as if a filter were on.
-- On the profile page, Remove my home is silent and keyboard focus falls back to the top of the page; the map's
-  list now says "Removed your home." (`RemoveHome` takes `onRemoved`; `MyLists.tsx` passes none).
 - Light hunt: the squares (checkboxes) and the mode and favorite choices (radios) answer Enter but not Space, and the
   radio groups have no arrow keys (`LightHunt.tsx`).
 - Light hunt favorites: two route stops with the same name show as two identical choices ("The Twinkle House"
@@ -2900,5 +2898,7 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
   display" while the post was held back). Checked in the e2e test only: on DEV it would post a real display.
 - The sign-in email box now has a name, "Your email", shown above it and given to the box, as the add form's fields
   do (`src/app/login.tsx`, `e2e/beta.spec.ts`; fail-first: no "Your email" on the page).
+- On the profile page, Remove my home now says "Removed your home." in a status region and moves focus to the Home
+  section, which Tab never stops on (`src/components/MyLists.tsx`, `e2e/social.spec.ts`; fail-first: no such status).
 
 ALL PARTS COMPLETE

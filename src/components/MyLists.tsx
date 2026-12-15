@@ -1,12 +1,13 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { type Href, Link } from 'expo-router';
-import { useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { ActivityIndicator, type HostInstance, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { RemoveHome, useHome } from '@/components/NearList';
 import { litLine } from '@/lib/display';
+import { moveFocus } from '@/lib/focus';
 import { profileHref, setBlocked, shownName } from '@/lib/social';
 import { photoUrl, supabase, useSession } from '@/lib/supabase';
 import { c, s } from '@/lib/theme';
@@ -47,6 +48,8 @@ export function MyLists({ userId }: { userId: string }) {
   const session = useSession();
   const qc = useQueryClient();
   const home = useHome(userId);
+  const homeBox = useRef<HostInstance>(null);
+  const [homeNote, setHomeNote] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const q = useQuery({
@@ -95,14 +98,18 @@ export function MyLists({ userId }: { userId: string }) {
         ))}
       </Section>
       <Section title="Home" count={1} empty="">
-        {home.isLoading ? <ActivityIndicator color={c.glow} />
-          : home.isError ? <Text style={s.error} role="alert">Could not load your home.</Text>
-          : home.data ? (
-            <View style={{ gap: 4 }}>
-              <Text style={s.text}>Your home is saved. Only you can see it.</Text>
-              <RemoveHome />
-            </View>
-          ) : <Text style={s.dim}>No home saved. On the map, choose From: Home to save it.</Text>}
+        {/* Remove my home leaves with the home, so focus moves to the section that says what happened. */}
+        <View ref={homeBox} tabIndex={-1} testID="my-home" style={{ gap: 4 }}>
+          {home.isLoading ? <ActivityIndicator color={c.glow} />
+            : home.isError ? <Text style={s.error} role="alert">Could not load your home.</Text>
+            : home.data ? (
+              <View style={{ gap: 4 }}>
+                <Text style={s.text}>Your home is saved. Only you can see it.</Text>
+                <RemoveHome onRemoved={() => { setHomeNote('Removed your home.'); moveFocus(homeBox.current); }} />
+              </View>
+            ) : <Text style={s.dim}>No home saved. On the map, choose From: Home to save it.</Text>}
+          <View role="status">{homeNote && !home.data ? <Text style={s.dim}>{homeNote}</Text> : null}</View>
+        </View>
       </Section>
       <Section title="People you blocked" count={m.blocked.length} empty="You have not blocked anyone.">
         {m.blocked.map((p) => (

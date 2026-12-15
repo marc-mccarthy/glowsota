@@ -282,3 +282,23 @@ test("a reply's message shows under the reply box", async ({ page }) => {
   expect(m.y).toBeGreaterThan(b.y + b.height - 1);
   expect(m.y - (b.y + b.height)).toBeLessThan(24);
 });
+
+test('removing your home on your profile says so and keeps focus on the Home section', async ({ page }) => {
+  await signIn(page);
+  let home: { lng: number; lat: number } | null = { lng: -93.25, lat: 44.95 };
+  unmocked = await mockBackend(page, {
+    profile_detail: ME,
+    my_social: SOCIAL,
+    my_home: () => (home ? [home] : []),
+    clear_home: () => {
+      home = null;
+      return null;
+    },
+  });
+  await page.goto(`/u/${MY_HANDLE}`);
+  await expect(page.getByText('Your home is saved. Only you can see it.')).toBeVisible();
+  await page.getByRole('button', { name: 'Remove my home' }).press('Enter');
+  await expect(page.getByText('No home saved. On the map, choose From: Home to save it.')).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Removed your home.' })).toBeAttached();
+  await expect(page.getByTestId('my-home')).toBeFocused();
+});
