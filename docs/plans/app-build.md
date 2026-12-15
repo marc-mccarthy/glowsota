@@ -2564,7 +2564,6 @@ PART 4 COMPLETE
 - An email account's map count includes pins up to about 130 m past the screen edge ("356 displays" where the
   signed-out map says 349): `displays_in_bbox` tests the view as a geography box, which is wider than the
   longitude and latitude box the files are cut by.
-- With only a season other than Christmas chosen, the map line says "27 matching displays", as if a filter were on.
 - Light hunt: the mode and favorite radio groups have no arrow keys; each choice is its own Tab stop (`LightHunt.tsx`).
 - Light hunt favorites: two route stops with the same name show as two identical choices ("The Twinkle House"
   twice), with nothing to tell them apart.
@@ -2927,5 +2926,7 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
 - Right after a claim is sent, the display shows only "Claim sent. We check claims within 24 hours."; the waiting
   note shows on later visits (`src/components/ClaimListing.tsx`; `e2e/owner.spec.ts` now expects one note where it
   expected both; fail-first: the waiting note was there too).
+- With only another season chosen, the map line now says "27 displays", not "27 matching displays": a season is
+  which lights the map shows, not a filter (`src/app/index.tsx`, `e2e/filters.spec.ts`; fail-first: "matching").
 
 ALL PARTS COMPLETE

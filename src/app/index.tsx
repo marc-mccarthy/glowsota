@@ -15,7 +15,7 @@ import { type Opening, RoutePlanner } from '@/components/RoutePlanner';
 import { SearchBox } from '@/components/SearchBox';
 import { Sheet } from '@/components/Sheet';
 import { TonightCard, TonightHidden, useTonightHidden } from '@/components/TonightCard';
-import { activeCount, filterArgs, type Filters, formatFilters, NO_FILTERS, parseFilters } from '@/lib/filters';
+import { filterArgs, type Filters, formatFilters, NO_FILTERS, parseFilters } from '@/lib/filters';
 import type { LngLat } from '@/lib/geocoder';
 import { moveFocus } from '@/lib/focus';
 import { HEAT_MAX_ZOOM, type HeatCell, heatCell, heatTooWide } from '@/lib/heat';
@@ -182,7 +182,8 @@ export default function MapScreen() {
   const loadNote = !configured ? 'Not connected: set the Supabase keys in .env' : !failed && !pins.data ? 'Loading displays' : '';
   // Everything but the counts, for the phone's open display or route, which hide the title row.
   const notes = [loadNote, glow.failed ? 'Could not load the glowing streets' : '', heatNote].filter(Boolean).join('. ');
-  const status = loadNote || [pins.data ? summary(pins.data, activeCount(filters) > 0) : '', notes].filter(Boolean).join('. ');
+  // A season is which lights the map shows, not a narrowing, so the line says "matching" only for real filters.
+  const status = loadNote || [pins.data ? summary(pins.data, filters.flags.length + filters.tags.length > 0) : '', notes].filter(Boolean).join('. ');
   // An empty night map looks like no lights nearby, so a failed load is an alert with a way to try again.
   const loadError = failed ? (
     <View style={[s.row, { flexWrap: 'nowrap' }]}>
