@@ -1,6 +1,6 @@
 # Dev and prod split
 
-Created: 2026-12-09 · Last updated: 2026-12-09
+Created: 2026-12-09 · Last updated: 2026-12-15
 
 Real families use Glowsota this season, so the public site must hold only real, public places,
 while every feature is still built and tested against a full map. This plan splits the app into
