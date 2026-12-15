@@ -2834,5 +2834,14 @@ Slice by slice, deepest risk first; the tracker is `docs/plans/qa-sweep.md`.
   of the page and a screen reader heard nothing; the list now says "Saved your home.", "Removed your home." or
   "Filters cleared." and focus moves to the Home or distance chip (`src/components/NearList.tsx`,
   `src/components/Chip.tsx`, `e2e/near.spec.ts`).
+- City pages (deep): St. Paul (466 displays and 20 contest entries, the same as DEV's rows, under the most common of
+  its three spellings), Minneapolis, Blaine and a Wisconsin city; `/mn/saint-paul`, `/MN/St.%20Paul` and a trailing
+  slash reach the same page; an unknown city, an unknown state and a blank name show "No lights are listed for this
+  city yet." with Add a display; the top-rated rows open their displays, whose "More lights in St Paul" links back
+  (a Halloween display has none); See all lights opens the map on the city, and the contest button with City contest
+  on; a block hides the blocked person's places from the page (463 of 466) but not a home; a failed load says so and
+  Try again recovers; phone, 320 px and desktop, and by keyboard, all worked on DEV. No blocking bug. Seen for slice
+  16: at 320 px the top bar's long title (every city page, a display with a long name) makes the page scroll 9 px
+  sideways.
 
 ALL PARTS COMPLETE
