@@ -169,8 +169,8 @@ select t('a moderator cannot ban a moderator', fails($$ select admin_ban('user',
 select t('the account holding imported places is never banned', fails($$ select admin_ban('display', (select id::text from displays where slug = 'guide28')) $$));
 create temp table b28 as select admin_ban('report', (select id from q28 where target_type = 'comment')) as paths;
 reset role;
-select t('the banned person cannot sign in again',
-  (select banned_until = 'infinity' from auth.users where id = 'c2800002-0000-4000-a000-000000000002'));
+select t('the banned person cannot sign in again, until a date the auth service can read (not infinity)',
+  (select banned_until > now() + interval '99 years' and banned_until < 'infinity' from auth.users where id = 'c2800002-0000-4000-a000-000000000002'));
 select t('everything they posted leaves the map',
   not exists (select 1 from displays where created_by = 'c2800002-0000-4000-a000-000000000002' and status <> 'hidden' and slug <> 'claimed28')
   and not exists (select 1 from comments where user_id = 'c2800002-0000-4000-a000-000000000002' and status <> 'rejected')

@@ -2560,6 +2560,10 @@ PART 4 COMPLETE
 - "Claim it" shows on someone else's self-listed home (`claimState` in `src/lib/claims.ts` sees only `owner_listed`),
   but `request_claim` lets only its poster claim it, so a stranger is refused after the code and photo step, and the
   refusal suggests removing the listing.
+- `/admin` report cards show raw codes (`wrong_address`, `my_home_remove`, `display`, `photo`); a display report does
+  not name the display, a user report has no link to the profile, and report photos have no screen reader name.
+- `/admin`: an owner's removal report offers to ban the person who first posted the home.
+- A banned account's next write is refused with "Sign in with your email to do this".
 
 ## Owner checklist
 
@@ -2712,5 +2716,15 @@ Slice by slice, deepest risk first; the tracker is `docs/plans/qa-sweep.md`.
   map, the spot refused to new posts, the report in the queue) all worked on DEV, on phone, 320 px and desktop, and by
   keyboard. No blocking bug. Seen for slice 4: the owner's removal card in `/admin` shows raw `my_home_remove` and
   `display`, and offers to ban the person who first posted the home.
+- Moderation (deep): signed out and non-moderators are kept out of `/admin` and `admin_queue`; pending displays
+  (Approve, Reject with the photo files deleted), photos and held comments (Approve, Remove); reports on a comment, a
+  photo (files deleted), a tour, a user and a display (Hide, Restore, Remove for good, Dismiss), each closing its
+  report; Ban on the second tap (posts hidden, comments and photos rejected, tour deleted, reports closed, and the
+  banned account's open session refused at once); blocked words (added trimmed and lowercased, holding a comment,
+  removed); phone and desktop, and by keyboard. A throwaway DEV account held the content, deleted after. Fixed: a ban
+  set `banned_until` to `infinity`, which the auth service cannot read, so one banned account broke the dashboard's
+  user list and loading that account (HTTP 500 "Database error finding users"); a ban now runs 100 years, and
+  existing bans are moved to that date (`0059_ban_until.sql`, `test28.sql`). Not yet applied to DEV: it goes with the
+  next push.
 
 ALL PARTS COMPLETE
