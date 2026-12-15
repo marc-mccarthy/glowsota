@@ -2578,8 +2578,6 @@ PART 4 COMPLETE
   Tonight card drove 43 minutes to one display in Somerset, WI, with dozens in White Bear Lake as near.
 - On a 320 x 700 phone, "Not tonight" drops the sheet to its plain peek, so "Hidden until tomorrow." and the focused
   Undo sit just below the screen edge (keep `TONIGHT_PEEK` while `justHidden`).
-- A report on a tour its owner then deletes stays open in `/admin` (`admin_queue` left-joins `tours`), with nothing
-  left to act on but Dismiss.
 - After a tour stop is taken off, keyboard focus falls back to the top of the page (the change is now read out).
 - Drive mode: where stops sit closer than 150 m (a street of lit houses), each new location moves the card on, so
   it can name a stop two or three ahead while the family is still at the first (`arrive` in `src/lib/drive.ts`).
@@ -2896,5 +2894,9 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
 - DECISION: a homeowner's removal report (`my_home_remove`) offers no Ban in `/admin`: asking for removal is no
   sign the poster did wrong, and a moderator can still ban from any other report (`src/app/admin.tsx`,
   `e2e/moderation.spec.ts`; fail-first: two Ban buttons where one was wanted).
+- A deleted tour's open reports now close with it, by a trigger on `tours`, so `/admin` never keeps a tour report
+  with nothing left to act on; reports already left open on deleted tours close when the migration runs
+  (`0060_close_tour_reports.sql`, `test52.sql`; fail-first: the queue still held the report). Reaches DEV with the
+  next push.
 
 ALL PARTS COMPLETE
