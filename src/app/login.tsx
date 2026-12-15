@@ -50,7 +50,11 @@ export default function Login() {
         <Text style={s.text}>Check {email.trim()} for your sign-in link, then come back to this tab.</Text>
       ) : (
         <>
-          <TextInput style={s.input} placeholder="you@example.com" placeholderTextColor={c.dim} autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} onSubmitEditing={send} />
+          {/* Shown above the box, as a placeholder vanishes once someone types; the box carries the same name. */}
+          <View style={{ gap: 4 }}>
+            <Text aria-hidden style={[s.text, { fontWeight: '600' }]}>Your email</Text>
+            <TextInput accessibilityLabel="Your email" style={s.input} placeholder="you@example.com" placeholderTextColor={c.dim} autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} onSubmitEditing={send} />
+          </View>
           {error && <Text style={s.error} role="alert">{error}</Text>}
           <Button title="Email me a link" busy={busy} disabled={!/^\S+@\S+\.\S+$/.test(email.trim())} onPress={send} />
           <Text style={s.dim}>By signing in you agree to the <Link href="/about" style={s.link}>rules</Link>. You must be 13 or older.</Text>

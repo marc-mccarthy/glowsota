@@ -2563,7 +2563,6 @@ PART 4 COMPLETE
 - A banned account's next write is refused with "Sign in with your email to do this".
 - The 31st comment in an hour shows the raw "comment limit reached, try again later"; say "You can post 30 comments
   an hour. Try again later." A comment typed while signed out is gone after the sign-in round trip.
-- The sign-in email box has no label of its own (its placeholder stands in as its name).
 - Sign out signs out every device the account uses (`auth.signOut()` defaults to `scope: 'global'`); consider
   `scope: 'local'`.
 - A planned route can show a few minutes over its time limit (60 min planned as "1 hr 3 min"): `planRoute` fits stops
@@ -2899,5 +2898,7 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
 - The add form's "Saving the display" and "Uploading photo 1 of 2" now sit in a status region that waits on the page,
   so a screen reader hears each step (`src/app/add.tsx`, `e2e/beta.spec.ts`; fail-first: no status held "Saving the
   display" while the post was held back). Checked in the e2e test only: on DEV it would post a real display.
+- The sign-in email box now has a name, "Your email", shown above it and given to the box, as the add form's fields
+  do (`src/app/login.tsx`, `e2e/beta.spec.ts`; fail-first: no "Your email" on the page).
 
 ALL PARTS COMPLETE

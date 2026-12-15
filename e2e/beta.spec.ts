@@ -57,7 +57,8 @@ test.describe('sign-in gate', () => {
     await expect(page.getByText('Sign in to post')).toBeVisible();
 
     const send = page.getByRole('button', { name: 'Email me a link' });
-    await page.getByPlaceholder('you@example.com').fill('not-an-email');
+    await expect(page.getByText('Your email', { exact: true }), 'the box keeps its name once someone types').toBeVisible();
+    await page.getByRole('textbox', { name: 'Your email' }).fill('not-an-email');
     await expect(send).toBeDisabled();
     await page.getByPlaceholder('you@example.com').fill('family@example.com');
     const otp = page.waitForRequest((r) => r.url().includes('/auth/v1/otp'));
