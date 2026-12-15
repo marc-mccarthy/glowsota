@@ -223,6 +223,14 @@ for (const url of ['/login?next=/add', '/about']) {
   });
 }
 
+test('page /about on a short screen, where its text scrolls', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await mockBackend(page);
+  await page.goto('/about');
+  await page.waitForTimeout(1_000);
+  await expectNoViolations(page);
+});
+
 // 2.4.7: every stop on the Tab path shows where focus is.
 async function tabWithoutRing(page: Page, stops: number) {
   const bare: string[] = [];

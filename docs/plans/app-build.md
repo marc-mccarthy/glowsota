@@ -2585,8 +2585,6 @@ PART 4 COMPLETE
   keeps the title of the page first loaded: "Lit & Found", or the Worker's title for a shared link.
 - Main map on phones: the open map credits box covers the top left of the map, pins included, until the first drag
   closes it (`AttributionControl({ compact: true })` in `Map.web.tsx`).
-- `/about` on a short screen (320 x 640): its scroll area holds nothing focusable, so a browser that does not focus
-  scroll areas itself cannot scroll it by keyboard (Firefox and current Chrome do; axe's scrollable-region-focusable).
 - Worker: an unknown path such as `/xyz` answers 200 with the plain app page and no `noindex`, so a search engine
   can keep a mistyped link that the app shows as "Page not found".
 
@@ -2909,5 +2907,8 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
 - Light hunt: "+ Add a player" now puts the typing in the new name box (`autoFocus` on every box after the first,
   which only that button adds; `src/components/LightHunt.tsx`, `e2e/hunt.spec.ts`; fail-first: the new box was not
   focused). The status bar half is native and stays in Later.
+- `/about`'s scroll area is now a named region ("About and rules") that Tab reaches, so a short screen scrolls by
+  keyboard in every browser, not only those that focus scroll areas themselves (`src/app/about.tsx`,
+  `e2e/a11y.spec.ts`; fail-first: axe's scrollable-region-focusable at 320 x 640).
 
 ALL PARTS COMPLETE
