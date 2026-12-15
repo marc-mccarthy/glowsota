@@ -155,4 +155,13 @@ describe('writes', () => {
     await deleteComment('c1', f.client);
     expect(f.eq).toHaveBeenCalledWith('id', 'c1');
   });
+
+  it("says a banned account is closed, rather than blaming a block or asking for an email", async () => {
+    const closed = { code: '42501', message: 'This account is closed for breaking the rules.' };
+    const f = fakeTable();
+    f.table.insert.mockResolvedValueOnce({ error: closed });
+    await expect(addComment('d1', 'u1', 'Hi', null, f.client)).rejects.toMatchObject({ message: 'This account is closed for breaking the rules.' });
+    const rpc = jest.fn().mockResolvedValueOnce({ error: closed });
+    await expect(reportItem('tour', 't1', 'spam', { rpc } as unknown as SupabaseClient)).rejects.toThrow('This account is closed for breaking the rules.');
+  });
 });

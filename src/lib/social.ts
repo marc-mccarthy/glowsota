@@ -51,8 +51,10 @@ export function threadComments(comments: DisplayComment[]): Thread[] {
 
 /** Row level security refuses a comment or follow when the listing's poster or owner blocked you. */
 export class Refused extends Error {}
-const refused = (error: { code?: string }, what: string) =>
-  error.code === '42501' ? new Refused(`You cannot ${what}.`) : error;
+/** The database's answer to a banned account, which says why on its own. */
+const CLOSED = 'This account is closed for breaking the rules.';
+const refused = (error: { code?: string; message?: string }, what: string) =>
+  error.code === '42501' && error.message !== CLOSED ? new Refused(`You cannot ${what}.`) : error;
 
 export const PERSON_REPORTS = [
   { key: 'offensive', label: 'Offensive name or posts' },
@@ -85,6 +87,7 @@ export async function reportItem(type: 'photo' | 'comment' | 'user' | 'tour', id
 
 function reportProblem(error: { code?: string; message: string }) {
   if (/report limit/.test(error.message)) return 'You have sent 20 reports today. Try again tomorrow.';
+  if (error.message === CLOSED) return CLOSED;
   if (error.code === '42501' || /login required/.test(error.message)) return 'Sign in with your email to report.';
   return 'Could not send the report. Check your connection and try again.';
 }

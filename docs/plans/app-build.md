@@ -2557,7 +2557,6 @@ PART 4 COMPLETE
 - A poster's own pending display offers "Report this listing" to its poster.
 - `/admin` report cards show raw codes (`wrong_address`, `my_home_remove`, `display`, `photo`); a display report does
   not name the display, a user report has no link to the profile, and report photos have no screen reader name.
-- A banned account's next write is refused with "Sign in with your email to do this".
 - The 31st comment in an hour shows the raw "comment limit reached, try again later"; say "You can post 30 comments
   an hour. Try again later." A comment typed while signed out is gone after the sign-in round trip.
 - Sign out signs out every device the account uses (`auth.signOut()` defaults to `scope: 'global'`); consider
@@ -2910,5 +2909,10 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
 - `/about`'s scroll area is now a named region ("About and rules") that Tab reaches, so a short screen scrolls by
   keyboard in every browser, not only those that focus scroll areas themselves (`src/app/about.tsx`,
   `e2e/a11y.spec.ts`; fail-first: axe's scrollable-region-focusable at 320 x 640).
+- A banned account's post, claim, comment or report now says "This account is closed for breaking the rules." until
+  its sign-in expires, instead of "Sign in with your email to do this" or, for a comment, a raw row-security error
+  (`0062_banned_writes.sql`: `refuse_if_banned` in the shared guest refusal, `post_display` and `request_claim`, and
+  that refusal now also on comments; `src/lib/social.ts` lets the message through; `test54.sql`,
+  `src/lib/social.test.ts`; fail-first: both). Reaches DEV with the next push.
 
 ALL PARTS COMPLETE
