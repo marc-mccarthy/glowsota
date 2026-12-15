@@ -2587,6 +2587,7 @@ PART 4 COMPLETE
 - An email account's map count includes pins up to about 130 m past the screen edge ("356 displays" where the
   signed-out map says 349): `displays_in_bbox` tests the view as a geography box, which is wider than the
   longitude and latitude box the files are cut by.
+- With only a season other than Christmas chosen, the map line says "27 matching displays", as if a filter were on.
 
 ## Owner checklist
 
@@ -2809,5 +2810,15 @@ Slice by slice, deepest risk first; the tracker is `docs/plans/qa-sweep.md`.
   a cluster tap zoomed in; the map key opened, listed every color and closed with Escape; the heat map drew one
   `display_heat` call with the halos labeled and went off again; two stars made "Trending tonight near you" show
   "2 people tonight" for both kinds of visitor within one 5-minute refresh. No blocking bug.
+- Search, filters and seasons (deep): display names (nearest first, a display opening in the panel and flying to
+  zoom 16), a city, an address from Photon, ArrowDown and Enter, "Type at least 3 letters.", "Nothing found for …",
+  the result count read out, Clear search; `search_displays` keeps to live displays of this or last season and hides
+  blocked posters; drive-by then walk-through (one turns the other off, both in the link), top rated (100 from the
+  database, also signed out), and the season row (Halloween showing its 27 displays in view and its own near list)
+  all worked on DEV, on phone and desktop. Fixed: the map's search box never sent the season, so `search_displays`
+  answered with Christmas displays only and a Halloween, Easter or Fourth of July display could not be found by name;
+  the box now sends the map's season (`src/lib/search.ts`, `src/components/SearchBox.tsx`, `src/app/index.tsx`,
+  `src/lib/search.test.ts`, `e2e/search.spec.ts`; seen on DEV: "Pumpkin" finds Pumpkin Patch House with Halloween
+  on).
 
 ALL PARTS COMPLETE

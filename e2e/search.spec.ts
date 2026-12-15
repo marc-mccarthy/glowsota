@@ -29,6 +29,19 @@ test('a display found by name opens in the panel', async ({ page }) => {
   await expect.poll(() => at(page)).toBe('44.95000,-93.25000,16.00');
 });
 
+test('with another season on, search finds that season\'s displays', async ({ page }) => {
+  const asked: Record<string, unknown>[] = [];
+  const PUMPKIN = { ...SHOW, slug: 'pumpkin-patch-house', title: 'Pumpkin Patch House' };
+  unmocked = await mockBackend(page, {
+    displays_in_bbox: [PIN],
+    search_displays: (args) => (asked.push(args), args.p_season === 'halloween' ? [PUMPKIN] : []),
+  }, () => []);
+  await page.goto('/?at=44.97000,-93.20000,13.00&f=halloween');
+  await box(page).fill('pumpkin');
+  await expect(page.getByRole('option', { name: 'Pumpkin Patch House, Minneapolis' })).toBeVisible();
+  expect(asked.at(-1)).toMatchObject({ p_query: 'pumpkin', p_season: 'halloween' });
+});
+
 test('a city named in full comes first and the keyboard moves through the list', async ({ page }) => {
   unmocked = await mockBackend(page, { displays_in_bbox: [PIN], search_displays: [{ ...SHOW, title: 'Lights of Edina' }] }, () => [EDINA]);
   await ready(page);

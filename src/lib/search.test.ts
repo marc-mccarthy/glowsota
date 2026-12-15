@@ -70,6 +70,12 @@ describe('searchAll', () => {
     expect(s.geocoder.search).toHaveBeenCalledWith('123 maple', MPLS, signal);
   });
 
+  it('looks for displays of the season the map shows', async () => {
+    const s = sources();
+    await searchAll('pumpkin', MPLS, s, undefined, 'halloween');
+    expect(s.displays).toHaveBeenCalledWith('pumpkin', MPLS, undefined, 'halloween');
+  });
+
   it('uses the geocoder for addresses outside the Twin Cities and for names', async () => {
     const s = sources();
     await searchAll('123 maple', DENVER, s);

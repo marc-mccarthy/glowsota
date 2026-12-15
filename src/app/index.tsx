@@ -332,7 +332,7 @@ export default function MapScreen() {
       {phone ? (
         <View style={{ position: 'absolute', top: 8 + topInset, left: 12, right: 12, zIndex: 2 }}>
           {/* About five rows, so the list stays above a phone keyboard. */}
-          <SearchBox near={center} onChoose={choose} onClear={clearSearch} listHeight={Math.min(290, height * 0.4)} floating />
+          <SearchBox near={center} season={filters.season} onChoose={choose} onClear={clearSearch} listHeight={Math.min(290, height * 0.4)} floating />
           <View style={{ marginTop: 8 }}>
             <FilterBar filters={filters} onChange={changeFilters} floating />
           </View>
@@ -342,7 +342,7 @@ export default function MapScreen() {
           testID="side-panel"
           style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: PANEL_WIDTH, borderRightWidth: 1, borderColor: c.line, backgroundColor: c.bg }}>
           <View style={{ padding: 16, gap: 12, borderBottomWidth: 1, borderColor: c.line }}>
-            <SearchBox near={center} onChoose={choose} onClear={clearSearch} listHeight={height - 200} />
+            <SearchBox near={center} season={filters.season} onChoose={choose} onClear={clearSearch} listHeight={height - 200} />
             <FilterBar filters={filters} onChange={changeFilters} />
             {header}
           </View>
