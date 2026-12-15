@@ -78,12 +78,14 @@ function ClaimForm({ displayId, run, busy, close }: { displayId: string; run: Pr
 export function ClaimListing({ display: d, needEmail, run, busy, note }: Props) {
   const [open, setOpen] = useState(false);
   const state = claimState(d);
+  // Right after sending, "Claim sent" says it; the waiting note would say the same again.
+  const justSent = note?.spot === 'claim' && !note.error;
   if (!state.canClaim && !state.text) return null;
 
   return (
     <View>
       <View style={{ gap: 8 }}>
-        {state.text && <Text style={[s.card, s.text]}>{state.text}</Text>}
+        {state.text && !justSent && <Text style={[s.card, s.text]}>{state.text}</Text>}
         {state.canClaim && !open && (
           <Pressable
             accessibilityRole="button"

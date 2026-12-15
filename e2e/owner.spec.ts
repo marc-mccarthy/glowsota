@@ -63,8 +63,10 @@ test.describe('claiming a listing', () => {
     expect(files.public).toEqual([]);
     expect(claims).toEqual([{ p_display: DETAIL.id, p_photo_path: files.uploaded[0], p_note: 'We put these up every year' }]);
     expect(files.deleted).toEqual([]);
-    await expect(page.getByText('Your claim is waiting for review. We check claims within 24 hours.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Is this your home or place? Claim it' })).toHaveCount(0);
+    await expect(page.getByText('Your claim is waiting for review. We check claims within 24 hours.'), 'one note, not two saying the same').toHaveCount(0);
+    await page.reload();
+    await expect(page.getByText('Your claim is waiting for review. We check claims within 24 hours.'), 'the waiting note on a later visit').toBeVisible();
   });
 
   test('a visitor without an email account is sent to sign in first', async ({ page }) => {

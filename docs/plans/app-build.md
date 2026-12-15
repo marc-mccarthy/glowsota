@@ -2532,7 +2532,6 @@ PART 4 COMPLETE
 - Light hunt (apps): the hunt's content scrolls under the phone's status bar.
 - On Android the route and tour pages offer "Apple Maps" links, which open in the browser there.
 - The add form closes on the phone's Back button without asking, losing what was typed.
-- After sending a claim, the display shows two notes saying nearly the same thing ("waiting for review" and "Claim sent").
 - Alerts: no quiet hours, so a 2 am check-in alerts at 2 am; send only in the evening once displays carry a time zone.
 - Alerts: a display that is followed and also on a saved tour sends two alerts for one check-in; no cap per person per night.
 - Alerts: an alert is marked sent before Expo answers, so a failed request loses that night's alert; push receipts are
@@ -2925,5 +2924,8 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
 - Place search now leaves out Photon matches outside the US (Photon tags each with its country; "Minnehaha Falls"
   no longer lists New South Wales or Ontario), still ranked near the map (`src/lib/geocoder.ts`,
   `src/lib/geocoder.test.ts`; fail-first: Toronto and Leeds were kept).
+- Right after a claim is sent, the display shows only "Claim sent. We check claims within 24 hours."; the waiting
+  note shows on later visits (`src/components/ClaimListing.tsx`; `e2e/owner.spec.ts` now expects one note where it
+  expected both; fail-first: the waiting note was there too).
 
 ALL PARTS COMPLETE
