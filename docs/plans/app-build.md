@@ -2571,6 +2571,14 @@ PART 4 COMPLETE
   `scope: 'local'`.
 - A planned route can show a few minutes over its time limit (60 min planned as "1 hr 3 min"): `planRoute` fits stops
   with the router's time table but shows the drawn path's time, and the two differ.
+- The Tonight card does not appear at 4 p.m. on a map left open since the afternoon; `isEvening(new Date())` in
+  `src/app/index.tsx` is read only when the screen draws again (a pan or a reload).
+- On the web the Tonight card waits while the location prompt is open, and Firefox never answers a prompt closed by
+  clicking away, so the card never shows there (`located.state === 'asking'` in `src/app/index.tsx`).
+- The route solver's greedy first step can spend a 60-minute loop on one far display: from Stillwater at 10 miles the
+  Tonight card drove 43 minutes to one display in Somerset, WI, with dozens in White Bear Lake as near.
+- On a 320 x 700 phone, "Not tonight" drops the sheet to its plain peek, so "Hidden until tomorrow." and the focused
+  Undo sit just below the screen edge (keep `TONIGHT_PEEK` while `justHidden`).
 
 ## Owner checklist
 
@@ -2760,5 +2768,13 @@ Slice by slice, deepest risk first; the tracker is `docs/plans/qa-sweep.md`.
   location first, then plans with it); the router down (estimated times with the maps-app note); and the Google and
   Apple Maps parts (two parts each, the first ending at stop 9) all worked on DEV, on phone and desktop. Around home
   is the same path with the saved home (slice 13). No blocking bug.
+- Tonight card (deep, the browser clock set to the evening): no card before 4 p.m.; after it, a 60-minute drive for
+  the most lights from the family's location ("home by") or, with location refused, the map center ("back by", planned
+  again once the map moved more than a mile); "Leave at" before dusk; a cold night's line with only driving in the
+  planner; nothing within 5 miles and "Look 10 miles out"; a failed plan and Try again; a display reported dark and
+  one past its end date both left off the route; Go starting drive mode on the same stops back to the start; Change
+  opening the planner with the card's settings; Not tonight with focus on Undo, Undo by keyboard, the night kept
+  through a reload and the card back the next evening; signed out and as an email account, on phone, 320 px and
+  desktop, and by keyboard, all worked on DEV. No blocking bug; four findings went to Later.
 
 ALL PARTS COMPLETE
