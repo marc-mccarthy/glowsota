@@ -132,7 +132,15 @@ test.describe('add a display', () => {
     await page.getByRole('button', { name: 'Lights off: All night' }).click();
     await expect(page.getByRole('button', { name: 'Lights on: 5:30 pm' })).toHaveAttribute('aria-pressed', 'true');
 
+    let release!: () => void;
+    const held = new Promise<void>((done) => (release = done));
+    await page.route('**/rest/v1/rpc/post_display', async (route) => {
+      await held;
+      await route.fallback();
+    });
     await post.click();
+    await expect(page.getByRole('status').filter({ hasText: 'Saving the display' }), 'a screen reader hears the post saving').toBeAttached();
+    release();
     await expect(page.getByRole('alert').filter({ hasText: 'This display is already on the map.' }), 'a screen reader hears the refusal').toBeVisible();
     await expect(page.getByRole('link', { name: 'Open it to add your photos' })).toHaveAttribute('href', '/d/maple-street-lights');
     expect(created).toHaveLength(1);

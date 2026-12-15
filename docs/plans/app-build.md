@@ -2550,8 +2550,6 @@ PART 4 COMPLETE
 - Add form on phones: the map controls sit 116 px down on every map (`CONTROL_CSS` in `Map.web.tsx`), so on the add
   form's small map the open credits box covers the centre where a searched place lands, and a tap there opens the
   credits instead of placing the pin; start the controls at the top on maps with nothing floating over them.
-- Add form: "Saving the display" and "Uploading photo 1 of 2" are not in a status region, so a screen reader hears
-  nothing while a post is saving.
 - Add form: after a search fills the address, a tap far away with no address point within 40 m moves the pin but keeps
   the searched address; consider clearing it after a long move.
 - Address search falls back to Photon worldwide, so a Twin Cities address can list matches in Canada, England or India;
@@ -2898,5 +2896,8 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
   with nothing left to act on; reports already left open on deleted tours close when the migration runs
   (`0060_close_tour_reports.sql`, `test52.sql`; fail-first: the queue still held the report). Reaches DEV with the
   next push.
+- The add form's "Saving the display" and "Uploading photo 1 of 2" now sit in a status region that waits on the page,
+  so a screen reader hears each step (`src/app/add.tsx`, `e2e/beta.spec.ts`; fail-first: no status held "Saving the
+  display" while the post was held back). Checked in the e2e test only: on DEV it would post a real display.
 
 ALL PARTS COMPLETE

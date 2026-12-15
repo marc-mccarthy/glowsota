@@ -224,9 +224,12 @@ export default function AddScreen() {
         </View>
       )}
       {error && <Text style={s.error} role="alert">{error}</Text>}
-      {progress && <Text style={s.dim}>{progress}</Text>}
       {need && (form.spot || form.title) ? <Text style={s.dim}>{need}</Text> : null}
-      <Button title="Post display" busy={busy} disabled={!!need} onPress={submit} />
+      {/* The status region waits on the page, so each step put in it is read out; it adds no gap while empty. */}
+      <View>
+        <View role="status">{progress ? <Text style={[s.dim, { marginBottom: 12 }]}>{progress}</Text> : null}</View>
+        <Button title="Post display" busy={busy} disabled={!!need} onPress={submit} />
+      </View>
       <Text style={s.dim}>Your first posts are reviewed before they show on the map.</Text>
       {mine && <Text style={s.dim}>Once it is on the map, claim it from its page with a code photo to get the nightly on and off switch.</Text>}
     </ScrollView>
