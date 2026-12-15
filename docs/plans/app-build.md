@@ -2525,8 +2525,6 @@ PART 4 COMPLETE
 - Native map: a fitted route can put numbered stops under the search box and filter chips; the fit's top padding leaves
   out the floating search and chips (seen on Android with "Best route here").
 - No test checks that `geocoder.ts`, `router.ts` and `weather.ts` default to `outsideFetch` (their tests inject a fetcher); only the emulator check covers the wiring.
-- After a save or follow on a display, your profile's Saved and Follow lists keep their old copy until the profile is
-  opened afresh (the apps keep the profile screen under the display; nothing refreshes `my-social`).
 - A DEV app shares PROD-site links, so a DEV-only display opens as not found (`siteOrigin`, `src/lib/display.ts`); choose
   the site per variant once DEV has a public address.
 - iPhone: `Share.share` gets both `message` and `url`, which some share targets show twice; check on an iPhone build.
@@ -2923,5 +2921,8 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
   now names the listing for display and photo reports (`0063_queue_report_names.sql`, `test55.sql`,
   `src/lib/queue.ts` and its test, `src/app/admin.tsx`, `e2e/moderation.spec.ts`; fail-first: all three). Reaches
   DEV with the next push; until then a DEV display report reads "Listing, no longer there".
+- After a save or follow on a display, your profile's Saved and Follow lists now catch up: every display action marks
+  `my-social` stale, as the profile can stay open under the display (the web does this too; `src/components/DisplayView.tsx`,
+  `e2e/social.spec.ts`; fail-first: the unfollowed display was still listed after Back).
 
 ALL PARTS COMPLETE

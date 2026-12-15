@@ -72,7 +72,10 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
   useEffect(() => track('display_opened'), [slug]);
   const d = q.data;
 
-  const refresh = () => Promise.all([q.refetch(), qc.invalidateQueries({ queryKey: ['pins'] }), qc.invalidateQueries({ queryKey: ['near'] })]);
+  // Your profile can stay open under this page, so its saved and followed lists are marked stale too.
+  const refresh = () => Promise.all([
+    q.refetch(), qc.invalidateQueries({ queryKey: ['pins'] }), qc.invalidateQueries({ queryKey: ['near'] }), qc.invalidateQueries({ queryKey: ['my-social'] }),
+  ]);
   const toLogin = () => router.push(loginHref(returnTo) as Href);
   // Posting needs an email account; starring and check-ins sign a visitor in anonymously instead.
   const needEmail = () => {

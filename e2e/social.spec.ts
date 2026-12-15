@@ -321,3 +321,27 @@ test('a comment typed while signed out is still in the box after signing in', as
   await page.reload();
   await expect(page.getByRole('textbox', { name: 'Your comment' }), 'the kept text is used once').toHaveValue('');
 });
+
+test('your profile lists catch up after a follow changes on a display opened from them', async ({ page }) => {
+  await signIn(page);
+  let following = true;
+  unmocked = await mockBackend(page, {
+    profile_detail: ME,
+    my_social: () => ({ ...SOCIAL, following: following ? SOCIAL.following : [] }),
+    display_detail: () => ({ ...DETAIL, following }),
+  }, () => [], {
+    '/rest/v1/display_follows': (method) => {
+      following = method === 'POST';
+      return { status: method === 'POST' ? 201 : 204 };
+    },
+  });
+  await page.goto(`/u/${MY_HANDLE}`);
+  // The last of two: your own displays list it first, then Displays you follow.
+  const listed = page.getByRole('link', { name: /^Maple Street Lights.*Minneapolis/ }).last();
+  await expect(listed).toBeVisible();
+  await listed.click();
+  await page.getByRole('button', { name: 'Following this display. Tap to stop.' }).click();
+  await expect(page.getByRole('button', { name: 'Follow this display' })).toHaveAttribute('aria-pressed', 'false');
+  await page.goBack();
+  await expect(page.getByText('Follow a display to keep up with it here.')).toBeVisible();
+});
