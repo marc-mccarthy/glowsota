@@ -14,11 +14,11 @@ type PinRow = [string, string, string, number, number, LitState, boolean, number
 export type PinsFile = { at: number; rows: PinRow[] | null };
 export type StatusFile = { at: number; lit: string[]; dark: string[] };
 /** A display's own freshest state, from opening it, such as after the visitor checks in or stars it. */
-export type Fresh = { id: string; lit_state: LitState; like_count: number; at: number };
+export type Fresh = { id: string; lit_state: LitState; confirmed: boolean; like_count: number; at: number };
 
 /** Dated by the server's clock, which also dates the files, so a phone clock that is off cannot reorder the news. */
 export function freshOf(d: DisplayDetail, fetchedAt: number): Fresh {
-  return { id: d.id, lit_state: d.lit_state, like_count: d.like_count, at: d.as_of ?? fetchedAt };
+  return { id: d.id, lit_state: d.lit_state, confirmed: d.confirmed, like_count: d.like_count, at: d.as_of ?? fetchedAt };
 }
 
 export function mapFileUrl(name: string, base: string = process.env.EXPO_PUBLIC_SUPABASE_URL ?? ''): string {
@@ -74,10 +74,11 @@ export function livePins(pins: Pin[], pinsAt: number, status: StatusFile | undef
     let next = pin;
     if (lit && dark) {
       const state: LitState = lit.has(pin.id) ? 'lit' : dark.has(pin.id) ? 'dark' : 'unknown';
-      if (state !== pin.lit_state) next = { ...next, lit_state: state };
+      // Lit tonight means seen this season, so the pin is no longer faded.
+      if (state !== pin.lit_state) next = { ...next, lit_state: state, confirmed: pin.confirmed || state === 'lit' };
     }
     const own = fresh[pin.id];
-    if (own && own.at > newest) next = { ...next, lit_state: own.lit_state, like_count: own.like_count };
+    if (own && own.at > newest) next = { ...next, lit_state: own.lit_state, confirmed: own.confirmed, like_count: own.like_count };
     if (litOnly && next.lit_state !== 'lit') continue;
     out.push(next);
     if (out.length === MAX_PINS) break;

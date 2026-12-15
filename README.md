@@ -121,7 +121,7 @@ supabase/migrations 0001_init.sql (schema, policies, functions), 0002_storage.sq
 supabase/tests      stubs + tests for plain Postgres; migrate.sh makes a fresh local database with every migration; scale.sql (the query timings)
 scripts/            copy-map-worker.js (runs before pnpm web and build:web), build-loop.mjs, load-addresses.sh, load-streets.sh, scale-check.sh (query timings at 100,000 displays), pull-places.mjs and load-places.mjs (guide places), seed-demo.mjs (+ demo-content.mjs word lists), eas-env.mjs (copies the app settings into EAS), db.mjs and projects.mjs (shared by the data scripts)
 data/               givemethemike-2026.json (the guide's places, each marked public or not)
-docs/               build-prompt.md (the build loop's brief), design.md (colors, type, layout, components, states), plans/app-build.md (its progress log), feature-ideas.md (ranked feature ideas not yet in the design)
+docs/               build-prompt.md (the build loop's brief), design.md (colors, type, layout, components, states), plans/app-build.md (its progress log), plans/qa-sweep.md (which app slices the QA sweep has tested on DEV, and how deeply), feature-ideas.md (ranked feature ideas not yet in the design)
 ```
 
 ## Address data (optional for the beta)
