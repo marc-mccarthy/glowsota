@@ -135,3 +135,11 @@ test('Directions, the website and the guide open in a new tab, so the app stays 
   await expect(page).toHaveURL(/\/d\/maple-street-lights$/);
   await expect(page.getByText('123 Maple St, Minneapolis')).toBeVisible();
 });
+
+test('a poster sees no "Report this listing" on their own display while it waits for review', async ({ page }) => {
+  await signIn(page);
+  unmocked = await mockBackend(page, { display_detail: { ...DETAIL, mine: true, status: 'pending' } });
+  await page.goto('/d/maple-street-lights');
+  await expect(page.getByText('123 Maple St', { exact: false }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Report this listing' })).toHaveCount(0);
+});

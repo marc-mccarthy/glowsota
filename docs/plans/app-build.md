@@ -2552,7 +2552,6 @@ PART 4 COMPLETE
   the searched address; consider clearing it after a long move.
 - Address search falls back to Photon worldwide, so a Twin Cities address can list matches in Canada, England or India;
   limit Photon to the US or Minnesota, or rank by distance.
-- A poster's own pending display offers "Report this listing" to its poster.
 - `/admin` report cards show raw codes (`wrong_address`, `my_home_remove`, `display`, `photo`); a display report does
   not name the display, a user report has no link to the profile, and report photos have no screen reader name.
 - Sign out signs out every device the account uses (`auth.signOut()` defaults to `scope: 'global'`); consider
@@ -2918,5 +2917,7 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
   Storage answer in a shape the code does not expect (which showed "(data ?? []).map is not a function"), and logs the
   real error; signing out after a finished deletion stays outside it (`src/lib/account.ts`,
   `src/lib/account.test.ts`; fail-first: the raw message).
+- A poster no longer sees "Report this listing" on their own display while it waits for review, as it is not public
+  yet (`src/components/DisplayView.tsx`, `e2e/display.spec.ts`; fail-first: the button was there).
 
 ALL PARTS COMPLETE

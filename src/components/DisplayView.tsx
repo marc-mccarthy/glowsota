@@ -299,12 +299,15 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
         <ClaimListing display={d} needEmail={needEmail} run={run} busy={busy} note={note} />
 
         <View>
-          <Pressable
-            accessibilityRole="button"
-            aria-expanded={reporting}
-            onPress={() => !needEmail() && setReporting((v) => !v)}
-            style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
-            <Text style={[s.dim, { textDecorationLine: 'underline' }]}>Report this listing</Text></Pressable>
+          {/* A poster's own display still waiting for review is not public yet, so there is nothing to report. */}
+          {!(d.mine && d.status === 'pending') && (
+            <Pressable
+              accessibilityRole="button"
+              aria-expanded={reporting}
+              onPress={() => !needEmail() && setReporting((v) => !v)}
+              style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+              <Text style={[s.dim, { textDecorationLine: 'underline' }]}>Report this listing</Text></Pressable>
+          )}
           {reporting && (
             <View style={[s.card, { marginTop: 12 }]}>
               {REASONS.map((r) => <Button key={r.key} title={r.label} ghost busy={busy === 'report'} onPress={() => report(r.key)} />)}
