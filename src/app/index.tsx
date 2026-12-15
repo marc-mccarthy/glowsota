@@ -326,7 +326,8 @@ export default function MapScreen() {
     </>
   );
 
-  const heights = snapHeights(height, tonightStart ? TONIGHT_PEEK : PEEK);
+  // "Hidden until tomorrow." and its Undo take the card's place, so the sheet keeps the card's peek height for them.
+  const heights = snapHeights(height, tonightStart || (tonight.hidden && tonight.justHidden) ? TONIGHT_PEEK : PEEK);
   return (
     <View style={s.screen}>
       {/* Search comes first in Tab and swipe order, as it is first on screen. On phones it sits above the sheet's full

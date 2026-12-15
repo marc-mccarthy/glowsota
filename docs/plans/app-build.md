@@ -2553,8 +2553,6 @@ PART 4 COMPLETE
   with the router's time table but shows the drawn path's time, and the two differ.
 - The route solver's greedy first step can spend a 60-minute loop on one far display: from Stillwater at 10 miles the
   Tonight card drove 43 minutes to one display in Somerset, WI, with dozens in White Bear Lake as near.
-- On a 320 x 700 phone, "Not tonight" drops the sheet to its plain peek, so "Hidden until tomorrow." and the focused
-  Undo sit just below the screen edge (keep `TONIGHT_PEEK` while `justHidden`).
 - Drive mode: where stops sit closer than 150 m (a street of lit houses), each new location moves the card on, so
   it can name a stop two or three ahead while the family is still at the first (`arrive` in `src/lib/drive.ts`).
 - An email account's map count includes pins up to about 130 m past the screen edge ("356 displays" where the
@@ -2932,5 +2930,8 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
   from the map center and Near me stops saying "Finding your location…", and a late answer still counts
   (`src/lib/location.ts`, `src/lib/location.test.ts`; fail-first: still "asking" after 21 s). The native map's own
   Show my location stays in Later.
+- On a 320 x 700 phone, "Hidden until tomorrow." and its Undo now stay on the screen after "Not tonight": the sheet
+  keeps the card's peek height while they show (`src/app/index.tsx`, `e2e/tonight.spec.ts`; fail-first: Undo was
+  off the screen in the desktop browser at that size).
 
 ALL PARTS COMPLETE
