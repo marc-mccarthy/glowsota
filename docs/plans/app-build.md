@@ -2564,6 +2564,8 @@ PART 4 COMPLETE
   not name the display, a user report has no link to the profile, and report photos have no screen reader name.
 - `/admin`: an owner's removal report offers to ban the person who first posted the home.
 - A banned account's next write is refused with "Sign in with your email to do this".
+- The 31st comment in an hour shows the raw "comment limit reached, try again later"; say "You can post 30 comments
+  an hour. Try again later." A comment typed while signed out is gone after the sign-in round trip.
 
 ## Owner checklist
 
@@ -2730,5 +2732,14 @@ Slice by slice, deepest risk first; the tracker is `docs/plans/qa-sweep.md`.
   report; a spam, wrong-address or other removal leaves the address open, as an opt-out tells later posters the
   residents asked not to be listed and stops them ever listing (`src/app/admin.tsx`, `e2e/moderation.spec.ts`; seen
   on DEV: a spam removal left no opt-out, a homeowner's removal left one).
+- Comments and social (deep): signed out, Post, Report and Block go to sign-in and back; posting, the two-tap Delete
+  (disarmed after 4 seconds, "Comment deleted." announced), reporting a comment and a person, blocking a commenter
+  from a comment (their comment hidden, listed on `/me` and their profile) and unblocking from the profile, following
+  a person and a display (pressed state, listed on `/me`), the owner's reply (shown as "The owner", focus moves to the
+  reply box) and the owner deleting a comment (its replies go with it, by `comments_reply_to_fkey`), the `/me` name
+  rules (too short, `user_`, reserved, taken, a blocked word, spaces, saved lowercased) and the 30 comments an hour
+  limit all worked on DEV, on phone, 320 px and desktop. An owner's block does not stop comments on their home, by the
+  0030 design (a block never touches a home, so it cannot reveal who owns it); the owner can still delete them. No
+  blocking bug.
 
 ALL PARTS COMPLETE
