@@ -1,13 +1,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type Href, router } from 'expo-router';
-import { type ReactNode, useEffect, useState } from 'react';
-import { ActivityIndicator, Animated, Pressable, ScrollView, Text, TextInput, View, type ViewStyle } from 'react-native';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, type HostInstance, Pressable, ScrollView, Text, TextInput, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NightButton } from '@/components/NightButton';
 import { useAnnounce } from '@/lib/announce';
 import { readTrip, TRIP_KEY } from '@/lib/drive';
+import { moveFocus } from '@/lib/focus';
 import {
   carCode, claimHouse, cleanCode, cleanNames, codeSize, favoriteChoices, finish, type Hunt, HUNT_KEY, isCode, item, lastClaimer, lineCount,
   mark, MAX_NAME, MAX_PLAYERS, type Mode, MODES, newCode, nameSize, newHunt, pickedIds, pickFavorite, pictureSize, readHunt, type Size, starFavorites, undoHouse,
@@ -63,6 +64,15 @@ export function LightHunt() {
     queryFn: async () => readTrip(await AsyncStorage.getItem(TRIP_KEY)),
   });
   const stops = trip.data?.stops ?? [];
+  const back = useRef<HostInstance>(null);
+  const view = hunt.isPending ? 'loading' : hunt.isError ? 'error' : !hunt.data ? 'setup' : hunt.data.ended ? 'end' : 'play';
+  const shown = useRef(view);
+  // Start, Finish, Keep playing and New hunt each replace the screen they sit on, so focus goes to the top of the new one.
+  useEffect(() => {
+    if (shown.current === view) return;
+    if (shown.current !== 'loading') moveFocus(back.current);
+    shown.current = view;
+  }, [view]);
 
   let body: ReactNode;
   if (hunt.isPending) {
@@ -88,7 +98,7 @@ export function LightHunt() {
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: 16, paddingTop: 16 + insets.top, paddingBottom: 16 + insets.bottom, gap: 14, maxWidth: 560, width: '100%', alignSelf: 'center' }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
           <Text role="heading" aria-level={1} style={h1}>Light hunt</Text>
-          <NightButton title="Back" label="Back: leave the light hunt" onPress={leave} />
+          <NightButton ref={back} title="Back" label="Back: leave the light hunt" onPress={leave} />
         </View>
         {body}
       </ScrollView>

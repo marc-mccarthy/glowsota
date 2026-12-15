@@ -2590,6 +2590,10 @@ PART 4 COMPLETE
 - With only a season other than Christmas chosen, the map line says "27 matching displays", as if a filter were on.
 - On the profile page, Remove my home is silent and keyboard focus falls back to the top of the page; the map's
   list now says "Removed your home." (`RemoveHome` takes `onRemoved`; `MyLists.tsx` passes none).
+- Light hunt: the squares (checkboxes) and the mode and favorite choices (radios) answer Enter but not Space, and the
+  radio groups have no arrow keys (`LightHunt.tsx`).
+- Light hunt favorites: two route stops with the same name show as two identical choices ("The Twinkle House"
+  twice), with nothing to tell them apart.
 
 ## Owner checklist
 
@@ -2843,5 +2847,16 @@ Slice by slice, deepest risk first; the tracker is `docs/plans/qa-sweep.md`.
   Try again recovers; phone, 320 px and desktop, and by keyboard, all worked on DEV. No blocking bug. Seen for slice
   16: at 320 px the top bar's long title (every city page, a display with a long name) makes the page scroll 9 px
   sideways.
+- Kids' light hunt (deep): the setup checks ("Add at least one player." for none or blank names, 20 letters, up to 4
+  players, removing one), Race on 3 × 3 with three players (different cards, 2 rare things each, the first line wins,
+  a later line cheers without taking the win, unmarking the winning square passes the win to the next card with a
+  line), Together on 4 × 4 (one card, 3 rare things, a diagonal line), Race another car (the code from one browser
+  typed lowercase in another gave player 1 the same 4 × 4 card; a short code refused), That's my house (turns,
+  counts, Undo naming whose claim), the game kept through a reload, favorites from a real 6-stop drive route opened
+  from drive mode, and the grown-up's star as an email account (a new star saved, one already there counted as done,
+  a changed pick ready to star again) all worked on DEV, on phone, 320 px and desktop. Fixed: Start, Finish, Keep
+  playing and New hunt each replaced the screen under the button just pressed, so keyboard and screen-reader focus
+  fell to the top of the page; focus now moves to the hunt's Back button at the top of the new screen, as the map
+  does with "Back to the map" (`src/components/LightHunt.tsx`, `e2e/hunt.spec.ts`).
 
 ALL PARTS COMPLETE

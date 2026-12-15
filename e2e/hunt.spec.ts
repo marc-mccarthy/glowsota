@@ -248,3 +248,22 @@ test('the pictures grow with the squares on a wide card and keep the phone size 
   else await expect.poll(size).toBe(34);
   await page.screenshot({ path: info.outputPath('hunt-card.png') });
 });
+
+test('starting, finishing, playing on and a new hunt each move focus to the top of the new screen', async ({ page }) => {
+  await openHunt(page);
+  const back = page.getByRole('button', { name: 'Back: leave the light hunt' });
+  await page.getByLabel('Player 1 first name').fill('Ava');
+  await page.getByRole('button', { name: 'Start the hunt' }).press('Enter');
+  await expect(page.getByRole('heading', { name: "Ava's card" })).toBeVisible();
+  await expect(back).toBeFocused();
+  await page.getByRole('button', { name: 'Finish the hunt' }).press('Enter');
+  await expect(page.getByRole('heading', { name: 'Pick a favorite stop' })).toBeVisible();
+  await expect(back).toBeFocused();
+  await page.getByRole('button', { name: 'Keep playing' }).press('Enter');
+  await expect(page.getByRole('heading', { name: "Ava's card" })).toBeVisible();
+  await expect(back).toBeFocused();
+  await page.getByRole('button', { name: 'Finish the hunt' }).press('Enter');
+  await page.getByRole('button', { name: 'Start a new hunt' }).press('Enter');
+  await expect(page.getByLabel('Player 1 first name')).toBeVisible();
+  await expect(back).toBeFocused();
+});
