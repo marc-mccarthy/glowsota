@@ -11,7 +11,7 @@ import { shareLink, shareNav, siteOrigin } from '@/lib/display';
 import { newTrip } from '@/lib/drive';
 import { formatAt } from '@/lib/mapView';
 import { loginHref } from '@/lib/next';
-import { routeSummary, type RouteStop } from '@/lib/route';
+import { routeSummary, type RouteStop, stopName } from '@/lib/route';
 import { router as routing, withTimeout } from '@/lib/router';
 import { reportItem, TOUR_REPORTS } from '@/lib/social';
 import { starLabel, starText, visitorSession } from '@/lib/stars';
@@ -103,6 +103,7 @@ export default function TourScreen() {
     run(`remove-${stop.kind}-${stop.id}`, async () => {
       await removeStop(t!.id, stop);
       await tour.refetch();
+      return `Took ${stopName(stop)} off the tour.`;
     });
   const destroy = () =>
     run('delete', async () => {

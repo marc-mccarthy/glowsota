@@ -2579,6 +2579,9 @@ PART 4 COMPLETE
   Tonight card drove 43 minutes to one display in Somerset, WI, with dozens in White Bear Lake as near.
 - On a 320 x 700 phone, "Not tonight" drops the sheet to its plain peek, so "Hidden until tomorrow." and the focused
   Undo sit just below the screen edge (keep `TONIGHT_PEEK` while `justHidden`).
+- A report on a tour its owner then deletes stays open in `/admin` (`admin_queue` left-joins `tours`), with nothing
+  left to act on but Dismiss.
+- After a tour stop is taken off, keyboard focus falls back to the top of the page (the change is now read out).
 
 ## Owner checklist
 
@@ -2776,5 +2779,15 @@ Slice by slice, deepest risk first; the tracker is `docs/plans/qa-sweep.md`.
   opening the planner with the card's settings; Not tonight with focus on Undo, Undo by keyboard, the night kept
   through a reload and the card back the next evening; signed out and as an email account, on phone, 320 px and
   desktop, and by keyboard, all worked on DEV. No blocking bug; four findings went to Later.
+- Tours (deep): saving a planned route (the suggested name, under 3 letters, a name with a link refused, spaces
+  trimmed, Enter saves), the tour page (route map, summary, by-line, Start into drive mode and End back to the tour,
+  Google and Apple Maps, a stop opening its display), star and unstar as an email account, Share copying the link,
+  Add to tour (one already on it, a new one placed beside its nearest stop), taking stops off down to one (Remove then
+  hides), the two-tap Delete (disarmed after 4 seconds), a deleted tour and a broken link saying "not available", a
+  signed-out visitor (no Remove or Delete, Report going to sign-in, the star's robot check and its time-out), another
+  account's star and spam report, popular tours in the planner 0.6 mi away, and blocking the author (the tour
+  becomes "not available", back after unblocking) all worked on DEV, on phone and desktop. Fixed: taking a stop off
+  was silent, as its Remove button left with the stop; it now says "Took Reindeer Yard off the tour." in the page's
+  status region (`src/app/tour/[id].tsx`, `e2e/tours.spec.ts`).
 
 ALL PARTS COMPLETE

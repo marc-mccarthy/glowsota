@@ -179,6 +179,20 @@ test('the owner takes a stop off and deletes the tour with a second tap', async 
   expect(deletes).toEqual(['DELETE']);
 });
 
+// 4.1.3: the Remove button goes away with its stop, so the change is read out from the status region.
+test('taking a stop off says so in the status region', async ({ page }) => {
+  await signIn(page);
+  let stops = STOPS;
+  await openTour(page, () => ({ ...TOUR, mine: true, stops }), {
+    remove_tour_stop: (args) => {
+      stops = stops.filter((s) => s.id !== args.p_id);
+      return null;
+    },
+  });
+  await page.getByRole('button', { name: 'Take Oak Avenue Glow off the tour' }).click();
+  await expect(page.getByTestId('tour-page').getByRole('status')).toHaveText('Took Oak Avenue Glow off the tour.');
+});
+
 test('a missing tour, a broken link and a failed load each say what happened', async ({ page }) => {
   await openTour(page, null);
   await expect(page.getByText('This tour is not available. Its owner may have deleted it.')).toBeVisible();
