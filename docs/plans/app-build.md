@@ -1,6 +1,6 @@
 # App build
 
-Created: 2026-12-09 · Last updated: 2026-12-11
+Created: 2026-12-09 · Last updated: 2026-12-14
 
 The progress log for `pnpm build-loop`. The brief, with the parts and rules, is
 `docs/build-prompt.md`. Sessions append below; the loop stops at the line `ALL PARTS COMPLETE`.
@@ -2651,5 +2651,22 @@ already have done it.
   (`sprites/ofm_f384`), which may be retired.
 - If a season's displays near 20,000 in one project, lower the map files' cap or split them by region (a full pins
   file is about 4 to 6 MB).
+
+### QA sweep on DEV (2026-12-14)
+
+Every screen driven with the Playwright CLI on DEV data, desktop and phone, signed out, as an email account, as an
+owner and as a moderator.
+
+- DECISION: the Data API's max rows is 5000 on DEV and PROD (was the default 1000), set through the management API.
+  `displays_in_bbox` answered 1,182 rows for a metro view but the API sent 1,000, so email accounts saw fewer pins than
+  signed-out visitors, and `display_heat`'s 5,000 cells were cut the same way.
+- DECISION: at the 2,000-pin drawing limit the map line says "Over 2000 displays here. Zoom in to see them all."
+  instead of "2000 displays, 0 lit tonight": the true count and its lit ones are unknown there.
+- DECISION: Directions, Website and Visit the guide open a new tab on the web (React Native's `Linking`), as every
+  other outside link does; `expo-linking` replaced the app page.
+- DECISION: an unknown path shows "Page not found" with Back to the map (`src/app/+not-found.tsx`), not Expo's
+  developer page and its route list.
+- DECISION: the add form keeps the tag pairs one-or-the-other, as the filters do (`toggleTag` in
+  `src/lib/filters.ts`).
 
 ALL PARTS COMPLETE

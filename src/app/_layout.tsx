@@ -61,6 +61,7 @@ export default function RootLayout() {
           <Stack.Screen name="about" options={{ title: 'About and rules' }} />
           <Stack.Screen name="drive" options={{ headerShown: false, title: 'Drive mode' }} />
           <Stack.Screen name="hunt" options={{ headerShown: false, title: 'Light hunt' }} />
+          <Stack.Screen name="+not-found" options={{ title: 'Page not found' }} />
         </Stack>
       </ThemeProvider>
     </QueryClientProvider>

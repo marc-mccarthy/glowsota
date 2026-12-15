@@ -1,4 +1,4 @@
-import { activeCount, filterArgs, formatFilters, isOn, NO_FILTERS, parseFilters, seasonLabel, toggle } from './filters';
+import { activeCount, filterArgs, formatFilters, isOn, NO_FILTERS, parseFilters, seasonLabel, toggle, toggleTag } from './filters';
 
 describe('filters in the URL', () => {
   it('reads seasons, flags and tags, and ignores unknown words', () => {
@@ -36,6 +36,13 @@ describe('chips', () => {
     const f = toggle(toggle(NO_FILTERS, 'free'), 'drive_by');
     expect(toggle(toggle(f, 'ticketed'), 'walk_through').tags).toEqual(['ticketed', 'walk_through']);
     expect(parseFilters('free,ticketed,walk_through,drive_by').tags).toEqual(['drive_by', 'free']);
+  });
+
+  it('toggles a tag in a plain list, as the add form keeps it, with the same pairs', () => {
+    expect(toggleTag(['drive_by', 'free'], 'ticketed')).toEqual(['drive_by', 'ticketed']);
+    expect(toggleTag(['drive_by', 'ticketed'], 'walk_through')).toEqual(['ticketed', 'walk_through']);
+    expect(toggleTag(['walk_through', 'music_sync'], 'walk_through')).toEqual(['music_sync']);
+    expect(toggleTag(['free'], 'accessible')).toEqual(['free', 'accessible']);
   });
 
   it('ignores a key that is not a chip', () => {

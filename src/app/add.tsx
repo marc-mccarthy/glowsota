@@ -12,6 +12,7 @@ import Map from '@/components/Map';
 import { SearchBox } from '@/components/SearchBox';
 import { type AddForm, afterLookup, type Kind, missing, type NearestAddress, postDisplay, searchedChoice } from '@/lib/addDisplay';
 import { HOURS_MAX } from '@/lib/claims';
+import { toggleTag } from '@/lib/filters';
 import { loginHref } from '@/lib/next';
 import type { Suggestion } from '@/lib/search';
 import { hasEmail, supabase, useSession } from '@/lib/supabase';
@@ -193,7 +194,7 @@ export default function AddScreen() {
         {/* Contest entries come from the cities' contest maps, not from posters. */}
         {TAGS.filter((t) => t.key !== 'contest').map((t) => {
           const on = form.tags.includes(t.key);
-          return <Chip key={t.key} label={t.label} on={on} onPress={() => set({ tags: on ? form.tags.filter((k) => k !== t.key) : [...form.tags, t.key] })} />;
+          return <Chip key={t.key} label={t.label} on={on} onPress={() => set({ tags: toggleTag(form.tags, t.key) })} />;
         })}
       </View>
 

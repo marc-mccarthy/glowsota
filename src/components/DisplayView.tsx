@@ -1,10 +1,10 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import * as Linking from 'expo-linking';
 import { type Href, Link, router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+// React Native's Linking opens a new tab on the web; expo-linking's would replace the app.
+import { Linking, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ActionNote, type Note } from '@/components/ActionNote';
 import { AddToTour } from '@/components/AddToTour';
