@@ -133,7 +133,7 @@ test.describe('add a display', () => {
     await expect(page.getByRole('button', { name: 'Lights on: 5:30 pm' })).toHaveAttribute('aria-pressed', 'true');
 
     await post.click();
-    await expect(page.getByText('This display is already on the map.')).toBeVisible();
+    await expect(page.getByRole('alert').filter({ hasText: 'This display is already on the map.' }), 'a screen reader hears the refusal').toBeVisible();
     await expect(page.getByRole('link', { name: 'Open it to add your photos' })).toHaveAttribute('href', '/d/maple-street-lights');
     expect(created).toHaveLength(1);
     expect(created[0]).toMatchObject({ p_title: 'Maple Street Lights', p_address: '123 Maple St', p_city: 'Minneapolis', p_address_source: 'metrogis', p_hours: '5 to 10 pm', p_self: false, p_lights_on: '17:30', p_lights_off: '07:00' });

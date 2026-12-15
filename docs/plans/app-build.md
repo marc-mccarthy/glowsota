@@ -2547,6 +2547,16 @@ PART 4 COMPLETE
   allow" gets the settings card straight away; a tap on an alert for the page already open stacks a second copy.
 - Alerts: `Alerts.tsx` and `pushDevice.ts` have no unit tests; no notification icon is set for Android (`app.json`).
 - Alerts fire only on a lit check-in or the owner's switch, not on a display's nightly hours.
+- Add form on phones: the map controls sit 116 px down on every map (`CONTROL_CSS` in `Map.web.tsx`), so on the add
+  form's small map the open credits box covers the centre where a searched place lands, and a tap there opens the
+  credits instead of placing the pin; start the controls at the top on maps with nothing floating over them.
+- Add form: "Saving the display" and "Uploading photo 1 of 2" are not in a status region, so a screen reader hears
+  nothing while a post is saving.
+- Add form: after a search fills the address, a tap far away with no address point within 40 m moves the pin but keeps
+  the searched address; consider clearing it after a long move.
+- Address search falls back to Photon worldwide, so a Twin Cities address can list matches in Canada, England or India;
+  limit Photon to the US or Minnesota, or rank by distance.
+- A poster's own pending display offers "Report this listing" to its poster.
 
 ## Owner checklist
 
@@ -2679,5 +2689,15 @@ Slice by slice, deepest risk first; the tracker is `docs/plans/qa-sweep.md`.
   or by the display's own state stayed faded as "not seen this season" until the pins file reloaded (up to 5
   minutes); a lit pin is now drawn as seen this season (`livePins` in `src/lib/mapFiles.ts`).
 - Seen for slice 16 (layout): at 320 px the map credit box covers pins at the top left.
+- Add a display (deep): signed out it asks to sign in; "My house" and "A place I saw", address search, map taps,
+  "Use my location" (given and refused), the form's checks (pin, name, address, city, ZIP, hours capped at 100), the
+  nightly times, tags, the review hold for a new account, a trusted post going live, held words and links, the 5 a day
+  limit with a revival counted, a trusted revival of a dropped display, a new account's post there going to review,
+  duplicates (someone else's pending post without its link, your own pending post, a live display), an opted-out
+  address, up to 6 photos with resizing and a poster-free path, a broken photo, "My house" keeping the poster off the
+  page and the public profile, the keyboard path, and the new posts on the map from the database and the pins file all
+  worked on DEV. DEV has no address points, so snapping was tested with two temporary address rows, removed after.
+  Fixed: the "already on the map" card was not announced, so a screen reader heard nothing after Post; it is now an
+  alert (`src/app/add.tsx`).
 
 ALL PARTS COMPLETE

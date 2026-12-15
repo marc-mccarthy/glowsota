@@ -218,7 +218,7 @@ export default function AddScreen() {
       <Text style={s.dim}>Lights only, please: no people, license plates or house interiors.</Text>
 
       {duplicate && (
-        <View style={s.card}>
+        <View style={s.card} role="alert">
           <Text style={s.text}>This display is already on the map.</Text>
           <Link href={`/d/${duplicate}`} style={[s.text, { textDecorationLine: 'underline' }]}>Open it to add your photos</Link>
         </View>
