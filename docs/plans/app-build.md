@@ -2566,6 +2566,9 @@ PART 4 COMPLETE
 - A banned account's next write is refused with "Sign in with your email to do this".
 - The 31st comment in an hour shows the raw "comment limit reached, try again later"; say "You can post 30 comments
   an hour. Try again later." A comment typed while signed out is gone after the sign-in round trip.
+- The sign-in email box has no label of its own (its placeholder stands in as its name).
+- Sign out signs out every device the account uses (`auth.signOut()` defaults to `scope: 'global'`); consider
+  `scope: 'local'`.
 
 ## Owner checklist
 
@@ -2741,5 +2744,11 @@ Slice by slice, deepest risk first; the tracker is `docs/plans/qa-sweep.md`.
   limit all worked on DEV, on phone, 320 px and desktop. An owner's block does not stop comments on their home, by the
   0030 design (a block never touches a home, so it cannot reveal who owns it); the owner can still delete them. No
   blocking bug.
-
+- Sign-in and accounts (deep, where testable): the email check on the sign-in form, the robot check's widget and its
+  60-second "timed out" message, "Signed in as" with Sign out (session and stored token gone, `/me` asks to sign in),
+  and Delete my account on a throwaway account (Cancel, then Delete everything: the account, its sessions, its
+  displays with another person's comment and photo on them, its own photo files, tour, comment, star and save gone;
+  a display it posted that another person owned stayed live with them; the other person's files waited in
+  `file_trash` and the moderator's "Files left by deleted accounts" deleted them; the app landed signed out on the
+  map) all worked on DEV. No blocking bug.
 ALL PARTS COMPLETE
