@@ -175,3 +175,13 @@ test('removing a listing for good blocks its address only when the homeowner ask
     { p_display: 'd-52', p_status: 'removed', p_optout: false },
   ]);
 });
+
+test("a homeowner's removal request offers no ban on the person who posted the home", async ({ page }) => {
+  await signIn(page);
+  const report = (id: string, reason: string) =>
+    ({ ...QUEUED, kind: 'report', id, display_id: `d-${id}`, title: reason, detail: 'display', slug: PIN.slug, thumb: null, target_type: 'display', target_id: `d-${id}` });
+  unmocked = await mockBackend(page, { admin_queue: () => [report('61', 'my_home_remove'), report('62', 'spam')], admin_words: () => [] });
+  await page.goto('/admin');
+  await expect(page.getByRole('button', { name: 'Remove for good' })).toHaveCount(2);
+  await expect(page.getByRole('button', { name: /^Ban / })).toHaveCount(1);
+});

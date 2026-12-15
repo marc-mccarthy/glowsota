@@ -2562,7 +2562,6 @@ PART 4 COMPLETE
   refusal suggests removing the listing.
 - `/admin` report cards show raw codes (`wrong_address`, `my_home_remove`, `display`, `photo`); a display report does
   not name the display, a user report has no link to the profile, and report photos have no screen reader name.
-- `/admin`: an owner's removal report offers to ban the person who first posted the home.
 - A banned account's next write is refused with "Sign in with your email to do this".
 - The 31st comment in an hour shows the raw "comment limit reached, try again later"; say "You can post 30 comments
   an hour. Try again later." A comment typed while signed out is gone after the sign-in round trip.
@@ -2889,5 +2888,13 @@ Slice by slice, deepest risk first; the tracker is `docs/plans/qa-sweep.md`.
   manifest and its three icons load; after one visit the app opened with the server stopped on the map, the light
   hunt, drive mode, a city page and the rules; the service worker keeps only the app files and map tiles, never a
   data call; and the lists came back after the connection returned. No blocking bug.
+
+### Later pass (2026-12-15)
+
+Later items fixed one at a time, riskiest first, each with a test seen to fail first.
+
+- DECISION: a homeowner's removal report (`my_home_remove`) offers no Ban in `/admin`: asking for removal is no
+  sign the poster did wrong, and a moderator can still ban from any other report (`src/app/admin.tsx`,
+  `e2e/moderation.spec.ts`; fail-first: two Ban buttons where one was wanted).
 
 ALL PARTS COMPLETE

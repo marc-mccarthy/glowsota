@@ -162,7 +162,8 @@ export default function Admin() {
                 <Button title="Dismiss" ghost onPress={() => act('admin_resolve_report', { p_report: Number(it.id) })} />
               </>
             )}
-            {['display', 'photo', 'comment', 'report'].includes(it.kind) && it.ban_name && banButton(it)}
+            {/* A homeowner asking for removal is no sign the poster did wrong. */}
+            {['display', 'photo', 'comment', 'report'].includes(it.kind) && it.ban_name && it.title !== 'my_home_remove' && banButton(it)}
             {it.kind === 'claim' && (
               <>
                 <Button title="Make them the owner" onPress={() => act('admin_set_claim', { p_claim: Number(it.id), p_approve: true }, 'claims')} />
