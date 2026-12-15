@@ -2531,7 +2531,7 @@ PART 4 COMPLETE
   the site per variant once DEV has a public address.
 - iPhone: `Share.share` gets both `message` and `url`, which some share targets show twice; check on an iPhone build.
 - `scrollTaps.test.ts` stops a tag at an arrow function's `>` inside a prop, so it could flag a scroll view that is fine.
-- Light hunt: "+ Add a player" does not move the typing into the new box; the hunt's content scrolls under the status bar.
+- Light hunt (apps): the hunt's content scrolls under the phone's status bar.
 - On Android the route and tour pages offer "Apple Maps" links, which open in the browser there.
 - The add form closes on the phone's Back button without asking, losing what was typed.
 - After sending a claim, the display shows two notes saying nearly the same thing ("waiting for review" and "Claim sent").
@@ -2906,5 +2906,8 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
 - Light hunt: the squares, the modes and the favorites now answer Space as well as Enter, as any checkbox or radio
   does (the web's Pressable presses only buttons with Space; `spacePresses` in `src/components/LightHunt.tsx`,
   `e2e/hunt.spec.ts`; fail-first: Space left a mode, a square and a favorite unchecked). Arrow keys stay in Later.
+- Light hunt: "+ Add a player" now puts the typing in the new name box (`autoFocus` on every box after the first,
+  which only that button adds; `src/components/LightHunt.tsx`, `e2e/hunt.spec.ts`; fail-first: the new box was not
+  focused). The status bar half is native and stays in Later.
 
 ALL PARTS COMPLETE

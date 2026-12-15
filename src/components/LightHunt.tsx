@@ -144,6 +144,8 @@ function Setup({ stops, onStart }: { stops: RouteStop[]; onStart: (hunt: Hunt) =
         {names.map((n, i) => (
           <View key={i} style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}>
             <TextInput
+              // Only "+ Add a player" adds a box after the first, so a new box takes the typing.
+              autoFocus={i > 0}
               value={n}
               onChangeText={(v) => setName(i, v)}
               maxLength={MAX_NAME}

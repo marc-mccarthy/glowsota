@@ -287,3 +287,12 @@ test('Space marks a square and picks a mode or a favorite, as on any checkbox or
   await page.keyboard.press('Space');
   await expect(favorite).toHaveAttribute('aria-checked', 'true');
 });
+
+test('"+ Add a player" puts the typing in the new name box', async ({ page }) => {
+  await openHunt(page);
+  await expect(page.getByLabel('Player 1 first name')).not.toBeFocused();
+  await page.getByRole('button', { name: '+ Add a player' }).click();
+  await expect(page.getByLabel('Player 2 first name')).toBeFocused();
+  await page.keyboard.type('Ben');
+  await expect(page.getByLabel('Player 2 first name')).toHaveValue('Ben');
+});
