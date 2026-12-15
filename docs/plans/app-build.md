@@ -2557,6 +2557,9 @@ PART 4 COMPLETE
 - Address search falls back to Photon worldwide, so a Twin Cities address can list matches in Canada, England or India;
   limit Photon to the US or Minnesota, or rank by distance.
 - A poster's own pending display offers "Report this listing" to its poster.
+- "Claim it" shows on someone else's self-listed home (`claimState` in `src/lib/claims.ts` sees only `owner_listed`),
+  but `request_claim` lets only its poster claim it, so a stranger is refused after the code and photo step, and the
+  refusal suggests removing the listing.
 
 ## Owner checklist
 
@@ -2699,5 +2702,15 @@ Slice by slice, deepest risk first; the tracker is `docs/plans/qa-sweep.md`.
   worked on DEV. DEV has no address points, so snapping was tested with two temporary address rows, removed after.
   Fixed: the "already on the map" card was not announced, so a screen reader heard nothing after Post; it is now an
   alert (`src/app/add.tsx`).
+- Owner claims and owner panel (deep): signed out, "Claim it" goes to sign-in and back; the code matches the database's;
+  the claim photo sits in the claimant's folder of the private bucket, out of reach of another account; a second claim
+  waits; the 3 a day limit shows plain words and removes the uploaded photo; a moderator approves (the owner gets the
+  panel, "Listed by the owner" shows, the home stays off the public profile) and turns down ("not approved" with a new
+  try), each deleting the photo; a moderator cannot approve their own claim; a claim whose listing leaves the map
+  becomes "Claim photo" with Delete photo; On and Off tonight (pressed states, other accounts and the signed-out
+  status file follow), hours (a link refused, cleared, saved), times, and Remove my listing (confirm, Keep it, off the
+  map, the spot refused to new posts, the report in the queue) all worked on DEV, on phone, 320 px and desktop, and by
+  keyboard. No blocking bug. Seen for slice 4: the owner's removal card in `/admin` shows raw `my_home_remove` and
+  `display`, and offers to ban the person who first posted the home.
 
 ALL PARTS COMPLETE
