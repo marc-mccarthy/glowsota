@@ -1,13 +1,32 @@
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
-import { Link } from 'expo-router';
+import { type Href, Link } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Text, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/Button';
+import { REASON_WORDS, reportCard } from '@/lib/queue';
+import { profileHref } from '@/lib/social';
 import { hasEmail, photoUrl, supabase, useSession } from '@/lib/supabase';
 import { c, s } from '@/lib/theme';
 import type { QueueItem } from '@/lib/types';
+
+/** A report in words: the reason, what was reported, the reporter's note and, for a person, their profile. */
+function ReportText({ it }: { it: QueueItem }) {
+  const card = reportCard(it.target_type ?? '', it.detail);
+  return (
+    <>
+      <Text style={s.h2}>{REASON_WORDS[it.title] ?? it.title}</Text>
+      <Text style={s.text}>{card.what}</Text>
+      {card.note && <Text style={s.text}>{card.note}</Text>}
+      {card.handle && (
+        <Link href={profileHref(card.handle) as Href} accessibilityLabel={`Open the profile of ${card.handle}`} style={[s.dim, { textDecorationLine: 'underline', minHeight: 44, paddingVertical: 12 }]}>
+          Open profile
+        </Link>
+      )}
+    </>
+  );
+}
 
 /** A claim photo from the private claims bucket, through a link that works for 10 minutes. */
 function ClaimPhoto({ path }: { path: string }) {
@@ -113,9 +132,20 @@ export default function Admin() {
       {q.data?.map((it) => (
         <View key={`${it.kind}-${it.id}`} style={s.card}>
           <Text style={s.dim}>{it.kind.replace('_', ' ').toUpperCase()} · {it.kind === 'report' ? `from ${it.reporter}` : it.reporter} · {new Date(it.created_at).toLocaleString()}</Text>
-          <Text style={s.h2}>{it.title}</Text>
-          <Text style={s.text}>{it.detail}</Text>
-          {it.thumb && it.kind !== 'claim' && <Image source={{ uri: photoUrl(it.thumb) }} style={{ width: 240, height: 170, borderRadius: 8 }} contentFit="cover" />}
+          {it.kind === 'report' ? <ReportText it={it} /> : (
+            <>
+              <Text style={s.h2}>{it.title}</Text>
+              <Text style={s.text}>{it.detail}</Text>
+            </>
+          )}
+          {it.thumb && it.kind !== 'claim' && (
+            <Image
+              source={{ uri: photoUrl(it.thumb) }}
+              accessibilityLabel={it.kind === 'report' ? `The reported photo of ${reportCard('photo', it.detail).name ?? 'a listing'}` : `Photo waiting for review on ${it.title}`}
+              style={{ width: 240, height: 170, borderRadius: 8 }}
+              contentFit="cover"
+            />
+          )}
           {it.thumb && it.kind === 'claim' && <ClaimPhoto path={it.thumb} />}
           {it.slug && <Link href={`/d/${it.slug}`} style={[s.dim, { textDecorationLine: 'underline' }]}>Open listing</Link>}
           <View style={s.row}>

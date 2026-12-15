@@ -185,3 +185,29 @@ test("a homeowner's removal request offers no ban on the person who posted the h
   await expect(page.getByRole('button', { name: 'Remove for good' })).toHaveCount(2);
   await expect(page.getByRole('button', { name: /^Ban / })).toHaveCount(1);
 });
+
+test('report cards say the reason and what was reported in words, link the person and name the photo', async ({ page }) => {
+  await signIn(page);
+  const report = (id: string, reason: string, target_type: string, detail: string, more: object = {}) =>
+    ({ ...QUEUED, kind: 'report', id, display_id: null, title: reason, detail, slug: null, thumb: null, target_type, target_id: `t-${id}`, ...more });
+  unmocked = await mockBackend(page, {
+    admin_queue: () => [
+      report('71', 'wrong_address', 'display', 'display: Maple Street Lights', { display_id: PIN.id, slug: PIN.slug }),
+      report('72', 'safety', 'photo', 'photo: Maple Street Lights', { display_id: PIN.id, slug: PIN.slug, thumb: PHOTO.thumb }),
+      report('73', 'my_home_remove', 'display', 'display: Maple Street Lights\nWe moved', { display_id: PIN.id, slug: PIN.slug }),
+      report('74', 'spam', 'user', 'user: jingle_jo'),
+    ],
+    admin_words: () => [],
+  });
+  // A real picture, as the browser names an image only once it has loaded.
+  await page.route(`**/storage/v1/object/public/photos/${PHOTO.thumb}`, (route) => route.fulfill({ path: 'e2e/fixtures/lights.jpg', contentType: 'image/jpeg' }));
+  await page.goto('/admin');
+  await expect(page.getByText('Wrong address', { exact: true })).toBeVisible();
+  await expect(page.getByText('Listing: Maple Street Lights').first()).toBeVisible();
+  await expect(page.getByText('Photo on Maple Street Lights')).toBeVisible();
+  await expect(page.getByText('Homeowner asks to remove their home')).toBeVisible();
+  await expect(page.getByText('We moved')).toBeVisible();
+  await expect(page.getByText(/wrong_address|my_home_remove/)).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Open the profile of jingle_jo' })).toHaveAttribute('href', '/u/jingle_jo');
+  await expect(page.getByRole('img', { name: 'The reported photo of Maple Street Lights' })).toBeVisible();
+});

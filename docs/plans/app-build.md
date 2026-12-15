@@ -2552,8 +2552,6 @@ PART 4 COMPLETE
   the searched address; consider clearing it after a long move.
 - Address search falls back to Photon worldwide, so a Twin Cities address can list matches in Canada, England or India;
   limit Photon to the US or Minnesota, or rank by distance.
-- `/admin` report cards show raw codes (`wrong_address`, `my_home_remove`, `display`, `photo`); a display report does
-  not name the display, a user report has no link to the profile, and report photos have no screen reader name.
 - Sign out signs out every device the account uses (`auth.signOut()` defaults to `scope: 'global'`); consider
   `scope: 'local'`.
 - A planned route can show a few minutes over its time limit (60 min planned as "1 hr 3 min"): `planRoute` fits stops
@@ -2919,5 +2917,11 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
   `src/lib/account.test.ts`; fail-first: the raw message).
 - A poster no longer sees "Report this listing" on their own display while it waits for review, as it is not public
   yet (`src/components/DisplayView.tsx`, `e2e/display.spec.ts`; fail-first: the button was there).
+- `/admin` report cards now say the reason in words ("Wrong address", "Homeowner asks to remove their home"), what
+  was reported ("Listing: Maple Street Lights", "Photo on …", "Person: …", or "…, no longer there") with the
+  reporter's note apart, link a reported person's profile, and name queue photos for screen readers; `admin_queue`
+  now names the listing for display and photo reports (`0063_queue_report_names.sql`, `test55.sql`,
+  `src/lib/queue.ts` and its test, `src/app/admin.tsx`, `e2e/moderation.spec.ts`; fail-first: all three). Reaches
+  DEV with the next push; until then a DEV display report reads "Listing, no longer there".
 
 ALL PARTS COMPLETE
