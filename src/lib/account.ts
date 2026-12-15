@@ -75,6 +75,17 @@ async function removeBatch(db: SupabaseClient, bucket: string, paths: string[]) 
  * files (the database cannot remove files), then the account, whose rows go with it, then sign-out.
  * A failed step stops before the account goes, so trying again finishes the job. */
 export async function deleteAccount(db: SupabaseClient, userId: string) {
+  try {
+    await deleteEverything(db, userId);
+  } catch (e) {
+    // An answer in a shape this code does not expect throws a programmer's message; the person sees the plain one.
+    if (!(e instanceof Error && e.message === DELETE_FAILED)) console.error('Account deletion failed', e);
+    throw new Error(DELETE_FAILED);
+  }
+  await db.auth.signOut({ scope: 'local' });
+}
+
+async function deleteEverything(db: SupabaseClient, userId: string) {
   const check = await db.rpc('delete_my_account', { p_check: true });
   if (check.error?.message !== CHECK_PASSED) throw new Error(DELETE_FAILED);
   const listed = await db.rpc('my_account_files');
@@ -84,5 +95,4 @@ export async function deleteAccount(db: SupabaseClient, userId: string) {
   for (const b of removeBatches(files)) await removeBatch(db, b.bucket, b.paths);
   const deleted = await db.rpc('delete_my_account', { p_check: false });
   if (deleted.error) throw new Error(DELETE_FAILED);
-  await db.auth.signOut({ scope: 'local' });
 }

@@ -2535,8 +2535,6 @@ PART 4 COMPLETE
 - On Android the route and tour pages offer "Apple Maps" links, which open in the browser there.
 - The add form closes on the phone's Back button without asking, losing what was typed.
 - After sending a claim, the display shows two notes saying nearly the same thing ("waiting for review" and "Claim sent").
-- Account deletion shows a raw error text when Storage answers in an unexpected shape (`src/lib/account.ts`); say
-  "Could not delete" instead.
 - Alerts: no quiet hours, so a 2 am check-in alerts at 2 am; send only in the evening once displays carry a time zone.
 - Alerts: a display that is followed and also on a saved tour sends two alerts for one check-in; no cap per person per night.
 - Alerts: an alert is marked sent before Expo answers, so a failed request loses that night's alert; push receipts are
@@ -2916,5 +2914,9 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
   `src/lib/social.ts`), and a comment typed while signed out waits on the device through the sign-in round trip and
   is back in the box, once, on return (`comment-draft:<display id>` in `src/components/Comments.tsx`;
   `src/lib/social.test.ts`, `e2e/social.spec.ts`; fail-first: both).
+- Account deletion now says "Could not delete your account…" for any failure before the account goes, including a
+  Storage answer in a shape the code does not expect (which showed "(data ?? []).map is not a function"), and logs the
+  real error; signing out after a finished deletion stays outside it (`src/lib/account.ts`,
+  `src/lib/account.test.ts`; fail-first: the raw message).
 
 ALL PARTS COMPLETE
