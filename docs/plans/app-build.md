@@ -2594,6 +2594,12 @@ PART 4 COMPLETE
   radio groups have no arrow keys (`LightHunt.tsx`).
 - Light hunt favorites: two route stops with the same name show as two identical choices ("The Twinkle House"
   twice), with nothing to tell them apart.
+- The app never sets the browser tab's title on the web (the screens' Stack titles do not reach it), so every screen
+  keeps the title of the page first loaded: "Lit & Found", or the Worker's title for a shared link.
+- Main map on phones: the open map credits box covers the top left of the map, pins included, until the first drag
+  closes it (`AttributionControl({ compact: true })` in `Map.web.tsx`).
+- `/about` on a short screen (320 x 640): its scroll area holds nothing focusable, so a browser that does not focus
+  scroll areas itself cannot scroll it by keyboard (Firefox and current Chrome do; axe's scrollable-region-focusable).
 
 ## Owner checklist
 
@@ -2858,5 +2864,19 @@ Slice by slice, deepest risk first; the tracker is `docs/plans/qa-sweep.md`.
   playing and New hunt each replaced the screen under the button just pressed, so keyboard and screen-reader focus
   fell to the top of the page; focus now moves to the hunt's Back button at the top of the new screen, as the map
   does with "Back to the map" (`src/components/LightHunt.tsx`, `e2e/hunt.spec.ts`).
+- Layout and accessibility (deep): the phone sheet's three stops by the handle (Enter cycles peek, half and full, its
+  name saying Expand or Collapse) and by dragging from the handle or the header; the side panel at 1440; the link
+  keeping the view, filters and the open display (`at`, `f`, `d`) through a reload, the browser's Back closing a
+  display with focus on Plan a lights route, Forward opening it again with focus on Back to the map; "Page not found"
+  for unknown paths and plain "not available" pages for a missing display, tour or profile; no sideways scroll at
+  320 px on 13 screens with DEV data; and an axe WCAG 2.2 AA scan of the same 13 screens at 320 and 1440 (left: the
+  near rows' known name finding the e2e scan already accounts for, and `/about`'s scroll area, in Later) all
+  worked on DEV. Fixed: a page opened from a link, with a long name in its top bar (every city page, a display such
+  as "Marshall the Dancing Christmas Tree"), scrolled 9 px sideways at 320 px, as the web header sizes its title for a
+  52 px back button and "‹ Map" is wider; the title now shrinks to fit (`src/app/_layout.tsx`). In That's my house
+  the claim button's spoken name, "Ava claims the next house", did not hold its visible words "Ava claims it", so
+  voice control could not press it by what it says; it is now "Ava claims it: the next house"
+  (`src/components/LightHunt.tsx`; `e2e/a11y.spec.ts` covers both and the house mode; `e2e/hunt.spec.ts` uses the new
+  name).
 
 ALL PARTS COMPLETE

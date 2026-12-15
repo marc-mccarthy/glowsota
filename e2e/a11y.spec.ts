@@ -132,6 +132,16 @@ for (const step of ['setup', 'play', 'end']) {
   });
 }
 
+test("light hunt that's my house", async ({ page }) => {
+  await mockBackend(page);
+  await page.goto('/hunt');
+  await page.getByLabel('Player 1 first name').fill('Ava');
+  await page.getByRole('radio', { name: /^That's my house:/ }).click();
+  await page.getByRole('button', { name: 'Start the hunt' }).click();
+  await page.getByRole('button', { name: /^Ava claims it/ }).click();
+  await expectNoViolations(page);
+});
+
 test('display page as owner', async ({ page }) => {
   await signIn(page);
   await mockBackend(page, { display_detail: { ...DETAIL_FULL, owner: true, owner_listed: true } });
@@ -251,6 +261,15 @@ for (const url of ['/?at=44.97000,-93.20000,13.00', '/?at=44.97000,-93.20000,13.
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   });
 }
+
+test('fits 320 px wide: a page opened from a link, with a long name in its top bar', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await mockBackend(page, { ...BASE, display_detail: { ...DETAIL_FULL, title: 'Marshall the Dancing Christmas Tree at Lights on Marshall' } });
+  await page.goto('/d/maple-street-lights');
+  await expect(page.getByRole('link', { name: 'Back to the map' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^Marshall the Dancing/ }).first()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
 
 // 2.4.3: when the panel swaps what it shows, focus moves to the top of the new content instead of falling to the page.
 test('focus follows the panel: open a display, go back, plan a route', async ({ page }) => {

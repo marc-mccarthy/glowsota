@@ -238,7 +238,7 @@ function Play({ hunt, stops, onChange }: { hunt: Hunt; stops: RouteStop[]; onCha
           <Text style={{ color: night.glow, fontSize: 30, fontWeight: '700', lineHeight: 36 }} aria-live="polite" testID="hunt-turn">{who}&apos;s turn</Text>
           <Text style={text}>{who} claims the next lit house.</Text>
         </View>
-        <NightButton title={`${who} claims it`} primary label={`${who} claims the next house`} onPress={() => onChange(claimHouse(hunt))} />
+        <NightButton title={`${who} claims it`} primary label={`${who} claims it: the next house`} onPress={() => onChange(claimHouse(hunt))} />
         {last !== null ? <NightButton title="Undo" label={`Undo ${hunt.names[last]}'s last claim`} onPress={() => onChange(undoHouse(hunt))} /> : null}
         <View style={card} role="list" aria-label="Houses claimed">
           {hunt.names.map((n, i) => (

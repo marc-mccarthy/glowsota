@@ -109,10 +109,10 @@ test("that's my house: shows whose turn it is and counts each claim", async ({ p
   await setUp(page, ['Ava', 'Ben'], "That's my house");
   await page.getByRole('button', { name: 'Start the hunt' }).click();
   await expect(page.getByTestId('hunt-turn')).toHaveText("Ava's turn");
-  await page.getByRole('button', { name: 'Ava claims the next house' }).click();
+  await page.getByRole('button', { name: 'Ava claims it: the next house' }).click();
   await expect(page.getByTestId('hunt-turn')).toHaveText("Ben's turn");
-  await page.getByRole('button', { name: 'Ben claims the next house' }).click();
-  await page.getByRole('button', { name: 'Ava claims the next house' }).click();
+  await page.getByRole('button', { name: 'Ben claims it: the next house' }).click();
+  await page.getByRole('button', { name: 'Ava claims it: the next house' }).click();
   await expect(page.getByText('Ava: 2 houses')).toBeVisible();
   await expect(page.getByText('Ben: 1 house')).toBeVisible();
   // A claim made by mistake is taken back, turn and all.
