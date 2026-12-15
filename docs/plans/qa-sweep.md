@@ -1,0 +1,29 @@
+# QA sweep
+
+Created: 2026-12-15 · Last updated: 2026-12-15
+
+Each slice of the app tested with the Playwright CLI against real DEV data, riskiest first. Decisions and what each
+pass found live in [app-build.md, QA sweep on DEV (2026-12-14)](app-build.md#qa-sweep-on-dev-2026-12-14) and the
+dated QA sweep sections after it. Depth: none, broad (one walk-through of every screen), or deep (every rule and path
+of the slice, with fixes).
+
+| Slice | Depth | Last tested | Bugs fixed (commit) | Not testable here and why |
+| --- | --- | --- | --- | --- |
+| 1. Stars and check-ins: anonymous first tap, the 150 m and 6-hour rules, dark consensus, season "not seen", lit state on pins and lists | deep | 2026-12-15 | A pin lit by the status file or the display's own state stayed faded as "not seen this season" on the signed-out map until the pins file reloaded (commit "fix(qa): stars and check-ins slice") | The anonymous first tap past the robot check: Cloudflare Turnstile blocks the automated browser, so an anonymous star or check-in on real DEV is untested (the mocked path is in `e2e/stars.spec.ts`; the check's 60-second give-up was seen on DEV). GPS accuracy on a real phone. |
+| 2. Add a display: My house and A place I saw, address search, pin and nearest address, photos, the review hold, duplicates, word checks | broad | 2026-12-14 | | |
+| 3. Owner claims and owner panel: claim code photo, moderator decision, on/off tonight, hours and times, remove listing | broad | 2026-12-14 | | |
+| 4. Moderation /admin: queue, approve, remove, ban, blocked words, reported photos and tours, claim photos | broad | 2026-12-14 | | |
+| 5. Comments and social: post, reply, delete, report, block and unblock, profiles, Follow, /me name | broad | 2026-12-14 | | |
+| 6. Sign-in and accounts: email link, guest-to-email upgrade, sign out, delete account | broad | 2026-12-14 | | The broad pass covered only sign-in by admin link. |
+| 7. Route planner and date night: every Where, Goal, Time and Travel choice, routing failure, Google and Apple Maps parts | broad | 2026-12-14 | | |
+| 8. Tonight card: before and after 4 pm, cold night, Not tonight and Undo, follows the map | broad | 2026-12-14 | | |
+| 9. Tours: save, tour page, star, share, popular tours, add to tour, remove stop, delete, report | broad | 2026-12-14 | | |
+| 10. Drive mode: next stop, 150 m auto-advance, lit/dark asks, Navigate apps, offline | broad | 2026-12-14 | | |
+| 11. Map, pins and map files: clusters, counts, key, heat map, hot streets, trending, files vs database | broad | 2026-12-14 | | |
+| 12. Search, filters and seasons | broad | 2026-12-14 | | |
+| 13. Near-me lists: From chips, distances, Home | broad | 2026-12-14 | | |
+| 14. City pages | broad | 2026-12-14 | | |
+| 15. Kids' light hunt | broad | 2026-12-14 | | |
+| 16. Layout and accessibility: sheet stops, side panel, URL state, back button, 404, 320 px, keyboard, screen reader names | broad | 2026-12-14 | | |
+| 17. PWA offline, link previews and sitemap (the worker) | broad | 2026-12-14 | | |
+| 18. Phone apps: iPhone and Android | none | | | Needs a development build or an EAS build. |

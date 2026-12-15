@@ -24,6 +24,25 @@ async function serve(page: Page, pins: object | (() => object), status: object |
   return calls;
 }
 
+/** Map pixels in the lit pin color (#ffd166) at full opacity; a faded pin blends with the glow beneath it and has none. */
+async function litPixels(page: Page) {
+  const hide = await page.addStyleTag({ content: 'body * { visibility: hidden !important } canvas.maplibregl-canvas { visibility: visible !important }' });
+  const png = (await page.locator('canvas.maplibregl-canvas').screenshot()).toString('base64');
+  await hide.evaluate((el) => (el as Element).remove());
+  return page.evaluate(async (data) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${data}`;
+    await img.decode();
+    const canvas = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height });
+    const ctx = canvas.getContext('2d')!;
+    ctx.drawImage(img, 0, 0);
+    const px = ctx.getImageData(0, 0, img.width, img.height).data;
+    let n = 0;
+    for (let i = 0; i < px.length; i += 4) if (Math.abs(px[i] - 255) + Math.abs(px[i + 1] - 209) + Math.abs(px[i + 2] - 102) < 8) n += 1;
+    return n;
+  }, png);
+}
+
 test.describe('map files', () => {
   test('a signed-out visitor sees pins from the files, with the newer status, and the database is not asked', async ({ page }) => {
     const now = Date.now();
@@ -39,6 +58,14 @@ test.describe('map files', () => {
     await serve(page, pinsFile([PIN], now), { at: now - 120_000, lit: [], dark: [PIN.id] });
     await page.goto(AT);
     await expect(page.getByText('1 display, 1 lit tonight')).toBeVisible();
+  });
+
+  test('a pin the status file lights is drawn at full strength, not faded as unseen this season', async ({ page }) => {
+    const now = Date.now();
+    await serve(page, pinsFile([{ ...PIN, lit_state: 'unknown', confirmed: false }], now - 60_000), { at: now, lit: [PIN.id], dark: [] });
+    await page.goto(AT);
+    await expect(page.getByText('1 display, 1 lit tonight')).toBeVisible();
+    await expect.poll(() => litPixels(page), 'pixels of a full-strength lit pin').toBeGreaterThan(0);
   });
 
   test('lit tonight keeps only the pins the status file says are lit', async ({ page }) => {

@@ -93,11 +93,19 @@ describe('the newest lit state', () => {
   });
 
   test("a display's own fresh state wins until a newer file has it, so a visitor's check-in and star show at once", () => {
-    const fresh = { id: 'a', lit_state: 'lit' as const, like_count: 5, at: 2500 };
+    const fresh = { id: 'a', lit_state: 'lit' as const, confirmed: true, like_count: 5, at: 2500 };
     const pins = livePins([pin('a'), pin('b')], 1000, status, { a: fresh }, false);
     expect(pins[0]).toMatchObject({ id: 'a', lit_state: 'lit', like_count: 5 });
     expect(pins[1]).toMatchObject({ id: 'b', lit_state: 'lit', like_count: 0 });
     expect(livePins([pin('a')], 1000, status, { a: { ...fresh, at: 1500 } }, false)[0].lit_state).toBe('dark');
+  });
+
+  test('a pin lit by the newer news is no longer faded, as a lit check-in confirms the season', () => {
+    const faded = { ...pin('b'), confirmed: false };
+    expect(livePins([faded], 1000, status, {}, false)[0]).toMatchObject({ lit_state: 'lit', confirmed: true });
+    const own = { id: 'b', lit_state: 'unknown' as const, confirmed: true, like_count: 0, at: 2500 };
+    expect(livePins([faded], 1000, undefined, { b: own }, false)[0]).toMatchObject({ lit_state: 'unknown', confirmed: true });
+    expect(livePins([{ ...pin('a'), confirmed: false }], 1000, status, {}, false)[0].confirmed).toBe(false);
   });
 
   test('lit tonight keeps only pins lit as of the newest news', () => {
@@ -112,10 +120,10 @@ describe('the newest lit state', () => {
 });
 
 describe("a display's own state", () => {
-  const detail = { id: 'a', lit_state: 'lit', like_count: 3 } as DisplayDetail;
+  const detail = { id: 'a', lit_state: 'lit', confirmed: true, like_count: 3 } as DisplayDetail;
 
   test("is dated by the server's clock, so a phone clock minutes off cannot hide a newer file", () => {
-    expect(freshOf({ ...detail, as_of: 2000 }, 9_000_000)).toEqual({ id: 'a', lit_state: 'lit', like_count: 3, at: 2000 });
+    expect(freshOf({ ...detail, as_of: 2000 }, 9_000_000)).toEqual({ id: 'a', lit_state: 'lit', confirmed: true, like_count: 3, at: 2000 });
   });
 
   test('falls back to when it was fetched when the database gives no time', () => {

@@ -1,6 +1,6 @@
 # App build
 
-Created: 2026-12-09 · Last updated: 2026-12-14
+Created: 2026-12-09 · Last updated: 2026-12-15
 
 The progress log for `pnpm build-loop`. The brief, with the parts and rules, is
 `docs/build-prompt.md`. Sessions append below; the loop stops at the line `ALL PARTS COMPLETE`.
@@ -2668,5 +2668,16 @@ owner and as a moderator.
   developer page and its route list.
 - DECISION: the add form keeps the tag pairs one-or-the-other, as the filters do (`toggleTag` in
   `src/lib/filters.ts`).
+
+### QA sweep on DEV (2026-12-15)
+
+Slice by slice, deepest risk first; the tracker is `docs/plans/qa-sweep.md`.
+
+- Stars and check-ins (deep): stars, the 150 m and 6-hour rules, a lone dark report, two email accounts' dark, a
+  trusted account's dark, the owner's off against a passer-by's lit, the season's "not seen", and the lit state on
+  pins, the near list and saved lists all worked on DEV. Fixed: on the signed-out map a pin lit by the status file
+  or by the display's own state stayed faded as "not seen this season" until the pins file reloaded (up to 5
+  minutes); a lit pin is now drawn as seen this season (`livePins` in `src/lib/mapFiles.ts`).
+- Seen for slice 16 (layout): at 320 px the map credit box covers pins at the top left.
 
 ALL PARTS COMPLETE
