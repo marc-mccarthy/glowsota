@@ -2513,13 +2513,13 @@ PART 4 COMPLETE
 
 ## Later
 
-- Native map: "Show my location" gives no message when location is refused or off (`Map.tsx`, `goToMe`).
+- Native map: "Show my location" gives no message when location is refused or off, and waits with no time limit on
+  `phonePoint` (`Map.tsx`, `goToMe`).
 - Native map: no zoom buttons; pinch and double-tap only (the web has + and −).
 - Map groups under 10 displays are 32 px across, under the 44 px target (web and native, `mapLayers.ts`).
 - Native heat map button reports `selected` where the web reports pressed.
 - `app.config.ts`: a set variant with no `EXPO_PUBLIC_SUPABASE_URL` passes the project check; consider refusing it once EAS env vars exist (chunk 3). A future PROD custom domain would slip past the ref match.
 - `scripts/eas-env.mjs`: a DEV file pointing at an unknown project (neither DEV nor PROD) passes the check.
-- `phonePoint` has no time limit, where the web gives up after 15 s; race it against a timeout so Near me never waits on "Finding your location…".
 - In the apps, the refused-location message still says "blocked for this site … browser settings" (`NearList.tsx`); use app wording.
 - `signInRedirect` has no test of its own.
 - Native map: a fitted route can put numbered stops under the search box and filter chips; the fit's top padding leaves
@@ -2551,8 +2551,6 @@ PART 4 COMPLETE
   `scope: 'local'`.
 - A planned route can show a few minutes over its time limit (60 min planned as "1 hr 3 min"): `planRoute` fits stops
   with the router's time table but shows the drawn path's time, and the two differ.
-- On the web the Tonight card waits while the location prompt is open, and Firefox never answers a prompt closed by
-  clicking away, so the card never shows there (`located.state === 'asking'` in `src/app/index.tsx`).
 - The route solver's greedy first step can spend a 60-minute loop on one far display: from Stillwater at 10 miles the
   Tonight card drove 43 minutes to one display in Somerset, WI, with dozens in White Bear Lake as near.
 - On a 320 x 700 phone, "Not tonight" drops the sheet to its plain peek, so "Hidden until tomorrow." and the focused
@@ -2929,5 +2927,10 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
 - The Tonight card now appears at 4 p.m. on a map left open since the afternoon: `useEvening` in `src/lib/tonight.ts`
   changes on its own at 4 p.m. and at midnight, so the map screen draws again only then (`src/app/index.tsx`,
   `e2e/tonight.spec.ts`; fail-first: no card three minutes after 3:58 p.m.).
+- Location no longer waits for good on a prompt nobody answers (Firefox never answers one closed by clicking away;
+  the apps' `phonePoint` had no time limit): after 20 s `useLocation` counts it as refused, so the Tonight card plans
+  from the map center and Near me stops saying "Finding your location…", and a late answer still counts
+  (`src/lib/location.ts`, `src/lib/location.test.ts`; fail-first: still "asking" after 21 s). The native map's own
+  Show my location stays in Later.
 
 ALL PARTS COMPLETE
