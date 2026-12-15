@@ -12,7 +12,7 @@ import type { DisplayDetail } from '@/lib/types';
 import { uploadClaimPhoto } from '@/lib/upload';
 
 type Props = {
-  display: Pick<DisplayDetail, 'id' | 'status' | 'owner_listed' | 'owner' | 'claim'>;
+  display: Pick<DisplayDetail, 'id' | 'status' | 'owner_listed' | 'owner' | 'claim' | 'claimable'>;
   /** Sends a visitor to sign in and returns true when posting needs an email account. */
   needEmail: () => boolean;
   /** Runs a write with the panel's busy state and note, then refreshes the display. */

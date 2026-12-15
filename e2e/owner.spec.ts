@@ -103,6 +103,14 @@ test.describe('claiming a listing', () => {
     await expect(page.getByRole('button', { name: 'Is this your home or place? Claim it' })).toHaveCount(0);
     await expect(page.getByTestId('owner-panel')).toHaveCount(0);
   });
+
+  test("someone else's own \"My house\" post offers no claim, as the database would refuse it", async ({ page }) => {
+    await signIn(page);
+    unmocked = await mockBackend(page, { display_detail: { ...DETAIL, claimable: false } });
+    await page.goto(OPEN);
+    await expect(page.getByText('123 Maple St, Minneapolis')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Is this your home or place? Claim it' })).toHaveCount(0);
+  });
 });
 
 test.describe('the owner\'s controls', () => {

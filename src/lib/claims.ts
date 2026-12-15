@@ -12,11 +12,11 @@ const ERRORS: Record<string, string> = {
 
 export const claimError = (message: string) => ERRORS[message] ?? message;
 
-type ClaimFields = Pick<DisplayDetail, 'status' | 'owner_listed' | 'owner' | 'claim'>;
+type ClaimFields = Pick<DisplayDetail, 'status' | 'owner_listed' | 'owner' | 'claim' | 'claimable'>;
 
 /** Whether the caller may claim this listing, and what to tell them about their last claim. */
 export function claimState(d: ClaimFields): { canClaim: boolean; text: string | null } {
-  const open = d.status === 'live' && !d.owner_listed && !d.owner;
+  const open = d.status === 'live' && !d.owner_listed && !d.owner && d.claimable;
   if (open && d.claim === 'pending') return { canClaim: false, text: 'Your claim is waiting for review. We check claims within 24 hours.' };
   if (open && d.claim === 'rejected') return { canClaim: true, text: 'Your last claim was not approved. You can send a new one with a clearer photo.' };
   return { canClaim: open, text: null };

@@ -2555,9 +2555,6 @@ PART 4 COMPLETE
 - Address search falls back to Photon worldwide, so a Twin Cities address can list matches in Canada, England or India;
   limit Photon to the US or Minnesota, or rank by distance.
 - A poster's own pending display offers "Report this listing" to its poster.
-- "Claim it" shows on someone else's self-listed home (`claimState` in `src/lib/claims.ts` sees only `owner_listed`),
-  but `request_claim` lets only its poster claim it, so a stranger is refused after the code and photo step, and the
-  refusal suggests removing the listing.
 - `/admin` report cards show raw codes (`wrong_address`, `my_home_remove`, `display`, `photo`); a display report does
   not name the display, a user report has no link to the profile, and report photos have no screen reader name.
 - A banned account's next write is refused with "Sign in with your email to do this".
@@ -2900,5 +2897,10 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
   do (`src/app/login.tsx`, `e2e/beta.spec.ts`; fail-first: no "Your email" on the page).
 - On the profile page, Remove my home now says "Removed your home." in a status region and moves focus to the Home
   section, which Tab never stops on (`src/components/MyLists.tsx`, `e2e/social.spec.ts`; fail-first: no such status).
+- DECISION (owner): `display_detail` answers `claimable`, by `request_claim`'s own rule, and "Claim it" shows only
+  where it is true, so a stranger is no longer offered someone else's "My house" post and refused after the code and
+  photo. This tells anyone that an unowned home was posted by the person who lives there; the refusal already did
+  (`0061_claimable.sql`, `test53.sql`, `src/lib/claims.ts`, `e2e/owner.spec.ts`; fail-first: `test53.sql` and
+  the new `claimState` unit test). Reaches DEV with the next push; seen there only after it.
 
 ALL PARTS COMPLETE
