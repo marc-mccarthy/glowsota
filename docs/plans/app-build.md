@@ -2582,6 +2582,8 @@ PART 4 COMPLETE
 - A report on a tour its owner then deletes stays open in `/admin` (`admin_queue` left-joins `tours`), with nothing
   left to act on but Dismiss.
 - After a tour stop is taken off, keyboard focus falls back to the top of the page (the change is now read out).
+- Drive mode: where stops sit closer than 150 m (a street of lit houses), each new location moves the card on, so
+  it can name a stop two or three ahead while the family is still at the first (`arrive` in `src/lib/drive.ts`).
 
 ## Owner checklist
 
@@ -2789,5 +2791,13 @@ Slice by slice, deepest risk first; the tracker is `docs/plans/qa-sweep.md`.
   becomes "not available", back after unblocking) all worked on DEV, on phone and desktop. Fixed: taking a stop off
   was silent, as its Remove button left with the stop; it now says "Took Reindeer Yard off the tour." in the page's
   status region (`src/app/tour/[id].tsx`, `e2e/tours.spec.ts`).
+- Drive mode (deep): Start from a planned route, a tour and Tonight's Go; "About 1 min away"; stations ("Tune to
+  99.9 FM") loaded and kept with the trip; the card moving on within 150 m and a rough fix (200 m) moving nothing;
+  Lit and Dark for the display in front of the phone; "Are you a passenger?" with focus on Yes, Yes sending a real
+  check-in ("Thanks: marked lit tonight.", a 6-hour repeat refused in plain words), No hiding Lit, Dark and Light hunt
+  for the trip; Navigate (Google and Apple Maps on a computer, Google and Waze on Android, all three on an iPhone,
+  each link to that stop); Next stop to "That's every stop." and Previous stop; End; no route kept; a reload with the
+  server down keeping the place; phone, 320 px (every button 56 px tall, no sideways scroll) and desktop, all worked
+  on DEV. No blocking bug.
 
 ALL PARTS COMPLETE
