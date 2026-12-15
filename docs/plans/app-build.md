@@ -2557,8 +2557,6 @@ PART 4 COMPLETE
 - A poster's own pending display offers "Report this listing" to its poster.
 - `/admin` report cards show raw codes (`wrong_address`, `my_home_remove`, `display`, `photo`); a display report does
   not name the display, a user report has no link to the profile, and report photos have no screen reader name.
-- The 31st comment in an hour shows the raw "comment limit reached, try again later"; say "You can post 30 comments
-  an hour. Try again later." A comment typed while signed out is gone after the sign-in round trip.
 - Sign out signs out every device the account uses (`auth.signOut()` defaults to `scope: 'global'`); consider
   `scope: 'local'`.
 - A planned route can show a few minutes over its time limit (60 min planned as "1 hr 3 min"): `planRoute` fits stops
@@ -2914,5 +2912,9 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
   (`0062_banned_writes.sql`: `refuse_if_banned` in the shared guest refusal, `post_display` and `request_claim`, and
   that refusal now also on comments; `src/lib/social.ts` lets the message through; `test54.sql`,
   `src/lib/social.test.ts`; fail-first: both). Reaches DEV with the next push.
+- The 31st comment in an hour now says "You can post 30 comments an hour. Try again later." (`addComment` in
+  `src/lib/social.ts`), and a comment typed while signed out waits on the device through the sign-in round trip and
+  is back in the box, once, on return (`comment-draft:<display id>` in `src/components/Comments.tsx`;
+  `src/lib/social.test.ts`, `e2e/social.spec.ts`; fail-first: both).
 
 ALL PARTS COMPLETE

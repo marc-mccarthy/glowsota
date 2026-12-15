@@ -156,6 +156,12 @@ describe('writes', () => {
     expect(f.eq).toHaveBeenCalledWith('id', 'c1');
   });
 
+  it('says the hourly comment limit in plain words', async () => {
+    const f = fakeTable();
+    f.table.insert.mockResolvedValueOnce({ error: { code: 'P0001', message: 'comment limit reached, try again later' } });
+    await expect(addComment('d1', 'u1', 'Hi', null, f.client)).rejects.toMatchObject({ message: 'You can post 30 comments an hour. Try again later.' });
+  });
+
   it("says a banned account is closed, rather than blaming a block or asking for an email", async () => {
     const closed = { code: '42501', message: 'This account is closed for breaking the rules.' };
     const f = fakeTable();

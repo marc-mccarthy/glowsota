@@ -302,3 +302,22 @@ test('removing your home on your profile says so and keeps focus on the Home sec
   await expect(page.getByRole('status').filter({ hasText: 'Removed your home.' })).toBeAttached();
   await expect(page.getByTestId('my-home')).toBeFocused();
 });
+
+test('a comment typed while signed out is still in the box after signing in', async ({ page }) => {
+  const posted: unknown[] = [];
+  unmocked = await mockBackend(page, { display_detail: DETAIL }, () => [], {
+    '/rest/v1/comments': (method, body) => {
+      posted.push(body);
+      return { status: 201 };
+    },
+  });
+  await page.goto('/d/maple-street-lights');
+  await page.getByRole('textbox', { name: 'Your comment' }).fill('Our kids loved the music!');
+  await page.getByRole('button', { name: 'Post', exact: true }).click();
+  await expect(page).toHaveURL(/\/login\?next=/);
+  await signIn(page);
+  await page.goto('/d/maple-street-lights');
+  await expect(page.getByRole('textbox', { name: 'Your comment' })).toHaveValue('Our kids loved the music!');
+  await page.reload();
+  await expect(page.getByRole('textbox', { name: 'Your comment' }), 'the kept text is used once').toHaveValue('');
+});

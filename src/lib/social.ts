@@ -122,5 +122,6 @@ export async function deleteComment(commentId: string, client: SupabaseClient = 
 
 export async function addComment(displayId: string, userId: string, body: string, replyTo: string | null = null, client: SupabaseClient = supabase) {
   const { error } = await client.from('comments').insert({ display_id: displayId, user_id: userId, body: body.trim(), reply_to: replyTo });
+  if (error && /comment limit reached/.test(error.message)) throw new Error('You can post 30 comments an hour. Try again later.');
   if (error) throw refused(error, 'comment on this listing');
 }
