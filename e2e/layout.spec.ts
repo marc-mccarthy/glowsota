@@ -354,3 +354,15 @@ test('on a phone the map credits wrap clear of the map buttons', async ({ page }
   const buttons = (await page.locator('.maplibregl-ctrl-top-right').boundingBox())!;
   expect(box.x + box.width, 'the credits end before the buttons begin').toBeLessThanOrEqual(buttons.x);
 });
+
+test('the browser tab names the screen, and the map again after Back', async ({ page }) => {
+  unmocked = await mockBackend(page, { displays_in_bbox: [PIN], display_detail: DETAIL });
+  await page.goto('/');
+  await expect(page).toHaveTitle('Lit & Found');
+  await page.getByRole('link', { name: 'Rules' }).click();
+  await expect(page).toHaveTitle('About and rules | Lit & Found');
+  await page.goBack();
+  await expect(page).toHaveTitle('Lit & Found');
+  await page.goto('/d/maple-street-lights');
+  await expect(page).toHaveTitle('Maple Street Lights | Lit & Found');
+});

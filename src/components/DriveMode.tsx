@@ -21,6 +21,7 @@ import { track } from '@/lib/telemetry';
 import { visitorSession } from '@/lib/stars';
 import { configured, supabase } from '@/lib/supabase';
 import { night } from '@/lib/theme';
+import { useTabTitle } from '@/lib/tabTitle';
 
 const keep = (trip: Trip | null) =>
   (trip ? AsyncStorage.setItem(TRIP_KEY, JSON.stringify(trip)) : AsyncStorage.removeItem(TRIP_KEY)).catch((e) =>
@@ -109,6 +110,7 @@ const card: ViewStyle = { backgroundColor: night.card, borderColor: night.line, 
 
 /** The screen the family uses in the car: one big card for the next stop, run by a passenger. */
 export function DriveMode() {
+  useTabTitle('Drive mode');
   const qc = useQueryClient();
   const insets = useSafeAreaInsets();
   const { trip, update, end } = useTrip();

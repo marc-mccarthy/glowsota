@@ -20,6 +20,7 @@ import { c, s } from '@/lib/theme';
 import type { LngLat } from '@/lib/geocoder';
 import { METRO, TAGS } from '@/lib/types';
 import { uploadPhoto } from '@/lib/upload';
+import { useTabTitle } from '@/lib/tabTitle';
 
 const MAX_PHOTOS = 6;
 const EMPTY: AddForm = { spot: null, title: '', description: '', address: '', city: '', zip: '', source: 'pin', tags: ['drive_by', 'free'], hours: '', times: { on: null, off: null }, typed: false };
@@ -43,6 +44,7 @@ function KindQuestion({ choose }: { choose: (k: Kind) => void }) {
 }
 
 export default function AddScreen() {
+  useTabTitle('Add a display');
   const session = useSession();
   const qc = useQueryClient();
   const [kind, setKind] = useState<Kind | null>(null);

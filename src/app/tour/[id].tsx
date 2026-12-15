@@ -19,6 +19,7 @@ import { starLabel, starText, visitorSession } from '@/lib/stars';
 import { configured, hasEmail, supabase, useSession } from '@/lib/supabase';
 import { c, s } from '@/lib/theme';
 import { byLine, deleteTour, estimateNote, isTourId, removeStop, toggleTourStar, type Tour, tourLink, tourRoute } from '@/lib/tours';
+import { useTabTitle } from '@/lib/tabTitle';
 
 function useTour(id: string | undefined) {
   return useQuery({
@@ -49,6 +50,7 @@ export default function TourScreen() {
   const startDrive = useStartDrive();
   const session = useSession();
   const t = tour.data;
+  useTabTitle(t?.name ?? 'Lights tour');
   const [focus, setFocus] = useState<{ lng: number; lat: number; zoom: number } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);

@@ -9,8 +9,10 @@ import { pushDevice } from '@/lib/pushDevice';
 import { sendSignInLink, signInRedirect } from '@/lib/signin';
 import { hasEmail, useSession } from '@/lib/supabase';
 import { c, s } from '@/lib/theme';
+import { useTabTitle } from '@/lib/tabTitle';
 
 export default function Login() {
+  useTabTitle('Sign in');
   const session = useSession();
   const params = useLocalSearchParams<{ next?: string }>();
   const next = safeNext(params.next);

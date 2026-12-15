@@ -7,9 +7,11 @@ import { loginHref } from '@/lib/next';
 import { profileHref } from '@/lib/social';
 import { configured, hasEmail, supabase, useSession } from '@/lib/supabase';
 import { c, s } from '@/lib/theme';
+import { useTabTitle } from '@/lib/tabTitle';
 
 /** "Profile" on the map: your own profile page, after sign-in when needed. */
 export default function MeScreen() {
+  useTabTitle('Profile');
   const session = useSession();
   const userId = hasEmail(session) ? session.user.id : null;
   const q = useQuery({

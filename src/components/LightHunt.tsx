@@ -18,6 +18,7 @@ import { loginHref } from '@/lib/next';
 import type { RouteStop } from '@/lib/route';
 import { visitorSession } from '@/lib/stars';
 import { night } from '@/lib/theme';
+import { useTabTitle } from '@/lib/tabTitle';
 
 const text = { color: night.text, fontSize: 17, lineHeight: 24 };
 const dim = { color: night.dim, fontSize: 15, lineHeight: 21 };
@@ -63,6 +64,7 @@ function leave() {
 
 /** Kids' light hunt: cards of things to spot from the back seat, on the phone only. */
 export function LightHunt() {
+  useTabTitle('Light hunt');
   const insets = useSafeAreaInsets();
   const { hunt, save } = useHunt();
   const trip = useQuery({

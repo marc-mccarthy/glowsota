@@ -2561,8 +2561,6 @@ PART 4 COMPLETE
 - Light hunt: the mode and favorite radio groups have no arrow keys; each choice is its own Tab stop (`LightHunt.tsx`).
 - Light hunt favorites: two route stops with the same name show as two identical choices ("The Twinkle House"
   twice), with nothing to tell them apart.
-- The app never sets the browser tab's title on the web (the screens' Stack titles do not reach it), so every screen
-  keeps the title of the page first loaded: "Lit & Found", or the Worker's title for a shared link.
 - Main map on phones: the open map credits box covers the top left of the map, pins included, until the first drag
   closes it (`AttributionControl({ compact: true })` in `Map.web.tsx`).
 - Worker: an unknown path such as `/xyz` answers 200 with the plain app page and no `noindex`, so a search engine
@@ -2933,5 +2931,9 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
 - On a 320 x 700 phone, "Hidden until tomorrow." and its Undo now stay on the screen after "Not tonight": the sheet
   keeps the card's peek height while they show (`src/app/index.tsx`, `e2e/tonight.spec.ts`; fail-first: Undo was
   off the screen in the desktop browser at that size).
+- The browser tab now names the screen in front ("About and rules | Lit & Found", a display's or tour's name, the city
+  page's title; the map is "Lit & Found"), set on focus so Back names the screen it returns to (`useTabTitle` in
+  `src/lib/tabTitle.ts`, called by every screen; `e2e/layout.spec.ts`; fail-first: "Lit & Found" on the rules page).
+  The Worker's longer display titles still differ; the owner checklist's Search Console item covers that.
 
 ALL PARTS COMPLETE

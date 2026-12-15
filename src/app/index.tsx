@@ -32,6 +32,7 @@ import { c, s, shadow } from '@/lib/theme';
 import { track } from '@/lib/telemetry';
 import { followCenter, useEvening } from '@/lib/tonight';
 import type { Pin } from '@/lib/types';
+import { useTabTitle } from '@/lib/tabTitle';
 
 const PANEL_WIDTH = 400;
 
@@ -46,6 +47,7 @@ function summary(pins: Pin[], filtered: boolean) {
 }
 
 export default function MapScreen() {
+  useTabTitle('Lit & Found');
   const session = useSession();
   const params = useLocalSearchParams<{ at?: string; d?: string; f?: string }>();
   const { width, height: windowHeight } = useWindowDimensions();

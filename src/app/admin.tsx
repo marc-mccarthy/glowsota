@@ -10,6 +10,7 @@ import { profileHref } from '@/lib/social';
 import { hasEmail, photoUrl, supabase, useSession } from '@/lib/supabase';
 import { c, s } from '@/lib/theme';
 import type { QueueItem } from '@/lib/types';
+import { useTabTitle } from '@/lib/tabTitle';
 
 /** A report in words: the reason, what was reported, the reporter's note and, for a person, their profile. */
 function ReportText({ it }: { it: QueueItem }) {
@@ -83,6 +84,7 @@ function BlockedWords({ onError }: { onError: (message: string | null) => void }
 }
 
 export default function Admin() {
+  useTabTitle('Moderation');
   const session = useSession();
   const [error, setError] = useState<string | null>(null);
   const [banning, setBanning] = useState<string | null>(null);
