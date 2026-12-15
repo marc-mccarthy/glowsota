@@ -76,6 +76,7 @@ Each step ends with checks run and an independent expert review before the next 
 - CI reads 1Password through the service account `Lit and Found 1Pass SA Token`, read-only on the
   `Lit and Found` vault; its token is the GitHub secret `OP_SERVICE_ACCOUNT_TOKEN`, with a copy in
   the owner's Private vault. CI deploys have not yet run with it.
-- The Cloudflare token is the Sleeper project's Workers token, copied into `Lit and Found Prod`; replace
-  it with a token made for Glowsota (Workers Scripts edit, this account only) when convenient.
+- The Cloudflare token is Lit & Found's own, "Lit & Found Cloudflare API Token" (Account Settings Read and Workers
+  Scripts Write only), in `Lit and Found Prod` as `CLOUDFLARE_API_TOKEN`; it replaced the borrowed Sleeper token on
+  2026-12-15. The next deploy is its first real use.
 - Step 7 (restart the build loop) follows the current loop session's commit.
