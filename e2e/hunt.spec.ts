@@ -267,3 +267,23 @@ test('starting, finishing, playing on and a new hunt each move focus to the top 
   await expect(page.getByLabel('Player 1 first name')).toBeVisible();
   await expect(back).toBeFocused();
 });
+
+test('Space marks a square and picks a mode or a favorite, as on any checkbox or radio', async ({ page }) => {
+  await page.addInitScript((t) => window.localStorage.setItem('drive-trip', t), JSON.stringify(TRIP));
+  await openHunt(page);
+  await page.getByLabel('Player 1 first name').fill('Ava');
+  const together = page.getByRole('radio', { name: /^Together:/ });
+  await together.focus();
+  await page.keyboard.press('Space');
+  await expect(together).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('button', { name: 'Start the hunt' }).click();
+  const square = squares(page).first();
+  await square.focus();
+  await page.keyboard.press('Space');
+  await expect(square).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('button', { name: 'Finish the hunt' }).click();
+  const favorite = page.getByRole('radio', { name: PIN.title });
+  await favorite.focus();
+  await page.keyboard.press('Space');
+  await expect(favorite).toHaveAttribute('aria-checked', 'true');
+});

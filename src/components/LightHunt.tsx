@@ -25,6 +25,15 @@ const h1 = { color: night.text, fontSize: 26, fontWeight: '700' as const, lineHe
 const card: ViewStyle = { backgroundColor: night.card, borderColor: night.line, borderWidth: 1, borderRadius: 16, padding: 16, gap: 10 };
 const wrap: ViewStyle = { flexDirection: 'row', flexWrap: 'wrap', gap: 10 };
 
+// The web's Pressable answers Space only on buttons; a checkbox or radio is pressed with Space as well.
+const spacePresses = (press: () => void) => ({
+  onKeyDown: (e: { nativeEvent: { key?: string }; preventDefault: () => void }) => {
+    if (e.nativeEvent.key !== ' ') return;
+    e.preventDefault();
+    press();
+  },
+});
+
 const keep = (hunt: Hunt | null) =>
   (hunt ? AsyncStorage.setItem(HUNT_KEY, JSON.stringify(hunt)) : AsyncStorage.removeItem(HUNT_KEY)).catch((e) =>
     console.error('Could not keep the light hunt on this phone', e),
@@ -162,6 +171,7 @@ function Setup({ stops, onStart }: { stops: RouteStop[]; onStart: (hunt: Hunt) =
             aria-checked={mode === m.mode}
             accessibilityLabel={`${m.name}: ${m.about}`}
             onPress={() => setMode(m.mode)}
+            {...spacePresses(() => setMode(m.mode))}
             style={{ minHeight: 56, borderRadius: 14, borderWidth: 1, borderColor: mode === m.mode ? night.glow : night.line, padding: 12, gap: 2 }}>
             <Text style={[text, { fontWeight: '700' }]}>{mode === m.mode ? '● ' : '○ '}{m.name}</Text>
             <Text style={dim}>{m.about}</Text>
@@ -291,6 +301,7 @@ function Play({ hunt, stops, onChange }: { hunt: Hunt; stops: RouteStop[]; onCha
                   aria-checked={on}
                   accessibilityLabel={thing?.name ?? 'Unknown'}
                   onPress={() => tap(square)}
+                  {...spacePresses(() => tap(square))}
                   style={{
                     flex: 1, aspectRatio: 1, minHeight: 56, borderRadius: 12, borderWidth: on ? 2 : 1, paddingVertical: 4, paddingHorizontal: 2, gap: 2,
                     alignItems: 'center', justifyContent: 'center',
@@ -361,6 +372,7 @@ function End({ hunt, onChange }: { hunt: Hunt; onChange: (hunt: Hunt | null) => 
                   role="radio"
                   aria-checked={on}
                   onPress={() => onChange(pickFavorite(hunt, p, on ? null : s.id))}
+                  {...spacePresses(() => onChange(pickFavorite(hunt, p, on ? null : s.id)))}
                   style={{ minHeight: 56, borderRadius: 999, borderWidth: 1, borderColor: on ? night.glow : night.line, backgroundColor: on ? 'rgba(201,154,58,0.22)' : night.card, paddingHorizontal: 14, justifyContent: 'center' }}>
                   <Text style={{ color: night.text, fontSize: 16 }}>{on ? '★ ' : ''}{s.name}</Text>
                 </Pressable>

@@ -2578,8 +2578,7 @@ PART 4 COMPLETE
   signed-out map says 349): `displays_in_bbox` tests the view as a geography box, which is wider than the
   longitude and latitude box the files are cut by.
 - With only a season other than Christmas chosen, the map line says "27 matching displays", as if a filter were on.
-- Light hunt: the squares (checkboxes) and the mode and favorite choices (radios) answer Enter but not Space, and the
-  radio groups have no arrow keys (`LightHunt.tsx`).
+- Light hunt: the mode and favorite radio groups have no arrow keys; each choice is its own Tab stop (`LightHunt.tsx`).
 - Light hunt favorites: two route stops with the same name show as two identical choices ("The Twinkle House"
   twice), with nothing to tell them apart.
 - The app never sets the browser tab's title on the web (the screens' Stack titles do not reach it), so every screen
@@ -2904,5 +2903,8 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
 - After a tour stop is taken off, focus moves to Start, just under the "Took … off the tour." note, instead of the top
   of the page (`src/app/tour/[id].tsx`, `Button` takes a ref, `e2e/tours.spec.ts`; fail-first: nothing focused).
   Checked in the e2e test only: DEV has no tours.
+- Light hunt: the squares, the modes and the favorites now answer Space as well as Enter, as any checkbox or radio
+  does (the web's Pressable presses only buttons with Space; `spacePresses` in `src/components/LightHunt.tsx`,
+  `e2e/hunt.spec.ts`; fail-first: Space left a mode, a square and a favorite unchecked). Arrow keys stay in Later.
 
 ALL PARTS COMPLETE
