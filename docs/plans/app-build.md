@@ -2588,6 +2588,8 @@ PART 4 COMPLETE
   signed-out map says 349): `displays_in_bbox` tests the view as a geography box, which is wider than the
   longitude and latitude box the files are cut by.
 - With only a season other than Christmas chosen, the map line says "27 matching displays", as if a filter were on.
+- On the profile page, Remove my home is silent and keyboard focus falls back to the top of the page; the map's
+  list now says "Removed your home." (`RemoveHome` takes `onRemoved`; `MyLists.tsx` passes none).
 
 ## Owner checklist
 
@@ -2820,5 +2822,17 @@ Slice by slice, deepest risk first; the tracker is `docs/plans/qa-sweep.md`.
   the box now sends the map's season (`src/lib/search.ts`, `src/components/SearchBox.tsx`, `src/app/index.tsx`,
   `src/lib/search.test.ts`, `e2e/search.spec.ts`; seen on DEV: "Pumpkin" finds Pumpkin Patch House with Halloween
   on).
+- Near-me lists (deep): My location (the lists match `nearby_displays` row for row and in order), Map center (a
+  panned map measured from its new center), a searched place (its own chip and "near Minnehaha Falls", gone again
+  after Clear search), Home signed out (Sign in, back to the map), Home as an email account (Use my location and Use
+  the map center saved to 5 decimals, "near your home", Remove my home), each distance from 1 to 25 miles, "No
+  displays within 1 mile yet." with Look within 3 miles, the filtered empty state with Clear filters, location
+  refused ("Location is off, so distances are from the map center." and, on My location, how to turn it on), the
+  home kept from other accounts (`my_home` answers only the caller, `homes` has no grants, a guest or signed-out
+  `set_home` is refused), and the keyboard path all worked on DEV, on phone, 320 px and desktop. Fixed: saving or
+  removing a home, Look within and Clear filters each took away the button just pressed, so focus fell to the top
+  of the page and a screen reader heard nothing; the list now says "Saved your home.", "Removed your home." or
+  "Filters cleared." and focus moves to the Home or distance chip (`src/components/NearList.tsx`,
+  `src/components/Chip.tsx`, `e2e/near.spec.ts`).
 
 ALL PARTS COMPLETE
