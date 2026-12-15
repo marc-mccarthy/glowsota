@@ -2572,7 +2572,6 @@ PART 4 COMPLETE
   Tonight card drove 43 minutes to one display in Somerset, WI, with dozens in White Bear Lake as near.
 - On a 320 x 700 phone, "Not tonight" drops the sheet to its plain peek, so "Hidden until tomorrow." and the focused
   Undo sit just below the screen edge (keep `TONIGHT_PEEK` while `justHidden`).
-- After a tour stop is taken off, keyboard focus falls back to the top of the page (the change is now read out).
 - Drive mode: where stops sit closer than 150 m (a street of lit houses), each new location moves the card on, so
   it can name a stop two or three ahead while the family is still at the first (`arrive` in `src/lib/drive.ts`).
 - An email account's map count includes pins up to about 130 m past the screen edge ("356 displays" where the
@@ -2902,5 +2901,8 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
   photo. This tells anyone that an unowned home was posted by the person who lives there; the refusal already did
   (`0061_claimable.sql`, `test53.sql`, `src/lib/claims.ts`, `e2e/owner.spec.ts`; fail-first: `test53.sql` and
   the new `claimState` unit test). Reaches DEV with the next push; seen there only after it.
+- After a tour stop is taken off, focus moves to Start, just under the "Took … off the tour." note, instead of the top
+  of the page (`src/app/tour/[id].tsx`, `Button` takes a ref, `e2e/tours.spec.ts`; fail-first: nothing focused).
+  Checked in the e2e test only: DEV has no tours.
 
 ALL PARTS COMPLETE

@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { type Href, router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, type HostInstance, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { useStartDrive } from '@/components/DriveMode';
@@ -9,6 +9,7 @@ import Map from '@/components/Map';
 import { RouteActions, StopRow } from '@/components/RouteParts';
 import { shareLink, shareNav, siteOrigin } from '@/lib/display';
 import { newTrip } from '@/lib/drive';
+import { moveFocus } from '@/lib/focus';
 import { formatAt } from '@/lib/mapView';
 import { loginHref } from '@/lib/next';
 import { routeSummary, type RouteStop, stopName } from '@/lib/route';
@@ -51,6 +52,7 @@ export default function TourScreen() {
   const [focus, setFocus] = useState<{ lng: number; lat: number; zoom: number } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const startButton = useRef<HostInstance>(null);
   const [deleting, setDeleting] = useState(false);
   const [reporting, setReporting] = useState(false);
   // An armed delete disarms after a few seconds, so a later tap never deletes by surprise.
@@ -103,6 +105,8 @@ export default function TourScreen() {
     run(`remove-${stop.kind}-${stop.id}`, async () => {
       await removeStop(t!.id, stop);
       await tour.refetch();
+      // The Remove button left with its stop, so focus moves to Start, just under the note.
+      moveFocus(startButton.current);
       return `Took ${stopName(stop)} off the tour.`;
     });
   const destroy = () =>
@@ -171,7 +175,7 @@ export default function TourScreen() {
         <View role="status">{note ? <Text style={[s.card, s.text]}>{note}</Text> : null}</View>
         {t.stops.length ? (
           <>
-            <Button title="Start" label="Start: go stop by stop in drive mode" onPress={() => startDrive(newTrip(t.stops, t.travel, null, null))} />
+            <Button ref={startButton} title="Start" label="Start: go stop by stop in drive mode" onPress={() => startDrive(newTrip(t.stops, t.travel, null, null))} />
             <RouteActions points={t.stops} travel={t.travel} />
             <Text style={s.dim}>The tour starts at stop 1. Your maps app takes you there from wherever you are.</Text>
             <View>

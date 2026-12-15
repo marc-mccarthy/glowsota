@@ -189,8 +189,9 @@ test('taking a stop off says so in the status region', async ({ page }) => {
       return null;
     },
   });
-  await page.getByRole('button', { name: 'Take Oak Avenue Glow off the tour' }).click();
+  await page.getByRole('button', { name: 'Take Oak Avenue Glow off the tour' }).press('Enter');
   await expect(page.getByTestId('tour-page').getByRole('status')).toHaveText('Took Oak Avenue Glow off the tour.');
+  await expect(page.getByRole('button', { name: 'Start: go stop by stop in drive mode' }), 'focus stays near the change, not the top of the page').toBeFocused();
 });
 
 test('a missing tour, a broken link and a failed load each say what happened', async ({ page }) => {
