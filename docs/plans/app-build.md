@@ -2549,8 +2549,6 @@ PART 4 COMPLETE
   the searched address; consider clearing it after a long move.
 - Sign out signs out every device the account uses (`auth.signOut()` defaults to `scope: 'global'`); consider
   `scope: 'local'`.
-- The route solver's greedy first step can spend a 60-minute loop on one far display: from Stillwater at 10 miles the
-  Tonight card drove 43 minutes to one display in Somerset, WI, with dozens in White Bear Lake as near.
 - An email account's map count includes pins up to about 130 m past the screen edge ("356 displays" where the
   signed-out map says 349): `displays_in_bbox` tests the view as a geography box, which is wider than the
   longitude and latitude box the files are cut by.
@@ -2944,5 +2942,8 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
 - A planned route no longer shows over its time limit: when the drawn path runs past the limit the time table fitted,
   `planRoute` drops the last stop and draws again, up to 3 times (`src/lib/route.ts`, `src/lib/route.test.ts`;
   fail-first: two stops in 35 minutes for a 30-minute limit).
+- The route solver no longer spends a loop on one far display when nearer ones are worth more together: `solve` also
+  builds the route without each stop the first route chose and keeps the one worth the most (`src/lib/route.ts`,
+  `src/lib/route.test.ts`; fail-first: one far display and one near one, 45 lights, over ten near ones, 50).
 
 ALL PARTS COMPLETE

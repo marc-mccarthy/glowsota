@@ -14,6 +14,22 @@ const stop = (id: string, over: Partial<RouteStop> = {}): RouteStop => ({
 const line = (xs: number[]) => estimateTable(xs.map((x) => ({ lng: -93 + x * 0.01, lat: 45 })), 'drive');
 
 describe('solve', () => {
+  it('does not spend a loop on one far display when the near ones are worth more together', () => {
+    // Start, one far display (25 minutes each way, 40 lights) and ten near ones (1 minute out, 5 lights each), as a
+    // loop: the far one leaves time for one near one (45 lights); the ten near ones fit and make 50.
+    const n = 10;
+    const stops = [stop('far', { lights: 40 }), ...Array.from({ length: n }, (_, i) => stop(`near${i}`, { lights: 5 }))];
+    const size = stops.length + 2;
+    const matrix: Matrix = Array.from({ length: size }, (_, a) => Array.from({ length: size }, (_, b) => {
+      if (a === b) return 0;
+      const far = a === 1 || b === 1;
+      return far ? 25 * 60 : 60;
+    }));
+    const order = solve({ stops, matrix, goal: 'lights', budget: 60 * 60, finish: true });
+    expect(order.map((i) => stops[i].id)).not.toContain('far');
+    expect(order.reduce((sum, i) => sum + stops[i].lights, 0)).toBe(50);
+  });
+
   it('takes the stop worth the most per minute that fits the time', () => {
     // 0 start, 1 big (10 min away), 2 small (1 min away); they are 10 minutes apart.
     const matrix: Matrix = [

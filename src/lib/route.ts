@@ -98,9 +98,9 @@ export function routeSeconds(order: number[], matrix: Matrix, finish: boolean): 
 const fits = (seconds: number, budget: number | null) => budget === null || seconds <= budget + 1e-6;
 
 /** Greedy from the start: the next stop is the one worth the most per minute that still leaves time to finish. */
-function greedy(p: Problem): number[] {
+function greedy(p: Problem, out: Set<number>): number[] {
   const order: number[] = [];
-  const left = new Set(p.stops.map((_, i) => i));
+  const left = new Set(p.stops.map((_, i) => i).filter((i) => !out.has(i)));
   const end = p.matrix.length - 1;
   let at = 0;
   let elapsed = 0;
@@ -151,9 +151,9 @@ export function twoOpt(order: number[], matrix: Matrix, finish: boolean): number
 }
 
 /** Spends time the shorter order saved: adds the stop worth the most per added minute, where it costs least. */
-function fill(order: number[], p: Problem): number[] {
+function fill(order: number[], p: Problem, out: Set<number>): number[] {
   const route = order.slice();
-  const used = new Set(route);
+  const used = new Set([...route, ...out]);
   const end = p.matrix.length - 1;
   while (route.length < MAX_STOPS) {
     const now = routeSeconds(route, p.matrix, p.finish);
@@ -176,11 +176,31 @@ function fill(order: number[], p: Problem): number[] {
   return route;
 }
 
-/** The design's tour builder: greedy, then 2-opt, then fill the time left and tidy the order again. Returns stop indexes. */
+/** The design's tour builder (`build`), tried again without each stop it chose. Returns stop indexes. */
 export function solve(p: Problem): number[] {
   if (!p.stops.length) return [];
-  const first = twoOpt(greedy(p), p.matrix, p.finish);
-  const filled = fill(first, p);
+  const best = build(p, new Set());
+  // The greedy first pick can be one far display worth a lot per minute that then spends the whole time limit, so
+  // also try the route without each stop it chose, and keep whichever is worth more.
+  let bestValue = worth(best, p);
+  let pick = best;
+  for (const left of best) {
+    const other = build(p, new Set([left]));
+    const value = worth(other, p);
+    if (value > bestValue + 1e-9) {
+      pick = other;
+      bestValue = value;
+    }
+  }
+  return pick;
+}
+
+const worth = (order: number[], p: Problem) => order.reduce((n, i) => n + stopValue(p.stops[i], p.goal), 0);
+
+/** Greedy, then 2-opt, then fill the time left and tidy the order again, never using the stops left out. */
+function build(p: Problem, out: Set<number>): number[] {
+  const first = twoOpt(greedy(p, out), p.matrix, p.finish);
+  const filled = fill(first, p, out);
   return filled.length > first.length ? twoOpt(filled, p.matrix, p.finish) : first;
 }
 
