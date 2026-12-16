@@ -2533,7 +2533,7 @@ PART 4 COMPLETE
 - On Android the route and tour pages offer "Apple Maps" links, which open in the browser there.
 - The add form closes on the phone's Back button without asking, losing what was typed.
 - Alerts: no quiet hours, so a 2 am check-in alerts at 2 am; send only in the evening once displays carry a time zone.
-- Alerts: a display that is followed and also on a saved tour sends two alerts for one check-in; no cap per person per night.
+- Alerts: no cap on alerts per person per night (owner to choose the number).
 - Alerts: an alert is marked sent before Expo answers, so a failed request loses that night's alert; push receipts are
   not read (only tickets), so some removed phones are forgotten late.
 - Alerts: after an offline sign-out or an expired session the phone keeps the old account's alerts until an account
@@ -2935,5 +2935,8 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
   page's title; the map is "Lit & Found"), set on focus so Back names the screen it returns to (`useTabTitle` in
   `src/lib/tabTitle.ts`, called by every screen; `e2e/layout.spec.ts`; fail-first: "Lit & Found" on the rules page).
   The Worker's longer display titles still differ; the owner checklist's Search Console item covers that.
+- Alerts: a display a person follows that is also a stop on their saved or starred tour now alerts once, as the
+  display; the tour still alerts for a lit stop they do not follow (`0064_one_alert_per_display.sql`, `test56.sql`;
+  fail-first: two alerts). Reaches DEV with the next push. A cap per person per night waits for the owner's number.
 
 ALL PARTS COMPLETE
