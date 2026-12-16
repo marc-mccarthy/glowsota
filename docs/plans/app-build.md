@@ -2518,7 +2518,6 @@ PART 4 COMPLETE
 - Native map: no zoom buttons; pinch and double-tap only (the web has + and −).
 - Native heat map button reports `selected` where the web reports pressed.
 - `app.config.ts`: a set variant with no `EXPO_PUBLIC_SUPABASE_URL` passes the project check; consider refusing it once EAS env vars exist (chunk 3). A future PROD custom domain would slip past the ref match.
-- `scripts/eas-env.mjs`: a DEV file pointing at an unknown project (neither DEV nor PROD) passes the check.
 - In the apps, the refused-location message still says "blocked for this site … browser settings" (`NearList.tsx`); use app wording.
 - Native map: a fitted route can put numbered stops under the search box and filter chips; the fit's top padding leaves
   out the floating search and chips (seen on Android with "Best route here").
@@ -2958,5 +2957,8 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
   weather's default changed to plain `fetch`).
 - `scrollTaps.test.ts` now reads a scroll view's whole tag past an arrow function inside a prop (`=>` tried before any
   other character; fail-first: the tag ended at the arrow). Every scroll view still passes.
+- `scripts/eas-env.mjs` now refuses a development or preview file that points at any project but DEV, not only at
+  PROD (`scripts/eas-env.test.mjs`; fail-first: an unknown project passed). Local builds keep their freedom; the
+  `app.config.ts` item below stays.
 
 ALL PARTS COMPLETE

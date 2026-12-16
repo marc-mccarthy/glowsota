@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { supabaseProblem } from '../app.config.ts';
+import { DEV_REF } from './projects.mjs';
 
 /** Each EAS environment and the committed settings file it copies from 1Password. */
 export const ENVIRONMENTS = [
@@ -31,6 +32,10 @@ export function plan({ readFile, opRead }) {
     if (!url) throw new Error(`eas-env: no EXPO_PUBLIC_SUPABASE_URL for ${environment}`);
     const problem = supabaseProblem(environment, url);
     if (problem) throw new Error(`eas-env: ${problem}`);
+    // A local build may point anywhere, but the store and test builds copy these, so DEV means the DEV project.
+    if (environment !== 'production' && !url.includes(`//${DEV_REF}.supabase.co`)) {
+      throw new Error(`eas-env: the ${environment} app must use the DEV Supabase project`);
+    }
   }
   return sets;
 }
