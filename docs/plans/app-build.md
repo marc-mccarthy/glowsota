@@ -2534,8 +2534,8 @@ PART 4 COMPLETE
 - The add form closes on the phone's Back button without asking, losing what was typed.
 - Alerts: no quiet hours, so a 2 am check-in alerts at 2 am; send only in the evening once displays carry a time zone.
 - Alerts: no cap on alerts per person per night (owner to choose the number).
-- Alerts: an alert is marked sent before Expo answers, so a failed request loses that night's alert; push receipts are
-  not read (only tickets), so some removed phones are forgotten late.
+- Alerts: push receipts are not read (only tickets), so some removed phones are forgotten late, and a ticket Expo
+  refuses inside a 200 answer is not sent again.
 - Alerts: after an offline sign-out or an expired session the phone keeps the old account's alerts until an account
   switches alerts on there (`src/lib/push.ts`, `signOut`).
 - Alerts: the refused card stays after allowing alerts in Settings until the switch is tapped again; a first "Don't
@@ -2938,5 +2938,9 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
 - Alerts: a display a person follows that is also a stop on their saved or starred tour now alerts once, as the
   display; the tour still alerts for a lit stop they do not follow (`0064_one_alert_per_display.sql`, `test56.sql`;
   fail-first: two alerts). Reaches DEV with the next push. A cap per person per night waits for the owner's number.
+- Alerts: a request Expo did not take (an error status, or no status) is now sent again on the next run, while the
+  lights are still recent: `send_pushes` takes back the marks that request made before picking alerts
+  (`0065_resend_failed_pushes.sql`, `test57.sql`; fail-first: one send after a 503). Reading Expo's receipts stays in
+  Later. Reaches DEV with the next push.
 
 ALL PARTS COMPLETE
