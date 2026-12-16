@@ -1,6 +1,11 @@
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 
-import { linkCode, sendSignInLink, signInFromLink } from './signin';
+import * as Linking from 'expo-linking';
+import { Platform } from 'react-native';
+
+import { linkCode, sendSignInLink, signInFromLink, signInRedirect } from './signin';
+
+jest.mock('expo-linking', () => ({ ...jest.requireActual('expo-linking'), createURL: jest.fn() }));
 
 const GUEST = { user: { id: 'guest', is_anonymous: true } } as unknown as Session;
 const MEMBER = { user: { id: 'me', is_anonymous: false } } as unknown as Session;
@@ -122,5 +127,20 @@ describe('signInFromLink', () => {
     const { a, c } = auth();
     expect(await signInFromLink('litandfound:///?error=access_denied&error_description=Email+link+is+invalid+or+has+expired', c)).toMatch(/Email link is invalid or has expired/);
     expect(a.exchangeCodeForSession).not.toHaveBeenCalled();
+  });
+});
+
+describe('signInRedirect', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('returns to the same page of this site on the web', () => {
+    expect(signInRedirect('/d/maple-street-lights')).toBe(`${window.location.origin}/d/maple-street-lights`);
+  });
+
+  it("returns to the app's own link in the apps", () => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    jest.mocked(Linking.createURL).mockReturnValue('litandfound:///d/maple-street-lights');
+    expect(signInRedirect('/d/maple-street-lights')).toBe('litandfound:///d/maple-street-lights');
+    expect(Linking.createURL).toHaveBeenCalledWith('/d/maple-street-lights');
   });
 });

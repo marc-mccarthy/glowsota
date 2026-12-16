@@ -2520,7 +2520,6 @@ PART 4 COMPLETE
 - `app.config.ts`: a set variant with no `EXPO_PUBLIC_SUPABASE_URL` passes the project check; consider refusing it once EAS env vars exist (chunk 3). A future PROD custom domain would slip past the ref match.
 - `scripts/eas-env.mjs`: a DEV file pointing at an unknown project (neither DEV nor PROD) passes the check.
 - In the apps, the refused-location message still says "blocked for this site … browser settings" (`NearList.tsx`); use app wording.
-- `signInRedirect` has no test of its own.
 - Native map: a fitted route can put numbered stops under the search box and filter chips; the fit's top padding leaves
   out the floating search and chips (seen on Android with "Best route here").
 - No test checks that `geocoder.ts`, `router.ts` and `weather.ts` default to `outsideFetch` (their tests inject a fetcher); only the emulator check covers the wiring.
@@ -2954,5 +2953,7 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
 - Worker: a path the app does not have (`/xyz`, `/a/b/c`) now answers 404 with `noindex`, still with the app page that
   says "Page not found"; the Worker knows the app's own paths (`pageFor` in `worker/meta.mjs`,
   `worker/index.test.mjs`, whose "nothing else" list now splits app screens from missing paths; fail-first: 200).
+- `signInRedirect` now has tests of its own: the same page of this site on the web, the app's own link in the apps
+  (`src/lib/signin.test.ts`; both failed with the two branches swapped).
 
 ALL PARTS COMPLETE
