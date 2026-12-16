@@ -2543,7 +2543,6 @@ PART 4 COMPLETE
 - Alerts fire only on a lit check-in or the owner's switch, not on a display's nightly hours.
 - Sign out signs out every device the account uses (`auth.signOut()` defaults to `scope: 'global'`); consider
   `scope: 'local'`.
-- Light hunt: the mode and favorite radio groups have no arrow keys; each choice is its own Tab stop (`LightHunt.tsx`).
 - Worker: an unknown path such as `/xyz` answers 200 with the plain app page and no `noindex`, so a search engine
   can keep a mistyped link that the app shows as "Page not found".
 
@@ -2951,5 +2950,8 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
 - Light hunt favorites: a name two route stops share now says each one's stop number ("The Twinkle House (stop 1)"),
   as the route numbers them (`favoriteChoices` in `src/lib/hunt.ts`, `src/lib/hunt.test.ts`; fail-first: two
   identical choices).
+- Light hunt: the mode and favorite radio groups now work as radio groups do: one Tab stop on the chosen one (the first
+  when none is), and the arrow keys pick the next or previous choice and move focus there (`radioKey` in
+  `src/components/LightHunt.tsx`, `e2e/hunt.spec.ts`; fail-first: every choice was a Tab stop).
 
 ALL PARTS COMPLETE
