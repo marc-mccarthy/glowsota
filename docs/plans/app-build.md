@@ -2549,9 +2549,6 @@ PART 4 COMPLETE
   the searched address; consider clearing it after a long move.
 - Sign out signs out every device the account uses (`auth.signOut()` defaults to `scope: 'global'`); consider
   `scope: 'local'`.
-- An email account's map count includes pins up to about 130 m past the screen edge ("356 displays" where the
-  signed-out map says 349): `displays_in_bbox` tests the view as a geography box, which is wider than the
-  longitude and latitude box the files are cut by.
 - Light hunt: the mode and favorite radio groups have no arrow keys; each choice is its own Tab stop (`LightHunt.tsx`).
 - Light hunt favorites: two route stops with the same name show as two identical choices ("The Twinkle House"
   twice), with nothing to tell them apart.
@@ -2945,5 +2942,9 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
 - The route solver no longer spends a loop on one far display when nearer ones are worth more together: `solve` also
   builds the route without each stop the first route chose and keeps the one worth the most (`src/lib/route.ts`,
   `src/lib/route.test.ts`; fail-first: one far display and one near one, 45 lights, over ten near ones, 50).
+- An email account's map now counts the same displays as a signed-out visitor's: `displays_in_bbox` adds an exact
+  longitude and latitude test after the geography box, which reached over 1 km past a metro view's east edge
+  (`0066_exact_map_box.sql`, `test58.sql`; fail-first: a display 0.01° past the east edge was counted). Reaches DEV
+  with the next push.
 
 ALL PARTS COMPLETE
