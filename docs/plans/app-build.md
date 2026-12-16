@@ -2522,7 +2522,6 @@ PART 4 COMPLETE
 - In the apps, the refused-location message still says "blocked for this site … browser settings" (`NearList.tsx`); use app wording.
 - Native map: a fitted route can put numbered stops under the search box and filter chips; the fit's top padding leaves
   out the floating search and chips (seen on Android with "Best route here").
-- No test checks that `geocoder.ts`, `router.ts` and `weather.ts` default to `outsideFetch` (their tests inject a fetcher); only the emulator check covers the wiring.
 - A DEV app shares PROD-site links, so a DEV-only display opens as not found (`siteOrigin`, `src/lib/display.ts`); choose
   the site per variant once DEV has a public address.
 - iPhone: `Share.share` gets both `message` and `url`, which some share targets show twice; check on an iPhone build.
@@ -2955,5 +2954,8 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
   `worker/index.test.mjs`, whose "nothing else" list now splits app screens from missing paths; fail-first: 200).
 - `signInRedirect` now has tests of its own: the same page of this site on the web, the app's own link in the apps
   (`src/lib/signin.test.ts`; both failed with the two branches swapped).
+- A test now checks that the place search, treat lookup, router and weather reach the network through `outsideFetch`
+  when no fetcher is handed in (the app's name as the agent in the apps; `src/lib/outside.test.ts`; it failed with the
+  weather's default changed to plain `fetch`).
 
 ALL PARTS COMPLETE
