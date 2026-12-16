@@ -145,6 +145,18 @@ describe('planRoute', () => {
     expect(r).toMatchObject({ seconds: 500 + 2 * STOP_SECONDS, meters: 4000, displays: 6, lit: 3, estimated: false });
   });
 
+  it('drops the last stop when the drawn path runs past the time limit the stop times fit', async () => {
+    // The time table fits both stops in 30 minutes; the drawn path through both takes 29, which with 6 minutes of stops
+    // is 35; through one it takes 20, which is 23.
+    const router: Router = {
+      table: async (points) => points.map(() => points.map(() => 120)),
+      path: async (points) => ({ seconds: points.length > 2 ? 29 * 60 : 20 * 60, meters: 1, line: { type: 'LineString', coordinates: [] } }),
+    };
+    const r = await planRoute({ ...REQ, minutes: 30 }, { candidates: async () => STOPS, router });
+    expect(r.stops).toHaveLength(1);
+    expect(r.seconds).toBeLessThanOrEqual(30 * 60);
+  });
+
   it('sends the routing service the start and finish only to about 100 m', async () => {
     const seen: { lng: number; lat: number }[][] = [];
     const router: Router = {

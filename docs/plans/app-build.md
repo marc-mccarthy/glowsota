@@ -2549,8 +2549,6 @@ PART 4 COMPLETE
   the searched address; consider clearing it after a long move.
 - Sign out signs out every device the account uses (`auth.signOut()` defaults to `scope: 'global'`); consider
   `scope: 'local'`.
-- A planned route can show a few minutes over its time limit (60 min planned as "1 hr 3 min"): `planRoute` fits stops
-  with the router's time table but shows the drawn path's time, and the two differ.
 - The route solver's greedy first step can spend a 60-minute loop on one far display: from Stillwater at 10 miles the
   Tonight card drove 43 minutes to one display in Somerset, WI, with dozens in White Bear Lake as near.
 - An email account's map count includes pins up to about 130 m past the screen edge ("356 displays" where the
@@ -2943,5 +2941,8 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
 - Drive mode: on a street of lit houses closer than 150 m the card now moves on one house at a time: `arrive` moves on
   only when the family is within 150 m of the next stop and nearer it than the stop just passed (`src/lib/drive.ts`,
   `src/lib/drive.test.ts`; fail-first: still at house 1, the card had skipped ahead).
+- A planned route no longer shows over its time limit: when the drawn path runs past the limit the time table fitted,
+  `planRoute` drops the last stop and draws again, up to 3 times (`src/lib/route.ts`, `src/lib/route.test.ts`;
+  fail-first: two stops in 35 minutes for a 30-minute limit).
 
 ALL PARTS COMPLETE

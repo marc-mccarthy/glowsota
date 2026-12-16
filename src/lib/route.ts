@@ -4,7 +4,7 @@ import type { LngLat, Treat, TreatFinder } from '@/lib/geocoder';
 import type { Box } from '@/lib/mapView';
 import { formatMiles, roundPoint } from '@/lib/near';
 import { duskMinutes, isOn, minutesOf } from '@/lib/nightly';
-import { estimatePath, estimateTable, meters, type Matrix, type Router, type Travel } from '@/lib/router';
+import { estimatePath, estimateTable, meters, type Matrix, type Path, type Router, type Travel } from '@/lib/router';
 import { streetName } from '@/lib/streets';
 
 export type Goal = 'popular' | 'lights' | 'date';
@@ -251,18 +251,27 @@ export async function planRoute(req: RouteRequest, deps: Planner, signal?: Abort
     order = keepOn(isLoop(req) ? bestFirst(order, stops, req.goal) : order, stops, matrix, leave, dusk);
     if (leave === now) leave = null;
   }
-  const chosen = order.map((i) => stops[i]);
+  let chosen = order.map((i) => stops[i]);
   if (!chosen.length) return { stops: [], seconds: 0, meters: 0, line: { type: 'LineString', coordinates: [] }, displays: 0, lit: 0, estimated };
-  const treat = req.goal === 'date' && isLoop(req) ? await nearTreat(chosen[chosen.length - 1], deps.treat, signal) : null;
-  const along = [start, ...chosen, ...(treat ? [treat] : finish)];
-  let path;
-  try {
-    // When the times already failed, waiting on the same service again only delays the estimate.
-    path = estimated ? estimatePath(along, req.travel) : await deps.router.path(along, req.travel, signal);
-  } catch (e) {
-    if (signal?.aborted) throw e;
-    path = estimatePath(along, req.travel);
-    estimated = true;
+  const budget = req.minutes === null ? null : req.minutes * 60;
+  let treat: Treat | null = null;
+  let path: Path;
+  // The stops were fitted with the time table, but the drawn path can run a few minutes longer; drop the last stop
+  // until it fits, a few times at most, so a 60-minute route never shows as 1 hr 3 min.
+  for (let tries = 0; ; tries++) {
+    treat = req.goal === 'date' && isLoop(req) ? await nearTreat(chosen[chosen.length - 1], deps.treat, signal) : null;
+    const along = [start, ...chosen, ...(treat ? [treat] : finish)];
+    try {
+      // When the times already failed, waiting on the same service again only delays the estimate.
+      path = estimated ? estimatePath(along, req.travel) : await deps.router.path(along, req.travel, signal);
+    } catch (e) {
+      if (signal?.aborted) throw e;
+      path = estimatePath(along, req.travel);
+      estimated = true;
+    }
+    const over = budget !== null && path.seconds + chosen.length * STOP_SECONDS > budget;
+    if (!over || chosen.length === 1 || tries === 2) break;
+    chosen = chosen.slice(0, -1);
   }
   return {
     stops: chosen,
