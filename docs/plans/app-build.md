@@ -2965,5 +2965,9 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
 - On Android (the app or an Android browser) the route and tour pages no longer offer Apple Maps, which only opens a
   web page there, as drive mode already did; both read one shared `thisDevice` (`src/lib/drive.ts`,
   `src/components/RouteParts.tsx`, `DriveMode.tsx`, `e2e/tours.spec.ts`; fail-first: Apple Maps on an Android browser).
+- DECISION (owner): Lit & Found moves to the McCor Labs root domain: https://lit-and-found.mccorlabs.com (PROD) and
+  https://dev.lit-and-found.mccorlabs.com (DEV, behind Access), attached as Worker custom domains outside the repo. The
+  deploy passes each Worker its host as `SITE_ORIGIN`, the apps share links on `EXPO_PUBLIC_ROOT_DOMAIN` (in `app.*.env`;
+  an app build refuses to go without it), and the CI live check uses the new hosts. The workers.dev addresses still answer.
 
 ALL PARTS COMPLETE

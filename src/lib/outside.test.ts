@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 
 import { photonGeocoder, photonTreats } from './geocoder';
-import { APP_AGENT, outsideFetch } from './outside';
+import { APP_AGENT, outsideFetch, siteFor } from './outside';
 import { osrmRouter } from './router';
 import { openMeteo } from './weather';
 
@@ -45,5 +45,11 @@ describe('the outside services', () => {
     await openMeteo('https://weather.example').windChill(here);
     expect(calls.map(([url]) => new URL(url).host)).toEqual(['photon.example', 'photon.example', 'osrm.example', 'weather.example']);
     for (const [, init] of calls) expect(init.headers).toEqual({ 'User-Agent': APP_AGENT });
+  });
+});
+
+describe('siteFor', () => {
+  it('puts the live site on the root domain the build carries', () => {
+    expect(siteFor('mccorlabs.com')).toBe('https://lit-and-found.mccorlabs.com');
   });
 });
