@@ -2543,8 +2543,6 @@ PART 4 COMPLETE
 - Alerts fire only on a lit check-in or the owner's switch, not on a display's nightly hours.
 - Sign out signs out every device the account uses (`auth.signOut()` defaults to `scope: 'global'`); consider
   `scope: 'local'`.
-- Worker: an unknown path such as `/xyz` answers 200 with the plain app page and no `noindex`, so a search engine
-  can keep a mistyped link that the app shows as "Page not found".
 
 ## Owner checklist
 
@@ -2953,5 +2951,8 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
 - Light hunt: the mode and favorite radio groups now work as radio groups do: one Tab stop on the chosen one (the first
   when none is), and the arrow keys pick the next or previous choice and move focus there (`radioKey` in
   `src/components/LightHunt.tsx`, `e2e/hunt.spec.ts`; fail-first: every choice was a Tab stop).
+- Worker: a path the app does not have (`/xyz`, `/a/b/c`) now answers 404 with `noindex`, still with the app page that
+  says "Page not found"; the Worker knows the app's own paths (`pageFor` in `worker/meta.mjs`,
+  `worker/index.test.mjs`, whose "nothing else" list now splits app screens from missing paths; fail-first: 200).
 
 ALL PARTS COMPLETE

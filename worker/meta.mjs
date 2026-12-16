@@ -4,17 +4,26 @@ const DESCRIPTION_MAX = 160;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STATE = /^[a-z]{2}$/i;
 
-/** Which public page a path is, with the arguments its database call (if any) takes; null for every other path. */
+// The app's one-word screens (`src/app/`); any other path the app shows as "Page not found".
+const SCREENS = new Set(['me', 'add', 'login', 'admin', 'about', 'drive', 'hunt']);
+const MISSING = { kind: 'missing' };
+
+/**
+ * Which public page a path is, with the arguments its database call (if any) takes; `missing` for a path the app
+ * does not have; null for the app's other screens.
+ */
 export function pageFor(pathname) {
   if (pathname === '/') return { kind: 'home' };
   const parts = pathname.split('/').filter(Boolean).map(decodePart);
-  if (parts.includes(null)) return null;
-  if (parts.length !== 2) return null;
+  if (parts.includes(null)) return MISSING;
+  if (parts.length === 1) return SCREENS.has(parts[0]) ? null : MISSING;
+  if (parts.length !== 2) return MISSING;
   const [first, second] = parts;
   if (first === 'd') return { kind: 'display', rpc: 'display_detail', args: { p_slug: second } };
   if (first === 'tour') return UUID.test(second) ? { kind: 'tour', rpc: 'tour_detail', args: { p_id: second } } : null;
+  if (first === 'u') return null;
   if (STATE.test(first)) return { kind: 'city', rpc: 'city_page', args: { p_state: first, p_city: second } };
-  return null;
+  return MISSING;
 }
 
 function decodePart(part) {
@@ -54,6 +63,7 @@ function pageHead(page, row, origin, fields) {
 
 /** The head for a page from its database row; a missing or unlisted row is kept out of search results. */
 export function headFor(page, row, { origin, supabaseUrl }) {
+  if (page.kind === 'missing') return { title: SITE, noindex: true };
   if (page.kind === 'home') {
     return pageHead(page, row, origin, {
       title: SITE,
