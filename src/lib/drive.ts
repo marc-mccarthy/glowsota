@@ -39,10 +39,15 @@ export function readTrip(raw: string | null): Trip | null {
 /** A first fix can be hundreds of meters off, which would move the card on or check in to a neighbor. */
 export const usableFix = (accuracy: number | null | undefined) => accuracy == null || accuracy <= 50;
 
-/** Moves to the next stop when the family is within 150 m of it. */
+/**
+ * Moves to the next stop when the family is within 150 m of it and nearer it than the stop just passed, so on a
+ * street of houses closer than 150 m the card moves on one house at a time.
+ */
 export function arrive(trip: Trip, here: LngLat): Trip {
   const next = trip.stops[trip.at];
   if (!next || meters(here, next) > ARRIVE_METERS) return trip;
+  const passed = trip.stops[trip.at - 1];
+  if (passed && meters(here, passed) < meters(here, next)) return trip;
   return { ...trip, at: trip.at + 1 };
 }
 

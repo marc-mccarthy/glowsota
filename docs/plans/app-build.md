@@ -2553,8 +2553,6 @@ PART 4 COMPLETE
   with the router's time table but shows the drawn path's time, and the two differ.
 - The route solver's greedy first step can spend a 60-minute loop on one far display: from Stillwater at 10 miles the
   Tonight card drove 43 minutes to one display in Somerset, WI, with dozens in White Bear Lake as near.
-- Drive mode: where stops sit closer than 150 m (a street of lit houses), each new location moves the card on, so
-  it can name a stop two or three ahead while the family is still at the first (`arrive` in `src/lib/drive.ts`).
 - An email account's map count includes pins up to about 130 m past the screen edge ("356 displays" where the
   signed-out map says 349): `displays_in_bbox` tests the view as a geography box, which is wider than the
   longitude and latitude box the files are cut by.
@@ -2942,5 +2940,8 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
   lights are still recent: `send_pushes` takes back the marks that request made before picking alerts
   (`0065_resend_failed_pushes.sql`, `test57.sql`; fail-first: one send after a 503). Reading Expo's receipts stays in
   Later. Reaches DEV with the next push.
+- Drive mode: on a street of lit houses closer than 150 m the card now moves on one house at a time: `arrive` moves on
+  only when the family is within 150 m of the next stop and nearer it than the stop just passed (`src/lib/drive.ts`,
+  `src/lib/drive.test.ts`; fail-first: still at house 1, the card had skipped ahead).
 
 ALL PARTS COMPLETE
