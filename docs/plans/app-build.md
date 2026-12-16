@@ -2551,8 +2551,6 @@ PART 4 COMPLETE
 - Light hunt: the mode and favorite radio groups have no arrow keys; each choice is its own Tab stop (`LightHunt.tsx`).
 - Light hunt favorites: two route stops with the same name show as two identical choices ("The Twinkle House"
   twice), with nothing to tell them apart.
-- Main map on phones: the open map credits box covers the top left of the map, pins included, until the first drag
-  closes it (`AttributionControl({ compact: true })` in `Map.web.tsx`).
 - Worker: an unknown path such as `/xyz` answers 200 with the plain app page and no `noindex`, so a search engine
   can keep a mistyped link that the app shows as "Page not found".
 
@@ -2947,5 +2945,8 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
   with the next push.
 - Map groups are now at least 44 px across (radius 22 under 10 displays, 26 under 50, 30 above), so a finger can hit
   the smallest, on the web and in the apps (`src/lib/mapLayers.ts`, `src/lib/mapLayers.test.ts`; fail-first: 32 px).
+- The map credits now fold into their (i) button after five seconds as well as on the first drag, so on a phone they
+  no longer cover pins at the top left; OpenStreetMap's attribution guidelines allow this, and the button opens them
+  again (`src/components/Map.web.tsx`, `e2e/layout.spec.ts`; fail-first: still open after 8 seconds).
 
 ALL PARTS COMPLETE

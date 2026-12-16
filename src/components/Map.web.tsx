@@ -216,7 +216,15 @@ export default function Map({ pins, route, streets, neighborhoods, heat, onToggl
     });
     mapRef.current = map;
     // Top of the map, so the phone's bottom sheet never covers the controls or the required map credits.
-    map.addControl(new maplibregl.AttributionControl({ compact: true }), 'top-left');
+    const credits = new maplibregl.AttributionControl({ compact: true });
+    map.addControl(credits, 'top-left');
+    // The open credits cover pins on a phone; OpenStreetMap's guidelines let them fold after five seconds, with the
+    // (i) button opening them again, as MapLibre already folds them on the first drag.
+    const foldCredits = setTimeout(() => {
+      const box = map.getContainer().querySelector('.maplibregl-ctrl-attrib');
+      box?.classList.remove('maplibregl-compact-show');
+      box?.removeAttribute('open');
+    }, 5000);
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
     const geolocate = new maplibregl.GeolocateControl({
       positionOptions: { enableHighAccuracy: true },
@@ -300,6 +308,7 @@ export default function Map({ pins, route, streets, neighborhoods, heat, onToggl
     });
 
     return () => {
+      clearTimeout(foldCredits);
       ready.current = false;
       map.remove();
       mapRef.current = null;

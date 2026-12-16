@@ -366,3 +366,22 @@ test('the browser tab names the screen, and the map again after Back', async ({ 
   await page.goto('/d/maple-street-lights');
   await expect(page).toHaveTitle('Maple Street Lights | Lit & Found');
 });
+
+test('the map credits fold into their (i) button after five seconds, and it opens them again', async ({ page }) => {
+  unmocked = await mockBackend(page, { displays_in_bbox: [PIN] });
+  await page.route(`${MOCK_TILES}/style.json`, (route) =>
+    route.fulfill({
+      json: {
+        version: 8,
+        sources: { credits: { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, attribution: 'Data from OpenStreetMap' } },
+        layers: [{ id: 'credits', type: 'circle', source: 'credits' }],
+      },
+    }),
+  );
+  await page.goto('/');
+  const credits = page.locator('.maplibregl-ctrl-attrib');
+  await expect(credits).toHaveClass(/maplibregl-compact-show/);
+  await expect(credits).not.toHaveClass(/maplibregl-compact-show/, { timeout: 8_000 });
+  await credits.locator('.maplibregl-ctrl-attrib-button').click();
+  await expect(credits).toHaveClass(/maplibregl-compact-show/);
+});
