@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type Href, Link } from 'expo-router';
 import { useRef, useState } from 'react';
-import { type HostInstance, Pressable, Text, View } from 'react-native';
+import { type HostInstance, Platform, Pressable, Text, View } from 'react-native';
 
 import { BestStreets } from '@/components/BestStreets';
 import { DisplayRow } from '@/components/DisplayRow';
@@ -11,7 +11,7 @@ import { activeCount, filterArgs, type Filters } from '@/lib/filters';
 import { moveFocus } from '@/lib/focus';
 import type { LngLat } from '@/lib/geocoder';
 import type { Located } from '@/lib/location';
-import { DISTANCES, type From, FROM_LABEL, type Miles, milesText, type NearRow, nearWhat, roundPoint, type TrendRow, widerThan, withoutShown } from '@/lib/near';
+import { blockedNote, DISTANCES, type From, FROM_LABEL, type Miles, milesText, type NearRow, nearWhat, roundPoint, type TrendRow, widerThan, withoutShown } from '@/lib/near';
 import { loginHref } from '@/lib/next';
 import type { NearStreet } from '@/lib/streets';
 import { configured, supabase } from '@/lib/supabase';
@@ -182,7 +182,7 @@ function note(props: Props): string | null {
   if (!origin) return null;
   if (located.state === 'asking' && (chosen === null || chosen === 'me')) return 'Finding your location…';
   if (chosen === 'me' && located.state === 'refused')
-    return 'Location is blocked for this site. Turn it on in your browser settings, then tap My location again.';
+    return blockedNote(Platform.OS === 'web');
   if (origin.from === 'center' && (chosen === null || chosen === 'me') && located.state === 'refused')
     return 'Location is off, so distances are from the map center.';
   return null;
