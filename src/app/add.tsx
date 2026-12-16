@@ -88,7 +88,7 @@ export default function AddScreen() {
   async function chooseSearched(p: Suggestion) {
     const choice = searchedChoice(p);
     if ('focus' in choice) return setFocus(choice.focus);
-    set(choice.fill);
+    set({ ...choice.fill, addressAt: choice.at });
     await place(choice.at.lng, choice.at.lat, true);
   }
 

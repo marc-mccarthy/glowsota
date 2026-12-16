@@ -2541,8 +2541,6 @@ PART 4 COMPLETE
   allow" gets the settings card straight away; a tap on an alert for the page already open stacks a second copy.
 - Alerts: `Alerts.tsx` and `pushDevice.ts` have no unit tests; no notification icon is set for Android (`app.json`).
 - Alerts fire only on a lit check-in or the owner's switch, not on a display's nightly hours.
-- Add form: after a search fills the address, a tap far away with no address point within 40 m moves the pin but keeps
-  the searched address; consider clearing it after a long move.
 - Sign out signs out every device the account uses (`auth.signOut()` defaults to `scope: 'global'`); consider
   `scope: 'local'`.
 - Light hunt: the mode and favorite radio groups have no arrow keys; each choice is its own Tab stop (`LightHunt.tsx`).
@@ -2949,5 +2947,8 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
   chips (`floatingTop`); the add form, city and tour maps keep them at the top, so the add form's credits no longer
   cover the centre where a searched place lands (`src/components/Map.web.tsx`, `Map.types.ts`, `src/app/index.tsx`,
   `e2e/layout.spec.ts`; fail-first: 116 px down on the add form).
+- Add form: a found address (a searched house or the nearest address point) is now cleared when a tap with no address
+  near moves the pin more than 100 m from it; a typed address is still never touched (`addressAt` and `afterLookup` in
+  `src/lib/addDisplay.ts`, `src/app/add.tsx`, `src/lib/addDisplay.test.ts`; fail-first: kept after a 330 m move).
 
 ALL PARTS COMPLETE
