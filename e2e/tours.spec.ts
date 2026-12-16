@@ -322,3 +322,13 @@ test('signed out, Report on a tour goes to sign-in and back', async ({ page }) =
   await page.getByRole('button', { name: 'Report the tour Lake loop' }).click();
   await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(`/tour/${TOUR_ID}`)}`));
 });
+
+test.describe('on an Android phone', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Mobile Safari/537.36' });
+
+  test('the tour offers Google Maps, not Apple Maps, which only opens a web page there', async ({ page }) => {
+    await openTour(page, TOUR);
+    await expect(page.getByRole('button', { name: /Google Maps/ }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /Apple Maps/ })).toHaveCount(0);
+  });
+});

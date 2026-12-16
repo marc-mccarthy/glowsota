@@ -2524,7 +2524,6 @@ PART 4 COMPLETE
   the site per variant once DEV has a public address.
 - iPhone: `Share.share` gets both `message` and `url`, which some share targets show twice; check on an iPhone build.
 - Light hunt (apps): the hunt's content scrolls under the phone's status bar.
-- On Android the route and tour pages offer "Apple Maps" links, which open in the browser there.
 - The add form closes on the phone's Back button without asking, losing what was typed.
 - Alerts: no quiet hours, so a 2 am check-in alerts at 2 am; send only in the evening once displays carry a time zone.
 - Alerts: no cap on alerts per person per night (owner to choose the number).
@@ -2963,5 +2962,8 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
   Settings, then tap My location again."; the web keeps its browser wording (`blockedNote` in `src/lib/near.ts`,
   `src/components/NearList.tsx`, `src/lib/near.test.ts`; fail-first: no app wording). Seen only in a unit test until a
   phone build.
+- On Android (the app or an Android browser) the route and tour pages no longer offer Apple Maps, which only opens a
+  web page there, as drive mode already did; both read one shared `thisDevice` (`src/lib/drive.ts`,
+  `src/components/RouteParts.tsx`, `DriveMode.tsx`, `e2e/tours.spec.ts`; fail-first: Apple Maps on an Android browser).
 
 ALL PARTS COMPLETE

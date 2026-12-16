@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 import { fmText } from '@/lib/display';
 import type { LngLat } from '@/lib/geocoder';
 import { appleUrl, type RouteStop } from '@/lib/route';
@@ -110,6 +112,13 @@ export function deviceKind(os: string, userAgent = '', touchPoints = 0): Device 
   if (/iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && touchPoints > 1)) return 'apple';
   return /Mobi/i.test(userAgent) ? 'android' : 'computer';
 }
+
+/** This phone or computer, read once: the app's platform, else the browser's. */
+export const thisDevice: Device = deviceKind(
+  Platform.OS,
+  typeof navigator === 'undefined' ? '' : (navigator.userAgent ?? ''),
+  typeof navigator === 'undefined' ? 0 : (navigator.maxTouchPoints ?? 0),
+);
 
 /** Directions to one point in the family's maps app; Waze only drives, and only on a phone. */
 export function navApps(p: LngLat, travel: Travel, device: Device): NavApp[] {
