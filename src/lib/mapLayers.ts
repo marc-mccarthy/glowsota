@@ -139,7 +139,7 @@ function pinLayers(selectedId: string | null | undefined, hoveredId: string | nu
       paint: {
         // Gold when any display inside is lit tonight, so a quiet area does not look as bright as a busy one.
         'circle-color': ['case', ['>', ['get', 'lit'], 0], c.glow, c.dark], 'circle-opacity': 0.85, 'circle-blur': 0.25,
-        'circle-radius': ['step', ['get', 'point_count'], 16, 10, 22, 50, 30],
+        'circle-radius': ['step', ['get', 'point_count'], 22, 10, 26, 50, 30],
       },
     },
     {

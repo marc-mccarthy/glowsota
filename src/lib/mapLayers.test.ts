@@ -109,3 +109,12 @@ describe('MAP_GESTURES', () => {
     expect(MAP_GESTURES).toEqual({ dragPan: true, touchRotate: false, touchPitch: false });
   });
 });
+
+describe('map groups', () => {
+  it('draws every group at least 44 px across, so a finger can hit it', () => {
+    const groups = mapLayers({ selectedId: null, hoveredId: null, clusters: true }).find((l) => l.id === 'clusters')!;
+    const radius = (groups.paint as Record<string, unknown>)['circle-radius'] as unknown[];
+    const sizes = radius.slice(2).filter((_, i) => i % 2 === 0) as number[];
+    expect(Math.min(...sizes) * 2).toBeGreaterThanOrEqual(44);
+  });
+});

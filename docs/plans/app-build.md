@@ -2516,7 +2516,6 @@ PART 4 COMPLETE
 - Native map: "Show my location" gives no message when location is refused or off, and waits with no time limit on
   `phonePoint` (`Map.tsx`, `goToMe`).
 - Native map: no zoom buttons; pinch and double-tap only (the web has + and −).
-- Map groups under 10 displays are 32 px across, under the 44 px target (web and native, `mapLayers.ts`).
 - Native heat map button reports `selected` where the web reports pressed.
 - `app.config.ts`: a set variant with no `EXPO_PUBLIC_SUPABASE_URL` passes the project check; consider refusing it once EAS env vars exist (chunk 3). A future PROD custom domain would slip past the ref match.
 - `scripts/eas-env.mjs`: a DEV file pointing at an unknown project (neither DEV nor PROD) passes the check.
@@ -2946,5 +2945,7 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
   longitude and latitude test after the geography box, which reached over 1 km past a metro view's east edge
   (`0066_exact_map_box.sql`, `test58.sql`; fail-first: a display 0.01° past the east edge was counted). Reaches DEV
   with the next push.
+- Map groups are now at least 44 px across (radius 22 under 10 displays, 26 under 50, 30 above), so a finger can hit
+  the smallest, on the web and in the apps (`src/lib/mapLayers.ts`, `src/lib/mapLayers.test.ts`; fail-first: 32 px).
 
 ALL PARTS COMPLETE
