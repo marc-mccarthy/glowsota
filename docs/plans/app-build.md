@@ -2525,7 +2525,6 @@ PART 4 COMPLETE
 - A DEV app shares PROD-site links, so a DEV-only display opens as not found (`siteOrigin`, `src/lib/display.ts`); choose
   the site per variant once DEV has a public address.
 - iPhone: `Share.share` gets both `message` and `url`, which some share targets show twice; check on an iPhone build.
-- `scrollTaps.test.ts` stops a tag at an arrow function's `>` inside a prop, so it could flag a scroll view that is fine.
 - Light hunt (apps): the hunt's content scrolls under the phone's status bar.
 - On Android the route and tour pages offer "Apple Maps" links, which open in the browser there.
 - The add form closes on the phone's Back button without asking, losing what was typed.
@@ -2957,5 +2956,7 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
 - A test now checks that the place search, treat lookup, router and weather reach the network through `outsideFetch`
   when no fetcher is handed in (the app's name as the agent in the apps; `src/lib/outside.test.ts`; it failed with the
   weather's default changed to plain `fetch`).
+- `scrollTaps.test.ts` now reads a scroll view's whole tag past an arrow function inside a prop (`=>` tried before any
+  other character; fail-first: the tag ended at the arrow). Every scroll view still passes.
 
 ALL PARTS COMPLETE
