@@ -116,6 +116,14 @@ describe('light hunt', () => {
     expect(undoHouse(fresh)).toBe(fresh);
   });
 
+  it('two route stops with the same name each say their stop number', () => {
+    const stop = (id: string, title: string): RouteStop => ({
+      kind: 'display', id, slug: id, title, city: null, lng: 0, lat: 0, displays: 1, lit: 0, popular: 0, lights: 0,
+    });
+    const route = [stop('t1', 'The Twinkle House'), stop('x', 'Reindeer Yard'), stop('t2', 'The Twinkle House')];
+    expect(favoriteChoices(route).map((c) => c.name)).toEqual(['The Twinkle House (stop 1)', 'Reindeer Yard', 'The Twinkle House (stop 3)']);
+  });
+
   it('players pick favorites from the route displays, each display starred once', () => {
     const stop = (id: string, kind: RouteStop['kind']): RouteStop => ({
       kind, id, slug: id, title: id, city: null, lng: 0, lat: 0, displays: 1, lit: 0, popular: 0, lights: 0,

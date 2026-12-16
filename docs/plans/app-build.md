@@ -2544,8 +2544,6 @@ PART 4 COMPLETE
 - Sign out signs out every device the account uses (`auth.signOut()` defaults to `scope: 'global'`); consider
   `scope: 'local'`.
 - Light hunt: the mode and favorite radio groups have no arrow keys; each choice is its own Tab stop (`LightHunt.tsx`).
-- Light hunt favorites: two route stops with the same name show as two identical choices ("The Twinkle House"
-  twice), with nothing to tell them apart.
 - Worker: an unknown path such as `/xyz` answers 200 with the plain app page and no `noindex`, so a search engine
   can keep a mistyped link that the app shows as "Page not found".
 
@@ -2950,5 +2948,8 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
 - Add form: a found address (a searched house or the nearest address point) is now cleared when a tap with no address
   near moves the pin more than 100 m from it; a typed address is still never touched (`addressAt` and `afterLookup` in
   `src/lib/addDisplay.ts`, `src/app/add.tsx`, `src/lib/addDisplay.test.ts`; fail-first: kept after a 330 m move).
+- Light hunt favorites: a name two route stops share now says each one's stop number ("The Twinkle House (stop 1)"),
+  as the route numbers them (`favoriteChoices` in `src/lib/hunt.ts`, `src/lib/hunt.test.ts`; fail-first: two
+  identical choices).
 
 ALL PARTS COMPLETE
