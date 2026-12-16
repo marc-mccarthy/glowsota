@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
 import type { Pin } from '../src/lib/types';
-import { CENTER, clickMapCenter, DETAIL, MOCK_TILES, mockBackend, PIN } from './mock';
+import { CENTER, clickMapCenter, DETAIL, MOCK_TILES, mockBackend, PIN, signIn } from './mock';
 
 let unmocked: string[] = [];
 test.afterEach(() => expect(unmocked, 'requests without a mock').toEqual([]));
@@ -384,4 +384,19 @@ test('the map credits fold into their (i) button after five seconds, and it open
   await expect(credits).not.toHaveClass(/maplibregl-compact-show/, { timeout: 8_000 });
   await credits.locator('.maplibregl-ctrl-attrib-button').click();
   await expect(credits).toHaveClass(/maplibregl-compact-show/);
+});
+
+test('on a phone the map buttons sit below the floating search only on the main map', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'the search floats over the map only on phones');
+  await signIn(page);
+  unmocked = await mockBackend(page, { displays_in_bbox: [PIN] });
+  await page.goto('/');
+  const top = async () => {
+    const map = (await page.locator('.maplibregl-map').first().boundingBox())!;
+    return (await page.locator('.maplibregl-ctrl-top-right').first().boundingBox())!.y - map.y;
+  };
+  await expect.poll(top).toBeGreaterThanOrEqual(100);
+  await page.goto('/add');
+  await page.getByRole('button', { name: 'A place I saw' }).click();
+  await expect.poll(top).toBeLessThan(30);
 });

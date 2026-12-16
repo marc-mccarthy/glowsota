@@ -50,7 +50,7 @@ const CONTROL_CSS =
   `.maplibregl-ctrl-group button:focus:focus-visible{box-shadow:inset 0 0 0 2px ${c.text}}` +
   '@media (forced-colors:none){.maplibregl-ctrl-zoom-in .maplibregl-ctrl-icon,.maplibregl-ctrl-zoom-out .maplibregl-ctrl-icon,' +
   '.maplibregl-ctrl-geolocate:not(:disabled):not([class*="-active"]):not([class*="-background"]) .maplibregl-ctrl-icon{filter:invert(1)}}' +
-  '@media (max-width:767px){.maplibregl-ctrl-top-left,.maplibregl-ctrl-top-right{top:116px}' +
+  '@media (max-width:767px){.lf-floating-top .maplibregl-ctrl-top-left,.lf-floating-top .maplibregl-ctrl-top-right{top:116px}' +
   // The map credits wrap before the button column (10 px margins, 46 px buttons) instead of running under it.
   '.maplibregl-ctrl-top-left .maplibregl-ctrl-attrib{box-sizing:border-box;max-width:calc(100vw - 84px)}}';
 
@@ -190,7 +190,7 @@ function routeBox(map: maplibregl.Map, route: MapProps['route']) {
   return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)].map(Math.round).join(',');
 }
 
-export default function Map({ pins, route, streets, neighborhoods, heat, onToggleHeat, onPinPress, onPick, picked, marker, center, zoom, locate, onMoveEnd, focus, selectedId, hoveredId, onPinHover, bottomInset = 0 }: MapProps) {
+export default function Map({ pins, floatingTop, route, streets, neighborhoods, heat, onToggleHeat, onPinPress, onPick, picked, marker, center, zoom, locate, onMoveEnd, focus, selectedId, hoveredId, onPinHover, bottomInset = 0 }: MapProps) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markerRef = useRef<maplibregl.Marker | null>(null);
@@ -416,5 +416,5 @@ export default function Map({ pins, route, streets, neighborhoods, heat, onToggl
     if (searchRef.current) searchRef.current.getElement().dataset.testid = 'search-marker';
   }, [marker]);
 
-  return <div ref={el} style={{ position: 'absolute', inset: 0 }} />;
+  return <div ref={el} className={floatingTop ? 'lf-floating-top' : undefined} style={{ position: 'absolute', inset: 0 }} />;
 }

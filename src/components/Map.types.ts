@@ -6,6 +6,8 @@ import type { Pin } from '@/lib/types';
 
 export type MapProps = {
   pins?: Pin[];
+  /** The search box and filter chips float over this map's top on phones, so its buttons start below them. */
+  floatingTop?: boolean;
   /** Glowing lines drawn under the pins. */
   streets?: HotStreet[];
   /** Labeled halos at city zoom levels. */

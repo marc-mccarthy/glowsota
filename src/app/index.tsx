@@ -357,6 +357,7 @@ export default function MapScreen() {
       {/* The map stays at the same place in the tree in both layouts, so resizing never rebuilds it. */}
       <View style={phone ? StyleSheet.absoluteFill : [StyleSheet.absoluteFill, { left: PANEL_WIDTH }]}>
         <Map
+          floatingTop
           pins={pins.data}
           streets={filters.flags.includes('lit') ? glow.streets?.filter((h) => h.lit_tonight > 0) : glow.streets}
           neighborhoods={glow.neighborhoods}

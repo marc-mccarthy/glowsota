@@ -2541,9 +2541,6 @@ PART 4 COMPLETE
   allow" gets the settings card straight away; a tap on an alert for the page already open stacks a second copy.
 - Alerts: `Alerts.tsx` and `pushDevice.ts` have no unit tests; no notification icon is set for Android (`app.json`).
 - Alerts fire only on a lit check-in or the owner's switch, not on a display's nightly hours.
-- Add form on phones: the map controls sit 116 px down on every map (`CONTROL_CSS` in `Map.web.tsx`), so on the add
-  form's small map the open credits box covers the centre where a searched place lands, and a tap there opens the
-  credits instead of placing the pin; start the controls at the top on maps with nothing floating over them.
 - Add form: after a search fills the address, a tap far away with no address point within 40 m moves the pin but keeps
   the searched address; consider clearing it after a long move.
 - Sign out signs out every device the account uses (`auth.signOut()` defaults to `scope: 'global'`); consider
@@ -2948,5 +2945,9 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
 - The map credits now fold into their (i) button after five seconds as well as on the first drag, so on a phone they
   no longer cover pins at the top left; OpenStreetMap's attribution guidelines allow this, and the button opens them
   again (`src/components/Map.web.tsx`, `e2e/layout.spec.ts`; fail-first: still open after 8 seconds).
+- On phones the map buttons and credits now start 116 px down only on the main map, under its floating search and
+  chips (`floatingTop`); the add form, city and tour maps keep them at the top, so the add form's credits no longer
+  cover the centre where a searched place lands (`src/components/Map.web.tsx`, `Map.types.ts`, `src/app/index.tsx`,
+  `e2e/layout.spec.ts`; fail-first: 116 px down on the add form).
 
 ALL PARTS COMPLETE
