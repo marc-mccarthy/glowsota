@@ -35,3 +35,14 @@ select id, 200, '{"data":[{"status":"ok"}]}' from push_requests where 'ExponentP
    and id not in (select id from net._http_response);
 select send_pushes();
 select t('a request Expo took is not sent again', sends57() = 2);
+
+-- 0067: a refusal that a retry cannot fix (a revoked key: 401) is not sent again on every run.
+delete from push_sent where user_id = 'c5700002-0000-4000-a000-000000000002';
+update displays set last_lit_at = now(), last_dark_at = null where slug = 'p57-a';
+select send_pushes();
+create temp table before57 as select sends57() as n;
+insert into net._http_response (id, status_code, content)
+select id, 401, '' from push_requests where 'ExponentPushToken[r57]' = any(tokens)
+   and id not in (select id from net._http_response);
+select send_pushes();
+select t('a request Expo refused as unauthorised is not sent again', sends57() = (select n from before57));

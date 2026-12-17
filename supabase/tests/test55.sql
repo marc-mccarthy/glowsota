@@ -25,3 +25,17 @@ select t('a report on a listing names it',
 select t('a report on a photo names its listing',
   exists (select 1 from admin_queue() q where q.kind = 'report' and q.target_type = 'photo' and q.detail = 'photo: Named Lights'));
 reset role;
+
+-- 0067: a reported comment with a line break stays on its line, so nothing of it reads as the reporter's note.
+insert into comments (display_id, user_id, body, status)
+  select id, 'c5500001-0000-4000-a000-000000000001', E'nice\nbuy pills at x.com', 'approved' from displays where slug = 'rq55-a';
+insert into reports (reporter_id, target_type, target_id, reason)
+  select 'c5500002-0000-4000-a000-000000000002', 'comment', c.id::text, 'spam'
+    from comments c where c.body like 'nice%buy pills%';
+set role authenticated;
+set request.jwt.claims = '{"is_anonymous": false}';
+set test.uid = 'c5500003-0000-4000-a000-000000000003';
+select t('a reported comment''s line breaks stay on its own line',
+  exists (select 1 from admin_queue() q where q.kind = 'report' and q.target_type = 'comment'
+          and q.detail = 'comment: nice buy pills at x.com'));
+reset role;

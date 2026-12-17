@@ -2972,5 +2972,9 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
 - DECISION (owner): the Workers' old default addresses are removed entirely: `workers_dev` is off for both in
   `wrangler.jsonc` (so a deploy cannot bring them back) and in Cloudflare, and the Turnstile widgets and the DEV Access
   app keep only the custom domains (and `localhost` for local testing on DEV).
+- From the pre-push review: a reported comment's line breaks now become spaces in `admin_queue`, so a line of the
+  comment can no longer read as the reporter's note on the card, and `send_pushes` sends a failed request again only for
+  no answer, a 5xx or a 429, so a refusal such as a revoked key is not retried every minute
+  (`0067_queue_lines_and_retries.sql`, `test55.sql`, `test57.sql`; fail-first: both).
 
 ALL PARTS COMPLETE
