@@ -2537,7 +2537,6 @@ PART 4 COMPLETE
 - Alerts fire only on a lit check-in or the owner's switch, not on a display's nightly hours.
 - Sign out signs out every device the account uses (`auth.signOut()` defaults to `scope: 'global'`); consider
   `scope: 'local'`.
-
 - Location: the 20-second give-up on an unanswered prompt also counts the time a person takes to answer it, so a
   slow Allow plus a slow fix can show "Location is off" for a moment before the point arrives and corrects it
   (`useLocation` in `src/lib/location.ts`); a browser cannot tell a slow answer from a prompt closed by clicking away.
