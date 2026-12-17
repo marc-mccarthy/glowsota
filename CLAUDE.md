@@ -32,7 +32,7 @@ decisions: `docs/plans/app-build.md`.
 
 - Cloudflare (Workers Paid): the web Workers `lit-and-found` (PROD) and `lit-and-found-dev` (DEV, behind
   Cloudflare Access), at https://lit-and-found.mccorlabs.com and https://dev.lit-and-found.mccorlabs.com (custom
-  domains on the McCor Labs root domain; the workers.dev addresses still answer). Make Cloudflare changes through the
+  domains on the McCor Labs root domain, the only addresses they have). Make Cloudflare changes through the
   Cloudflare MCP connector, not the dashboard.
 - Supabase (free plan): PROD `iyxxyjqfchbumpilwdyl` (us-east-2), DEV `jmsosrmkkvepxkytlzbk`
   (us-west-2, linked locally). Always name the project (`--remote=<ref>` or an explicit database

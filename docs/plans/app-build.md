@@ -1963,7 +1963,7 @@ PART 2 COMPLETE
   `caches.default` for 5 minutes, keyed by host, database call and its arguments; a failed call is not kept, and the
   home page (no database call) skips the cache (`worker/index.mjs`, README). DECISION: keep the built head, not the
   row, as it is small and holds only public text; a newly approved or hidden display's preview can lag 5 minutes. The
-  Cache API works only on a custom domain, so on workers.dev nothing changes until the app has one. Fail-first: the two
+  Cache API works only on a custom domain, so nothing changes until the app has one. Fail-first: the two
   new Worker tests failed with the old code (a second database call, nothing kept). Checks: typecheck, lint, Worker
   and script tests (20 passed). One small Worker change, so no verifier round.
 - Done: part 3 chunk 8, Later pass, batch 23: from 10 p.m. the Tonight card's empty night says "Nothing confirmed lit
@@ -2968,6 +2968,9 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
 - DECISION (owner): Lit & Found moves to the McCor Labs root domain: https://lit-and-found.mccorlabs.com (PROD) and
   https://dev.lit-and-found.mccorlabs.com (DEV, behind Access), attached as Worker custom domains outside the repo. The
   deploy passes each Worker its host as `SITE_ORIGIN`, the apps share links on `EXPO_PUBLIC_ROOT_DOMAIN` (in `app.*.env`;
-  an app build refuses to go without it), and the CI live check uses the new hosts. The workers.dev addresses still answer.
+  an app build refuses to go without it), and the CI live check uses the new hosts.
+- DECISION (owner): the Workers' old default addresses are removed entirely: `workers_dev` is off for both in
+  `wrangler.jsonc` (so a deploy cannot bring them back) and in Cloudflare, and the Turnstile widgets and the DEV Access
+  app keep only the custom domains (and `localhost` for local testing on DEV).
 
 ALL PARTS COMPLETE
