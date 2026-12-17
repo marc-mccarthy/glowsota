@@ -5,7 +5,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STATE = /^[a-z]{2}$/i;
 
 // The app's one-word screens (`src/app/`); any other path the app shows as "Page not found".
-const SCREENS = new Set(['me', 'add', 'login', 'admin', 'about', 'drive', 'hunt']);
+export const SCREENS = new Set(['me', 'add', 'login', 'admin', 'about', 'drive', 'hunt']);
 const MISSING = { kind: 'missing' };
 
 /**

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, test } from 'node:test';
 
 import worker, { PAGE_HEADERS } from './index.mjs';
-import { headFor, headTags, pageFor, sitemapXml, withHead } from './meta.mjs';
+import { headFor, headTags, pageFor, SCREENS, sitemapXml, withHead } from './meta.mjs';
 
 const SHELL = '<!doctype html><html><head><meta charset="utf-8" /><title>Lit &amp; Found</title></head><body></body></html>';
 const ORIGIN = 'https://lights.example';
@@ -281,4 +281,12 @@ test('a failed database call is not kept, and other links and hosts get their ow
   assert.equal(store.size, 3);
   await get('/');
   assert.equal(store.size, 3, 'the home page needs no database, so nothing is kept for it');
+});
+
+test("the Worker's list of one-word screens matches the app's screen files, so a new screen never answers 404", () => {
+  const app = new URL('../src/app/', import.meta.url);
+  const screens = readdirSync(app, { withFileTypes: true })
+    .filter((e) => e.isFile() && /^[a-z]+\.tsx$/.test(e.name) && e.name !== 'index.tsx')
+    .map((e) => e.name.replace('.tsx', ''));
+  assert.deepEqual([...SCREENS].sort(), screens.sort());
 });
