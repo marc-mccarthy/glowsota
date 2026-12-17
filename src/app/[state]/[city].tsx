@@ -11,6 +11,7 @@ import { type NearStreet, streetName } from '@/lib/streets';
 import { configured, supabase } from '@/lib/supabase';
 import { c, s } from '@/lib/theme';
 import type { Pin } from '@/lib/types';
+import { useTabTitle } from '@/lib/tabTitle';
 
 type CityStreet = Omit<NearStreet, 'meters'>;
 
@@ -82,6 +83,7 @@ export default function CityScreen() {
   const city = valid ? citySlug(params.city)! : '';
   const { page, streets, award } = useCity(state, city, configured && valid);
   const p = page.data;
+  useTabTitle(p ? cityTitle(p.name, p.state) : 'Christmas lights');
 
   if (!configured) return <Text style={[s.pad, s.error]} role="alert">Not connected: set the Supabase keys in .env</Text>;
   if (!valid) return <Missing />;

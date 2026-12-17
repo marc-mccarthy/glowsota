@@ -3,6 +3,7 @@ import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { Icon } from './Icon';
+import type { Season } from '@/lib/filters';
 import type { LngLat } from '@/lib/geocoder';
 import { MIN_QUERY, searchAll, type Suggestion } from '@/lib/search';
 import { configured } from '@/lib/supabase';
@@ -20,6 +21,8 @@ type Props = {
   /** Read aloud for the box; also keeps each box's list ids apart when more than one is on the page. */
   label?: string;
   placeholder?: string;
+  /** The map's season, whose displays the search finds; Christmas when left out. */
+  season?: Season;
 };
 
 const ICON = { display: 'lights', address: 'pin', place: 'place' } as const;
@@ -37,7 +40,7 @@ function useDebounced<T>(value: T, ms: number) {
   return [settled, setSettled] as const;
 }
 
-export function SearchBox({ near, onChoose, onClear, listHeight, floating, label = MAP_LABEL, placeholder = 'Search a place, address or display' }: Props) {
+export function SearchBox({ near, onChoose, onClear, listHeight, floating, label = MAP_LABEL, placeholder = 'Search a place, address or display', season }: Props) {
   const listId = `${idFor(label)}-results`;
   const optionId = (i: number) => `${idFor(label)}-option-${i}`;
   const [text, setText] = useState('');
@@ -58,9 +61,9 @@ export function SearchBox({ near, onChoose, onClear, listHeight, floating, label
   // Rounded so small pans reuse cached results; about 10 km is close enough to rank by.
   const nearKey = near ? `${near.lat.toFixed(1)},${near.lng.toFixed(1)}` : null;
   const search = (term: string) => ({
-    queryKey: ['search', term.toLowerCase(), nearKey],
+    queryKey: ['search', term.toLowerCase(), nearKey, season],
     staleTime: 5 * 60_000,
-    queryFn: ({ signal }: { signal: AbortSignal }) => searchAll(term, near, undefined, signal),
+    queryFn: ({ signal }: { signal: AbortSignal }) => searchAll(term, near, undefined, signal, season),
   });
 
   const results = useQuery({

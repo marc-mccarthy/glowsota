@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 import { fmText } from '@/lib/display';
 import type { LngLat } from '@/lib/geocoder';
 import { appleUrl, type RouteStop } from '@/lib/route';
@@ -39,10 +41,15 @@ export function readTrip(raw: string | null): Trip | null {
 /** A first fix can be hundreds of meters off, which would move the card on or check in to a neighbor. */
 export const usableFix = (accuracy: number | null | undefined) => accuracy == null || accuracy <= 50;
 
-/** Moves to the next stop when the family is within 150 m of it. */
+/**
+ * Moves to the next stop when the family is within 150 m of it and nearer it than the stop just passed, so on a
+ * street of houses closer than 150 m the card moves on one house at a time.
+ */
 export function arrive(trip: Trip, here: LngLat): Trip {
   const next = trip.stops[trip.at];
   if (!next || meters(here, next) > ARRIVE_METERS) return trip;
+  const passed = trip.stops[trip.at - 1];
+  if (passed && meters(here, passed) < meters(here, next)) return trip;
   return { ...trip, at: trip.at + 1 };
 }
 
@@ -105,6 +112,13 @@ export function deviceKind(os: string, userAgent = '', touchPoints = 0): Device 
   if (/iPhone|iPad|iPod/.test(userAgent) || (/Macintosh/.test(userAgent) && touchPoints > 1)) return 'apple';
   return /Mobi/i.test(userAgent) ? 'android' : 'computer';
 }
+
+/** This phone or computer, read once: the app's platform, else the browser's. */
+export const thisDevice: Device = deviceKind(
+  Platform.OS,
+  typeof navigator === 'undefined' ? '' : (navigator.userAgent ?? ''),
+  typeof navigator === 'undefined' ? 0 : (navigator.maxTouchPoints ?? 0),
+);
 
 /** Directions to one point in the family's maps app; Waze only drives, and only on a phone. */
 export function navApps(p: LngLat, travel: Travel, device: Device): NavApp[] {

@@ -282,3 +282,66 @@ test("a reply's message shows under the reply box", async ({ page }) => {
   expect(m.y).toBeGreaterThan(b.y + b.height - 1);
   expect(m.y - (b.y + b.height)).toBeLessThan(24);
 });
+
+test('removing your home on your profile says so and keeps focus on the Home section', async ({ page }) => {
+  await signIn(page);
+  let home: { lng: number; lat: number } | null = { lng: -93.25, lat: 44.95 };
+  unmocked = await mockBackend(page, {
+    profile_detail: ME,
+    my_social: SOCIAL,
+    my_home: () => (home ? [home] : []),
+    clear_home: () => {
+      home = null;
+      return null;
+    },
+  });
+  await page.goto(`/u/${MY_HANDLE}`);
+  await expect(page.getByText('Your home is saved. Only you can see it.')).toBeVisible();
+  await page.getByRole('button', { name: 'Remove my home' }).press('Enter');
+  await expect(page.getByText('No home saved. On the map, choose From: Home to save it.')).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'Removed your home.' })).toBeAttached();
+  await expect(page.getByTestId('my-home')).toBeFocused();
+});
+
+test('a comment typed while signed out is still in the box after signing in', async ({ page }) => {
+  const posted: unknown[] = [];
+  unmocked = await mockBackend(page, { display_detail: DETAIL }, () => [], {
+    '/rest/v1/comments': (method, body) => {
+      posted.push(body);
+      return { status: 201 };
+    },
+  });
+  await page.goto('/d/maple-street-lights');
+  await page.getByRole('textbox', { name: 'Your comment' }).fill('Our kids loved the music!');
+  await page.getByRole('button', { name: 'Post', exact: true }).click();
+  await expect(page).toHaveURL(/\/login\?next=/);
+  await signIn(page);
+  await page.goto('/d/maple-street-lights');
+  await expect(page.getByRole('textbox', { name: 'Your comment' })).toHaveValue('Our kids loved the music!');
+  await page.reload();
+  await expect(page.getByRole('textbox', { name: 'Your comment' }), 'the kept text is used once').toHaveValue('');
+});
+
+test('your profile lists catch up after a follow changes on a display opened from them', async ({ page }) => {
+  await signIn(page);
+  let following = true;
+  unmocked = await mockBackend(page, {
+    profile_detail: ME,
+    my_social: () => ({ ...SOCIAL, following: following ? SOCIAL.following : [] }),
+    display_detail: () => ({ ...DETAIL, following }),
+  }, () => [], {
+    '/rest/v1/display_follows': (method) => {
+      following = method === 'POST';
+      return { status: method === 'POST' ? 201 : 204 };
+    },
+  });
+  await page.goto(`/u/${MY_HANDLE}`);
+  // The last of two: your own displays list it first, then Displays you follow.
+  const listed = page.getByRole('link', { name: /^Maple Street Lights.*Minneapolis/ }).last();
+  await expect(listed).toBeVisible();
+  await listed.click();
+  await page.getByRole('button', { name: 'Following this display. Tap to stop.' }).click();
+  await expect(page.getByRole('button', { name: 'Follow this display' })).toHaveAttribute('aria-pressed', 'false');
+  await page.goBack();
+  await expect(page.getByText('Follow a display to keep up with it here.')).toBeVisible();
+});

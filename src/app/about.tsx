@@ -1,12 +1,15 @@
 import { ScrollView, Text } from 'react-native';
 
 import { s } from '@/lib/theme';
+import { useTabTitle } from '@/lib/tabTitle';
 
 const CONTACT = process.env.EXPO_PUBLIC_CONTACT_EMAIL;
 
 export default function About() {
+  useTabTitle('About and rules');
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" style={s.screen} contentContainerStyle={s.pad}>
+    // The page has nothing focusable to scroll to, so on a short screen the scroll area itself takes Tab.
+    <ScrollView role="region" aria-label="About and rules" tabIndex={0} keyboardShouldPersistTaps="handled" style={s.screen} contentContainerStyle={s.pad}>
       <Text style={s.h1}>Lit & Found beta</Text>
       <Text style={s.text}>A shared map of holiday lights: find displays near you, plan a lights route, add the displays you know, and tap Lit tonight when you pass one.</Text>
       <Text style={s.h2}>Rules</Text>

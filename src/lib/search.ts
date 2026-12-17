@@ -1,3 +1,4 @@
+import type { Season } from './filters';
 import { type Geocoder, geocoder, type LngLat, type Place } from './geocoder';
 import { supabase } from './supabase';
 import { METRO } from './types';
@@ -7,7 +8,7 @@ export type Suggestion =
   | { kind: 'display'; id: string; label: string; detail: string; lng: number; lat: number; zoom: number; slug: string };
 
 export type Sources = {
-  displays: (query: string, near: LngLat | null, signal?: AbortSignal) => Promise<Suggestion[]>;
+  displays: (query: string, near: LngLat | null, signal?: AbortSignal, season?: Season) => Promise<Suggestion[]>;
   /** MetroGIS address points, used before the geocoder inside the Twin Cities. */
   metroAddresses: (query: string, near: LngLat | null, signal?: AbortSignal) => Promise<Place[]>;
   geocoder: Geocoder;
@@ -46,11 +47,11 @@ async function places(query: string, near: LngLat | null, sources: Sources, sign
  * nothing else to show is an error.
  */
 export async function searchAll(
-  query: string, near: LngLat | null, sources: Sources = defaultSources, signal?: AbortSignal,
+  query: string, near: LngLat | null, sources: Sources = defaultSources, signal?: AbortSignal, season?: Season,
 ): Promise<{ rows: Suggestion[]; partial: boolean }> {
   const q = query.trim();
   if (q.length < MIN_QUERY) return { rows: [], partial: false };
-  const [shown, found] = await Promise.allSettled([sources.displays(q, near, signal), places(q, near, sources, signal)]);
+  const [shown, found] = await Promise.allSettled([sources.displays(q, near, signal, ...(season ? [season] : [])), places(q, near, sources, signal)]);
   const displays = shown.status === 'fulfilled' ? shown.value : [];
   const seen = new Set<string>();
   const placeRows: Suggestion[] = [];
@@ -76,16 +77,16 @@ function rank(q: string, displays: Suggestion[], places: Suggestion[]): Suggesti
 type DisplayRow = { slug: string; title: string; city: string; lng: number; lat: number };
 type AddressRow = { full_address: string; city: string | null; zip: string | null; lng: number; lat: number };
 
-async function rpc<T>(name: string, query: string, near: LngLat | null, signal?: AbortSignal): Promise<T[]> {
-  const call = supabase.rpc(name, { p_query: query, p_lng: near?.lng ?? null, p_lat: near?.lat ?? null });
+async function rpc<T>(name: string, query: string, near: LngLat | null, signal?: AbortSignal, more: Record<string, unknown> = {}): Promise<T[]> {
+  const call = supabase.rpc(name, { p_query: query, p_lng: near?.lng ?? null, p_lat: near?.lat ?? null, ...more });
   const { data, error } = await (signal ? call.abortSignal(signal) : call);
   if (error) throw error;
   return data as T[];
 }
 
 const defaultSources: Sources = {
-  async displays(query, near, signal) {
-    const data = await rpc<DisplayRow>('search_displays', query, near, signal);
+  async displays(query, near, signal, season) {
+    const data = await rpc<DisplayRow>('search_displays', query, near, signal, season ? { p_season: season } : {});
     return data.map((d) => ({
       kind: 'display', id: `display:${d.slug}`, slug: d.slug, label: d.title, detail: d.city, lng: d.lng, lat: d.lat, zoom: 16,
     }));

@@ -109,10 +109,10 @@ test("that's my house: shows whose turn it is and counts each claim", async ({ p
   await setUp(page, ['Ava', 'Ben'], "That's my house");
   await page.getByRole('button', { name: 'Start the hunt' }).click();
   await expect(page.getByTestId('hunt-turn')).toHaveText("Ava's turn");
-  await page.getByRole('button', { name: 'Ava claims the next house' }).click();
+  await page.getByRole('button', { name: 'Ava claims it: the next house' }).click();
   await expect(page.getByTestId('hunt-turn')).toHaveText("Ben's turn");
-  await page.getByRole('button', { name: 'Ben claims the next house' }).click();
-  await page.getByRole('button', { name: 'Ava claims the next house' }).click();
+  await page.getByRole('button', { name: 'Ben claims it: the next house' }).click();
+  await page.getByRole('button', { name: 'Ava claims it: the next house' }).click();
   await expect(page.getByText('Ava: 2 houses')).toBeVisible();
   await expect(page.getByText('Ben: 1 house')).toBeVisible();
   // A claim made by mistake is taken back, turn and all.
@@ -247,4 +247,78 @@ test('the pictures grow with the squares on a wide card and keep the phone size 
   if (info.project.name === 'desktop') await expect.poll(size).toBeGreaterThanOrEqual(48);
   else await expect.poll(size).toBe(34);
   await page.screenshot({ path: info.outputPath('hunt-card.png') });
+});
+
+test('starting, finishing, playing on and a new hunt each move focus to the top of the new screen', async ({ page }) => {
+  await openHunt(page);
+  const back = page.getByRole('button', { name: 'Back: leave the light hunt' });
+  await page.getByLabel('Player 1 first name').fill('Ava');
+  await page.getByRole('button', { name: 'Start the hunt' }).press('Enter');
+  await expect(page.getByRole('heading', { name: "Ava's card" })).toBeVisible();
+  await expect(back).toBeFocused();
+  await page.getByRole('button', { name: 'Finish the hunt' }).press('Enter');
+  await expect(page.getByRole('heading', { name: 'Pick a favorite stop' })).toBeVisible();
+  await expect(back).toBeFocused();
+  await page.getByRole('button', { name: 'Keep playing' }).press('Enter');
+  await expect(page.getByRole('heading', { name: "Ava's card" })).toBeVisible();
+  await expect(back).toBeFocused();
+  await page.getByRole('button', { name: 'Finish the hunt' }).press('Enter');
+  await page.getByRole('button', { name: 'Start a new hunt' }).press('Enter');
+  await expect(page.getByLabel('Player 1 first name')).toBeVisible();
+  await expect(back).toBeFocused();
+});
+
+test('Space marks a square and picks a mode or a favorite, as on any checkbox or radio', async ({ page }) => {
+  await page.addInitScript((t) => window.localStorage.setItem('drive-trip', t), JSON.stringify(TRIP));
+  await openHunt(page);
+  await page.getByLabel('Player 1 first name').fill('Ava');
+  const together = page.getByRole('radio', { name: /^Together:/ });
+  await together.focus();
+  await page.keyboard.press('Space');
+  await expect(together).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('button', { name: 'Start the hunt' }).click();
+  const square = squares(page).first();
+  await square.focus();
+  await page.keyboard.press('Space');
+  await expect(square).toHaveAttribute('aria-checked', 'true');
+  await page.getByRole('button', { name: 'Finish the hunt' }).click();
+  const favorite = page.getByRole('radio', { name: PIN.title });
+  await favorite.focus();
+  await page.keyboard.press('Space');
+  await expect(favorite).toHaveAttribute('aria-checked', 'true');
+});
+
+test('"+ Add a player" puts the typing in the new name box', async ({ page }) => {
+  await openHunt(page);
+  await expect(page.getByLabel('Player 1 first name')).not.toBeFocused();
+  await page.getByRole('button', { name: '+ Add a player' }).click();
+  await expect(page.getByLabel('Player 2 first name')).toBeFocused();
+  await page.keyboard.type('Ben');
+  await expect(page.getByLabel('Player 2 first name')).toHaveValue('Ben');
+});
+
+test('arrow keys move through the modes and the favorites, as in any radio group, with one Tab stop each', async ({ page }) => {
+  await page.addInitScript((t) => window.localStorage.setItem('drive-trip', t), JSON.stringify(TRIP));
+  await openHunt(page);
+  await page.getByLabel('Player 1 first name').fill('Ava');
+  const race = page.getByRole('radio', { name: /^Race:/ });
+  await expect(race).toHaveAttribute('tabindex', '0');
+  await expect(page.getByRole('radio', { name: /^Together:/ })).toHaveAttribute('tabindex', '-1');
+  await race.focus();
+  await page.keyboard.press('ArrowDown');
+  const car = page.getByRole('radio', { name: /^Race another car:/ });
+  await expect(car).toHaveAttribute('aria-checked', 'true');
+  await expect(car).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  await expect(page.getByRole('radio', { name: /^Together:/ })).toBeFocused();
+  await page.getByRole('button', { name: 'Start the hunt' }).click();
+  await page.getByRole('button', { name: 'Finish the hunt' }).click();
+  const favorites = page.getByRole('radiogroup', { name: "Ava's favorite" }).getByRole('radio');
+  await expect(favorites.first()).toHaveAttribute('tabindex', '0');
+  await favorites.first().focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(favorites.nth(1)).toHaveAttribute('aria-checked', 'true');
+  await expect(favorites.nth(1)).toBeFocused();
+  await expect(favorites.first()).toHaveAttribute('tabindex', '-1');
 });

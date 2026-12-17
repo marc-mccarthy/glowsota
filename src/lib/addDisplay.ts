@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { hoursProblem } from './claims';
 import type { LngLat, Place } from './geocoder';
 import type { Times } from './nightly';
+import { meters } from './router';
 import type { Suggestion } from './search';
 import { track } from './telemetry';
 
@@ -23,6 +24,8 @@ export type AddForm = {
   times: Times;
   /** The person typed the street address, so a tap or drag never replaces it. */
   typed: boolean;
+  /** Where a found address (a searched house or the nearest address point) is, so a pin moved far off can drop it. */
+  addressAt?: LngLat;
 };
 
 /** The first thing the form still needs, in the order it asks, or null when it can be posted. */
@@ -39,6 +42,8 @@ export type NearestAddress = { full_address: string; city: string | null; zip: s
 
 /** Within this many meters, a tapped or searched spot moves onto the known address point. */
 const SNAP_METERS = 40;
+/** A pin moved farther than this from a found address, with no address near it, leaves that address behind. */
+const MOVED_METERS = 100;
 
 /** The pin and address from the nearest MetroGIS address, when one is close enough. */
 export function snapToAddress(hit: NearestAddress | undefined) {
@@ -60,13 +65,16 @@ export function searchedChoice(p: Suggestion): { fill: ReturnType<typeof placeFi
 /**
  * The form once the pin lands at `at` and the nearest known address comes back. `snap` moves the pin
  * onto that address (search, or GPS at your own house); a tap or drag keeps it where it was put. An
- * address the person typed is never replaced.
+ * address the person typed is never replaced; a found one is dropped when the pin moves far from it with none near.
  */
 export function afterLookup(f: AddForm, at: LngLat, hit: NearestAddress | undefined, snap: boolean): AddForm {
   const near = snapToAddress(hit);
   const spot = snap && near ? near.spot : at;
-  if (!near || f.typed) return { ...f, spot, source: 'pin' };
-  return { ...f, ...near, spot, typed: false };
+  if (near && !f.typed) return { ...f, ...near, spot, typed: false, addressAt: near.spot };
+  if (!near && !f.typed && f.addressAt && meters(f.addressAt, at) > MOVED_METERS) {
+    return { ...f, spot, source: 'pin', address: '', city: '', zip: '', addressAt: undefined };
+  }
+  return { ...f, spot, source: 'pin' };
 }
 
 const MESSAGES: Record<string, string> = {

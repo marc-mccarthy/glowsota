@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 
 import type { Pin } from '../src/lib/types';
-import { CENTER, clickMapCenter, DETAIL, MOCK_TILES, mockBackend, PIN } from './mock';
+import { CENTER, clickMapCenter, DETAIL, MOCK_TILES, mockBackend, PIN, signIn } from './mock';
 
 let unmocked: string[] = [];
 test.afterEach(() => expect(unmocked, 'requests without a mock').toEqual([]));
@@ -353,4 +353,50 @@ test('on a phone the map credits wrap clear of the map buttons', async ({ page }
   const box = (await line.boundingBox())!;
   const buttons = (await page.locator('.maplibregl-ctrl-top-right').boundingBox())!;
   expect(box.x + box.width, 'the credits end before the buttons begin').toBeLessThanOrEqual(buttons.x);
+});
+
+test('the browser tab names the screen, and the map again after Back', async ({ page }) => {
+  unmocked = await mockBackend(page, { displays_in_bbox: [PIN], display_detail: DETAIL });
+  await page.goto('/');
+  await expect(page).toHaveTitle('Lit & Found');
+  await page.getByRole('link', { name: 'Rules' }).click();
+  await expect(page).toHaveTitle('About and rules | Lit & Found');
+  await page.goBack();
+  await expect(page).toHaveTitle('Lit & Found');
+  await page.goto('/d/maple-street-lights');
+  await expect(page).toHaveTitle('Maple Street Lights | Lit & Found');
+});
+
+test('the map credits fold into their (i) button after five seconds, and it opens them again', async ({ page }) => {
+  unmocked = await mockBackend(page, { displays_in_bbox: [PIN] });
+  await page.route(`${MOCK_TILES}/style.json`, (route) =>
+    route.fulfill({
+      json: {
+        version: 8,
+        sources: { credits: { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, attribution: 'Data from OpenStreetMap' } },
+        layers: [{ id: 'credits', type: 'circle', source: 'credits' }],
+      },
+    }),
+  );
+  await page.goto('/');
+  const credits = page.locator('.maplibregl-ctrl-attrib');
+  await expect(credits).toHaveClass(/maplibregl-compact-show/);
+  await expect(credits).not.toHaveClass(/maplibregl-compact-show/, { timeout: 8_000 });
+  await credits.locator('.maplibregl-ctrl-attrib-button').click();
+  await expect(credits).toHaveClass(/maplibregl-compact-show/);
+});
+
+test('on a phone the map buttons sit below the floating search only on the main map', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'the search floats over the map only on phones');
+  await signIn(page);
+  unmocked = await mockBackend(page, { displays_in_bbox: [PIN] });
+  await page.goto('/');
+  const top = async () => {
+    const map = (await page.locator('.maplibregl-map').first().boundingBox())!;
+    return (await page.locator('.maplibregl-ctrl-top-right').first().boundingBox())!.y - map.y;
+  };
+  await expect.poll(top).toBeGreaterThanOrEqual(100);
+  await page.goto('/add');
+  await page.getByRole('button', { name: 'A place I saw' }).click();
+  await expect.poll(top).toBeLessThan(30);
 });

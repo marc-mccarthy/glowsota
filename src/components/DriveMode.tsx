@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Location from 'expo-location';
 import { type Href, router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, type HostInstance, Linking, Platform, ScrollView, Text, View, type ViewStyle } from 'react-native';
+import { ActivityIndicator, type HostInstance, Linking, ScrollView, Text, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NightButton } from '@/components/NightButton';
@@ -12,7 +12,7 @@ import { moveFocus } from '@/lib/focus';
 import { sendCheckIn } from '@/lib/checkin';
 import { errorText } from '@/lib/errorText';
 import {
-  arrive, awayText, back, checkStop, deviceKind, displayIds, navApps, readTrip, skip, stationMap, stationText, type Trip, TRIP_KEY, usableFix,
+  arrive, awayText, back, checkStop, displayIds, navApps, readTrip, skip, stationMap, stationText, thisDevice, type Trip, TRIP_KEY, usableFix,
 } from '@/lib/drive';
 import type { LngLat } from '@/lib/geocoder';
 import { loginHref } from '@/lib/next';
@@ -21,13 +21,12 @@ import { track } from '@/lib/telemetry';
 import { visitorSession } from '@/lib/stars';
 import { configured, supabase } from '@/lib/supabase';
 import { night } from '@/lib/theme';
+import { useTabTitle } from '@/lib/tabTitle';
 
 const keep = (trip: Trip | null) =>
   (trip ? AsyncStorage.setItem(TRIP_KEY, JSON.stringify(trip)) : AsyncStorage.removeItem(TRIP_KEY)).catch((e) =>
     console.error('Could not keep the drive on this phone', e),
   );
-
-const device = deviceKind(Platform.OS, typeof navigator === 'undefined' ? '' : navigator.userAgent, typeof navigator === 'undefined' ? 0 : navigator.maxTouchPoints);
 
 // A double tap on Go or Start would open two drive screens.
 let startedAt = 0;
@@ -109,6 +108,7 @@ const card: ViewStyle = { backgroundColor: night.card, borderColor: night.line, 
 
 /** The screen the family uses in the car: one big card for the next stop, run by a passenger. */
 export function DriveMode() {
+  useTabTitle('Drive mode');
   const qc = useQueryClient();
   const insets = useSafeAreaInsets();
   const { trip, update, end } = useTrip();
@@ -270,7 +270,7 @@ export function DriveMode() {
       </View>
       {navOpen && target ? (
         <View style={{ gap: 10 }} role="group" aria-label="Open directions in">
-          {navApps(target, t.travel, device).map((app) => (
+          {navApps(target, t.travel, thisDevice).map((app) => (
             <NightButton key={app.name} title={app.name} label={`Open directions in ${app.name}`} onPress={() => void Linking.openURL(app.url)} />
           ))}
         </View>

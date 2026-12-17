@@ -1963,7 +1963,7 @@ PART 2 COMPLETE
   `caches.default` for 5 minutes, keyed by host, database call and its arguments; a failed call is not kept, and the
   home page (no database call) skips the cache (`worker/index.mjs`, README). DECISION: keep the built head, not the
   row, as it is small and holds only public text; a newly approved or hidden display's preview can lag 5 minutes. The
-  Cache API works only on a custom domain, so on workers.dev nothing changes until the app has one. Fail-first: the two
+  Cache API works only on a custom domain, so nothing changes until the app has one. Fail-first: the two
   new Worker tests failed with the old code (a second database call, nothing kept). Checks: typecheck, lint, Worker
   and script tests (20 passed). One small Worker change, so no verifier round.
 - Done: part 3 chunk 8, Later pass, batch 23: from 10 p.m. the Tonight card's empty night says "Nothing confirmed lit
@@ -2513,40 +2513,41 @@ PART 4 COMPLETE
 
 ## Later
 
-- Native map: "Show my location" gives no message when location is refused or off (`Map.tsx`, `goToMe`).
+- Native map: "Show my location" gives no message when location is refused or off, and waits with no time limit on
+  `phonePoint` (`Map.tsx`, `goToMe`).
 - Native map: no zoom buttons; pinch and double-tap only (the web has + and −).
-- Map groups under 10 displays are 32 px across, under the 44 px target (web and native, `mapLayers.ts`).
 - Native heat map button reports `selected` where the web reports pressed.
 - `app.config.ts`: a set variant with no `EXPO_PUBLIC_SUPABASE_URL` passes the project check; consider refusing it once EAS env vars exist (chunk 3). A future PROD custom domain would slip past the ref match.
-- `scripts/eas-env.mjs`: a DEV file pointing at an unknown project (neither DEV nor PROD) passes the check.
-- `phonePoint` has no time limit, where the web gives up after 15 s; race it against a timeout so Near me never waits on "Finding your location…".
-- In the apps, the refused-location message still says "blocked for this site … browser settings" (`NearList.tsx`); use app wording.
-- `signInRedirect` has no test of its own.
 - Native map: a fitted route can put numbered stops under the search box and filter chips; the fit's top padding leaves
   out the floating search and chips (seen on Android with "Best route here").
-- No test checks that `geocoder.ts`, `router.ts` and `weather.ts` default to `outsideFetch` (their tests inject a fetcher); only the emulator check covers the wiring.
-- After a save or follow on a display, your profile's Saved and Follow lists keep their old copy until the profile is
-  opened afresh (the apps keep the profile screen under the display; nothing refreshes `my-social`).
 - A DEV app shares PROD-site links, so a DEV-only display opens as not found (`siteOrigin`, `src/lib/display.ts`); choose
   the site per variant once DEV has a public address.
 - iPhone: `Share.share` gets both `message` and `url`, which some share targets show twice; check on an iPhone build.
-- `scrollTaps.test.ts` stops a tag at an arrow function's `>` inside a prop, so it could flag a scroll view that is fine.
-- Light hunt: "+ Add a player" does not move the typing into the new box; the hunt's content scrolls under the status bar.
-- On Android the route and tour pages offer "Apple Maps" links, which open in the browser there.
+- Light hunt (apps): the hunt's content scrolls under the phone's status bar.
 - The add form closes on the phone's Back button without asking, losing what was typed.
-- After sending a claim, the display shows two notes saying nearly the same thing ("waiting for review" and "Claim sent").
-- Account deletion shows a raw error text when Storage answers in an unexpected shape (`src/lib/account.ts`); say
-  "Could not delete" instead.
 - Alerts: no quiet hours, so a 2 am check-in alerts at 2 am; send only in the evening once displays carry a time zone.
-- Alerts: a display that is followed and also on a saved tour sends two alerts for one check-in; no cap per person per night.
-- Alerts: an alert is marked sent before Expo answers, so a failed request loses that night's alert; push receipts are
-  not read (only tickets), so some removed phones are forgotten late.
+- Alerts: no cap on alerts per person per night (owner to choose the number).
+- Alerts: push receipts are not read (only tickets), so some removed phones are forgotten late, and a ticket Expo
+  refuses inside a 200 answer is not sent again.
 - Alerts: after an offline sign-out or an expired session the phone keeps the old account's alerts until an account
   switches alerts on there (`src/lib/push.ts`, `signOut`).
 - Alerts: the refused card stays after allowing alerts in Settings until the switch is tapped again; a first "Don't
   allow" gets the settings card straight away; a tap on an alert for the page already open stacks a second copy.
 - Alerts: `Alerts.tsx` and `pushDevice.ts` have no unit tests; no notification icon is set for Android (`app.json`).
 - Alerts fire only on a lit check-in or the owner's switch, not on a display's nightly hours.
+- Sign out signs out every device the account uses (`auth.signOut()` defaults to `scope: 'global'`); consider
+  `scope: 'local'`.
+- Location: the 20-second give-up on an unanswered prompt also counts the time a person takes to answer it, so a
+  slow Allow plus a slow fix can show "Location is off" for a moment before the point arrives and corrects it
+  (`useLocation` in `src/lib/location.ts`); a browser cannot tell a slow answer from a prompt closed by clicking away.
+- Alerts: a failed request's marks are taken back per person, not per phone, so a person whose phones fell into two
+  batches, one failed, gets that alert twice on the other phone; a request that timed out but reached Expo is sent
+  again too (`0067_queue_lines_and_retries.sql`).
+- Alerts: the tour alert for a lit stop is dropped when any of the person's phones has display alerts on, so a phone
+  with only tour alerts on misses it while another phone gets the display alert (`0064_one_alert_per_display.sql`).
+- `pnpm expo start` without `APP_VARIANT` and without `EXPO_PUBLIC_ROOT_DOMAIN` builds share links and the outside
+  agent as `https://lit-and-found.undefined` (`src/lib/outside.ts`); app builds refuse it, local runs do not.
+- Worker: `/tour/<not a uuid>` answers 200 without `noindex` (`pageFor` returns the plain page for it).
 
 ## Owner checklist
 
@@ -2679,5 +2680,315 @@ Slice by slice, deepest risk first; the tracker is `docs/plans/qa-sweep.md`.
   or by the display's own state stayed faded as "not seen this season" until the pins file reloaded (up to 5
   minutes); a lit pin is now drawn as seen this season (`livePins` in `src/lib/mapFiles.ts`).
 - Seen for slice 16 (layout): at 320 px the map credit box covers pins at the top left.
+- Add a display (deep): signed out it asks to sign in; "My house" and "A place I saw", address search, map taps,
+  "Use my location" (given and refused), the form's checks (pin, name, address, city, ZIP, hours capped at 100), the
+  nightly times, tags, the review hold for a new account, a trusted post going live, held words and links, the 5 a day
+  limit with a revival counted, a trusted revival of a dropped display, a new account's post there going to review,
+  duplicates (someone else's pending post without its link, your own pending post, a live display), an opted-out
+  address, up to 6 photos with resizing and a poster-free path, a broken photo, "My house" keeping the poster off the
+  page and the public profile, the keyboard path, and the new posts on the map from the database and the pins file all
+  worked on DEV. DEV has no address points, so snapping was tested with two temporary address rows, removed after.
+  Fixed: the "already on the map" card was not announced, so a screen reader heard nothing after Post; it is now an
+  alert (`src/app/add.tsx`).
+- Owner claims and owner panel (deep): signed out, "Claim it" goes to sign-in and back; the code matches the database's;
+  the claim photo sits in the claimant's folder of the private bucket, out of reach of another account; a second claim
+  waits; the 3 a day limit shows plain words and removes the uploaded photo; a moderator approves (the owner gets the
+  panel, "Listed by the owner" shows, the home stays off the public profile) and turns down ("not approved" with a new
+  try), each deleting the photo; a moderator cannot approve their own claim; a claim whose listing leaves the map
+  becomes "Claim photo" with Delete photo; On and Off tonight (pressed states, other accounts and the signed-out
+  status file follow), hours (a link refused, cleared, saved), times, and Remove my listing (confirm, Keep it, off the
+  map, the spot refused to new posts, the report in the queue) all worked on DEV, on phone, 320 px and desktop, and by
+  keyboard. No blocking bug. Seen for slice 4: the owner's removal card in `/admin` shows raw `my_home_remove` and
+  `display`, and offers to ban the person who first posted the home.
+- Moderation (deep): signed out and non-moderators are kept out of `/admin` and `admin_queue`; pending displays
+  (Approve, Reject with the photo files deleted), photos and held comments (Approve, Remove); reports on a comment, a
+  photo (files deleted), a tour, a user and a display (Hide, Restore, Remove for good, Dismiss), each closing its
+  report; Ban on the second tap (posts hidden, comments and photos rejected, tour deleted, reports closed, and the
+  banned account's open session refused at once); blocked words (added trimmed and lowercased, holding a comment,
+  removed); phone and desktop, and by keyboard. A throwaway DEV account held the content, deleted after. Fixed: a ban
+  set `banned_until` to `infinity`, which the auth service cannot read, so one banned account broke the dashboard's
+  user list and loading that account (HTTP 500 "Database error finding users"); a ban now runs 100 years, and
+  existing bans are moved to that date (`0059_ban_until.sql`, `test28.sql`). Not yet applied to DEV: it goes with the
+  next push.
+- DECISION (owner): "Remove for good" adds the address to `location_optouts` only for a "This is my home, remove it"
+  report; a spam, wrong-address or other removal leaves the address open, as an opt-out tells later posters the
+  residents asked not to be listed and stops them ever listing (`src/app/admin.tsx`, `e2e/moderation.spec.ts`; seen
+  on DEV: a spam removal left no opt-out, a homeowner's removal left one).
+- Comments and social (deep): signed out, Post, Report and Block go to sign-in and back; posting, the two-tap Delete
+  (disarmed after 4 seconds, "Comment deleted." announced), reporting a comment and a person, blocking a commenter
+  from a comment (their comment hidden, listed on `/me` and their profile) and unblocking from the profile, following
+  a person and a display (pressed state, listed on `/me`), the owner's reply (shown as "The owner", focus moves to the
+  reply box) and the owner deleting a comment (its replies go with it, by `comments_reply_to_fkey`), the `/me` name
+  rules (too short, `user_`, reserved, taken, a blocked word, spaces, saved lowercased) and the 30 comments an hour
+  limit all worked on DEV, on phone, 320 px and desktop. An owner's block does not stop comments on their home, by the
+  0030 design (a block never touches a home, so it cannot reveal who owns it); the owner can still delete them. No
+  blocking bug.
+- Sign-in and accounts (deep, where testable): the email check on the sign-in form, the robot check's widget and its
+  60-second "timed out" message, "Signed in as" with Sign out (session and stored token gone, `/me` asks to sign in),
+  and Delete my account on a throwaway account (Cancel, then Delete everything: the account, its sessions, its
+  displays with another person's comment and photo on them, its own photo files, tour, comment, star and save gone;
+  a display it posted that another person owned stayed live with them; the other person's files waited in
+  `file_trash` and the moderator's "Files left by deleted accounts" deleted them; the app landed signed out on the
+  map) all worked on DEV. No blocking bug.
+- Route planner and date night (deep): signed out, "Best route here"; Most popular and Most lights; 30, 60 minutes
+  and no limit (capped at 25 stops); Drive and Walk; Date night (walk only, 30 or 60 minutes, ending at a cafe with
+  Check hours); This map area, Around a place (asks for a place first, then 3 miles around Lake Harriet), Start to
+  finish (asks for a start first, then Lake Street to Nicollet with "Then on to your finish"), Around me (asks for
+  location first, then plans with it); the router down (estimated times with the maps-app note); and the Google and
+  Apple Maps parts (two parts each, the first ending at stop 9) all worked on DEV, on phone and desktop. Around home
+  is the same path with the saved home (slice 13). No blocking bug.
+- Tonight card (deep, the browser clock set to the evening): no card before 4 p.m.; after it, a 60-minute drive for
+  the most lights from the family's location ("home by") or, with location refused, the map center ("back by", planned
+  again once the map moved more than a mile); "Leave at" before dusk; a cold night's line with only driving in the
+  planner; nothing within 5 miles and "Look 10 miles out"; a failed plan and Try again; a display reported dark and
+  one past its end date both left off the route; Go starting drive mode on the same stops back to the start; Change
+  opening the planner with the card's settings; Not tonight with focus on Undo, Undo by keyboard, the night kept
+  through a reload and the card back the next evening; signed out and as an email account, on phone, 320 px and
+  desktop, and by keyboard, all worked on DEV. No blocking bug; four findings went to Later.
+- Tours (deep): saving a planned route (the suggested name, under 3 letters, a name with a link refused, spaces
+  trimmed, Enter saves), the tour page (route map, summary, by-line, Start into drive mode and End back to the tour,
+  Google and Apple Maps, a stop opening its display), star and unstar as an email account, Share copying the link,
+  Add to tour (one already on it, a new one placed beside its nearest stop), taking stops off down to one (Remove then
+  hides), the two-tap Delete (disarmed after 4 seconds), a deleted tour and a broken link saying "not available", a
+  signed-out visitor (no Remove or Delete, Report going to sign-in, the star's robot check and its time-out), another
+  account's star and spam report, popular tours in the planner 0.6 mi away, and blocking the author (the tour
+  becomes "not available", back after unblocking) all worked on DEV, on phone and desktop. Fixed: taking a stop off
+  was silent, as its Remove button left with the stop; it now says "Took Reindeer Yard off the tour." in the page's
+  status region (`src/app/tour/[id].tsx`, `e2e/tours.spec.ts`).
+- Drive mode (deep): Start from a planned route, a tour and Tonight's Go; "About 1 min away"; stations ("Tune to
+  99.9 FM") loaded and kept with the trip; the card moving on within 150 m and a rough fix (200 m) moving nothing;
+  Lit and Dark for the display in front of the phone; "Are you a passenger?" with focus on Yes, Yes sending a real
+  check-in ("Thanks: marked lit tonight.", a 6-hour repeat refused in plain words), No hiding Lit, Dark and Light hunt
+  for the trip; Navigate (Google and Apple Maps on a computer, Google and Waze on Android, all three on an iPhone,
+  each link to that stop); Next stop to "That's every stop." and Previous stop; End; no route kept; a reload with the
+  server down keeping the place; phone, 320 px (every button 56 px tall, no sideways scroll) and desktop, all worked
+  on DEV. No blocking bug.
+- Map, pins and map files (deep): the pins file holds every live, current display (4,833, the same as
+  `map_pins`) with nothing that names a poster, and the job writes both files each minute; signed out (files) and as
+  an email account (`displays_in_bbox`) the map showed the same pins in view at three places and six filters (owner,
+  photos, a tag, new, lit, none), "Over 2000 displays here" on a wide view, and "No displays here match your filters";
+  a cluster tap zoomed in; the map key opened, listed every color and closed with Escape; the heat map drew one
+  `display_heat` call with the halos labeled and went off again; two stars made "Trending tonight near you" show
+  "2 people tonight" for both kinds of visitor within one 5-minute refresh. No blocking bug.
+- Search, filters and seasons (deep): display names (nearest first, a display opening in the panel and flying to
+  zoom 16), a city, an address from Photon, ArrowDown and Enter, "Type at least 3 letters.", "Nothing found for …",
+  the result count read out, Clear search; `search_displays` keeps to live displays of this or last season and hides
+  blocked posters; drive-by then walk-through (one turns the other off, both in the link), top rated (100 from the
+  database, also signed out), and the season row (Halloween showing its 27 displays in view and its own near list)
+  all worked on DEV, on phone and desktop. Fixed: the map's search box never sent the season, so `search_displays`
+  answered with Christmas displays only and a Halloween, Easter or Fourth of July display could not be found by name;
+  the box now sends the map's season (`src/lib/search.ts`, `src/components/SearchBox.tsx`, `src/app/index.tsx`,
+  `src/lib/search.test.ts`, `e2e/search.spec.ts`; seen on DEV: "Pumpkin" finds Pumpkin Patch House with Halloween
+  on).
+- Near-me lists (deep): My location (the lists match `nearby_displays` row for row and in order), Map center (a
+  panned map measured from its new center), a searched place (its own chip and "near Minnehaha Falls", gone again
+  after Clear search), Home signed out (Sign in, back to the map), Home as an email account (Use my location and Use
+  the map center saved to 5 decimals, "near your home", Remove my home), each distance from 1 to 25 miles, "No
+  displays within 1 mile yet." with Look within 3 miles, the filtered empty state with Clear filters, location
+  refused ("Location is off, so distances are from the map center." and, on My location, how to turn it on), the
+  home kept from other accounts (`my_home` answers only the caller, `homes` has no grants, a guest or signed-out
+  `set_home` is refused), and the keyboard path all worked on DEV, on phone, 320 px and desktop. Fixed: saving or
+  removing a home, Look within and Clear filters each took away the button just pressed, so focus fell to the top
+  of the page and a screen reader heard nothing; the list now says "Saved your home.", "Removed your home." or
+  "Filters cleared." and focus moves to the Home or distance chip (`src/components/NearList.tsx`,
+  `src/components/Chip.tsx`, `e2e/near.spec.ts`).
+- City pages (deep): St. Paul (466 displays and 20 contest entries, the same as DEV's rows, under the most common of
+  its three spellings), Minneapolis, Blaine and a Wisconsin city; `/mn/saint-paul`, `/MN/St.%20Paul` and a trailing
+  slash reach the same page; an unknown city, an unknown state and a blank name show "No lights are listed for this
+  city yet." with Add a display; the top-rated rows open their displays, whose "More lights in St Paul" links back
+  (a Halloween display has none); See all lights opens the map on the city, and the contest button with City contest
+  on; a block hides the blocked person's places from the page (463 of 466) but not a home; a failed load says so and
+  Try again recovers; phone, 320 px and desktop, and by keyboard, all worked on DEV. No blocking bug. Seen for slice
+  16: at 320 px the top bar's long title (every city page, a display with a long name) makes the page scroll 9 px
+  sideways.
+- Kids' light hunt (deep): the setup checks ("Add at least one player." for none or blank names, 20 letters, up to 4
+  players, removing one), Race on 3 × 3 with three players (different cards, 2 rare things each, the first line wins,
+  a later line cheers without taking the win, unmarking the winning square passes the win to the next card with a
+  line), Together on 4 × 4 (one card, 3 rare things, a diagonal line), Race another car (the code from one browser
+  typed lowercase in another gave player 1 the same 4 × 4 card; a short code refused), That's my house (turns,
+  counts, Undo naming whose claim), the game kept through a reload, favorites from a real 6-stop drive route opened
+  from drive mode, and the grown-up's star as an email account (a new star saved, one already there counted as done,
+  a changed pick ready to star again) all worked on DEV, on phone, 320 px and desktop. Fixed: Start, Finish, Keep
+  playing and New hunt each replaced the screen under the button just pressed, so keyboard and screen-reader focus
+  fell to the top of the page; focus now moves to the hunt's Back button at the top of the new screen, as the map
+  does with "Back to the map" (`src/components/LightHunt.tsx`, `e2e/hunt.spec.ts`).
+- Layout and accessibility (deep): the phone sheet's three stops by the handle (Enter cycles peek, half and full, its
+  name saying Expand or Collapse) and by dragging from the handle or the header; the side panel at 1440; the link
+  keeping the view, filters and the open display (`at`, `f`, `d`) through a reload, the browser's Back closing a
+  display with focus on Plan a lights route, Forward opening it again with focus on Back to the map; "Page not found"
+  for unknown paths and plain "not available" pages for a missing display, tour or profile; no sideways scroll at
+  320 px on 13 screens with DEV data; and an axe WCAG 2.2 AA scan of the same 13 screens at 320 and 1440 (left: the
+  near rows' known name finding the e2e scan already accounts for, and `/about`'s scroll area, in Later) all
+  worked on DEV. Fixed: a page opened from a link, with a long name in its top bar (every city page, a display such
+  as "Marshall the Dancing Christmas Tree"), scrolled 9 px sideways at 320 px, as the web header sizes its title for a
+  52 px back button and "‹ Map" is wider; the title now shrinks to fit (`src/app/_layout.tsx`). In That's my house
+  the claim button's spoken name, "Ava claims the next house", did not hold its visible words "Ava claims it", so
+  voice control could not press it by what it says; it is now "Ava claims it: the next house"
+  (`src/components/LightHunt.tsx`; `e2e/a11y.spec.ts` covers both and the house mode; `e2e/hunt.spec.ts` uses the new
+  name).
+- PWA offline, link previews and sitemap (deep): the Worker, run locally against DEV with the built site, gave the
+  home, a display ("Icicle House · Holiday lights in Edina, MN", its cover photo and description), a home listing
+  (nothing naming its poster) and a city page ("466 holiday light displays in St Paul, MN"; `/MN/St.%20Paul/` with the
+  same canonical link) their own title, canonical link and preview tags; a missing display, city or tour answered 404
+  with `noindex`; a missing bundle file 404; robots.txt points at the sitemap; the sitemap listed the home, all 112
+  city pages and the 235 live, current displays that are not demo data, and no demo, hidden or home row. The
+  manifest and its three icons load; after one visit the app opened with the server stopped on the map, the light
+  hunt, drive mode, a city page and the rules; the service worker keeps only the app files and map tiles, never a
+  data call; and the lists came back after the connection returned. No blocking bug.
+
+### Later pass (2026-12-15)
+
+Later items fixed one at a time, riskiest first, each with a test seen to fail first.
+
+- DECISION: a homeowner's removal report (`my_home_remove`) offers no Ban in `/admin`: asking for removal is no
+  sign the poster did wrong, and a moderator can still ban from any other report (`src/app/admin.tsx`,
+  `e2e/moderation.spec.ts`; fail-first: two Ban buttons where one was wanted).
+- A deleted tour's open reports now close with it, by a trigger on `tours`, so `/admin` never keeps a tour report
+  with nothing left to act on; reports already left open on deleted tours close when the migration runs
+  (`0060_close_tour_reports.sql`, `test52.sql`; fail-first: the queue still held the report). Reaches DEV with the
+  next push.
+- The add form's "Saving the display" and "Uploading photo 1 of 2" now sit in a status region that waits on the page,
+  so a screen reader hears each step (`src/app/add.tsx`, `e2e/beta.spec.ts`; fail-first: no status held "Saving the
+  display" while the post was held back). Checked in the e2e test only: on DEV it would post a real display.
+- The sign-in email box now has a name, "Your email", shown above it and given to the box, as the add form's fields
+  do (`src/app/login.tsx`, `e2e/beta.spec.ts`; fail-first: no "Your email" on the page).
+- On the profile page, Remove my home now says "Removed your home." in a status region and moves focus to the Home
+  section, which Tab never stops on (`src/components/MyLists.tsx`, `e2e/social.spec.ts`; fail-first: no such status).
+- DECISION (owner): `display_detail` answers `claimable`, by `request_claim`'s own rule, and "Claim it" shows only
+  where it is true, so a stranger is no longer offered someone else's "My house" post and refused after the code and
+  photo. This tells anyone that an unowned home was posted by the person who lives there; the refusal already did
+  (`0061_claimable.sql`, `test53.sql`, `src/lib/claims.ts`, `e2e/owner.spec.ts`; fail-first: `test53.sql` and
+  the new `claimState` unit test). Reaches DEV with the next push; seen there only after it.
+- After a tour stop is taken off, focus moves to Start, just under the "Took … off the tour." note, instead of the top
+  of the page (`src/app/tour/[id].tsx`, `Button` takes a ref, `e2e/tours.spec.ts`; fail-first: nothing focused).
+  Checked in the e2e test only: DEV has no tours.
+- Light hunt: the squares, the modes and the favorites now answer Space as well as Enter, as any checkbox or radio
+  does (the web's Pressable presses only buttons with Space; `spacePresses` in `src/components/LightHunt.tsx`,
+  `e2e/hunt.spec.ts`; fail-first: Space left a mode, a square and a favorite unchecked). Arrow keys stay in Later.
+- Light hunt: "+ Add a player" now puts the typing in the new name box (`autoFocus` on every box after the first,
+  which only that button adds; `src/components/LightHunt.tsx`, `e2e/hunt.spec.ts`; fail-first: the new box was not
+  focused). The status bar half is native and stays in Later.
+- `/about`'s scroll area is now a named region ("About and rules") that Tab reaches, so a short screen scrolls by
+  keyboard in every browser, not only those that focus scroll areas themselves (`src/app/about.tsx`,
+  `e2e/a11y.spec.ts`; fail-first: axe's scrollable-region-focusable at 320 x 640).
+- A banned account's post, claim, comment or report now says "This account is closed for breaking the rules." until
+  its sign-in expires, instead of "Sign in with your email to do this" or, for a comment, a raw row-security error
+  (`0062_banned_writes.sql`: `refuse_if_banned` in the shared guest refusal, `post_display` and `request_claim`, and
+  that refusal now also on comments; `src/lib/social.ts` lets the message through; `test54.sql`,
+  `src/lib/social.test.ts`; fail-first: both). Reaches DEV with the next push.
+- The 31st comment in an hour now says "You can post 30 comments an hour. Try again later." (`addComment` in
+  `src/lib/social.ts`), and a comment typed while signed out waits on the device through the sign-in round trip and
+  is back in the box, once, on return (`comment-draft:<display id>` in `src/components/Comments.tsx`;
+  `src/lib/social.test.ts`, `e2e/social.spec.ts`; fail-first: both).
+- Account deletion now says "Could not delete your account…" for any failure before the account goes, including a
+  Storage answer in a shape the code does not expect (which showed "(data ?? []).map is not a function"), and logs the
+  real error; signing out after a finished deletion stays outside it (`src/lib/account.ts`,
+  `src/lib/account.test.ts`; fail-first: the raw message).
+- A poster no longer sees "Report this listing" on their own display while it waits for review, as it is not public
+  yet (`src/components/DisplayView.tsx`, `e2e/display.spec.ts`; fail-first: the button was there).
+- `/admin` report cards now say the reason in words ("Wrong address", "Homeowner asks to remove their home"), what
+  was reported ("Listing: Maple Street Lights", "Photo on …", "Person: …", or "…, no longer there") with the
+  reporter's note apart, link a reported person's profile, and name queue photos for screen readers; `admin_queue`
+  now names the listing for display and photo reports (`0063_queue_report_names.sql`, `test55.sql`,
+  `src/lib/queue.ts` and its test, `src/app/admin.tsx`, `e2e/moderation.spec.ts`; fail-first: all three). Reaches
+  DEV with the next push; until then a DEV display report reads "Listing, no longer there".
+- After a save or follow on a display, your profile's Saved and Follow lists now catch up: every display action marks
+  `my-social` stale, as the profile can stay open under the display (the web does this too; `src/components/DisplayView.tsx`,
+  `e2e/social.spec.ts`; fail-first: the unfollowed display was still listed after Back).
+- Place search now leaves out Photon matches outside the US (Photon tags each with its country; "Minnehaha Falls"
+  no longer lists New South Wales or Ontario), still ranked near the map (`src/lib/geocoder.ts`,
+  `src/lib/geocoder.test.ts`; fail-first: Toronto and Leeds were kept).
+- Right after a claim is sent, the display shows only "Claim sent. We check claims within 24 hours."; the waiting
+  note shows on later visits (`src/components/ClaimListing.tsx`; `e2e/owner.spec.ts` now expects one note where it
+  expected both; fail-first: the waiting note was there too).
+- With only another season chosen, the map line now says "27 displays", not "27 matching displays": a season is
+  which lights the map shows, not a filter (`src/app/index.tsx`, `e2e/filters.spec.ts`; fail-first: "matching").
+- The Tonight card now appears at 4 p.m. on a map left open since the afternoon: `useEvening` in `src/lib/tonight.ts`
+  changes on its own at 4 p.m. and at midnight, so the map screen draws again only then (`src/app/index.tsx`,
+  `e2e/tonight.spec.ts`; fail-first: no card three minutes after 3:58 p.m.).
+- Location no longer waits for good on a prompt nobody answers (Firefox never answers one closed by clicking away;
+  the apps' `phonePoint` had no time limit): after 20 s `useLocation` counts it as refused, so the Tonight card plans
+  from the map center and Near me stops saying "Finding your location…", and a late answer still counts
+  (`src/lib/location.ts`, `src/lib/location.test.ts`; fail-first: still "asking" after 21 s). The native map's own
+  Show my location stays in Later.
+- On a 320 x 700 phone, "Hidden until tomorrow." and its Undo now stay on the screen after "Not tonight": the sheet
+  keeps the card's peek height while they show (`src/app/index.tsx`, `e2e/tonight.spec.ts`; fail-first: Undo was
+  off the screen in the desktop browser at that size).
+- The browser tab now names the screen in front ("About and rules | Lit & Found", a display's or tour's name, the city
+  page's title; the map is "Lit & Found"), set on focus so Back names the screen it returns to (`useTabTitle` in
+  `src/lib/tabTitle.ts`, called by every screen; `e2e/layout.spec.ts`; fail-first: "Lit & Found" on the rules page).
+  The Worker's longer display titles still differ; the owner checklist's Search Console item covers that.
+- Alerts: a display a person follows that is also a stop on their saved or starred tour now alerts once, as the
+  display; the tour still alerts for a lit stop they do not follow (`0064_one_alert_per_display.sql`, `test56.sql`;
+  fail-first: two alerts). Reaches DEV with the next push. A cap per person per night waits for the owner's number.
+- Alerts: a request Expo did not take (an error status, or no status) is now sent again on the next run, while the
+  lights are still recent: `send_pushes` takes back the marks that request made before picking alerts
+  (`0065_resend_failed_pushes.sql`, `test57.sql`; fail-first: one send after a 503). Reading Expo's receipts stays in
+  Later. Reaches DEV with the next push.
+- Drive mode: on a street of lit houses closer than 150 m the card now moves on one house at a time: `arrive` moves on
+  only when the family is within 150 m of the next stop and nearer it than the stop just passed (`src/lib/drive.ts`,
+  `src/lib/drive.test.ts`; fail-first: still at house 1, the card had skipped ahead).
+- A planned route no longer shows over its time limit: when the drawn path runs past the limit the time table fitted,
+  `planRoute` drops the last stop and draws again, up to 3 times (`src/lib/route.ts`, `src/lib/route.test.ts`;
+  fail-first: two stops in 35 minutes for a 30-minute limit).
+- The route solver no longer spends a loop on one far display when nearer ones are worth more together: `solve` also
+  builds the route without each stop the first route chose and keeps the one worth the most (`src/lib/route.ts`,
+  `src/lib/route.test.ts`; fail-first: one far display and one near one, 45 lights, over ten near ones, 50).
+- An email account's map now counts the same displays as a signed-out visitor's: `displays_in_bbox` adds an exact
+  longitude and latitude test after the geography box, which reached over 1 km past a metro view's east edge
+  (`0066_exact_map_box.sql`, `test58.sql`; fail-first: a display 0.01° past the east edge was counted). Reaches DEV
+  with the next push.
+- Map groups are now at least 44 px across (radius 22 under 10 displays, 26 under 50, 30 above), so a finger can hit
+  the smallest, on the web and in the apps (`src/lib/mapLayers.ts`, `src/lib/mapLayers.test.ts`; fail-first: 32 px).
+- The map credits now fold into their (i) button after five seconds as well as on the first drag, so on a phone they
+  no longer cover pins at the top left; OpenStreetMap's attribution guidelines allow this, and the button opens them
+  again (`src/components/Map.web.tsx`, `e2e/layout.spec.ts`; fail-first: still open after 8 seconds).
+- On phones the map buttons and credits now start 116 px down only on the main map, under its floating search and
+  chips (`floatingTop`); the add form, city and tour maps keep them at the top, so the add form's credits no longer
+  cover the centre where a searched place lands (`src/components/Map.web.tsx`, `Map.types.ts`, `src/app/index.tsx`,
+  `e2e/layout.spec.ts`; fail-first: 116 px down on the add form).
+- Add form: a found address (a searched house or the nearest address point) is now cleared when a tap with no address
+  near moves the pin more than 100 m from it; a typed address is still never touched (`addressAt` and `afterLookup` in
+  `src/lib/addDisplay.ts`, `src/app/add.tsx`, `src/lib/addDisplay.test.ts`; fail-first: kept after a 330 m move).
+- Light hunt favorites: a name two route stops share now says each one's stop number ("The Twinkle House (stop 1)"),
+  as the route numbers them (`favoriteChoices` in `src/lib/hunt.ts`, `src/lib/hunt.test.ts`; fail-first: two
+  identical choices).
+- Light hunt: the mode and favorite radio groups now work as radio groups do: one Tab stop on the chosen one (the first
+  when none is), and the arrow keys pick the next or previous choice and move focus there (`radioKey` in
+  `src/components/LightHunt.tsx`, `e2e/hunt.spec.ts`; fail-first: every choice was a Tab stop).
+- Worker: a path the app does not have (`/xyz`, `/a/b/c`) now answers 404 with `noindex`, still with the app page that
+  says "Page not found"; the Worker knows the app's own paths (`pageFor` in `worker/meta.mjs`,
+  `worker/index.test.mjs`, whose "nothing else" list now splits app screens from missing paths; fail-first: 200).
+- `signInRedirect` now has tests of its own: the same page of this site on the web, the app's own link in the apps
+  (`src/lib/signin.test.ts`; both failed with the two branches swapped).
+- A test now checks that the place search, treat lookup, router and weather reach the network through `outsideFetch`
+  when no fetcher is handed in (the app's name as the agent in the apps; `src/lib/outside.test.ts`; it failed with the
+  weather's default changed to plain `fetch`).
+- `scrollTaps.test.ts` now reads a scroll view's whole tag past an arrow function inside a prop (`=>` tried before any
+  other character; fail-first: the tag ended at the arrow). Every scroll view still passes.
+- `scripts/eas-env.mjs` now refuses a development or preview file that points at any project but DEV, not only at
+  PROD (`scripts/eas-env.test.mjs`; fail-first: an unknown project passed). Local builds keep their freedom; the
+  `app.config.ts` item below stays.
+- In the apps, the refused-location message now says "Location is off for Lit & Found. Turn it on in your phone's
+  Settings, then tap My location again."; the web keeps its browser wording (`blockedNote` in `src/lib/near.ts`,
+  `src/components/NearList.tsx`, `src/lib/near.test.ts`; fail-first: no app wording). Seen only in a unit test until a
+  phone build.
+- On Android (the app or an Android browser) the route and tour pages no longer offer Apple Maps, which only opens a
+  web page there, as drive mode already did; both read one shared `thisDevice` (`src/lib/drive.ts`,
+  `src/components/RouteParts.tsx`, `DriveMode.tsx`, `e2e/tours.spec.ts`; fail-first: Apple Maps on an Android browser).
+- DECISION (owner): Lit & Found moves to the McCor Labs root domain: https://lit-and-found.mccorlabs.com (PROD) and
+  https://dev.lit-and-found.mccorlabs.com (DEV, behind Access), attached as Worker custom domains outside the repo. The
+  deploy passes each Worker its host as `SITE_ORIGIN`, the apps share links on `EXPO_PUBLIC_ROOT_DOMAIN` (in `app.*.env`;
+  an app build refuses to go without it), and the CI live check uses the new hosts.
+- DECISION (owner): the Workers' old default addresses are removed entirely: `workers_dev` is off for both in
+  `wrangler.jsonc` (so a deploy cannot bring them back) and in Cloudflare, and the Turnstile widgets and the DEV Access
+  app keep only the custom domains (and `localhost` for local testing on DEV).
+- From the pre-push review: a reported comment's line breaks now become spaces in `admin_queue`, so a line of the
+  comment can no longer read as the reporter's note on the card, and `send_pushes` sends a failed request again only for
+  no answer, a 5xx or a 429, so a refusal such as a revoked key is not retried every minute
+  (`0067_queue_lines_and_retries.sql`, `test55.sql`, `test57.sql`; fail-first: both).
+- From the pre-push review: the map sheet no longer keeps the Tonight card's taller lowest stop after "Not tonight"
+  while a display or the route planner is open; the Undo row and the sheet height now read one condition
+  (`showHidden` in `src/app/index.tsx`, `e2e/tonight.spec.ts`; fail-first: 300 px with the planner open).
 
 ALL PARTS COMPLETE

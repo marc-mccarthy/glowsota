@@ -147,3 +147,11 @@ test('on a wide screen, Tab goes chip to chip and the arrows never cover the foc
     }
   }
 });
+
+test('another season alone is not a filter, so the map line does not say "matching"', async ({ page }) => {
+  const pins: Args[] = [];
+  unmocked = await mockBackend(page, { displays_in_bbox: answer(pins, [PIN, DARK]), nearby_displays: [] });
+  await page.goto('/?at=44.97000,-93.20000,13.00&f=halloween');
+  await expect(page.getByText('2 displays, 1 lit tonight')).toBeVisible();
+  expect(pins.at(-1)).toMatchObject({ p_season: 'halloween' });
+});

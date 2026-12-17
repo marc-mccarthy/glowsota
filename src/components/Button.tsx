@@ -1,4 +1,5 @@
-import { ActivityIndicator, Pressable, Text, type ViewStyle } from 'react-native';
+import type { Ref } from 'react';
+import { ActivityIndicator, type HostInstance, Pressable, Text, type ViewStyle } from 'react-native';
 
 import { Icon } from '@/components/Icon';
 import type { IconProps } from '@/components/Icon.types';
@@ -20,11 +21,13 @@ type Props = {
   danger?: boolean;
   /** Shown beside the spinner while busy. */
   busyTitle?: string;
+  ref?: Ref<HostInstance>;
 };
 
-export function Button({ title, onPress, ghost, busy, disabled, style, label, pressed, icon, danger, busyTitle }: Props) {
+export function Button({ title, onPress, ghost, busy, disabled, style, label, pressed, icon, danger, busyTitle, ref }: Props) {
   return (
     <Pressable
+      ref={ref}
       accessibilityRole="button"
       // While busy it ignores presses but is not disabled: a disabled web button drops keyboard and screen-reader focus.
       accessibilityLabel={label ?? (busy ? (busyTitle ?? title) : undefined)}

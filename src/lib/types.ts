@@ -38,6 +38,8 @@ export type DisplayDetail = {
   like_count: number;
   comment_count: number;
   owner_listed: boolean;
+  /** Whether the caller may claim it, by the database's own rule (a "My house" post only by its poster). */
+  claimable: boolean;
   is_demo: boolean;
   source: string | null;
   website: string | null;

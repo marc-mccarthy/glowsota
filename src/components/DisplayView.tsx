@@ -72,7 +72,10 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
   useEffect(() => track('display_opened'), [slug]);
   const d = q.data;
 
-  const refresh = () => Promise.all([q.refetch(), qc.invalidateQueries({ queryKey: ['pins'] }), qc.invalidateQueries({ queryKey: ['near'] })]);
+  // Your profile can stay open under this page, so its saved and followed lists are marked stale too.
+  const refresh = () => Promise.all([
+    q.refetch(), qc.invalidateQueries({ queryKey: ['pins'] }), qc.invalidateQueries({ queryKey: ['near'] }), qc.invalidateQueries({ queryKey: ['my-social'] }),
+  ]);
   const toLogin = () => router.push(loginHref(returnTo) as Href);
   // Posting needs an email account; starring and check-ins sign a visitor in anonymously instead.
   const needEmail = () => {
@@ -299,12 +302,15 @@ export function DisplayView({ slug, returnTo, onClose }: Props) {
         <ClaimListing display={d} needEmail={needEmail} run={run} busy={busy} note={note} />
 
         <View>
-          <Pressable
-            accessibilityRole="button"
-            aria-expanded={reporting}
-            onPress={() => !needEmail() && setReporting((v) => !v)}
-            style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
-            <Text style={[s.dim, { textDecorationLine: 'underline' }]}>Report this listing</Text></Pressable>
+          {/* A poster's own display still waiting for review is not public yet, so there is nothing to report. */}
+          {!(d.mine && d.status === 'pending') && (
+            <Pressable
+              accessibilityRole="button"
+              aria-expanded={reporting}
+              onPress={() => !needEmail() && setReporting((v) => !v)}
+              style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' }}>
+              <Text style={[s.dim, { textDecorationLine: 'underline' }]}>Report this listing</Text></Pressable>
+          )}
           {reporting && (
             <View style={[s.card, { marginTop: 12 }]}>
               {REASONS.map((r) => <Button key={r.key} title={r.label} ghost busy={busy === 'report'} onPress={() => report(r.key)} />)}

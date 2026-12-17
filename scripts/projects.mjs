@@ -2,6 +2,9 @@
 export const DEV_REF = 'jmsosrmkkvepxkytlzbk';
 export const PROD_REF = 'iyxxyjqfchbumpilwdyl';
 
+/** The site's host on the root domain: the live site, or DEV's, which sits behind Cloudflare Access. */
+export const siteHost = (target, root) => `${target === 'prod' ? '' : 'dev.'}lit-and-found.${root}`;
+
 /** The Supabase project ref in a database URL (pooler user `postgres.<ref>` or host `db.<ref>.supabase.co`), else null. */
 export function projectRef(db) {
   return db.match(/postgres\.([a-z0-9]{20})[:@]/)?.[1] ?? db.match(/db\.([a-z0-9]{20})\.supabase\.co/)?.[1] ?? null;

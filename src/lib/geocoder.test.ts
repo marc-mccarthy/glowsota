@@ -54,6 +54,17 @@ describe('photonGeocoder', () => {
     expect(places.map((p) => p.label)).toEqual(['Edina']);
   });
 
+  it('leaves out matches outside the US, such as a Maple Street in Canada or England', async () => {
+    const features = [
+      feature('house', { housenumber: '1', street: 'Maple St', city: 'Toronto', countrycode: 'CA' }),
+      feature('house', { housenumber: '1', street: 'Maple St', city: 'Minneapolis', countrycode: 'US' }),
+      feature('house', { housenumber: '1', street: 'Maple St', city: 'Leeds', countrycode: 'GB' }),
+    ];
+    const fetcher = jest.fn(async (_url: string) => ({ ok: true, status: 200, json: async () => ({ features }) }));
+    const places = await photonGeocoder('http://geo.test', fetcher).search('1 maple st', null);
+    expect(places.map((p) => p.detail)).toEqual(['Minneapolis']);
+  });
+
   it('fails loudly when the service answers with an error', async () => {
     const fetcher = jest.fn(async () => ({ ok: false, status: 429, json: async () => ({}) }));
     await expect(photonGeocoder('http://geo.test', fetcher).search('edina', null)).rejects.toThrow('Place search failed (429)');

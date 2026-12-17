@@ -1,6 +1,6 @@
 # Dev and prod split
 
-Created: 2026-12-09 · Last updated: 2026-12-09
+Created: 2026-12-09 · Last updated: 2026-12-16
 
 Real families use Glowsota this season, so the public site must hold only real, public places,
 while every feature is still built and tested against a full map. This plan splits the app into
@@ -65,8 +65,8 @@ Each step ends with checks run and an independent expert review before the next 
   checks in `ci.yml`, frozen migrations, and the extra guards. Dropped on its advice: the
   service role key and a DEV `noindex` header (Access already blocks crawlers).
 - Owner decisions: stay on the free plan (a nightly backup from CI instead), no email sender yet
-  (anonymous sign-in for stars and check-ins, in the brief's chunk 5), and workers.dev until the
-  app is renamed.
+  (anonymous sign-in for stars and check-ins, in the brief's chunk 5), and the McCor Labs root domain
+  (lit-and-found.mccorlabs.com and dev.lit-and-found.mccorlabs.com) since 2026-12-16.
 - Done: both projects at `0033` (pushed from a clean copy of the committed migrations, because
   `supabase db push` sends every file on disk); both Workers live and deployed from a clean copy
   of HEAD; captcha (Turnstile) and anonymous sign-in on for DEV and PROD; DEV holds the 235 guide
@@ -76,6 +76,7 @@ Each step ends with checks run and an independent expert review before the next 
 - CI reads 1Password through the service account `Lit and Found 1Pass SA Token`, read-only on the
   `Lit and Found` vault; its token is the GitHub secret `OP_SERVICE_ACCOUNT_TOKEN`, with a copy in
   the owner's Private vault. CI deploys have not yet run with it.
-- The Cloudflare token is the Sleeper project's Workers token, copied into `Lit and Found Prod`; replace
-  it with a token made for Glowsota (Workers Scripts edit, this account only) when convenient.
+- The Cloudflare token is Lit & Found's own, "Lit & Found Cloudflare API Token" (Account Settings Read and Workers
+  Scripts Write only), in `Lit and Found Prod` as `CLOUDFLARE_API_TOKEN`; it replaced the borrowed Sleeper token on
+  2026-12-15. The next deploy is its first real use.
 - Step 7 (restart the build loop) follows the current loop session's commit.

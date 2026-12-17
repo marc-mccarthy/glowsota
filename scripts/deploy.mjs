@@ -4,14 +4,18 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+import { siteHost } from './projects.mjs';
+
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-// The Worker reads display, city and tour rows for page heads with the app's own public settings.
-function workerVars(env) {
-  const vars = { SUPABASE_URL: env.EXPO_PUBLIC_SUPABASE_URL, SUPABASE_KEY: env.EXPO_PUBLIC_SUPABASE_KEY };
+// The Worker reads display, city and tour rows for page heads with the app's own public settings, and files every page,
+// the sitemap and robots.txt under the site's own host on the root domain.
+function workerVars(target, env) {
+  const vars = { SUPABASE_URL: env.EXPO_PUBLIC_SUPABASE_URL, SUPABASE_KEY: env.EXPO_PUBLIC_SUPABASE_KEY, ROOT_DOMAIN: env.EXPO_PUBLIC_ROOT_DOMAIN };
   const missing = Object.entries(vars).filter(([, value]) => !value).map(([key]) => key);
   if (missing.length) throw new Error(`deploy needs EXPO_PUBLIC_${missing.join(' and EXPO_PUBLIC_')}`);
-  return Object.entries(vars).flatMap(([key, value]) => ['--var', `${key}:${value}`]);
+  const { ROOT_DOMAIN: root, ...db } = vars;
+  return [...Object.entries(db).flatMap(([key, value]) => ['--var', `${key}:${value}`]), '--var', `SITE_ORIGIN:https://${siteHost(target, root)}`];
 }
 
 export function deploySteps(target, env = process.env) {
@@ -20,7 +24,7 @@ export function deploySteps(target, env = process.env) {
     ['pnpm', ['install', '--frozen-lockfile', '--prefer-offline']],
     ['pnpm', ['build:web', '--clear']],
     ['node', ['scripts/check-bundle.mjs', 'dist']],
-    ['pnpm', ['exec', 'wrangler', 'deploy', ...(target === 'dev' ? ['--env', 'dev'] : []), ...workerVars(env)]],
+    ['pnpm', ['exec', 'wrangler', 'deploy', ...(target === 'dev' ? ['--env', 'dev'] : []), ...workerVars(target, env)]],
   ];
 }
 

@@ -2,6 +2,7 @@ import { Linking, Pressable, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import type { LngLat } from '@/lib/geocoder';
+import { thisDevice } from '@/lib/drive';
 import { appleLegs, googleLegs, type RouteStop, stopLabel, stopName } from '@/lib/route';
 import type { Travel } from '@/lib/router';
 import { c, s } from '@/lib/theme';
@@ -46,7 +47,8 @@ export function RouteActions({ points, travel }: { points: LngLat[]; travel: Tra
   if (!points.length) return null;
   const links = [
     ...googleLegs(points, travel).map((url, i, all) => ({ url, app: 'Google Maps', i, n: all.length, icon: 'directions' as const })),
-    ...appleLegs(points, travel).map((url, i, all) => ({ url, app: 'Apple Maps', i, n: all.length, icon: undefined })),
+    // Apple Maps on Android only opens a web page, so it is left out there, as in drive mode.
+    ...(thisDevice === 'android' ? [] : appleLegs(points, travel)).map((url, i, all) => ({ url, app: 'Apple Maps', i, n: all.length, icon: undefined })),
   ];
   return (
     <View style={{ gap: 8 }}>

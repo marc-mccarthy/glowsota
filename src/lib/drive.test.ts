@@ -22,6 +22,20 @@ describe('drive mode', () => {
     expect(arrive(done, STOPS[2])).toBe(done);
   });
 
+  it('on a street of lit houses closer than 150 m, the card moves on one house at a time', () => {
+    // 0.0005° of latitude is about 56 m.
+    const street = [stop('h1', 'display', -93.2, 44.97), stop('h2', 'display', -93.2, 44.9705), stop('h3', 'display', -93.2, 44.971)];
+    const atFirst = arrive(newTrip(street, 'drive', null, null), street[0]);
+    expect(atFirst.at).toBe(1);
+    // Still at house 1: the card stays on house 2, however many fixes arrive.
+    expect(arrive(atFirst, { lng: -93.2, lat: 44.97005 })).toBe(atFirst);
+    expect(arrive(arrive(atFirst, street[0]), street[0])).toBe(atFirst);
+    // Past the halfway point to house 2: on to house 3, and no further.
+    const atSecond = arrive(atFirst, { lng: -93.2, lat: 44.9704 });
+    expect(atSecond.at).toBe(2);
+    expect(arrive(atSecond, { lng: -93.2, lat: 44.9704 })).toBe(atSecond);
+  });
+
   it('Next stop skips by hand and stops at the end', () => {
     const trip = newTrip(STOPS, 'drive', null, null);
     expect(skip(trip).at).toBe(1);

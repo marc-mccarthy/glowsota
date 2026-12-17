@@ -1,4 +1,4 @@
-import { formatMiles, milesText, nearWhat, origin, roundPoint, rowLabel, widerThan, withoutShown, type NearRow } from './near';
+import { blockedNote, formatMiles, milesText, nearWhat, origin, roundPoint, rowLabel, widerThan, withoutShown, type NearRow } from './near';
 
 const row = (id: string, over: Partial<NearRow> = {}): NearRow => ({
   id, slug: id, title: id, lng: 0, lat: 0, lit_state: 'unknown', confirmed: true, like_count: 0, thumb: null, meters: 1000, ...over,
@@ -94,5 +94,12 @@ describe('widerThan', () => {
     expect(widerThan(1)).toBe(3);
     expect(widerThan(10)).toBe(25);
     expect(widerThan(25)).toBeNull();
+  });
+});
+
+describe('blockedNote', () => {
+  it("names the browser's settings on the web and the phone's Settings in the apps", () => {
+    expect(blockedNote(true)).toBe('Location is blocked for this site. Turn it on in your browser settings, then tap My location again.');
+    expect(blockedNote(false)).toBe("Location is off for Lit & Found. Turn it on in your phone's Settings, then tap My location again.");
   });
 });

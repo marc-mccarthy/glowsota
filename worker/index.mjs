@@ -40,7 +40,7 @@ async function headOf(page, env, url) {
   }
 }
 
-// `caches` exists only on Cloudflare, and works only on a custom domain (not workers.dev or behind Access).
+// `caches` exists only on Cloudflare, and works only on a custom domain that is not behind Access.
 const edgeCache = () => globalThis.caches?.default;
 
 /** A head kept at the edge for a few minutes, so a link shared widely does not call the database on every load. */

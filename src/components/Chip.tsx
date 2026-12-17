@@ -1,13 +1,15 @@
-import { Pressable, Text } from 'react-native';
+import type { Ref } from 'react';
+import { type HostInstance, Pressable, Text } from 'react-native';
 
 import { c, s, shadow } from '@/lib/theme';
 
-type Props = { label: string; on?: boolean; onPress: () => void; a11y?: string; floating?: boolean; expanded?: boolean };
+type Props = { label: string; on?: boolean; onPress: () => void; a11y?: string; floating?: boolean; expanded?: boolean; ref?: Ref<HostInstance> };
 
 /** A toggle chip, or a plain button when `on` is left out; `floating` gives it a solid card and a shadow so it reads over the map. */
-export function Chip({ label, on, onPress, a11y, floating, expanded }: Props) {
+export function Chip({ label, on, onPress, a11y, floating, expanded, ref }: Props) {
   return (
     <Pressable
+      ref={ref}
       accessibilityRole="button"
       aria-pressed={expanded === undefined ? on : undefined}
       aria-expanded={expanded}

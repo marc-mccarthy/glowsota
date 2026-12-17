@@ -4,6 +4,9 @@ import { Platform } from 'react-native';
 
 import type { LngLat } from '@/lib/geocoder';
 
+/** Past the 15 s a fix may take, so only a prompt left unanswered runs this long. */
+const ASK_LIMIT_MS = 20_000;
+
 export type Located =
   | { state: 'off' | 'asking' | 'refused'; point: null }
   | { state: 'on'; point: LngLat };
@@ -18,10 +21,12 @@ export function useLocation(auto: boolean) {
   );
 
   const request = useCallback(() => {
+    // A browser prompt closed by clicking away may never answer, which would leave "asking" for good.
+    const giveUp = setTimeout(() => setLocated((now) => (now.state === 'asking' ? { state: 'refused', point: null } : now)), ASK_LIMIT_MS);
     readPoint().then(
       (point) => setLocated(point ? { state: 'on', point } : { state: 'refused', point: null }),
       () => setLocated({ state: 'refused', point: null }),
-    );
+    ).finally(() => clearTimeout(giveUp));
   }, []);
 
   const ask = useCallback(() => {

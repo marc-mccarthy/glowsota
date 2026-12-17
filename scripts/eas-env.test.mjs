@@ -33,6 +33,11 @@ test('refuses before setting anything when a file points at the wrong project', 
   assert.throws(() => plan({ readFile: (f) => swapped[f], opRead: (ref) => VALUES[ref] }), /PROD Supabase project/);
 });
 
+test('refuses a DEV file that points at a project that is neither DEV nor PROD', () => {
+  const other = { ...VALUES, 'op://Lit and Found/Lit and Found Dev/SUPABASE_URL': 'https://abcdefghijklmnopqrst.supabase.co' };
+  assert.throws(() => plan({ readFile: (f) => FILES[f], opRead: (ref) => other[ref] }), /development app must use the DEV Supabase project/);
+});
+
 test('refuses an environment with no Supabase URL', () => {
   assert.throws(() => plan({ readFile: () => '', opRead: () => '' }), /no EXPO_PUBLIC_SUPABASE_URL for development/);
 });

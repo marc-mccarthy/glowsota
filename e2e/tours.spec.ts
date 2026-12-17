@@ -179,6 +179,21 @@ test('the owner takes a stop off and deletes the tour with a second tap', async 
   expect(deletes).toEqual(['DELETE']);
 });
 
+// 4.1.3: the Remove button goes away with its stop, so the change is read out from the status region.
+test('taking a stop off says so in the status region', async ({ page }) => {
+  await signIn(page);
+  let stops = STOPS;
+  await openTour(page, () => ({ ...TOUR, mine: true, stops }), {
+    remove_tour_stop: (args) => {
+      stops = stops.filter((s) => s.id !== args.p_id);
+      return null;
+    },
+  });
+  await page.getByRole('button', { name: 'Take Oak Avenue Glow off the tour' }).press('Enter');
+  await expect(page.getByTestId('tour-page').getByRole('status')).toHaveText('Took Oak Avenue Glow off the tour.');
+  await expect(page.getByRole('button', { name: 'Start: go stop by stop in drive mode' }), 'focus stays near the change, not the top of the page').toBeFocused();
+});
+
 test('a missing tour, a broken link and a failed load each say what happened', async ({ page }) => {
   await openTour(page, null);
   await expect(page.getByText('This tour is not available. Its owner may have deleted it.')).toBeVisible();
@@ -306,4 +321,14 @@ test('signed out, Report on a tour goes to sign-in and back', async ({ page }) =
   await openTour(page, TOUR);
   await page.getByRole('button', { name: 'Report the tour Lake loop' }).click();
   await expect(page).toHaveURL(new RegExp(`/login\\?next=${encodeURIComponent(`/tour/${TOUR_ID}`)}`));
+});
+
+test.describe('on an Android phone', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0 Mobile Safari/537.36' });
+
+  test('the tour offers Google Maps, not Apple Maps, which only opens a web page there', async ({ page }) => {
+    await openTour(page, TOUR);
+    await expect(page.getByRole('button', { name: /Google Maps/ }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /Apple Maps/ })).toHaveCount(0);
+  });
 });

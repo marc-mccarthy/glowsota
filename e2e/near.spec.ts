@@ -129,6 +129,40 @@ test('a home that fails to load says so and can be tried again', async ({ page }
   await expect(page.getByRole('button', { name: 'Remove my home' })).toBeVisible();
 });
 
+test('a button that leaves when pressed says what changed and hands focus to a chip', async ({ page }) => {
+  let home: { lng: number; lat: number } | null = null;
+  await signIn(page);
+  unmocked = await mockBackend(page, {
+    displays_in_bbox: [PIN],
+    nearby_displays: nearby([], []),
+    my_home: () => (home ? [home] : []),
+    set_home: (a) => {
+      home = { lng: a.p_lng as number, lat: a.p_lat as number };
+      return null;
+    },
+    clear_home: () => {
+      home = null;
+      return null;
+    },
+  });
+  await page.goto('/?at=44.95000,-93.25000,13.00');
+  await showList(page);
+  const homeChip = page.getByRole('button', { name: 'From Home' });
+  await homeChip.click();
+  await page.getByRole('button', { name: 'Use the map center' }).press('Enter');
+  await expect(page.getByRole('status').filter({ hasText: 'Saved your home.' })).toBeAttached();
+  await expect(homeChip).toBeFocused();
+  await page.getByRole('button', { name: 'Remove my home' }).press('Enter');
+  await expect(page.getByRole('status').filter({ hasText: 'Removed your home.' })).toBeAttached();
+  await expect(homeChip).toBeFocused();
+  await page.getByRole('button', { name: 'Look within 10 miles' }).press('Enter');
+  await expect(page.getByRole('button', { name: 'Within 10 miles' })).toBeFocused();
+  await page.getByRole('button', { name: 'Ticketed' }).click();
+  await page.getByRole('button', { name: 'Clear filters' }).press('Enter');
+  await expect(page.getByRole('status').filter({ hasText: 'Filters cleared.' })).toBeAttached();
+  await expect(page.getByRole('button', { name: 'Within 10 miles' })).toBeFocused();
+});
+
 test('signed-out visitors are asked to sign in for a home', async ({ page }) => {
   unmocked = await mockBackend(page, { displays_in_bbox: [PIN], nearby_displays: nearby([]) });
   await page.goto('/?at=44.97000,-93.20000,13.00');

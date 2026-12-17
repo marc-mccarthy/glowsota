@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { type Href, Link } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
@@ -6,7 +7,7 @@ import { ActionNote, type Note } from '@/components/ActionNote';
 import { Button } from '@/components/Button';
 import { commentNoteSpot } from '@/lib/display';
 import { addComment, COMMENT_REPORTS, commentAuthor, deleteComment, profileHref, reportItem, setBlocked, threadComments } from '@/lib/social';
-import { useSession } from '@/lib/supabase';
+import { hasEmail, useSession } from '@/lib/supabase';
 import { c, s } from '@/lib/theme';
 import type { DisplayComment, DisplayDetail } from '@/lib/types';
 
@@ -52,11 +53,27 @@ export function Comments({ display: d, needEmail, run, busy, note: panelNote }: 
     return () => clearTimeout(timer);
   }, [deleting]);
 
+  // A comment typed before signing in waits on this device, so the sign-in round trip does not lose it.
+  const draftKey = `comment-draft:${d.id}`;
+  useEffect(() => {
+    AsyncStorage.getItem(draftKey)
+      .then((kept) => {
+        if (!kept) return;
+        setComment((now) => now || kept);
+        return AsyncStorage.removeItem(draftKey);
+      })
+      .catch((e) => console.error('Could not read the kept comment', e));
+  }, [draftKey]);
   const post = () =>
     run('comment', async () => {
       await addComment(d.id, me!, comment);
       setComment('');
     });
+  const postOrSignIn = () => {
+    if (hasEmail(session)) return post();
+    AsyncStorage.setItem(draftKey, comment).catch((e) => console.error('Could not keep the comment', e));
+    needEmail();
+  };
   const postReply = (to: string) =>
     run(`reply-${to}`, async () => {
       await addComment(d.id, me!, reply, to);
@@ -143,7 +160,7 @@ export function Comments({ display: d, needEmail, run, busy, note: panelNote }: 
         {d.status === 'live' && (
           <View style={s.row}>
             <TextInput style={[s.input, { flex: 1, minWidth: 200 }]} placeholder="Say something nice" placeholderTextColor={c.dim} maxLength={500} value={comment} onChangeText={setComment} accessibilityLabel="Your comment" />
-            <Button title="Post" busy={busy === 'comment'} disabled={!comment.trim()} onPress={() => !needEmail() && post()} />
+            <Button title="Post" busy={busy === 'comment'} disabled={!comment.trim()} onPress={postOrSignIn} />
           </View>
         )}
         <ActionNote note={note} spot="comment" quiet={note?.spot !== panelNote?.spot} />

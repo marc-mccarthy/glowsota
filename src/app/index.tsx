@@ -15,7 +15,7 @@ import { type Opening, RoutePlanner } from '@/components/RoutePlanner';
 import { SearchBox } from '@/components/SearchBox';
 import { Sheet } from '@/components/Sheet';
 import { TonightCard, TonightHidden, useTonightHidden } from '@/components/TonightCard';
-import { activeCount, filterArgs, type Filters, formatFilters, NO_FILTERS, parseFilters } from '@/lib/filters';
+import { filterArgs, type Filters, formatFilters, NO_FILTERS, parseFilters } from '@/lib/filters';
 import type { LngLat } from '@/lib/geocoder';
 import { moveFocus } from '@/lib/focus';
 import { HEAT_MAX_ZOOM, type HeatCell, heatCell, heatTooWide } from '@/lib/heat';
@@ -30,8 +30,9 @@ import type { PlannedRoute, RouteStop } from '@/lib/route';
 import { configured, hasEmail, supabase, useSession } from '@/lib/supabase';
 import { c, s, shadow } from '@/lib/theme';
 import { track } from '@/lib/telemetry';
-import { followCenter, isEvening } from '@/lib/tonight';
+import { followCenter, useEvening } from '@/lib/tonight';
 import type { Pin } from '@/lib/types';
+import { useTabTitle } from '@/lib/tabTitle';
 
 const PANEL_WIDTH = 400;
 
@@ -46,6 +47,7 @@ function summary(pins: Pin[], filtered: boolean) {
 }
 
 export default function MapScreen() {
+  useTabTitle('Lit & Found');
   const session = useSession();
   const params = useLocalSearchParams<{ at?: string; d?: string; f?: string }>();
   const { width, height: windowHeight } = useWindowDimensions();
@@ -182,7 +184,8 @@ export default function MapScreen() {
   const loadNote = !configured ? 'Not connected: set the Supabase keys in .env' : !failed && !pins.data ? 'Loading displays' : '';
   // Everything but the counts, for the phone's open display or route, which hide the title row.
   const notes = [loadNote, glow.failed ? 'Could not load the glowing streets' : '', heatNote].filter(Boolean).join('. ');
-  const status = loadNote || [pins.data ? summary(pins.data, activeCount(filters) > 0) : '', notes].filter(Boolean).join('. ');
+  // A season is which lights the map shows, not a narrowing, so the line says "matching" only for real filters.
+  const status = loadNote || [pins.data ? summary(pins.data, filters.flags.length + filters.tags.length > 0) : '', notes].filter(Boolean).join('. ');
   // An empty night map looks like no lights nearby, so a failed load is an alert with a way to try again.
   const loadError = failed ? (
     <View style={[s.row, { flexWrap: 'nowrap' }]}>
@@ -192,8 +195,11 @@ export default function MapScreen() {
   ) : null;
 
   const tonight = useTonightHidden();
+  const evening = useEvening();
+  // "Hidden until tomorrow." and its Undo, which take the card's place and keep its height, only on the map itself.
+  const showHidden = tonight.hidden && tonight.justHidden && !slug && !planning;
   // After 4 p.m., from the family's location, or the map center once location is refused.
-  const tonightStart = configured && isEvening(new Date()) && tonight.hidden === false && !slug && !planning
+  const tonightStart = configured && evening && tonight.hidden === false && !slug && !planning
     ? located.point ?? (located.state === 'asking' ? null : tonightCenter)
     : null;
   const openTonight = (next: Opening) => {
@@ -225,7 +231,7 @@ export default function MapScreen() {
       </View>
       {loadError}
       {tonightStart ? <TonightCard start={tonightStart} located={!!located.point} season={filters.season} onOpen={openTonight} onHide={tonight.hide} /> : null}
-      {tonight.hidden && tonight.justHidden && !slug && !planning ? <TonightHidden onUndo={tonight.show} /> : null}
+      {showHidden ? <TonightHidden onUndo={tonight.show} /> : null}
     </View>
   );
 
@@ -324,7 +330,7 @@ export default function MapScreen() {
     </>
   );
 
-  const heights = snapHeights(height, tonightStart ? TONIGHT_PEEK : PEEK);
+  const heights = snapHeights(height, tonightStart || showHidden ? TONIGHT_PEEK : PEEK);
   return (
     <View style={s.screen}>
       {/* Search comes first in Tab and swipe order, as it is first on screen. On phones it sits above the sheet's full
@@ -332,7 +338,7 @@ export default function MapScreen() {
       {phone ? (
         <View style={{ position: 'absolute', top: 8 + topInset, left: 12, right: 12, zIndex: 2 }}>
           {/* About five rows, so the list stays above a phone keyboard. */}
-          <SearchBox near={center} onChoose={choose} onClear={clearSearch} listHeight={Math.min(290, height * 0.4)} floating />
+          <SearchBox near={center} season={filters.season} onChoose={choose} onClear={clearSearch} listHeight={Math.min(290, height * 0.4)} floating />
           <View style={{ marginTop: 8 }}>
             <FilterBar filters={filters} onChange={changeFilters} floating />
           </View>
@@ -342,7 +348,7 @@ export default function MapScreen() {
           testID="side-panel"
           style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: PANEL_WIDTH, borderRightWidth: 1, borderColor: c.line, backgroundColor: c.bg }}>
           <View style={{ padding: 16, gap: 12, borderBottomWidth: 1, borderColor: c.line }}>
-            <SearchBox near={center} onChoose={choose} onClear={clearSearch} listHeight={height - 200} />
+            <SearchBox near={center} season={filters.season} onChoose={choose} onClear={clearSearch} listHeight={height - 200} />
             <FilterBar filters={filters} onChange={changeFilters} />
             {header}
           </View>
@@ -352,6 +358,7 @@ export default function MapScreen() {
       {/* The map stays at the same place in the tree in both layouts, so resizing never rebuilds it. */}
       <View style={phone ? StyleSheet.absoluteFill : [StyleSheet.absoluteFill, { left: PANEL_WIDTH }]}>
         <Map
+          floatingTop
           pins={pins.data}
           streets={filters.flags.includes('lit') ? glow.streets?.filter((h) => h.lit_tonight > 0) : glow.streets}
           neighborhoods={glow.neighborhoods}

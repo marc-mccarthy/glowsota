@@ -20,6 +20,7 @@ import { c, s } from '@/lib/theme';
 import type { LngLat } from '@/lib/geocoder';
 import { METRO, TAGS } from '@/lib/types';
 import { uploadPhoto } from '@/lib/upload';
+import { useTabTitle } from '@/lib/tabTitle';
 
 const MAX_PHOTOS = 6;
 const EMPTY: AddForm = { spot: null, title: '', description: '', address: '', city: '', zip: '', source: 'pin', tags: ['drive_by', 'free'], hours: '', times: { on: null, off: null }, typed: false };
@@ -43,6 +44,7 @@ function KindQuestion({ choose }: { choose: (k: Kind) => void }) {
 }
 
 export default function AddScreen() {
+  useTabTitle('Add a display');
   const session = useSession();
   const qc = useQueryClient();
   const [kind, setKind] = useState<Kind | null>(null);
@@ -86,7 +88,7 @@ export default function AddScreen() {
   async function chooseSearched(p: Suggestion) {
     const choice = searchedChoice(p);
     if ('focus' in choice) return setFocus(choice.focus);
-    set(choice.fill);
+    set({ ...choice.fill, addressAt: choice.at });
     await place(choice.at.lng, choice.at.lat, true);
   }
 
@@ -218,15 +220,18 @@ export default function AddScreen() {
       <Text style={s.dim}>Lights only, please: no people, license plates or house interiors.</Text>
 
       {duplicate && (
-        <View style={s.card}>
+        <View style={s.card} role="alert">
           <Text style={s.text}>This display is already on the map.</Text>
           <Link href={`/d/${duplicate}`} style={[s.text, { textDecorationLine: 'underline' }]}>Open it to add your photos</Link>
         </View>
       )}
       {error && <Text style={s.error} role="alert">{error}</Text>}
-      {progress && <Text style={s.dim}>{progress}</Text>}
       {need && (form.spot || form.title) ? <Text style={s.dim}>{need}</Text> : null}
-      <Button title="Post display" busy={busy} disabled={!!need} onPress={submit} />
+      {/* The status region waits on the page, so each step put in it is read out; it adds no gap while empty. */}
+      <View>
+        <View role="status">{progress ? <Text style={[s.dim, { marginBottom: 12 }]}>{progress}</Text> : null}</View>
+        <Button title="Post display" busy={busy} disabled={!!need} onPress={submit} />
+      </View>
       <Text style={s.dim}>Your first posts are reviewed before they show on the map.</Text>
       {mine && <Text style={s.dim}>Once it is on the map, claim it from its page with a code photo to get the nightly on and off switch.</Text>}
     </ScrollView>

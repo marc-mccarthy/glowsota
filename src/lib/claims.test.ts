@@ -10,10 +10,14 @@ const client = (result: { data?: unknown; error?: { message: string } | null }) 
 };
 
 describe('who may claim', () => {
-  const base = { status: 'live' as const, owner_listed: false, owner: false, claim: null };
+  const base = { status: 'live' as const, owner_listed: false, owner: false, claim: null, claimable: true };
 
   it('offers a claim on a live listing nobody owns', () => {
     expect(claimState(base)).toEqual({ canClaim: true, text: null });
+  });
+
+  it("offers no claim on someone else's own \"My house\" post, which the database says they cannot claim", () => {
+    expect(claimState({ ...base, claimable: false })).toEqual({ canClaim: false, text: null });
   });
 
   it('offers nothing on an owned or unreviewed listing', () => {

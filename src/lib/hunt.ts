@@ -249,9 +249,18 @@ export const pickFavorite = (hunt: Hunt, player: number, displayId: string | nul
   ...hunt, favorites: hunt.favorites.map((f, i) => (i === player ? displayId : f)),
 });
 
-/** The stops a player can pick as a favorite: the route's displays, as streets have no one display to star. */
-export const favoriteChoices = (stops: RouteStop[]): Choice[] =>
-  stops.filter((s) => s.kind === 'display').map((s) => ({ id: s.id, name: stopName(s) }));
+/**
+ * The stops a player can pick as a favorite: the route's displays, as streets have no one display to star. A name
+ * two stops share says its stop number, as the route numbers them, so the kids can tell them apart.
+ */
+export function favoriteChoices(stops: RouteStop[]): Choice[] {
+  const names = stops.map((s) => stopName(s));
+  return stops.flatMap((s, i) => {
+    if (s.kind !== 'display') return [];
+    const twice = names.filter((n) => n === names[i]).length > 1;
+    return [{ id: s.id, name: twice ? `${names[i]} (stop ${i + 1})` : names[i] }];
+  });
+}
 
 /** Ends the game with the drive's displays to pick from, or the ones kept at the start once the drive has ended. */
 export const finish = (hunt: Hunt, stops: RouteStop[]): Hunt => ({

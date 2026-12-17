@@ -1,10 +1,13 @@
 import { Platform } from 'react-native';
 
-import { APP_AGENT, outsideFetch } from './outside';
+import { photonGeocoder, photonTreats } from './geocoder';
+import { APP_AGENT, outsideFetch, siteFor } from './outside';
+import { osrmRouter } from './router';
+import { openMeteo } from './weather';
 
-function fakeFetch() {
+function fakeFetch(body: unknown = {}) {
   const calls: [string, RequestInit][] = [];
-  globalThis.fetch = jest.fn(async (url: string, init: RequestInit) => (calls.push([url, init]), { ok: true })) as unknown as typeof fetch;
+  globalThis.fetch = jest.fn(async (url: string, init: RequestInit) => (calls.push([url, init]), { ok: true, status: 200, json: async () => body })) as unknown as typeof fetch;
   return calls;
 }
 
@@ -28,5 +31,25 @@ describe('outsideFetch', () => {
     const calls = fakeFetch();
     await outsideFetch('https://photon.example/api/?q=Edina', {});
     expect(calls).toEqual([['https://photon.example/api/?q=Edina', {}]]);
+  });
+});
+
+describe('the outside services', () => {
+  it('reach the network through outsideFetch unless a test hands them a fetcher', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    const calls = fakeFetch({ features: [], code: 'Ok', durations: [[0]], routes: [], current: { temperature_2m: 20, wind_speed_10m: 5 } });
+    const here = { lng: -93.2, lat: 44.97 };
+    await photonGeocoder('https://photon.example').search('Edina', null);
+    await photonTreats('https://photon.example')(here);
+    await osrmRouter('https://osrm.example').table([here, here], 'drive');
+    await openMeteo('https://weather.example').windChill(here);
+    expect(calls.map(([url]) => new URL(url).host)).toEqual(['photon.example', 'photon.example', 'osrm.example', 'weather.example']);
+    for (const [, init] of calls) expect(init.headers).toEqual({ 'User-Agent': APP_AGENT });
+  });
+});
+
+describe('siteFor', () => {
+  it('puts the live site on the root domain the build carries', () => {
+    expect(siteFor('mccorlabs.com')).toBe('https://lit-and-found.mccorlabs.com');
   });
 });

@@ -137,4 +137,15 @@ describe('deleting an account', () => {
     await expect(deleteAccount(db, UID)).rejects.toThrow(DELETE_FAILED);
     expect(calls.slice(-1)).toEqual(['delete_my_account']);
   });
+
+  it('says "Could not delete" when Storage answers in a shape it does not expect, and keeps the account', async () => {
+    const { db, calls } = client({ files: [{ bucket: 'photos', path: 'a' }] });
+    const from = db.storage.from.bind(db.storage);
+    (db.storage as unknown as { from: unknown }).from = (bucket: string) => ({ ...from(bucket), remove: async () => ({ data: { removed: 1 }, error: null }) });
+    const logged = jest.spyOn(console, 'error').mockImplementation(() => {});
+    await expect(deleteAccount(db, UID)).rejects.toThrow(DELETE_FAILED);
+    expect(calls).not.toContain('delete_my_account');
+    expect(logged).toHaveBeenCalled();
+    logged.mockRestore();
+  });
 });

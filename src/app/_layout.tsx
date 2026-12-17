@@ -47,7 +47,8 @@ export default function RootLayout() {
             headerStyle: { backgroundColor: c.bg },
             headerTintColor: c.text,
             contentStyle: { backgroundColor: c.bg },
-            ...(canGoBack ? {} : { headerLeft: MapLink }),
+            // The web header sizes its title for a 52 px back button; "‹ Map" is wider, so the title must shrink to fit.
+            ...(canGoBack ? {} : { headerLeft: MapLink, headerTitleContainerStyle: { flexShrink: 1 } }),
           }}>
           <Stack.Screen name="index" options={{ headerShown: false, title: 'Lit & Found' }} />
           <Stack.Screen name="d/[slug]" options={{ title: 'Display' }} />

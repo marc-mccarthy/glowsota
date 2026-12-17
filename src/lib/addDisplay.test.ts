@@ -102,6 +102,13 @@ describe('after the pin lands', () => {
     expect(afterLookup(typed, at, hit, true)).toEqual({ ...typed, spot: { lng: -93.3001, lat: 44.9001 }, source: 'pin' });
   });
 
+  it('clears a found address when a tap with no address close moves the pin far from it, and keeps it for a short move', () => {
+    const found = { ...form, typed: false, address: '123 Maple St', city: 'Minneapolis', zip: '55401', addressAt: at };
+    // 0.003° of latitude is about 330 m; 0.0005° about 56 m.
+    expect(afterLookup(found, { lng: -93.3, lat: 44.903 }, undefined, false)).toMatchObject({ address: '', city: '', zip: '', source: 'pin' });
+    expect(afterLookup(found, { lng: -93.3, lat: 44.9005 }, undefined, false)).toMatchObject({ address: '123 Maple St', zip: '55401' });
+  });
+
   it('keeps the form and marks the pin as placed by hand when no address is close', () => {
     expect(afterLookup(form, at, { ...hit, meters: 80 }, true)).toEqual({ ...form, spot: at, source: 'pin' });
     expect(afterLookup(form, at, undefined, false)).toEqual({ ...form, spot: at, source: 'pin' });

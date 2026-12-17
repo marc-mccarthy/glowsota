@@ -53,6 +53,19 @@ describe('useLocation', () => {
     expect(result.current.located).toEqual({ state: 'on', point: { lng: 1, lat: 2 } });
   });
 
+  it('stops waiting on a prompt nobody answers, and still takes a late answer', async () => {
+    jest.useFakeTimers();
+    const { calls } = fakeGeolocation();
+    const { result } = await renderHook(() => useLocation(true));
+    await act(() => jest.advanceTimersByTime(19_000));
+    expect(result.current.located.state).toBe('asking');
+    await act(() => jest.advanceTimersByTime(2_000));
+    expect(result.current.located).toEqual({ state: 'refused', point: null });
+    await act(() => calls[0].ok({ coords: { longitude: -93.2, latitude: 44.97 } }));
+    expect(result.current.located).toEqual({ state: 'on', point: { lng: -93.2, lat: 44.97 } });
+    jest.useRealTimers();
+  });
+
   it('counts a browser without location as refused', async () => {
     const { result } = await renderHook(() => useLocation(true));
     expect(result.current.located.state).toBe('refused');

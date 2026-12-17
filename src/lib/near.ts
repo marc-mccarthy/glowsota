@@ -32,6 +32,12 @@ export function milesText(miles: number): string {
   return `${miles} ${miles === 1 ? 'mile' : 'miles'}`;
 }
 
+/** What to say when location is refused: the browser's settings on the web, the phone's Settings in the apps. */
+export const blockedNote = (web: boolean) =>
+  web
+    ? 'Location is blocked for this site. Turn it on in your browser settings, then tap My location again.'
+    : "Location is off for Lit & Found. Turn it on in your phone's Settings, then tap My location again.";
+
 /** Names the point the lists measure from, for the section titles. */
 export function nearWhat(from: From, placeLabel?: string): string {
   if (from === 'home') return 'near your home';

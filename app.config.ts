@@ -24,11 +24,12 @@ export function supabaseProblem(variant: Variant, url: string | undefined): stri
   return null;
 }
 
-export function variantConfig(config: ExpoConfig, value: string | undefined, supabaseUrl: string | undefined): ExpoConfig {
+export function variantConfig(config: ExpoConfig, value: string | undefined, supabaseUrl: string | undefined, rootDomain: string | undefined): ExpoConfig {
   const variant = variantOf(value);
-  // An unset APP_VARIANT is the web build, which has its own project check (scripts/check-bundle.mjs).
+  // An unset APP_VARIANT is the web build, which has its own project check (scripts/check-bundle.mjs) and shares its own address.
   const problem = value ? supabaseProblem(variant, supabaseUrl) : null;
   if (problem) throw new Error(`app.config.ts: ${problem}`);
+  if (value && !rootDomain) throw new Error('app.config.ts: an app build needs EXPO_PUBLIC_ROOT_DOMAIN for the site links it shares');
   const { name, id, scheme } = VARIANTS[variant];
   return {
     ...config,
@@ -40,4 +41,4 @@ export function variantConfig(config: ExpoConfig, value: string | undefined, sup
 }
 
 export default ({ config }: ConfigContext): ExpoConfig =>
-  variantConfig(config as ExpoConfig, process.env.APP_VARIANT, process.env.EXPO_PUBLIC_SUPABASE_URL);
+  variantConfig(config as ExpoConfig, process.env.APP_VARIANT, process.env.EXPO_PUBLIC_SUPABASE_URL, process.env.EXPO_PUBLIC_ROOT_DOMAIN);

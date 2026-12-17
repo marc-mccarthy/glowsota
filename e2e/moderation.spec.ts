@@ -149,3 +149,65 @@ test('moderators open and remove a reported tour', async ({ page }) => {
   await expect(page.getByText('Nothing waiting.')).toBeVisible();
   expect(calls).toEqual(['remove tour-1']);
 });
+
+test('removing a listing for good blocks its address only when the homeowner asked', async ({ page }) => {
+  await signIn(page);
+  const removed: unknown[] = [];
+  const report = (id: string, reason: string) =>
+    ({ ...QUEUED, kind: 'report', id, display_id: `d-${id}`, title: reason, detail: 'display', slug: PIN.slug, thumb: null, target_type: 'display', target_id: `d-${id}` });
+  let queue: object[] = [report('51', 'my_home_remove'), report('52', 'spam')];
+  unmocked = await mockBackend(page, {
+    admin_queue: () => queue,
+    admin_words: () => [],
+    admin_set_display: (args) => {
+      removed.push(args);
+      queue = queue.slice(1);
+      return [];
+    },
+  });
+  await page.goto('/admin');
+  await page.getByRole('button', { name: 'Remove for good' }).first().click();
+  await expect(page.getByRole('button', { name: 'Remove for good' })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Remove for good' }).click();
+  await expect(page.getByText('Nothing waiting.')).toBeVisible();
+  expect(removed).toEqual([
+    { p_display: 'd-51', p_status: 'removed', p_optout: true },
+    { p_display: 'd-52', p_status: 'removed', p_optout: false },
+  ]);
+});
+
+test("a homeowner's removal request offers no ban on the person who posted the home", async ({ page }) => {
+  await signIn(page);
+  const report = (id: string, reason: string) =>
+    ({ ...QUEUED, kind: 'report', id, display_id: `d-${id}`, title: reason, detail: 'display', slug: PIN.slug, thumb: null, target_type: 'display', target_id: `d-${id}` });
+  unmocked = await mockBackend(page, { admin_queue: () => [report('61', 'my_home_remove'), report('62', 'spam')], admin_words: () => [] });
+  await page.goto('/admin');
+  await expect(page.getByRole('button', { name: 'Remove for good' })).toHaveCount(2);
+  await expect(page.getByRole('button', { name: /^Ban / })).toHaveCount(1);
+});
+
+test('report cards say the reason and what was reported in words, link the person and name the photo', async ({ page }) => {
+  await signIn(page);
+  const report = (id: string, reason: string, target_type: string, detail: string, more: object = {}) =>
+    ({ ...QUEUED, kind: 'report', id, display_id: null, title: reason, detail, slug: null, thumb: null, target_type, target_id: `t-${id}`, ...more });
+  unmocked = await mockBackend(page, {
+    admin_queue: () => [
+      report('71', 'wrong_address', 'display', 'display: Maple Street Lights', { display_id: PIN.id, slug: PIN.slug }),
+      report('72', 'safety', 'photo', 'photo: Maple Street Lights', { display_id: PIN.id, slug: PIN.slug, thumb: PHOTO.thumb }),
+      report('73', 'my_home_remove', 'display', 'display: Maple Street Lights\nWe moved', { display_id: PIN.id, slug: PIN.slug }),
+      report('74', 'spam', 'user', 'user: jingle_jo'),
+    ],
+    admin_words: () => [],
+  });
+  // A real picture, as the browser names an image only once it has loaded.
+  await page.route(`**/storage/v1/object/public/photos/${PHOTO.thumb}`, (route) => route.fulfill({ path: 'e2e/fixtures/lights.jpg', contentType: 'image/jpeg' }));
+  await page.goto('/admin');
+  await expect(page.getByText('Wrong address', { exact: true })).toBeVisible();
+  await expect(page.getByText('Listing: Maple Street Lights').first()).toBeVisible();
+  await expect(page.getByText('Photo on Maple Street Lights')).toBeVisible();
+  await expect(page.getByText('Homeowner asks to remove their home')).toBeVisible();
+  await expect(page.getByText('We moved')).toBeVisible();
+  await expect(page.getByText(/wrong_address|my_home_remove/)).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Open the profile of jingle_jo' })).toHaveAttribute('href', '/u/jingle_jo');
+  await expect(page.getByRole('img', { name: 'The reported photo of Maple Street Lights' })).toBeVisible();
+});

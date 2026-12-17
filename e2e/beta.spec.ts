@@ -57,7 +57,8 @@ test.describe('sign-in gate', () => {
     await expect(page.getByText('Sign in to post')).toBeVisible();
 
     const send = page.getByRole('button', { name: 'Email me a link' });
-    await page.getByPlaceholder('you@example.com').fill('not-an-email');
+    await expect(page.getByText('Your email', { exact: true }), 'the box keeps its name once someone types').toBeVisible();
+    await page.getByRole('textbox', { name: 'Your email' }).fill('not-an-email');
     await expect(send).toBeDisabled();
     await page.getByPlaceholder('you@example.com').fill('family@example.com');
     const otp = page.waitForRequest((r) => r.url().includes('/auth/v1/otp'));
@@ -132,8 +133,16 @@ test.describe('add a display', () => {
     await page.getByRole('button', { name: 'Lights off: All night' }).click();
     await expect(page.getByRole('button', { name: 'Lights on: 5:30 pm' })).toHaveAttribute('aria-pressed', 'true');
 
+    let release!: () => void;
+    const held = new Promise<void>((done) => (release = done));
+    await page.route('**/rest/v1/rpc/post_display', async (route) => {
+      await held;
+      await route.fallback();
+    });
     await post.click();
-    await expect(page.getByText('This display is already on the map.')).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Saving the display' }), 'a screen reader hears the post saving').toBeAttached();
+    release();
+    await expect(page.getByRole('alert').filter({ hasText: 'This display is already on the map.' }), 'a screen reader hears the refusal').toBeVisible();
     await expect(page.getByRole('link', { name: 'Open it to add your photos' })).toHaveAttribute('href', '/d/maple-street-lights');
     expect(created).toHaveLength(1);
     expect(created[0]).toMatchObject({ p_title: 'Maple Street Lights', p_address: '123 Maple St', p_city: 'Minneapolis', p_address_source: 'metrogis', p_hours: '5 to 10 pm', p_self: false, p_lights_on: '17:30', p_lights_off: '07:00' });

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, test } from 'node:test';
 
 import worker, { PAGE_HEADERS } from './index.mjs';
-import { headFor, headTags, pageFor, sitemapXml, withHead } from './meta.mjs';
+import { headFor, headTags, pageFor, SCREENS, sitemapXml, withHead } from './meta.mjs';
 
 const SHELL = '<!doctype html><html><head><meta charset="utf-8" /><title>Lit &amp; Found</title></head><body></body></html>';
 const ORIGIN = 'https://lights.example';
@@ -40,13 +40,14 @@ const LIVE = {
   photos: [{ full: 'x/pending.jpg', pending: true }, { full: 'abc/1 big.jpg', pending: false }],
 };
 
-test('pageFor knows the home, display, city and tour links and nothing else', () => {
+test('pageFor knows the home, display, city and tour links, the other app screens, and paths the app does not have', () => {
   assert.deepEqual(pageFor('/'), { kind: 'home' });
   assert.deepEqual(pageFor('/d/candy-cane'), { kind: 'display', rpc: 'display_detail', args: { p_slug: 'candy-cane' } });
   assert.deepEqual(pageFor('/mn/st-paul'), { kind: 'city', rpc: 'city_page', args: { p_state: 'mn', p_city: 'st-paul' } });
   const id = '0f8fad5b-d9cb-469f-a165-70867728950e';
   assert.deepEqual(pageFor(`/tour/${id}`), { kind: 'tour', rpc: 'tour_detail', args: { p_id: id } });
-  for (const path of ['/about', '/tour/not-an-id', '/u/someone/x', '/d/a/b', '/tours/x', '/d/%E0%A4%A', '/add']) assert.equal(pageFor(path), null, path);
+  for (const path of ['/about', '/tour/not-an-id', '/u/someone', '/add']) assert.equal(pageFor(path), null, path);
+  for (const path of ['/u/someone/x', '/d/a/b', '/tours/x', '/d/%E0%A4%A', '/xyz']) assert.deepEqual(pageFor(path), { kind: 'missing' }, path);
 });
 
 test('a live display link gets its title, words, first approved photo and link, escaped', async () => {
@@ -135,6 +136,19 @@ test('other app paths get the plain page with no database call; missing files ar
   assert.equal(await (await get('/d/x', env({ SUPABASE_URL: '' }))).text(), SHELL);
   assert.equal(calls.length, 0);
   assert.equal((await get('/_expo/static/js/web/old-123.js')).status, 404);
+});
+
+test('a path the app does not have answers 404, kept out of search results, with the app page that says so', async () => {
+  const calls = fakeDb({});
+  for (const path of ['/xyz', '/a/b/c', '/d', '/x/y']) {
+    const res = await get(path);
+    assert.equal(res.status, 404, path);
+    const html = await res.text();
+    assert.match(html, /noindex/, path);
+    assert.match(html, /<div id="root">|<body>/, `${path} still sends the app`);
+  }
+  for (const path of ['/about', '/me', '/hunt', '/u/jingle_jo', '/login']) assert.equal((await get(path)).status, 200, path);
+  assert.equal(calls.length, 0);
 });
 
 test('the sitemap lists the home page, city pages and displays; robots.txt points to it', async () => {
@@ -267,4 +281,12 @@ test('a failed database call is not kept, and other links and hosts get their ow
   assert.equal(store.size, 3);
   await get('/');
   assert.equal(store.size, 3, 'the home page needs no database, so nothing is kept for it');
+});
+
+test("the Worker's list of one-word screens matches the app's screen files, so a new screen never answers 404", () => {
+  const app = new URL('../src/app/', import.meta.url);
+  const screens = readdirSync(app, { withFileTypes: true })
+    .filter((e) => e.isFile() && /^[a-z]+\.tsx$/.test(e.name) && e.name !== 'index.tsx')
+    .map((e) => e.name.replace('.tsx', ''));
+  assert.deepEqual([...SCREENS].sort(), screens.sort());
 });

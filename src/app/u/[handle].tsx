@@ -19,6 +19,7 @@ import { configured, hasEmail, supabase, useSession } from '@/lib/supabase';
 import { c, s } from '@/lib/theme';
 import { stopCount } from '@/lib/tours';
 import type { Profile } from '@/lib/types';
+import { useTabTitle } from '@/lib/tabTitle';
 
 function useProfile(handle: string | undefined, userId: string | null) {
   return useQuery({
@@ -81,6 +82,7 @@ export default function ProfileScreen() {
   const userId = hasEmail(session) ? session.user.id : null;
   const q = useProfile(handle, session?.user.id ?? null);
   const p = q.data;
+  useTabTitle(p ? (p.mine ? 'Your profile' : shownName(p.handle)) : 'Profile');
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [reporting, setReporting] = useState(false);

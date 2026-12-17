@@ -1,15 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type Href, Link } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { type HostInstance, Platform, Pressable, Text, View } from 'react-native';
 
 import { BestStreets } from '@/components/BestStreets';
 import { DisplayRow } from '@/components/DisplayRow';
 import { Chip } from '@/components/Chip';
 import { ChipRow } from '@/components/ChipRow';
 import { activeCount, filterArgs, type Filters } from '@/lib/filters';
+import { moveFocus } from '@/lib/focus';
 import type { LngLat } from '@/lib/geocoder';
 import type { Located } from '@/lib/location';
-import { DISTANCES, type From, FROM_LABEL, type Miles, milesText, type NearRow, nearWhat, roundPoint, type TrendRow, widerThan, withoutShown } from '@/lib/near';
+import { blockedNote, DISTANCES, type From, FROM_LABEL, type Miles, milesText, type NearRow, nearWhat, roundPoint, type TrendRow, widerThan, withoutShown } from '@/lib/near';
 import { loginHref } from '@/lib/next';
 import type { NearStreet } from '@/lib/streets';
 import { configured, supabase } from '@/lib/supabase';
@@ -112,14 +114,17 @@ function Trending({ origin, miles, filters, near, props }: { origin: Props['orig
   );
 }
 
-function HomeSetup({ signedIn, located, center, returnTo }: Pick<Props, 'signedIn' | 'located' | 'center' | 'returnTo'>) {
+function HomeSetup({ signedIn, located, center, returnTo, onSaved }: Pick<Props, 'signedIn' | 'located' | 'center' | 'returnTo'> & { onSaved: () => void }) {
   const qc = useQueryClient();
   const save = useMutation({
     mutationFn: async (p: LngLat) => {
       const { error } = await supabase.rpc('set_home', { p_lng: Number(p.lng.toFixed(5)), p_lat: Number(p.lat.toFixed(5)) });
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['home'] }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['home'] });
+      onSaved();
+    },
   });
   if (!signedIn) {
     return (
@@ -150,14 +155,17 @@ function HomeSetup({ signedIn, located, center, returnTo }: Pick<Props, 'signedI
   );
 }
 
-export function RemoveHome() {
+export function RemoveHome({ onRemoved }: { onRemoved?: () => void }) {
   const qc = useQueryClient();
   const clear = useMutation({
     mutationFn: async () => {
       const { error } = await supabase.rpc('clear_home');
       if (error) throw error;
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['home'] }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ['home'] });
+      onRemoved?.();
+    },
   });
   return (
     <View style={s.row}>
@@ -174,7 +182,7 @@ function note(props: Props): string | null {
   if (!origin) return null;
   if (located.state === 'asking' && (chosen === null || chosen === 'me')) return 'Finding your location…';
   if (chosen === 'me' && located.state === 'refused')
-    return 'Location is blocked for this site. Turn it on in your browser settings, then tap My location again.';
+    return blockedNote(Platform.OS === 'web');
   if (origin.from === 'center' && (chosen === null || chosen === 'me') && located.state === 'refused')
     return 'Location is off, so distances are from the map center.';
   return null;
@@ -207,28 +215,55 @@ export function NearList(props: Props) {
   const wider = widerThan(miles);
   const message = note(props);
   const near = from ? nearWhat(from, place?.label) : 'near you';
+  const chips = useRef<Record<string, HostInstance | null>>({});
+  const [said, setSaid] = useState('');
+  // A pressed button that leaves the screen takes focus with it, so focus moves to the chip that shows the change.
+  const settle = (chip: string, words = '') => {
+    setSaid(words);
+    moveFocus(chips.current[chip] ?? null);
+  };
+  const widen = (to: Miles) => {
+    onMiles(to);
+    settle(String(to));
+  };
 
   return (
     <View style={{ gap: 8 }} testID="near-list">
-      {/* One row, so the first results stay in view on a half-open phone sheet. */}
-      <ChipRow testID="near-chips" name="distances" label="Distances from and distance">
-        {choices.map((f) => (
-          <Chip
-            key={f}
-            label={f === 'place' && place ? place.label : FROM_LABEL[f]}
-            a11y={`From ${f === 'place' && place ? place.label : FROM_LABEL[f]}`}
-            on={shown === f}
-            onPress={() => {
-              if (f === 'me') onAskLocation();
-              onChoose(f);
-            }}
-          />
-        ))}
-        <View style={{ width: 1, alignSelf: 'stretch', backgroundColor: c.line }} />
-        {DISTANCES.map((d) => (
-          <Chip key={d} label={milesText(d)} a11y={`Within ${milesText(d)}`} on={miles === d} onPress={() => onMiles(d)} />
-        ))}
-      </ChipRow>
+      {/* The status line lives in the chip block, so it adds no gap while empty. */}
+      <View>
+        {/* One row, so the first results stay in view on a half-open phone sheet. */}
+        <ChipRow testID="near-chips" name="distances" label="Distances from and distance">
+          {choices.map((f) => (
+            <Chip
+              key={f}
+              label={f === 'place' && place ? place.label : FROM_LABEL[f]}
+              a11y={`From ${f === 'place' && place ? place.label : FROM_LABEL[f]}`}
+              on={shown === f}
+              ref={(el) => { chips.current[f] = el; }}
+              onPress={() => {
+                setSaid('');
+                if (f === 'me') onAskLocation();
+                onChoose(f);
+              }}
+            />
+          ))}
+          <View style={{ width: 1, alignSelf: 'stretch', backgroundColor: c.line }} />
+          {DISTANCES.map((d) => (
+            <Chip
+              key={d}
+              label={milesText(d)}
+              a11y={`Within ${milesText(d)}`}
+              on={miles === d}
+              ref={(el) => { chips.current[String(d)] = el; }}
+              onPress={() => {
+                setSaid('');
+                onMiles(d);
+              }}
+            />
+          ))}
+        </ChipRow>
+        <View role="status">{said ? <Text style={[s.dim, { marginTop: 8 }]}>{said}</Text> : null}</View>
+      </View>
       {message && <Text style={s.dim} role="status">{message}</Text>}
       {shown === 'home' && props.homeFailed ? (
         <View style={[s.row, { justifyContent: 'space-between' }]}>
@@ -240,9 +275,9 @@ export function NearList(props: Props) {
       ) : shown === 'home' && props.homeLoading ? (
         <Text style={s.dim} role="status">Loading your home…</Text>
       ) : (
-        shown === 'home' && !home && <HomeSetup {...props} />
+        shown === 'home' && !home && <HomeSetup {...props} onSaved={() => settle('home', 'Saved your home.')} />
       )}
-      {shown === 'home' && home && signedIn && <RemoveHome />}
+      {shown === 'home' && home && signedIn && <RemoveHome onRemoved={() => settle('home', 'Removed your home.')} />}
 
       {!configured ? null : !origin ? (
         <Text style={s.dim}>Finding displays near you…</Text>
@@ -261,12 +296,12 @@ export function NearList(props: Props) {
             {filtered ? 'No displays match your filters' : 'No displays'} within {milesText(miles)}{filtered ? '.' : ' yet.'}
           </Text>
           {filtered && (
-            <Pressable accessibilityRole="button" onPress={onClearFilters} style={[s.btn, s.btnGhost]}>
+            <Pressable accessibilityRole="button" onPress={() => { onClearFilters(); settle(String(miles), 'Filters cleared.'); }} style={[s.btn, s.btnGhost]}>
               <Text style={s.btnGhostText}>Clear filters</Text>
             </Pressable>
           )}
           {wider && (
-            <Pressable accessibilityRole="button" onPress={() => onMiles(wider)} style={[s.btn, s.btnGhost]}>
+            <Pressable accessibilityRole="button" onPress={() => widen(wider)} style={[s.btn, s.btnGhost]}>
               <Text style={s.btnGhostText}>Look within {wider} miles</Text>
             </Pressable>
           )}
@@ -279,7 +314,7 @@ export function NearList(props: Props) {
             <View style={[s.row, { justifyContent: 'space-between', flexWrap: 'wrap' }]}>
               <Text style={[s.dim, { flexShrink: 1 }]}>Nobody has seen lights on within {milesText(miles)} tonight yet.</Text>
               {wider && (
-                <Pressable accessibilityRole="button" onPress={() => onMiles(wider)} style={[s.btn, s.btnGhost]}>
+                <Pressable accessibilityRole="button" onPress={() => widen(wider)} style={[s.btn, s.btnGhost]}>
                   <Text style={s.btnGhostText}>Look within {wider} miles</Text>
                 </Pressable>
               )}
