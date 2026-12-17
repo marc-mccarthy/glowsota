@@ -2538,6 +2538,18 @@ PART 4 COMPLETE
 - Sign out signs out every device the account uses (`auth.signOut()` defaults to `scope: 'global'`); consider
   `scope: 'local'`.
 
+- Location: the 20-second give-up on an unanswered prompt also counts the time a person takes to answer it, so a
+  slow Allow plus a slow fix can show "Location is off" for a moment before the point arrives and corrects it
+  (`useLocation` in `src/lib/location.ts`); a browser cannot tell a slow answer from a prompt closed by clicking away.
+- Alerts: a failed request's marks are taken back per person, not per phone, so a person whose phones fell into two
+  batches, one failed, gets that alert twice on the other phone; a request that timed out but reached Expo is sent
+  again too (`0067_queue_lines_and_retries.sql`).
+- Alerts: the tour alert for a lit stop is dropped when any of the person's phones has display alerts on, so a phone
+  with only tour alerts on misses it while another phone gets the display alert (`0064_one_alert_per_display.sql`).
+- `pnpm expo start` without `APP_VARIANT` and without `EXPO_PUBLIC_ROOT_DOMAIN` builds share links and the outside
+  agent as `https://lit-and-found.undefined` (`src/lib/outside.ts`); app builds refuse it, local runs do not.
+- Worker: `/tour/<not a uuid>` answers 200 without `noindex` (`pageFor` returns the plain page for it).
+
 ## Owner checklist
 
 Every open `NEEDS-HUMAN:` line above, gathered once. The loop cannot see DEV or PROD, so "check" means the owner may
