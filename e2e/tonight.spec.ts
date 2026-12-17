@@ -170,6 +170,18 @@ test.describe('around me', () => {
     expect(await page.evaluate(() => window.localStorage.getItem('tonight-hidden'))).toBeNull();
   });
 
+  test('with the route planner open after Not tonight, the sheet drops to the plain lowest stop', async ({ page }, info) => {
+    test.skip(info.project.name !== 'phone', 'the sheet is a phone layout');
+    await start(page, { route_stops: STOPS });
+    await page.getByRole('button', { name: 'Not tonight: hide this until tomorrow' }).click();
+    await expect(page.getByText('Hidden until tomorrow.')).toBeVisible();
+    await page.getByRole('button', { name: 'Plan a lights route' }).click();
+    await expect(page.getByTestId('route-planner')).toBeVisible();
+    const handle = page.getByTestId('sheet-handle');
+    for (let i = 0; i < 3 && (await handle.getAttribute('aria-label')) !== 'Expand the panel'; i++) await handle.click();
+    await expect.poll(async () => Math.round((await page.getByTestId('sheet').boundingBox())!.height)).toBeLessThan(200);
+  });
+
   test('on a small phone, "Hidden until tomorrow." and its Undo stay on the screen', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 });
     await start(page, { route_stops: STOPS });

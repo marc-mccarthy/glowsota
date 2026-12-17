@@ -2976,5 +2976,8 @@ Later items fixed one at a time, riskiest first, each with a test seen to fail f
   comment can no longer read as the reporter's note on the card, and `send_pushes` sends a failed request again only for
   no answer, a 5xx or a 429, so a refusal such as a revoked key is not retried every minute
   (`0067_queue_lines_and_retries.sql`, `test55.sql`, `test57.sql`; fail-first: both).
+- From the pre-push review: the map sheet no longer keeps the Tonight card's taller lowest stop after "Not tonight"
+  while a display or the route planner is open; the Undo row and the sheet height now read one condition
+  (`showHidden` in `src/app/index.tsx`, `e2e/tonight.spec.ts`; fail-first: 300 px with the planner open).
 
 ALL PARTS COMPLETE

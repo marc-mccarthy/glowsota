@@ -196,6 +196,8 @@ export default function MapScreen() {
 
   const tonight = useTonightHidden();
   const evening = useEvening();
+  // "Hidden until tomorrow." and its Undo, which take the card's place and keep its height, only on the map itself.
+  const showHidden = tonight.hidden && tonight.justHidden && !slug && !planning;
   // After 4 p.m., from the family's location, or the map center once location is refused.
   const tonightStart = configured && evening && tonight.hidden === false && !slug && !planning
     ? located.point ?? (located.state === 'asking' ? null : tonightCenter)
@@ -229,7 +231,7 @@ export default function MapScreen() {
       </View>
       {loadError}
       {tonightStart ? <TonightCard start={tonightStart} located={!!located.point} season={filters.season} onOpen={openTonight} onHide={tonight.hide} /> : null}
-      {tonight.hidden && tonight.justHidden && !slug && !planning ? <TonightHidden onUndo={tonight.show} /> : null}
+      {showHidden ? <TonightHidden onUndo={tonight.show} /> : null}
     </View>
   );
 
@@ -328,8 +330,7 @@ export default function MapScreen() {
     </>
   );
 
-  // "Hidden until tomorrow." and its Undo take the card's place, so the sheet keeps the card's peek height for them.
-  const heights = snapHeights(height, tonightStart || (tonight.hidden && tonight.justHidden) ? TONIGHT_PEEK : PEEK);
+  const heights = snapHeights(height, tonightStart || showHidden ? TONIGHT_PEEK : PEEK);
   return (
     <View style={s.screen}>
       {/* Search comes first in Tab and swipe order, as it is first on screen. On phones it sits above the sheet's full
