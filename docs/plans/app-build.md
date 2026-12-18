@@ -2480,7 +2480,7 @@ PART 4 COMPLETE
 - Docs: every file path and `pnpm` script named in README.md, CLAUDE.md (AGENTS.md is its link) and docs/design.md
   exists. README dropped its stale "Not in yet: AI photo screening, push" line (both are built: `0037_moderation.sql`,
   `0058_push.sql`). This file's old "Owner steps" (written before the DEV and PROD split, naming the Glowsota vault and
-  an EAS web deploy) gave way to `## Owner checklist` below, which carries the steps still open.
+  an EAS web deploy) gave way to an owner checklist, now in `TODO.md`, which carries the steps still open.
 - DECISION: the checklist leaves out what the log shows closed: `next.test.mjs` removed, the branch pushed and CI run,
   the 1Password service account and DEV database password replaced, the seed scripts using the season year
   (`scripts/seed-demo.mjs:202`, `scripts/load-places.mjs:78`), anonymous sign-in and Turnstile switched on, and the
@@ -2510,10 +2510,6 @@ PART 4 COMPLETE
   check it signs in on the page you started from; open the same link on another phone and check it signs no one in.
 - Accessibility: on iPhone the Tonight card reads its line again each time it comes back after a display or the
   planner closes (`useAnnounce` speaks on mount); check with VoiceOver in Part 4 chunk 4.
-
-## Open work
-
-Open work, the owner's tasks and choices are in `TODO.md` at the repo root.
 
 ## QA sweeps
 

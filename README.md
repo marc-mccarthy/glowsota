@@ -1,6 +1,6 @@
 # Lit & Found
 
-A shared map of holiday light displays, starting in the Twin Cities. One Expo codebase (web now, iPhone and Android next) on Supabase (Postgres + PostGIS).
+A shared map of holiday light displays, starting in the Twin Cities. One Expo codebase (web now, iPhone and Android next) on Supabase (Postgres + PostGIS). Open work is in `TODO.md`.
 
 ## What works in this beta build
 

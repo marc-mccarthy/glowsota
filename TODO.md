@@ -3,8 +3,7 @@
 Created: 2026-12-18 · Last updated: 2026-12-18
 
 Everything still open for Lit & Found, checked one by one on 2026-12-18 against the code, DEV, PROD
-and the live sites. `## Later` is work an agent can do (the build loop adds its small findings
-there); `## Owner checklist` needs the owner's accounts, money or choice. Each item says how it
+and the live sites. `## Later` is work an agent can do; `## Owner checklist` needs the owner's accounts, money or choice. Each item says how it
 was checked. Delete an item in the same commit that finishes it.
 
 ## Later
@@ -14,9 +13,8 @@ was checked. Delete an item in the same commit that finishes it.
 - [ ] Five open Dependabot PRs (#1 to #5: `actions/cache`, `actions/checkout`,
   `actions/setup-node`, `actions/upload-artifact`, `supabase/setup-cli`), and CI warns that Node 20
   actions are deprecated. Checked: `gh pr list`, the CI log.
-- [ ] Finish `docs/plans/dev-prod-split.md`: its steps are done except the email sender (owner,
-  below) and step 7 (restart the build loop, state not checked). Move what lasts to README.md and
-  delete the plan.
+- [ ] Finish `docs/plans/dev-prod-split.md`: every step is done except the email sender (owner,
+  below). Move what lasts to README.md and delete the plan.
 - [ ] QA sweep slice 18 (`docs/plans/qa-sweep.md`) is still pending. Checked: the plan.
 - [ ] After a DEV deploy, check `/d/<a live slug>` through Cloudflare Access has the display's
   `og:title` and `/sitemap.xml` lists displays. Checked: PROD after the PR #18 deploy; DEV not.
@@ -29,14 +27,17 @@ was checked. Delete an item in the same commit that finishes it.
   `https://lit-and-found.undefined`. Checked: real, but only in a run without the env file, which
   also has no Supabase settings; `op run --env-file=app.dev.env` sets it. Low priority.
 - [ ] `app.config.ts:20` (`if (!url) return null`): a set variant with no
-  `EXPO_PUBLIC_SUPABASE_URL` passes the project check. Refuse it once EAS env vars exist (whether
-  they are set was not checked). Checked: the code.
+  `EXPO_PUBLIC_SUPABASE_URL` passes the project check, and a future PROD custom domain would slip
+  past the ref match. Refuse it once EAS env vars exist (whether they are set was not checked).
+  Checked: the code.
 - [ ] Location: the 20-second give-up (`ASK_LIMIT_MS`, `src/lib/location.ts`) also counts the time
   a person takes to answer the prompt, so a slow Allow can flash "Location is off". A browser
   cannot tell a slow answer from a closed prompt. Checked: the code.
 
 ### Phone apps (confirm on a phone or emulator first)
 
+- [ ] iPhone has never run. Xcode 27.3 is installed at `/Applications/Xcode.app`, so build for the
+  simulator and go through every feature as was done on the Android emulator.
 - [ ] Native map "Show my location" (`goToMe`, `Map.tsx`) gives no message when location is refused
   or off, and waits on `phonePoint` with no time limit. Checked: the code.
 - [ ] Native map has no zoom buttons (the web has + and −). Checked: the code.
@@ -87,14 +88,12 @@ was checked. Delete an item in the same commit that finishes it.
   on both.
 - [ ] Reseed DEV demo data (`scripts/seed-demo.mjs`) to get demo tours. It sets recent lit times in
   bulk, which alerts every registered follower once; unschedule `send-pushes` while seeding.
-  Checked: DEV has 0 tours. PROD has 0 demo rows, as it must.
+  Checked: DEV has 0 tours. PROD has 0 demo rows, as it must. DEV "My house" posts made between
+  `0024` and `0029` still name their poster (DEV demo data only).
 - [ ] Rerun `scripts/load-places.mjs` on DEV and PROD (README "Places") so the guide account is
   named Lit & Found and guide places get nightly times. Not rechecked.
 - [ ] Both projects run Postgres 17.12, but `scripts/scale-check.sh` was timed on 18: rerun it on a
   local Postgres 17 and add any index it needs. Checked: `select version()` on both.
-- [ ] iPhone has never run. Xcode 27.3 is installed at `/Applications/Xcode.app`, so build for the
-  simulator and go through every feature as was done on the Android emulator.
-
 ### Tests (from the 2026-12-18 test audit)
 
 - [ ] Weak unit tests that pass today but would miss a real bug:
@@ -124,11 +123,11 @@ was checked. Delete an item in the same commit that finishes it.
 
 - [ ] Place search: Photon's public server allows only "very occasional searches" since 2026-12-07
   (komoot/photon PR #1169 and README), and the search box sends one per typing pause. Run a Photon
-  instance or move `src/lib/geocoder.ts` to a paid geocoder, then set `EXPO_PUBLIC_GEOCODER_URL` or
+  instance or move `src/lib/geocoder.ts` to a paid geocoder (Geocodio, per the design), then set `EXPO_PUBLIC_GEOCODER_URL` or
   the key. The most pressing one.
 - [ ] Routes: the public OSRM server is for "reasonable, non-commercial use", at most 1 request a
   second (OSRM wiki, Demo server). Run OSRM on Minnesota data or use a paid router, and set
-  `EXPO_PUBLIC_ROUTER_URL`.
+  `EXPO_PUBLIC_ROUTER_URL`; a foot profile there can replace the straight-line walk estimate.
 - [ ] Weather: Open-Meteo's free API is non-commercial only (open-meteo.com/en/terms), and it
   counts a business website as commercial even with no revenue. Take its paid plan (the Standard
   plan's commercial endpoint is `customer-api.open-meteo.com`) or point `EXPO_PUBLIC_WEATHER_URL`
@@ -152,7 +151,8 @@ was checked. Delete an item in the same commit that finishes it.
 - [ ] Apple and Google developer accounts under the LLC, then fill `submit.production` in
   `eas.json` (now `{}`).
 - [ ] Alerts: give EAS the Android FCM V1 key (with `google-services.json`) and the iOS APNs key,
-  then rebuild. Checked: no `google-services.json` and no `googleServicesFile` in the config.
+  then rebuild. Until then an alerts switch says "Could not change your alerts". Checked: no
+  `google-services.json` and no `googleServicesFile` in the config.
 - [ ] Go through `## Part 4 checks` in `docs/plans/app-build.md` on real phones.
 
 ### Choices
@@ -192,5 +192,8 @@ was checked. Delete an item in the same commit that finishes it.
 - Cover OpenAI in the privacy policy: `/about` already says listings, photos and comments are
   checked by the OpenAI moderation service.
 - "This Mac has no Xcode": Xcode 27.3 is installed (the iPhone run itself is under `## Later`).
-- Check the cron jobs exist: all seven are scheduled on DEV and PROD.
+- Check the cron jobs exist (and turn on `pg_cron` by hand if a migration could not): all seven
+  are scheduled on DEV and PROD.
+- Restart the build loop: `docs/plans/app-build.md` ends with `ALL PARTS COMPLETE`, so
+  `scripts/build-loop.mjs` stops at once; the loop is finished.
 - Delete a test account on DEV once: done in QA sweep slice 6.

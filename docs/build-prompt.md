@@ -65,8 +65,7 @@ or review blocks a chunk only when it:
 Fix those, with a fail-first test. Everything else (polish, wording, where a message sits, rare
 timing edge cases, test-strength advice, doc wording, "could be more robust") never blocks: add it
 as one line to `## Later` in `TODO.md` and move on. Do not run another
-review round on fixes; check each fix directly. Part 3 chunk 8 (accessibility audit) clears the
-`## Later` list in one pass.
+review round on fixes; check each fix directly.
 
 ORCHESTRATOR REQUESTS
 

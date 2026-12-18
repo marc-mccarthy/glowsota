@@ -79,4 +79,5 @@ Each step ends with checks run and an independent expert review before the next 
 - The Cloudflare token is Lit & Found's own, "Lit & Found Cloudflare API Token" (Account Settings Read and Workers
   Scripts Write only), in `Lit and Found Prod` as `CLOUDFLARE_API_TOKEN`; it replaced the borrowed Sleeper token on
   2026-12-15 and deployed PR #18 to DEV and PROD.
-- Open: the email sender (step 3) and step 7 (restart the build loop), tracked in `TODO.md`.
+- Open: the email sender (step 3), tracked in `TODO.md`. Step 7 is moot: the build loop is
+  finished (`ALL PARTS COMPLETE`).
