@@ -3,8 +3,8 @@
 Created: 2026-12-15 · Last updated: 2026-12-15
 
 Each slice of the app tested with the Playwright CLI against real DEV data, riskiest first. Decisions and what each
-pass found live in [app-build.md, QA sweep on DEV (2026-12-14)](app-build.md#qa-sweep-on-dev-2026-12-14) and the
-dated QA sweep sections after it. Depth: none, broad (one walk-through of every screen), or deep (every rule and path
+pass found were logged in `docs/plans/app-build.md` (now in git history); what is still open is
+in `TODO.md`. Depth: none, broad (one walk-through of every screen), or deep (every rule and path
 of the slice, with fixes).
 
 | Slice | Depth | Last tested | Bugs fixed (commit) | Not testable here and why |

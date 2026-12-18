@@ -157,7 +157,29 @@ was checked. Delete an item in the same commit that finishes it.
 - [ ] Alerts: give EAS the Android FCM V1 key (with `google-services.json`) and the iOS APNs key,
   then rebuild. Until then an alerts switch says "Could not change your alerts". Checked: no
   `google-services.json` and no `googleServicesFile` in the config.
-- [ ] Go through `## Part 4 checks` in `docs/plans/app-build.md` on real phones.
+- [ ] Phone checks: go through every feature on a real iPhone and Android phone, plus these
+  checks the emulator could not do:
+  - [ ] In the add form on Android, a long-press drag on the dropped pin moved the map with the pin, not the pin
+    (`adb shell input draganddrop`, which may not make the long press MapLibre's draggable view waits for). A tap on the
+    map moves the pin. Check dragging the pin on a real phone.
+  - [ ] Native location was not seen on the emulator: the headless emulator gave Google's location service no fix
+    (`ERR_CURRENT_LOCATION_IS_UNAVAILABLE`, even with `geo fix`), so Near me fell back to the map center as designed.
+    Check on a real phone that Near me and Tonight use the phone's location.
+  - [ ] At half, a sideways swipe on the display's photo row moves the photos, not the sheet (`Sheet.tsx` drags only on
+    mostly vertical moves); check on both phones.
+  - [ ] A delete or block message is read only from the comment's card, which the refresh removes at once; check on
+    VoiceOver (Part 4 chunk 4) that it is still read, else let the Post row's copy announce instead.
+  - [ ] iPhone keyboard: the keyboard covers the app on iOS too (Expo's keyboard guide), and pan is Android only. Check on
+    iOS that the add form's lower fields and the comment box stay in view while typing; if not, use
+    `react-native-keyboard-controller`'s `KeyboardAwareScrollView` there.
+  - [ ] Alerts (chunk 5), once push credentials exist: switch each alert on (the phone's permission question, then the
+    switch on), mark a followed display lit from another account and check one alert arrives and its tap opens the
+    display, from a closed app and a running one; refuse permission and check the settings card; sign out in airplane
+    mode with alerts on and check it finishes within about 5 seconds; check the Android status-bar icon is not a blob.
+  - [ ] Sign-in in the apps (PKCE, orchestrator request 1): ask for a link in the app, open the email on the same phone and
+    check it signs in on the page you started from; open the same link on another phone and check it signs no one in.
+  - [ ] Accessibility: on iPhone the Tonight card reads its line again each time it comes back after a display or the
+    planner closes (`useAnnounce` speaks on mount); check with VoiceOver in Part 4 chunk 4.
 
 ### Choices
 
@@ -198,6 +220,6 @@ was checked. Delete an item in the same commit that finishes it.
 - "This Mac has no Xcode": Xcode 27.3 is installed (the iPhone run itself is under `## Later`).
 - Check the cron jobs exist (and turn on `pg_cron` by hand if a migration could not): all seven
   are scheduled on DEV and PROD.
-- Restart the build loop: `docs/plans/app-build.md` ends with `ALL PARTS COMPLETE`, so
-  `scripts/build-loop.mjs` stops at once; the loop is finished.
+- Restart the build loop: the loop finished (`ALL PARTS COMPLETE`) and is removed; its log,
+  `docs/plans/app-build.md`, is in git history.
 - Delete a test account on DEV once: done in QA sweep slice 6.

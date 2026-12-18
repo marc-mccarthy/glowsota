@@ -70,8 +70,7 @@
     "test:loop": "node --test scripts/ worker/ app.config.test.mjs",
     "test:app": "TZ=America/Chicago jest",
     "test:e2e": "playwright test",
-    "eas:env": "node scripts/eas-env.mjs",
-    "build-loop": "node scripts/build-loop.mjs"
+    "eas:env": "node scripts/eas-env.mjs"
   },
   "jest": {
     "preset": "jest-expo/web",

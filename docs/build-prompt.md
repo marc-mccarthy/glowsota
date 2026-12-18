@@ -2,8 +2,9 @@
 
 Created: 2026-12-09 · Last updated: 2026-12-18
 
-The brief for `pnpm build-loop`. Each unattended session reads this file, resumes from
-`docs/plans/app-build.md`, does the next chunk and appends what it did there.
+The original brief for the unattended build loop, kept as the product brief. The loop is
+finished and removed; its log, `docs/plans/app-build.md`, is in git history. Open work is in
+`TODO.md`.
 
 ## ROLE
 
