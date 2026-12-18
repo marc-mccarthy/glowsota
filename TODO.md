@@ -15,8 +15,6 @@ was checked. Delete an item in the same commit that finishes it.
 - [ ] Five open Dependabot PRs (#1 to #5: `actions/cache`, `actions/checkout`,
   `actions/setup-node`, `actions/upload-artifact`, `supabase/setup-cli`), and CI warns that Node 20
   actions are deprecated. Owner's OK first to merge. Checked: `gh pr list`, the CI log.
-- [ ] Finish `docs/plans/dev-prod-split.md`: every step is done except the email sender (owner,
-  below). Move what lasts to README.md and delete the plan.
 - [ ] QA sweep slice 18 (`docs/plans/qa-sweep.md`) is still pending. Checked: the plan.
 - [ ] After a DEV deploy, check `/d/<a live slug>` through Cloudflare Access has the display's
   `og:title` and `/sitemap.xml` lists displays. Checked: PROD after the PR #18 deploy; DEV not.

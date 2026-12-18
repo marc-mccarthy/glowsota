@@ -24,7 +24,7 @@ checks: `README.md`. The original product brief: `docs/build-prompt.md`. Open wo
   the poster's id never reaches the API: a new column there needs its own `grant select`, and a
   function that reads `owner_id`, `created_by` or `user_id` runs as `security definer`.
 - Specifics live in: README.md (features, setup, commands, deploys), docs/build-prompt.md (the original product
-  brief), docs/plans/dev-prod-split.md (environments), docs/design.md (the visual system), TODO.md
+  brief), docs/design.md (the visual system), TODO.md
   (open work).
 
 ## Stack and services
