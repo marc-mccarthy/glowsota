@@ -95,6 +95,29 @@ was checked. Delete an item in the same commit that finishes it.
 - [ ] iPhone has never run. Xcode 27.3 is installed at `/Applications/Xcode.app`, so build for the
   simulator and go through every feature as was done on the Android emulator.
 
+### Tests (from the 2026-12-18 test audit)
+
+- [ ] Weak unit tests that pass today but would miss a real bug:
+  - `src/lib/push.test.ts:100` checks only that sign-out ran, not that `set_push` was tried first.
+  - `push.test.ts:121` never checks that `rpc` was not called.
+  - `signin.test.ts:46` and `:66` check that `signInWithOtp` was called, but not with which email
+    or captcha token.
+  - `account.test.ts:148` never checks the logged message, and its `console.error` spy leaks if an
+    earlier assertion fails.
+  - `hunt.test.ts:184-187` rebuilds the cell-size formula to get its expected value.
+  - `route.test.ts:86` checks `length > 0` where the exact count is known.
+  Only push, account, signin, route, hunt and social were read closely; the other test files need
+  the same read.
+- [ ] `src/lib` files with no unit tests: `awake.ts`, `focus.ts`, `motion.ts`, `tabTitle.ts`,
+  `useMapPins.ts` (`pushDevice.ts` is under Alerts). Low line coverage: `checkin.ts` 36%,
+  `telemetry.ts` 75%, `search.ts` 78%, `tonight.ts` 82%, `signin.ts` 84%. `src/lib` as a whole is
+  at 88.9% of statements; components and screens rely on Playwright. Checked: `jest --coverage`.
+- [ ] No test loads `scripts/build-map-style.mjs` or `scripts/copy-map-worker.js`; the lowest
+  covered scripts are `deploy.mjs` (72%) and `eas-env.mjs` (75%). Checked:
+  `node --test --experimental-test-coverage`.
+- [ ] Make the SQL `fails()` helper check the error code: `supabase/tests/test.sql:6` catches
+  `when others`, so a typo inside a `fails()` check passes as a refusal.
+
 ## Owner checklist
 
 ### Accounts and paid services (before inviting the public)
@@ -146,9 +169,8 @@ was checked. Delete an item in the same commit that finishes it.
   time, count them for less, or leave them.
 - [ ] Tag some guide places "Photo spot" at import? None are today (0 of 235 on DEV, 0 of 116 on
   PROD), so date night on PROD favors walk-throughs.
-- [ ] Tests, proposed by a test audit: mutation testing with StrykerJS (a new dependency); a Jest
-  `coverageThreshold` for `src/lib` (none in `package.json`); make the SQL `fails()` helper check
-  the error code (`supabase/tests/test.sql:6` catches `when others`).
+- [ ] Tests: add mutation testing with StrykerJS (a new dependency)? Pick a Jest
+  `coverageThreshold` for `src/lib` (none in `package.json`; today 88.9% of statements).
 
 ### Art and tools (not rechecked)
 
