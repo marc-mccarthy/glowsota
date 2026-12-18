@@ -3,7 +3,9 @@
 Created: 2026-12-18 · Last updated: 2026-12-18
 
 Everything still open for Lit & Found, checked one by one on 2026-12-18 against the code, DEV, PROD
-and the live sites. `## Later` is work an agent can do; `## Owner checklist` needs the owner's accounts, money or choice. Each item says how it
+and the live sites. `## Later` is work an agent can do in the owner's session; items marked "owner's OK first"
+write to PROD, change live settings or merge, so the agent asks before that step.
+`## Owner checklist` needs the owner's accounts, money or choice. Each item says how it
 was checked. Delete an item in the same commit that finishes it.
 
 ## Later
@@ -12,7 +14,7 @@ was checked. Delete an item in the same commit that finishes it.
 
 - [ ] Five open Dependabot PRs (#1 to #5: `actions/cache`, `actions/checkout`,
   `actions/setup-node`, `actions/upload-artifact`, `supabase/setup-cli`), and CI warns that Node 20
-  actions are deprecated. Checked: `gh pr list`, the CI log.
+  actions are deprecated. Owner's OK first to merge. Checked: `gh pr list`, the CI log.
 - [ ] Finish `docs/plans/dev-prod-split.md`: every step is done except the email sender (owner,
   below). Move what lasts to README.md and delete the plan.
 - [ ] QA sweep slice 18 (`docs/plans/qa-sweep.md`) is still pending. Checked: the plan.
@@ -79,19 +81,19 @@ was checked. Delete an item in the same commit that finishes it.
   PROD.
 - [ ] Supabase Redirect URLs lack the app schemes: add `litandfound://**` on PROD, and
   `litandfound-dev://**` and `litandfound-preview://**` on DEV (README step 3). Without them a
-  sign-in link opens the website, not the app. Checked: PROD lists only
+  sign-in link opens the website, not the app. Owner's OK first. Checked: PROD lists only
   `https://lit-and-found.mccorlabs.com/**`; DEV lists `http://localhost:8081/**` and
   `https://dev.lit-and-found.mccorlabs.com/**`.
 - [ ] `address_points` and `street_segments` are empty on DEV and PROD: run
   `bash scripts/load-addresses.sh <database URL>` (about 1.1 million rows, needs GDAL) and
-  `bash scripts/load-streets.sh <database URL>`. Public data, fine on PROD. Checked: `count(*)` is 0
-  on both.
+  `bash scripts/load-streets.sh <database URL>`. Public data, fine on PROD; owner's OK first for
+  PROD. Checked: `count(*)` is 0 on both.
 - [ ] Reseed DEV demo data (`scripts/seed-demo.mjs`) to get demo tours. It sets recent lit times in
   bulk, which alerts every registered follower once; unschedule `send-pushes` while seeding.
   Checked: DEV has 0 tours. PROD has 0 demo rows, as it must. DEV "My house" posts made between
   `0024` and `0029` still name their poster (DEV demo data only).
 - [ ] Rerun `scripts/load-places.mjs` on DEV and PROD (README "Places") so the guide account is
-  named Lit & Found and guide places get nightly times. Not rechecked.
+  named Lit & Found and guide places get nightly times. Owner's OK first for PROD. Not rechecked.
 - [ ] Both projects run Postgres 17.12, but `scripts/scale-check.sh` was timed on 18: rerun it on a
   local Postgres 17 and add any index it needs. Checked: `select version()` on both.
 ### Tests (from the 2026-12-18 test audit)
@@ -138,6 +140,8 @@ was checked. Delete an item in the same commit that finishes it.
   `ENVIRONMENT` to both 1Password items with their `EXPO_PUBLIC_*` lines in `app.dev.env` and
   `app.prod.env`; turn on "Discard client IP data" in PostHog and "Prevent storing of IP addresses"
   in Sentry; set a PostHog billing cap. Checked: neither is in the env files.
+- [ ] For readable web stack traces, upload source maps to Sentry with each build (a Sentry auth
+  token in the deploy job). Needs the Sentry project first.
 - [ ] Optional: a places provider with opening hours (date night skips a closed treat), a postcard
   service such as Lob for mailed claim codes, paid CDN purging of the map files, and a narrower key
   than `map_files_key` for the map-files bucket (`0036_map_files.sql:69`).

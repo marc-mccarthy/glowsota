@@ -2251,7 +2251,7 @@ PART 2 COMPLETE
 - NEEDS-HUMAN: a paid places provider with opening hours (behind the geocoder interface) would let date night skip a
   closed treat and offer the next one.
 - DECISION: `PART 3 COMPLETE` is written, but not `ALL PARTS COMPLETE`: Part 4 (iPhone and Android) has not started,
-  and that line would stop the loop before it. The final pass in DONE WHEN (every check, docs, `## Owner checklist`)
+  and that line would stop the loop before it. The final pass in DONE WHEN (every check, docs, the owner checklist, now in `TODO.md`)
   runs after Part 4.
 - Next: Part 4 chunk 1 (native map with MapLibre React Native), reading `## Part 4 checks` first.
 
@@ -2511,7 +2511,7 @@ PART 4 COMPLETE
 - Accessibility: on iPhone the Tonight card reads its line again each time it comes back after a display or the
   planner closes (`useAnnounce` speaks on mount); check with VoiceOver in Part 4 chunk 4.
 
-## QA sweeps
+## QA sweeps and the Later pass
 
 ### QA sweep on DEV (2026-12-14)
 
