@@ -1,10 +1,10 @@
 # App build
 
-Created: 2026-12-09 · Last updated: 2026-12-15
+Created: 2026-12-09 · Last updated: 2026-12-18
 
 The progress log for `pnpm build-loop`. The brief, with the parts and rules, is
 `docs/build-prompt.md`. Sessions append below; the loop stops at the line `ALL PARTS COMPLETE`.
-What is left for the owner is in `## Owner checklist` at the end.
+What is left, for agents and the owner, is in `TODO.md` at the repo root.
 
 ## Log
 
@@ -2511,147 +2511,11 @@ PART 4 COMPLETE
 - Accessibility: on iPhone the Tonight card reads its line again each time it comes back after a display or the
   planner closes (`useAnnounce` speaks on mount); check with VoiceOver in Part 4 chunk 4.
 
-## Later
+## Open work
 
-- Native map: "Show my location" gives no message when location is refused or off, and waits with no time limit on
-  `phonePoint` (`Map.tsx`, `goToMe`).
-- Native map: no zoom buttons; pinch and double-tap only (the web has + and −).
-- Native heat map button reports `selected` where the web reports pressed.
-- `app.config.ts`: a set variant with no `EXPO_PUBLIC_SUPABASE_URL` passes the project check; consider refusing it once EAS env vars exist (chunk 3). A future PROD custom domain would slip past the ref match.
-- Native map: a fitted route can put numbered stops under the search box and filter chips; the fit's top padding leaves
-  out the floating search and chips (seen on Android with "Best route here").
-- A DEV app shares PROD-site links, so a DEV-only display opens as not found (`siteOrigin`, `src/lib/display.ts`); choose
-  the site per variant once DEV has a public address.
-- iPhone: `Share.share` gets both `message` and `url`, which some share targets show twice; check on an iPhone build.
-- Light hunt (apps): the hunt's content scrolls under the phone's status bar.
-- The add form closes on the phone's Back button without asking, losing what was typed.
-- Alerts: no quiet hours, so a 2 am check-in alerts at 2 am; send only in the evening once displays carry a time zone.
-- Alerts: no cap on alerts per person per night (owner to choose the number).
-- Alerts: push receipts are not read (only tickets), so some removed phones are forgotten late, and a ticket Expo
-  refuses inside a 200 answer is not sent again.
-- Alerts: after an offline sign-out or an expired session the phone keeps the old account's alerts until an account
-  switches alerts on there (`src/lib/push.ts`, `signOut`).
-- Alerts: the refused card stays after allowing alerts in Settings until the switch is tapped again; a first "Don't
-  allow" gets the settings card straight away; a tap on an alert for the page already open stacks a second copy.
-- Alerts: `Alerts.tsx` and `pushDevice.ts` have no unit tests; no notification icon is set for Android (`app.json`).
-- Alerts fire only on a lit check-in or the owner's switch, not on a display's nightly hours.
-- Sign out signs out every device the account uses (`auth.signOut()` defaults to `scope: 'global'`); consider
-  `scope: 'local'`.
-- Location: the 20-second give-up on an unanswered prompt also counts the time a person takes to answer it, so a
-  slow Allow plus a slow fix can show "Location is off" for a moment before the point arrives and corrects it
-  (`useLocation` in `src/lib/location.ts`); a browser cannot tell a slow answer from a prompt closed by clicking away.
-- Alerts: a failed request's marks are taken back per person, not per phone, so a person whose phones fell into two
-  batches, one failed, gets that alert twice on the other phone; a request that timed out but reached Expo is sent
-  again too (`0067_queue_lines_and_retries.sql`).
-- Alerts: the tour alert for a lit stop is dropped when any of the person's phones has display alerts on, so a phone
-  with only tour alerts on misses it while another phone gets the display alert (`0064_one_alert_per_display.sql`).
-- `pnpm expo start` without `APP_VARIANT` and without `EXPO_PUBLIC_ROOT_DOMAIN` builds share links and the outside
-  agent as `https://lit-and-found.undefined` (`src/lib/outside.ts`); app builds refuse it, local runs do not.
-- Worker: `/tour/<not a uuid>` answers 200 without `noindex` (`pageFor` returns the plain page for it).
+Open work, the owner's tasks and choices are in `TODO.md` at the repo root.
 
-## Owner checklist
-
-Every open `NEEDS-HUMAN:` line above, gathered once. The loop cannot see DEV or PROD, so "check" means the owner may
-already have done it.
-
-### Push and deploy
-
-- The owner's session pushes, reviews and merges each batch; CI migrates and deploys DEV on the branch and PROD on
-  `main`, the database before the web deploy. Check with `supabase migration list --remote=iyxxyjqfchbumpilwdyl`.
-- After the DEV deploy: check `curl -s <DEV site>/d/<a live slug>` (through Cloudflare Access) has the display's
-  `og:title`, `/sitemap.xml` lists displays, and the Worker log shows no `page head for` errors.
-- Delete a test account on DEV once: `delete_my_account` deletes from `auth.users` as the migration owner, the one
-  step the local tests cannot prove.
-- A release later: drop the old `delete_my_account()` (no arguments) in a new migration, once no installed app runs the
-  release before `0033`.
-
-### Supabase settings (DEV, then PROD)
-
-- Authentication > URL Configuration: `https://<site>/**` (and `http://localhost:8081/**` on DEV) in Redirect URLs,
-  plus the app schemes: `litandfound://**` on PROD, `litandfound-dev://**` and `litandfound-preview://**` on DEV
-  (README step 3). Without them emailed sign-in links open the website, not the app or the page you started on.
-- Connect an email sender (Resend, Postmark or SES) before inviting the public; the built-in one sends 2 an hour
-  (README step 2).
-- Check `select * from cron.job` lists the scheduled jobs (`refresh-display-scores`, `refresh-recent-people`,
-  `publish-map-files`, `send-pushes`); enable `pg_cron` under Database > Extensions if a migration could not.
-- New posts are screened through OpenAI (the `moderation_key` Vault secret is set on DEV and PROD): cover sending
-  photos of homes to OpenAI in the privacy policy.
-- Check the Postgres major version (`select version()`); `scripts/scale-check.sh` was timed on Postgres 18. On an
-  older major, rerun it on a local database of that version and add any index it needs.
-- To undo a ban: clear the person's ban in the dashboard (Authentication, Users). What they posted stays hidden and
-  their photos stay deleted; set a display back to `live` in the Table Editor if it should return. Stray photo files
-  of a banned account: delete its folder in Storage, `photos/<user id>/`.
-
-### Data
-
-- Check `address_points` and `street_segments` hold rows on DEV and PROD; if not, run
-  `bash scripts/load-addresses.sh <database URL>` (about 1.1 million rows, needs GDAL) and
-  `bash scripts/load-streets.sh <database URL>`. Both are public data, fine on PROD.
-- Rerun `scripts/load-places.mjs` on DEV and PROD (README "Places"): the guide account's name becomes Lit & Found and
-  the guide places get their nightly times.
-- Reseed DEV demo data (`scripts/seed-demo.mjs`) to get demo tours. It sets recent lit times in bulk, which alerts
-  every registered follower once: expect that, or unschedule `send-pushes` while seeding. Demo displays on made-up
-  streets glow only within 60 m of a real road. DEV "My house" posts made between `0024` and `0029` still name their
-  poster (DEV only, demo data).
-- Choose whether some guide places get the "Photo spot" tag at import; today none do, so on PROD Date night favors
-  walk-throughs until people tag their own posts.
-
-### Before the public and store launch (paid or keyed services)
-
-- Place search: the public Photon server now allows only "very occasional searches" (2026-12-07), and the search box
-  sends one per typing pause. Run a Photon instance or switch `src/lib/geocoder.ts` to a paid geocoder (Geocodio, per
-  the design), and set `EXPO_PUBLIC_GEOCODER_URL` or the provider's key. This is the most pressing one.
-- Routes: the public OSRM server is fair use, 1 request a second, not for commercial apps. Run OSRM on Minnesota data
-  or use a paid router, and set `EXPO_PUBLIC_ROUTER_URL`; a foot profile can replace the straight-line walk estimate.
-- Weather: Open-Meteo's free API is for non-commercial use. Take its paid plan or point `EXPO_PUBLIC_WEATHER_URL` at
-  another forecast server.
-- Analytics and errors: make PostHog and Sentry projects; add `POSTHOG_KEY`, `SENTRY_DSN` and `ENVIRONMENT` (`dev` or
-  `production`) to both 1Password items with their `EXPO_PUBLIC_POSTHOG_KEY`, `EXPO_PUBLIC_SENTRY_DSN` and
-  `EXPO_PUBLIC_ENVIRONMENT` lines in `app.dev.env` and `app.prod.env`; turn on "Discard client IP data" in PostHog and
-  "Prevent storing of IP addresses" in Sentry; set a PostHog billing cap. For readable web stack traces, upload source
-  maps with each build (a Sentry auth token in the deploy job).
-- Optional: a places provider with opening hours, so date night skips a closed treat; a postcard service such as Lob,
-  for a claim code mailed to the address; paid CDN purging of the map files (on the free plan lit status can be 2 to 4
-  minutes old); a Supabase key narrower than the full secret `map_files_key` for the one map-files bucket
-  (`0036_map_files.sql:69`).
-
-### iPhone and Android
-
-- Confirm the bundle ids `com.litandfound.app[.dev|.preview]` before the first store build; they cannot change once an
-  app is in a store. After a variant change, rerun `pnpm expo prebuild --clean`.
-- The Expo project exists: `@mccarthy-labs/lit-and-found`. Run
-  `pnpm eas:env`, then `pnpm dlx eas-cli@latest build --profile development|preview|production`; fill
-  `submit.production` in `eas.json` once the Apple and Google developer accounts exist under the LLC.
-- Alerts: give EAS the Android FCM V1 key (with `google-services.json`) and the iOS APNs key, and rebuild the apps
-  (`expo-notifications` is a native module). Until then a switch says "Could not change your alerts".
-- iPhone has not been run at all: this Mac has no Xcode. Install it, or build with EAS, and go through every feature
-  as was done on the Android emulator.
-- Go through `## Part 4 checks` above on real phones.
-
-### Choices
-
-- Whether the sitemap lists user-posted homes as well as public places (today every public display, as the design
-  says; public places only is `home_of is null` in `sitemap_entries()`, `0035_sitemap.sql`).
-- Whether idle anonymous accounts (star and check-in only) are cleared after a time, which removes their stars and
-  check-ins, or count for less in the score; today they stay and count like any account.
-- Once the site has its own domain, check in Google Search Console which page titles Google keeps; if the app's tab
-  titles differ from the Worker's, the two should share one title builder.
-
-### Art and tools
-
-- Antigravity's image backend failed with HTTP 500 on every try. When it works: the app icon, pin and cluster sprites,
-  empty-state and onboarding pictures, share images for city and tour previews, one picture per light hunt item in
-  place of the emoji, and real night photos for the DEV demo pool (now 48 drawn placeholders). No text, logos or
-  faces.
-- mj-baton's default agy model `gemini-3.8-flash-high` is no longer offered, and Gemini 4 Hydrogen runs were
-  interrupted at 330 s; update baton's model and timeout.
-
-### Each season
-
-- Rerun `scripts/build-map-style.mjs` and commit the style; it pins OpenFreeMap's versioned sprite
-  (`sprites/ofm_f384`), which may be retired.
-- If a season's displays near 20,000 in one project, lower the map files' cap or split them by region (a full pins
-  file is about 4 to 6 MB).
+## QA sweeps
 
 ### QA sweep on DEV (2026-12-14)
 

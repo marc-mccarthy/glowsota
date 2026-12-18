@@ -1,6 +1,6 @@
 # Lit & Found Build Prompt
 
-Created: 2026-12-09 · Last updated: 2026-12-10
+Created: 2026-12-09 · Last updated: 2026-12-18
 
 The brief for `pnpm build-loop`. Each unattended session reads this file, resumes from
 `docs/plans/app-build.md`, does the next chunk and appends what it did there.
@@ -64,7 +64,7 @@ or review blocks a chunk only when it:
 6. makes a control impossible to use by keyboard or screen reader.
 Fix those, with a fail-first test. Everything else (polish, wording, where a message sits, rare
 timing edge cases, test-strength advice, doc wording, "could be more robust") never blocks: add it
-as one line to `## Later` at the end of `docs/plans/app-build.md` and move on. Do not run another
+as one line to `## Later` in `TODO.md` and move on. Do not run another
 review round on fixes; check each fix directly. Part 3 chunk 8 (accessibility audit) clears the
 `## Later` list in one pass.
 
@@ -336,5 +336,5 @@ the current chunk, commit and exit.
 A part is done when every chunk is committed or has a `BLOCKED:` or `NEEDS-HUMAN:` line. Then
 append exactly `PART <N> COMPLETE`. After Part 3, run every check once, make sure README.md,
 AGENTS.md and docs/design.md match the code, gather every open `NEEDS-HUMAN:` line into one
-`## Owner checklist` section at the end of `docs/plans/app-build.md`, then append exactly
+`## Owner checklist` section in `TODO.md`, then append exactly
 `ALL PARTS COMPLETE` and stop.

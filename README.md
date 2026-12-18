@@ -52,7 +52,7 @@ A shared map of holiday light displays, starting in the Twin Cities. One Expo co
    update profiles set trust_level = 2
    where id = (select id from auth.users where email = 'you@example.com');
    ```
-   Open `/admin` to approve posts.
+   Open `/admin` to approve posts. To undo a ban, clear the person's ban in the dashboard (Authentication, Users). What they posted stays hidden and their photos stay deleted; set a display back to `live` in the Table Editor if it should return. A banned account's stray photo files are in Storage under `photos/<user id>/`.
 7. **Map files.** In each project's SQL editor, store the project URL and a secret API key (Settings > API Keys) in Vault; until both exist the map uses the database call:
    ```sql
    select vault.create_secret('https://<project ref>.supabase.co', 'project_url');
