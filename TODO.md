@@ -1,6 +1,6 @@
 # TODO
 
-Created: 2026-12-18 · Last updated: 2026-12-18
+Created: 2026-12-18 · Last updated: 2026-12-19
 
 Everything still open for Lit & Found, checked one by one on 2026-12-18 against the code, DEV, PROD
 and the live sites. `## Later` is work an agent can do in the owner's session; items marked "owner's OK first"

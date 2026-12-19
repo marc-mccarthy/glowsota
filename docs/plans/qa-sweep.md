@@ -1,6 +1,6 @@
 # QA sweep
 
-Created: 2026-12-15 · Last updated: 2026-12-15
+Created: 2026-12-15 · Last updated: 2026-12-19
 
 Each slice of the app tested with the Playwright CLI against real DEV data, riskiest first. Decisions and what each
 pass found were logged in `docs/plans/app-build.md` (now in git history); what is still open is

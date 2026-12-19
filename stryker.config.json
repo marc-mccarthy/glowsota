@@ -16,7 +16,6 @@
   },
   "tempDirName": ".stryker-tmp",
   "ignorePatterns": [
-    ".build-loop.log",
     ".cache",
     ".claude",
     ".expo",

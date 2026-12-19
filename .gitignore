@@ -60,3 +60,4 @@ supabase/.temp/
 /ios
 .stryker-tmp/
 reports/
+coverage/
