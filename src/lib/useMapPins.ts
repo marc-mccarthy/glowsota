@@ -15,7 +15,7 @@ type MapPins = { data: Pin[] | undefined; isError: boolean; refetch: () => unkno
  */
 export function useMapPins(box: Box | null, filters: Filters, open: { data: DisplayDetail | null | undefined; dataUpdatedAt: number }): MapPins {
   const session = useSession();
-  const fileMode = configured && session !== undefined && filesServe(session, filters);
+  const fileMode = configured && filesServe(session, filters);
 
   const status = useQuery({
     queryKey: ['map-status'],

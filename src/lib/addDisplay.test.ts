@@ -1,6 +1,14 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { type AddForm, afterLookup, missing, placeFields, postDisplay, postError, searchedChoice, snapToAddress } from './addDisplay';
+import { meters } from './router';
+import { track } from './telemetry';
+
+jest.mock('./telemetry', () => ({ track: jest.fn() }));
+jest.mock('./router', () => {
+  const actual = jest.requireActual('./router');
+  return { ...actual, meters: jest.fn(actual.meters) };
+});
 
 const form: AddForm = {
   spot: { lng: -93.2, lat: 44.97 },
@@ -28,9 +36,21 @@ describe('what the form still needs', () => {
     expect(missing({ ...form, city: 'M' })).toBe('Add the city.');
   });
 
+  it('takes a name and street address of exactly 3 letters and a city of 2', () => {
+    expect(missing({ ...form, title: 'Abc', address: '1 A', city: 'Ed' })).toBeNull();
+  });
+
+  it('counts letters without the spaces around them', () => {
+    expect(missing({ ...form, address: '  1  ' })).toBe('Add the street address.');
+    expect(missing({ ...form, city: '  E  ' })).toBe('Add the city.');
+    expect(missing({ ...form, zip: ' 55401 ' })).toBeNull();
+  });
+
   it('takes a blank ZIP or 5 digits', () => {
     expect(missing({ ...form, zip: ' ' })).toBeNull();
     expect(missing({ ...form, zip: '5540' })).toBe('The ZIP is 5 digits.');
+    expect(missing({ ...form, zip: '554011' })).toBe('The ZIP is 5 digits.');
+    expect(missing({ ...form, zip: 'x55401' })).toBe('The ZIP is 5 digits.');
   });
 
   it('refuses hours longer than the database keeps', () => {
@@ -54,6 +74,7 @@ describe('snapping the pin to an address', () => {
 
   it('leaves the pin where it was when the nearest address is too far or unknown', () => {
     expect(snapToAddress({ ...hit, meters: 41 })).toBeNull();
+    expect(snapToAddress({ ...hit, meters: 40 })).not.toBeNull();
     expect(snapToAddress(undefined)).toBeNull();
   });
 });
@@ -109,6 +130,17 @@ describe('after the pin lands', () => {
     expect(afterLookup(found, { lng: -93.3, lat: 44.9005 }, undefined, false)).toMatchObject({ address: '123 Maple St', zip: '55401' });
   });
 
+  it('keeps a found address when the pin moves exactly 100 m', () => {
+    jest.mocked(meters).mockReturnValueOnce(100);
+    const found = { ...form, typed: false, addressAt: at };
+    expect(afterLookup(found, { lng: -93.3, lat: 44.9009 }, undefined, false)).toMatchObject({ address: '123 Maple St', zip: '55401' });
+  });
+
+  it('keeps a typed address even when the pin moves far from where a found one was', () => {
+    const typed = { ...form, typed: true, addressAt: at };
+    expect(afterLookup(typed, { lng: -93.3, lat: 44.903 }, undefined, false)).toMatchObject({ address: '123 Maple St', city: 'Minneapolis', zip: '55401' });
+  });
+
   it('keeps the form and marks the pin as placed by hand when no address is close', () => {
     expect(afterLookup(form, at, { ...hit, meters: 80 }, true)).toEqual({ ...form, spot: at, source: 'pin' });
     expect(afterLookup(form, at, undefined, false)).toEqual({ ...form, spot: at, source: 'pin' });
@@ -118,12 +150,26 @@ describe('after the pin lands', () => {
 describe('posting', () => {
   it('sends the form, trimmed, as a place the person saw', async () => {
     const rpc = jest.fn().mockResolvedValue({ data: [{ id: 'd1', slug: 'maple-street-lights-a1b2c3', status: 'pending' }], error: null });
-    await expect(postDisplay({ rpc } as unknown as SupabaseClient, form, false)).resolves.toEqual({ id: 'd1', slug: 'maple-street-lights-a1b2c3', status: 'pending' });
+    await expect(postDisplay({ rpc } as unknown as SupabaseClient, { ...form, title: ' Maple Street Lights ', address: ' 123 Maple St ', city: ' Minneapolis ' }, false))
+      .resolves.toEqual({ id: 'd1', slug: 'maple-street-lights-a1b2c3', status: 'pending' });
     expect(rpc).toHaveBeenCalledWith('post_display', {
       p_title: 'Maple Street Lights', p_description: 'Synced to 99.1 FM', p_lng: -93.2, p_lat: 44.97,
       p_address: '123 Maple St', p_city: 'Minneapolis', p_zip: '55401', p_tags: ['drive_by'], p_hours: '5 to 10 pm',
       p_address_source: 'metrogis', p_self: false, p_lights_on: '17:00', p_lights_off: null,
     });
+  });
+
+  it('counts a posted display once it is saved', async () => {
+    jest.mocked(track).mockClear();
+    const rpc = jest.fn().mockResolvedValue({ data: [{ id: 'd1', slug: 's', status: 'live' }], error: null });
+    await postDisplay({ rpc } as unknown as SupabaseClient, form, false);
+    expect(track).toHaveBeenCalledWith('display_posted');
+  });
+
+  it('leaves the spot out, rather than failing, when the pin is missing', async () => {
+    const rpc = jest.fn().mockResolvedValue({ data: [{ id: 'd1', slug: 's', status: 'live' }], error: null });
+    await postDisplay({ rpc } as unknown as SupabaseClient, { ...form, spot: null }, false);
+    expect(rpc.mock.calls[0][1]).toMatchObject({ p_lng: undefined, p_lat: undefined });
   });
 
   it('says when the display is the poster\'s own house, so it never names them', async () => {
@@ -158,5 +204,7 @@ describe('error messages', () => {
 
   it('passes other messages through', () => {
     expect(postError('Keep the hours under 100 letters')).toEqual({ message: 'Keep the hours under 100 letters' });
+    expect(postError('not a duplicate:x')).toEqual({ message: 'not a duplicate:x' });
+    expect(postError('duplicate:x\nmore')).toEqual({ message: 'duplicate:x\nmore' });
   });
 });
