@@ -57,12 +57,6 @@ was checked. Delete an item in the same commit that finishes it.
   a second copy. Not checked: needs a device.
 - [ ] `Alerts.tsx` and `pushDevice.ts` have no unit tests, and `app.json` sets no Android
   notification icon for `expo-notifications`. Checked: no test files; no `icon` in the plugin entry.
-- [ ] A failed send is taken back per person, not per phone, so a person whose phones fell into two
-  batches gets the alert twice on the other phone; a request that timed out but reached Expo is
-  sent again (`0067_queue_lines_and_retries.sql`). Checked: the SQL.
-- [ ] The tour alert for a lit stop is dropped when any of the person's phones has display alerts
-  on, so a phone with only tour alerts misses it (`0064_one_alert_per_display.sql`). Checked: the
-  SQL.
 
 ### Database and data
 
