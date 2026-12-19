@@ -85,10 +85,10 @@ was checked. Delete an item in the same commit that finishes it.
 - [ ] Read the remaining unit test files for weak checks, as was done (and fixed) for push,
   account, signin, route, hunt and social: a check that passes whatever the code sends, or an expected
   value rebuilt from the code's own formula.
-- [ ] `src/lib` files with no unit tests: `awake.ts`, `focus.ts`, `motion.ts`, `tabTitle.ts`,
-  `useMapPins.ts` (`pushDevice.ts` is under Alerts). Low line coverage: `checkin.ts` 36%,
-  `telemetry.ts` 75%, `search.ts` 78%, `tonight.ts` 82%, `signin.ts` 84%. `src/lib` as a whole is
-  at 88.9% of statements; components and screens rely on Playwright. Checked: `jest --coverage`.
+- [ ] Raise unit coverage where it is low: `telemetry.ts` 75% of lines, `search.ts` 78%, `tonight.ts`
+  82%, `signin.ts` 84% (`jest --coverage`). `pushDevice.ts` has none (under Alerts). StrykerJS also
+  shows `theme.ts` and `mapLayers.ts` low, but nearly all of that is style values. Check a file with
+  `pnpm test:mutate --mutate src/lib/<file>.ts`.
 - [ ] No test loads `scripts/build-map-style.mjs` or `scripts/copy-map-worker.js`; the lowest
   covered scripts are `deploy.mjs` (72%) and `eas-env.mjs` (75%). Checked:
   `node --test --experimental-test-coverage`.
