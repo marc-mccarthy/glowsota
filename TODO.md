@@ -55,8 +55,8 @@ was checked. Delete an item in the same commit that finishes it.
 - [ ] The refused card stays after allowing alerts in Settings until the switch is tapped again; a
   first "Don't allow" shows the settings card at once; a tap on an alert for the open page stacks
   a second copy. Not checked: needs a device.
-- [ ] `Alerts.tsx` and `pushDevice.ts` have no unit tests, and `app.json` sets no Android
-  notification icon for `expo-notifications`. Checked: no test files; no `icon` in the plugin entry.
+- [ ] `Alerts.tsx` has no unit tests, and `app.json` sets no Android notification icon for
+  `expo-notifications`. Checked: no test file; no `icon` in the plugin entry.
 
 ### Database and data
 
@@ -86,7 +86,7 @@ was checked. Delete an item in the same commit that finishes it.
   account, signin, route, hunt and social: a check that passes whatever the code sends, or an expected
   value rebuilt from the code's own formula.
 - [ ] Raise unit coverage where it is low: `telemetry.ts` 75% of lines, `search.ts` 78%, `tonight.ts`
-  82%, `signin.ts` 84% (`jest --coverage`). `pushDevice.ts` has none (under Alerts). StrykerJS also
+  82%, `signin.ts` 84% (`jest --coverage`). StrykerJS also
   shows `theme.ts` and `mapLayers.ts` low, but nearly all of that is style values. Check a file with
   `pnpm test:mutate --mutate src/lib/<file>.ts`.
 
