@@ -168,7 +168,8 @@ function drawCard(seed: string, size: Size): string[] {
   return shuffle([...rare, ...common], random);
 }
 
-const sameSet = (a: string[], b: string[]) => a.length === b.length && a.every((id) => b.includes(id));
+// Every card in a deal holds size × size different items, so holding all of another's is holding the same set.
+const sameSet = (a: string[], b: string[]) => a.every((id) => b.includes(id));
 
 /** The cards for a game: the same code, mode, size and player count give the same cards on any phone; siblings never share one. */
 export function dealCards(code: string, mode: Mode, size: Size, players: number): string[][] {
@@ -177,7 +178,8 @@ export function dealCards(code: string, mode: Mode, size: Size, players: number)
   const cards: string[][] = [];
   for (let p = 0; p < count; p++) {
     let card = drawCard(`${code}-${size}-${p}`, size);
-    for (let n = 1; cards.some((other) => sameSet(other, card)); n++) card = drawCard(`${code}-${size}-${p}-${n}`, size);
+    let n = 0;
+    while (cards.some((other) => sameSet(other, card))) card = drawCard(`${code}-${size}-${p}-${++n}`, size);
     cards.push(card);
   }
   return cards;

@@ -33,6 +33,7 @@ describe('useAwake', () => {
     await act(async () => {});
     expect(activate).toHaveBeenCalledTimes(1);
     const tag = activate.mock.calls[0][0];
+    expect(tag).toMatch(/^drive-mode-[1-9]\d*$/);
     expect(deactivate).not.toHaveBeenCalled();
     await unmount();
     expect(deactivate).toHaveBeenCalledWith(tag);
@@ -105,11 +106,14 @@ describe('useAwake', () => {
   it('leaves the tab alone in the apps, where the lock lasts while the app is open', async () => {
     jest.replaceProperty(Platform, 'OS', 'ios');
     const listen = jest.spyOn(document, 'addEventListener');
+    const unlisten = jest.spyOn(document, 'removeEventListener');
     const { unmount } = await renderHook(() => useAwake());
     await act(async () => {});
     expect(listen).not.toHaveBeenCalledWith('visibilitychange', expect.anything());
     await unmount();
+    expect(unlisten).not.toHaveBeenCalledWith('visibilitychange', expect.anything());
     listen.mockRestore();
+    unlisten.mockRestore();
   });
 
   it('asks for nothing where the device has no lock', async () => {

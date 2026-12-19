@@ -25,15 +25,13 @@ export function useAwake(on = true) {
       if (gone) release();
     };
     const release = () => {
-      if (!held) return;
-      held = false;
-      void deactivateKeepAwake(TAG);
+      if (held) void deactivateKeepAwake(TAG);
     };
     const shown = () => {
       if (document.visibilityState === 'visible') void take();
     };
     void take();
-    const web = Platform.OS === 'web' && typeof document !== 'undefined';
+    const web = Platform.OS === 'web';
     if (web) document.addEventListener('visibilitychange', shown);
     return () => {
       gone = true;
