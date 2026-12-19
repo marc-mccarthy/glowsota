@@ -50,13 +50,13 @@ async function anyStillListed(db: SupabaseClient, bucket: string, paths: string[
   const byFolder = new Map<string, Set<string>>();
   for (const path of paths) {
     const cut = path.lastIndexOf('/');
-    const folder = cut < 0 ? '' : path.slice(0, cut);
+    const folder = path.slice(0, Math.max(cut, 0));
     byFolder.set(folder, (byFolder.get(folder) ?? new Set()).add(path.slice(cut + 1)));
   }
   const found = await Promise.all([...byFolder].map(async ([folder, names]) => {
     const { data, error } = await db.storage.from(bucket).list(folder, { limit: 1000 });
     if (error) throw new Error(DELETE_FAILED);
-    return (data ?? []).some((f) => names.has(f.name));
+    return !!data?.some((f) => names.has(f.name));
   }));
   return found.includes(true);
 }
@@ -65,7 +65,7 @@ async function anyStillListed(db: SupabaseClient, bucket: string, paths: string[
 async function removeBatch(db: SupabaseClient, bucket: string, paths: string[]) {
   const { data, error } = await db.storage.from(bucket).remove(paths);
   if (error) throw new Error(DELETE_FAILED);
-  const removed = new Set((data ?? []).map((f) => f.name));
+  const removed = new Set(data?.map((f) => f.name));
   const skipped = paths.filter((path) => !removed.has(path));
   if (skipped.length && (await anyStillListed(db, bucket, skipped))) throw new Error(DELETE_FAILED);
 }

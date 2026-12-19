@@ -54,7 +54,7 @@ export function photonPlace(f: PhotonFeature): Place | null {
   const place: Place = { kind: 'place', label, detail: parts.filter(Boolean).join(', '), lng, lat, zoom: ZOOM[type] ?? 15 };
   // Only a numbered house is an address; a street name alone must never fill in one house on it.
   if (!street) return place;
-  const zip = p.countrycode?.toUpperCase() === 'US' ? /^\d{5}/.exec(p.postcode ?? '')?.[0] : undefined;
+  const zip = p.countrycode?.toUpperCase() === 'US' ? p.postcode?.match(/^\d{5}/)?.[0] : undefined;
   return { ...place, kind: 'address', city: town ?? '', ...(zip ? { zip } : {}) };
 }
 
