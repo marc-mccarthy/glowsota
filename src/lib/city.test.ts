@@ -12,6 +12,7 @@ describe('citySlug', () => {
     expect(citySlug('Saint Paul')).toBe('st-paul');
     expect(citySlug('Saint Louis Park')).toBe('st-louis-park');
     expect(citySlug('Saintville')).toBe('saintville');
+    expect(citySlug('Lake Saint')).toBe('lake-st');
   });
   it('gives null when nothing is left', () => {
     expect(citySlug(' , ')).toBeNull();
@@ -22,6 +23,11 @@ describe('cityName', () => {
   it('drops the state the guide adds to places outside Minnesota', () => {
     expect(cityName('Hudson, WI')).toBe('Hudson');
     expect(cityName('Blaine')).toBe('Blaine');
+    expect(cityName('Hudson,WI')).toBe('Hudson');
+    expect(cityName(' Hudson, WI ')).toBe('Hudson');
+  });
+  it('keeps a comma that is not before a state at the end', () => {
+    expect(cityName('Minneapolis, Lake Street')).toBe('Minneapolis, Lake Street');
   });
 });
 
@@ -46,6 +52,7 @@ describe('isCityPath', () => {
     expect(isCityPath('mn', '--')).toBe(false);
     expect(isCityPath(undefined, 'blaine')).toBe(false);
     expect(isCityPath('xx', 'anything')).toBe(false);
+    expect(isCityPath('mn', 42)).toBe(false);
   });
 });
 
@@ -79,5 +86,9 @@ describe('cityView', () => {
   it('keeps a one-display city at street level and a huge one at city level', () => {
     expect(cityView([-93.2, 45.1, -93.2, 45.1]).zoom).toBe(15);
     expect(cityView([-95, 44, -92, 46]).zoom).toBe(10);
+  });
+  it('fits whichever span is wider, east to west or north to south', () => {
+    expect(cityView([-93.06, 45, -93, 45])).toEqual({ lng: -93.03, lat: 45, zoom: 12 });
+    expect(cityView([-93, 45, -93, 45.04])).toEqual({ lng: -93, lat: 45.02, zoom: 12 });
   });
 });

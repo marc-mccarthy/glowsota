@@ -23,6 +23,11 @@ test('season dates read as short month and day', () => {
   expect(seasonDates(null, null)).toBeNull();
 });
 
+test('every month has its short name', () => {
+  const months = Array.from({ length: 12 }, (_, i) => seasonDates(`2026-${String(i + 1).padStart(2, '0')}-01`, null));
+  expect(months).toEqual(['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'].map((m) => `From ${m} 1`));
+});
+
 test('light counts get thousands separators', () => {
   expect(lightsText(26000000)).toBe('26,000,000 lights');
   expect(lightsText(750)).toBe('750 lights');

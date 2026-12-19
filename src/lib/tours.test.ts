@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import type { PlannedRoute, RouteStop } from './route';
 import { estimatePath, type Router } from './router';
-import { addedText, addToTour, byLine, estimateNote, isTourId, nameProblem, removeStop, saveTour, stopCount, suggestName, tourError, tourLink, tourRoute, tourStops, toggleTourStar } from './tours';
+import { addedText, addToTour, byLine, deleteTour, estimateNote, isTourId, nameProblem, removeStop, saveTour, stopCount, suggestName, tourError, tourLink, tourRoute, tourStops, toggleTourStar } from './tours';
 
 const stop = (id: string, city: string | null, kind: RouteStop['kind'] = 'display'): RouteStop => ({
   kind, id, slug: kind === 'display' ? id : null, title: id, city, lng: -93, lat: 45, displays: 1, lit: 0, popular: 0, lights: 1,
@@ -35,6 +35,9 @@ describe('suggestName', () => {
   it('falls back when no stop has a town', () => {
     expect(suggestName(route([stop('a', null)]), 30)).toBe('My lights route, 30 min');
   });
+  it('ignores stops with no town when counting', () => {
+    expect(suggestName(route([stop('a', null), stop('b', null), stop('c', 'Edina')]), null)).toBe('Edina lights');
+  });
 });
 
 describe('nameProblem', () => {
@@ -58,6 +61,9 @@ describe('words', () => {
     expect(tourError('You saved 20 tours today. Try again tomorrow.')).toMatch(/tomorrow/);
     expect(tourError('That name is not allowed')).toBe('That name is not allowed. Choose another.');
     expect(tourError('fetch failed')).toMatch(/connection/);
+    expect(tourError('A tour has at most 25 stops')).toBe('A tour has at most 25 stops. Take one off first.');
+    expect(tourError('You can only change your own tours')).toBe('You can only change your own tours.');
+    expect(tourError('A tour needs at least one stop')).toBe('A tour needs at least one stop. Delete the tour instead.');
   });
 });
 
@@ -66,6 +72,8 @@ describe('page words', () => {
     expect(isTourId('20000000-0000-4000-8000-000000000001')).toBe(true);
     expect(isTourId('abc')).toBe(false);
     expect(isTourId('20000000-0000-4000-8000-00000000000')).toBe(false);
+    expect(isTourId('x20000000-0000-4000-8000-000000000001')).toBe(false);
+    expect(isTourId('20000000-0000-4000-8000-000000000001x')).toBe(false);
     expect(isTourId(['20000000-0000-4000-8000-000000000001'])).toBe(false);
   });
   it('hides the made-up handle a new account gets', () => {
@@ -101,6 +109,19 @@ describe('database calls', () => {
       ['remove_tour_stop', { p_tour: 't1', p_kind: 'street', p_id: '7' }],
     ]);
   });
+  it('throws the plain message when adding to a tour fails', async () => {
+    const { client } = rpcClient({ error: { message: 'This display is not on the map' } });
+    await expect(addToTour('t1', 'd1', client)).rejects.toThrow('This display is not on the map yet, so it cannot join a tour.');
+  });
+  it('deletes a tour by id, and throws the plain message when refused', async () => {
+    const eq = jest.fn().mockResolvedValueOnce({ error: null }).mockResolvedValueOnce({ error: { message: 'own tours' } });
+    const from = jest.fn(() => ({ delete: () => ({ eq }) }));
+    const client = { from } as unknown as SupabaseClient;
+    await deleteTour('t1', client);
+    expect(from).toHaveBeenCalledWith('tours');
+    expect(eq).toHaveBeenCalledWith('id', 't1');
+    await expect(deleteTour('t2', client)).rejects.toThrow('You can only change your own tours.');
+  });
   it('stars and unstars a tour, and a star already there counts as done', async () => {
     const insert = jest.fn().mockResolvedValue({ error: { code: '23505' } });
     const match = jest.fn().mockResolvedValue({ error: null });
@@ -110,6 +131,13 @@ describe('database calls', () => {
     expect(insert).toHaveBeenCalledWith({ tour_id: 't1', user_id: 'u1' });
     await toggleTourStar('t1', 'u1', true, client);
     expect(match).toHaveBeenCalledWith({ tour_id: 't1', user_id: 'u1' });
+    expect(from.mock.calls).toEqual([['tour_stars'], ['tour_stars']]);
+  });
+  it('throws any other star error', async () => {
+    const error = { code: '42501', message: 'denied' };
+    const insert = jest.fn().mockResolvedValue({ error });
+    const client = { from: () => ({ insert }) } as unknown as SupabaseClient;
+    await expect(toggleTourStar('t1', 'u1', false, client)).rejects.toBe(error);
   });
 });
 

@@ -29,7 +29,7 @@ export function citySlug(city: string): string | null {
     .join('')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/(^|-)saint(?=-|$)/g, '$1st')
-    .replace(/^-+|-+$/g, '');
+    .replace(/^-|-$/g, '');
   return slug || null;
 }
 

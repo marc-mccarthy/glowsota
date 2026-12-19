@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native';
 
 import { routeRequest, type PlannedRoute, type RouteRequest } from '@/lib/route';
-import { asTonight, clock, coldLine, emptyLine, isCold, isEvening, leaveNote, followCenter, nightOf, tonightLine, tonightRequest, tonightSettings, useEvening } from '@/lib/tonight';
+import { asTonight, clock, coldLine, emptyLine, HIDDEN_KEY, isCold, isEvening, leaveNote, followCenter, nightOf, tonightLine, tonightRequest, tonightSettings, useEvening } from '@/lib/tonight';
 
 const route = (seconds: number, displays: number): PlannedRoute => ({
   stops: [], seconds, meters: 1, line: { type: 'LineString', coordinates: [] }, displays, lit: 0, estimated: false,
@@ -65,15 +65,18 @@ describe('tonight', () => {
     expect(leaveNote({ ...route(600, 3), leave }, new Date(2026, 11, 20, 16, 20))).toBe('Leave at 5:05 pm, as the lights come on.');
     expect(leaveNote({ ...route(600, 3), leave }, new Date(2026, 11, 20, 17, 30))).toBeNull();
     expect(leaveNote(route(600, 3), new Date(2026, 11, 20, 16, 20))).toBeNull();
+    expect(leaveNote({ ...route(600, 3), leave }, new Date(leave))).toBeNull();
   });
 
   it('says "yet" about an empty night only before 10 p.m.', () => {
     expect(emptyLine(new Date(2026, 11, 20, 21, 59))).toBe('Nothing confirmed lit near you yet tonight.');
     expect(emptyLine(new Date(2026, 11, 20, 22, 0))).toBe('Nothing confirmed lit near you tonight.');
+    expect(emptyLine(new Date(2026, 11, 20, 22, 30))).toBe('Nothing confirmed lit near you tonight.');
   });
 
   it('names the night "Not tonight" hides the card for', () => {
     expect(nightOf(new Date(2026, 0, 5, 19, 0))).toBe('2026-01-05');
+    expect(HIDDEN_KEY).toBe('tonight-hidden');
   });
 
   it('reads a clock', () => {
@@ -99,7 +102,10 @@ describe('tonight', () => {
 });
 
 describe('useEvening', () => {
-  afterEach(() => jest.useRealTimers());
+  afterEach(() => {
+    jest.useRealTimers();
+    jest.restoreAllMocks();
+  });
 
   it('turns on at 4 p.m. and off at midnight by itself, for a map left open', async () => {
     jest.useFakeTimers({ now: new Date(2026, 11, 20, 15, 59, 0) });
@@ -114,5 +120,16 @@ describe('useEvening', () => {
     await act(async () => jest.advanceTimersByTime(1_000));
     expect(result.current).toBe(false);
     await unmount();
+  });
+
+  it('stops its timer when the map closes', async () => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 20, 15, 0, 0) });
+    const set = jest.spyOn(globalThis, 'setTimeout');
+    const clear = jest.spyOn(globalThis, 'clearTimeout');
+    const { unmount } = await renderHook(() => useEvening());
+    const call = set.mock.calls.findIndex((args) => args[1] === 3600_100);
+    expect(call).not.toBe(-1);
+    await unmount();
+    expect(clear).toHaveBeenCalledWith(set.mock.results[call].value);
   });
 });
