@@ -220,7 +220,10 @@ const OFM = 'https://tiles.openfreemap.org';
 const noStyle = () => Promise.resolve({ sources: {} });
 
 describe('registering the service worker', () => {
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    jest.restoreAllMocks();
+    delete (globalThis as { fetch?: unknown }).fetch;
+  });
 
   test('the worker URL names only the tile host', () => {
     expect(serviceWorkerUrl(OFM)).toBe('/sw.js?tiles=https%3A%2F%2Ftiles.openfreemap.org');
@@ -263,6 +266,53 @@ describe('registering the service worker', () => {
     expect(register).not.toHaveBeenCalled();
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('Offline use is off'), expect.any(Error));
     warn.mockRestore();
+  });
+
+  test('reads the style from the site, with a time limit, to name the tile host', async () => {
+    const register = jest.fn().mockResolvedValue({});
+    const fetch = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ sources: { base: { url: 'https://tiles.example/planet' } } }) });
+    globalThis.fetch = fetch;
+    expect(await registerServiceWorker({ register }, true, undefined, '/map-style.json', PAGE)).toBe(true);
+    expect(fetch).toHaveBeenCalledWith('/map-style.json', { signal: expect.any(AbortSignal) });
+    expect(register).toHaveBeenCalledWith('/sw.js?tiles=https%3A%2F%2Ftiles.example', { scope: '/' });
+  });
+
+  test('a style answering with an error skips registering, saying what it answered', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const register = jest.fn().mockResolvedValue({});
+    globalThis.fetch = jest.fn().mockResolvedValue({ ok: false, status: 503 });
+    expect(await registerServiceWorker({ register }, true, undefined, '/map-style.json', PAGE)).toBe(false);
+    expect(register).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('Offline use is off'), new Error('The map style answered 503'));
+  });
+
+  test("uses the browser's service worker, and does nothing where there is no browser", async () => {
+    const saved = Object.getOwnPropertyDescriptor(globalThis, 'navigator')!;
+    const register = jest.fn().mockResolvedValue({});
+    try {
+      Object.defineProperty(globalThis, 'navigator', { value: { serviceWorker: { register } }, configurable: true });
+      expect(await registerServiceWorker(undefined, true, noStyle, '/map-style.json', PAGE)).toBe(true);
+      expect(register).toHaveBeenCalledTimes(1);
+      Object.defineProperty(globalThis, 'navigator', { value: undefined, configurable: true });
+      expect(await registerServiceWorker(undefined, true, noStyle, '/map-style.json', PAGE)).toBe(false);
+      expect(register).toHaveBeenCalledTimes(1);
+    } finally {
+      Object.defineProperty(globalThis, 'navigator', saved);
+    }
+  });
+
+  test('is on in production builds and off in any other', async () => {
+    const register = jest.fn().mockResolvedValue({});
+    const mode = process.env.NODE_ENV;
+    try {
+      process.env.NODE_ENV = 'production';
+      expect(await registerServiceWorker({ register }, undefined, noStyle, '/map-style.json', PAGE)).toBe(true);
+      process.env.NODE_ENV = 'development';
+      expect(await registerServiceWorker({ register }, undefined, noStyle, '/map-style.json', PAGE)).toBe(false);
+      expect(register).toHaveBeenCalledTimes(1);
+    } finally {
+      process.env.NODE_ENV = mode;
+    }
   });
 
   test('a refused registration is reported and the app carries on online', async () => {

@@ -33,6 +33,24 @@ test('with both keys the client is configured and uses the project URL', () => {
   expect(loadWith({ url: 'https://abc.supabase.co' }).configured).toBe(false);
 });
 
+test.each([
+  ['web', true, 'implicit'],
+  ['ios', false, 'pkce'],
+])('on %s the client keeps and refreshes the session, reading a sign-in link only on the web', (os, detectSessionInUrl, flowType) => {
+  const createClient = jest.fn();
+  let storage: unknown;
+  jest.isolateModules(() => {
+    jest.doMock('@supabase/supabase-js', () => ({ createClient }));
+    // The web preset turns `import { Platform } from 'react-native'` into this file.
+    jest.replaceProperty(jest.requireActual('react-native-web/dist/exports/Platform').default, 'OS', os);
+    storage = jest.requireActual('@react-native-async-storage/async-storage').default;
+    jest.requireActual('./supabase');
+  });
+  expect(createClient).toHaveBeenCalledWith(expect.any(String), expect.any(String), {
+    auth: { storage, autoRefreshToken: true, persistSession: true, detectSessionInUrl, flowType },
+  });
+});
+
 test('the apps sign in with a one-time code only they can redeem; the web keeps its link', () => {
   expect(authFlow('ios')).toBe('pkce');
   expect(authFlow('android')).toBe('pkce');

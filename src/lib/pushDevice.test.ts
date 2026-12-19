@@ -14,8 +14,8 @@ jest.mock('expo-notifications', () => ({
 }));
 
 // The web build resolves `./pushDevice` to the web file; these tests are for the apps' one.
-const { pushDevice, onAlertTap } = jest.requireActual<typeof import('./pushDevice')>('./pushDevice.ts');
-const Constants = jest.requireMock<{ default: { expoConfig: unknown } }>('expo-constants').default;
+const { pushDevice, pushSupported, onAlertTap } = jest.requireActual('./pushDevice.ts') as typeof import('./pushDevice');
+const Constants = jest.requireMock<{ default: { expoConfig: unknown; easConfig?: unknown } }>('expo-constants').default;
 const n = Notifications as jest.Mocked<typeof Notifications>;
 
 function tap(id: string, url: unknown) {
@@ -77,6 +77,35 @@ describe('pushDevice.token', () => {
       Constants.expoConfig = config;
     }
   });
+
+  it.each([null, {}, { extra: {} }, { extra: { eas: {} } }])('uses the EAS project id when the app config %p has none', async (expoConfig) => {
+    const config = Constants.expoConfig;
+    Constants.expoConfig = expoConfig;
+    Constants.easConfig = { projectId: 'project-2' };
+    n.getPermissionsAsync.mockResolvedValue({ granted: true } as never);
+    try {
+      await expect(pushDevice.token(false)).resolves.toBe('ExponentPushToken[x]');
+      expect(n.getExpoPushTokenAsync).toHaveBeenCalledWith({ projectId: 'project-2' });
+    } finally {
+      Constants.expoConfig = config;
+      delete Constants.easConfig;
+    }
+  });
+
+  it('prefers the app config project id over the EAS one', async () => {
+    Constants.easConfig = { projectId: 'project-2' };
+    n.getPermissionsAsync.mockResolvedValue({ granted: true } as never);
+    try {
+      await pushDevice.token(false);
+      expect(n.getExpoPushTokenAsync).toHaveBeenCalledWith({ projectId: 'project-1' });
+    } finally {
+      delete Constants.easConfig;
+    }
+  });
+});
+
+it('says the apps can get alerts', () => {
+  expect(pushSupported).toBe(true);
 });
 
 describe('onAlertTap', () => {
@@ -95,6 +124,13 @@ describe('onAlertTap', () => {
     onAlertTap(open);
     n.addNotificationResponseReceivedListener.mock.calls[0][0](tap('start', '/tour/c5100009-0000-4000-a000-000000000009'));
     expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the alert that started the app at once', () => {
+    const open = jest.fn();
+    n.getLastNotificationResponse.mockReturnValue(tap('start', '/d/candy-lane'));
+    onAlertTap(open);
+    expect(open).toHaveBeenCalledWith('/d/candy-lane');
   });
 
   it('opens nothing for an alert whose link is not one of the app\'s pages', () => {
