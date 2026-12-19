@@ -89,8 +89,6 @@ was checked. Delete an item in the same commit that finishes it.
   82%, `signin.ts` 84% (`jest --coverage`). `pushDevice.ts` has none (under Alerts). StrykerJS also
   shows `theme.ts` and `mapLayers.ts` low, but nearly all of that is style values. Check a file with
   `pnpm test:mutate --mutate src/lib/<file>.ts`.
-- [ ] Make the SQL `fails()` helper check the error code: `supabase/tests/test.sql:6` catches
-  `when others`, so a typo inside a `fails()` check passes as a refusal.
 
 ## Owner checklist
 

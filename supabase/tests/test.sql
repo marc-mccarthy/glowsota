@@ -2,9 +2,20 @@
 set search_path = public, extensions;
 create function t(label text, ok boolean) returns void language plpgsql as $$
 begin if ok then raise notice 'PASS %', label; else raise exception 'FAIL %', label; end if; end $$;
+-- A refusal makes the check pass; a typo in the check (bad syntax, a missing column, table or function) is an error.
 create function fails(sql text) returns boolean language plpgsql as $$
-begin execute sql; return false; exception when others then return true; end $$;
+begin execute sql; return false;
+exception when others then
+  if sqlstate in ('42601', '42702', '42703', '42804', '42883', '42P01') then raise; end if;
+  return true;
+end $$;
 grant execute on function t(text,boolean), fails(text) to anon, authenticated;
+select t('fails() counts a refusal', fails('select 1 / 0'));
+do $$ begin
+  perform fails('select no_such_column from profiles');
+  raise exception 'FAIL fails() counted a typo as a refusal';
+exception when undefined_column then raise notice 'PASS fails() reports a typo as an error';
+end $$;
 
 insert into auth.users (id) values
  ('11111111-1111-1111-1111-111111111111'),('22222222-2222-2222-2222-222222222222'),
