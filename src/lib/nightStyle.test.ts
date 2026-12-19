@@ -47,3 +47,12 @@ test("the site's own style file is already the night map in today's colors", () 
   expect(file.layers!.length).toBeGreaterThan(50);
   expect(nightStyle(file, c)).toEqual(file);
 });
+
+test('3D buildings turn a dark blue', () => {
+  const night = nightStyle({ layers: [{ id: 'building-3d', type: 'fill-extrusion', paint: { 'fill-extrusion-color': '#ddd' } }] }, c);
+  expect(night.layers).toEqual([{ id: 'building-3d', type: 'fill-extrusion', paint: { 'fill-extrusion-color': '#18203a' }, layout: {} }]);
+});
+
+test('a style with no layers gets an empty layer list', () => {
+  expect(nightStyle({ version: 8 }, c)).toEqual({ version: 8, layers: [] });
+});
