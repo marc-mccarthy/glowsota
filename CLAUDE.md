@@ -1,12 +1,11 @@
 # Lit & Found
 
-Created: 2026-12-09 · Last updated: 2026-12-16
+Created: 2026-12-09 · Last updated: 2026-12-19
 
 Lit & Found: a Google Maps for Christmas and holiday lights: a night map of displays, photos, stars, lit-tonight
 check-ins and the best lights routes. One Expo codebase, web first, iPhone and Android next, on
 Supabase (Postgres + PostGIS). `AGENTS.md` is a symlink to this file. What it does, setup and
-checks: `README.md`. The product brief and build order: `docs/build-prompt.md`. Progress and
-decisions: `docs/plans/app-build.md`.
+checks: `README.md`. Open work: `TODO.md`.
 
 ## How the app works
 
@@ -21,12 +20,15 @@ decisions: `docs/plans/app-build.md`.
   deploy, and the offline service worker can keep a phone on the previous release for a session,
   so a migration never drops, renames or changes the arguments of a function the previous release
   calls: add the new one first and remove the old one a release later.
+- Privacy never weakens: check-in locations are never stored, profiles never show an email, and
+  removing a home stays one tap. Every table has row level security; a new function is
+  `security definer` with `set search_path` and checks `auth.uid()` and `is_moderator()` as the
+  existing ones do.
 - `displays`, `photos` and `comments` grant select column by column (`0030_hide_posters.sql`), so
   the poster's id never reaches the API: a new column there needs its own `grant select`, and a
   function that reads `owner_id`, `created_by` or `user_id` runs as `security definer`.
-- Specifics live in: README.md (features, setup, commands, deploys), docs/build-prompt.md (product
-  brief and build order), docs/plans/app-build.md (progress and the DECISION log),
-  docs/plans/dev-prod-split.md (environments), docs/design.md (the visual system).
+- Specifics live in: README.md (features, setup, commands, deploys), docs/design.md (the visual system), TODO.md
+  (open work).
 
 ## Stack and services
 
@@ -48,7 +50,7 @@ decisions: `docs/plans/app-build.md`.
 ## How work runs here
 
 - Work through the whole task without the owner. Break big work into small verified steps, make
-  the best call, log it as one `DECISION:` line in `docs/plans/app-build.md`, and keep going. Ask
+  the best call, say it in one `DECISION:` line in the commit message, and keep going. Ask
   only when truly blocked (a missing credential or a paid action), once, with everything batched.
   A decision the owner has made stands; never raise it again.
 - mj-baton routes the work: scout or Antigravity (`baton`) for big reads, executor for fixed-design
@@ -57,9 +59,6 @@ decisions: `docs/plans/app-build.md`.
 - Every change ships with real pass/fail tests, seen to fail and then pass. Run only the tests for
   changed files, Playwright end to end before a push, and look at screenshots for screens.
 - As simple as possible without giving up robustness. One home per fact; no dead code.
-- `pnpm build-loop` runs unattended sessions through the brief. Loop sessions never push, deploy,
-  use `op`, run `supabase`, `eas` or `wrangler`, or rewrite git history; the owner's own session
-  does those (migrations, DEV data, secrets, deploys).
 
 ## Owner decisions (settled; never re-ask)
 

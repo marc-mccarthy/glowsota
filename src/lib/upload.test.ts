@@ -46,7 +46,7 @@ test('uploads a full and a thumb size under the display and a folder that never 
   await uploadPhoto('d1', wide);
 
   expect(resizes).toEqual([{ width: 2048 }, { width: 480 }]);
-  expect(supabase.storage.from).toHaveBeenCalledWith('photos');
+  expect(jest.mocked(supabase.storage.from).mock.calls).toEqual([['photos'], ['photos']]);
   const [[fullPath, fullBody, fullOpts], [thumbPath, thumbBody, thumbOpts]] = upload.mock.calls;
   expect(rpc).toHaveBeenCalledWith('photo_folder', { p_display: 'd1' });
   expect(fullPath).toMatch(/^d1\/f1\/\d+-[a-z0-9]+\.jpg$/);
@@ -68,6 +68,15 @@ test('resizes a tall photo by height and leaves a small one alone', async () => 
   resizes.length = 0;
   await uploadPhoto('d1', { uri: 'file:small.jpg', width: 400, height: 300 });
   expect(resizes).toEqual([]);
+});
+
+test('resizes only a photo longer than the size it is made for, and a square one by width', async () => {
+  await uploadPhoto('d1', { uri: 'file:edge.jpg', width: 2048, height: 400 });
+  expect(resizes).toEqual([{ width: 480 }]);
+
+  resizes.length = 0;
+  await uploadPhoto('d1', { uri: 'file:square.jpg', width: 3000, height: 3000 });
+  expect(resizes).toEqual([{ width: 2048 }, { width: 480 }]);
 });
 
 test('stops and throws when a storage upload fails', async () => {
@@ -98,6 +107,16 @@ test('removes the full size when the thumb upload fails', async () => {
   upload.mockResolvedValueOnce({ error: null }).mockResolvedValueOnce({ error: failure });
   await expect(uploadPhoto('d1', wide)).rejects.toBe(failure);
   expect(remove).toHaveBeenCalledWith([upload.mock.calls[0][0]]);
+  expect(jest.mocked(supabase.storage.from).mock.calls).toEqual([['photos'], ['photos'], ['photos']]);
+});
+
+test('logs files it could not remove and still throws the first error', async () => {
+  const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  const failure = new Error('quota');
+  upload.mockResolvedValueOnce({ error: null }).mockResolvedValueOnce({ error: failure });
+  remove.mockResolvedValue({ error: { message: 'offline' } });
+  await expect(uploadPhoto('d1', wide)).rejects.toBe(failure);
+  expect(warn).toHaveBeenCalledWith('Could not remove unregistered photo files', 'offline');
 });
 
 test('keeps the files when the photo is registered', async () => {

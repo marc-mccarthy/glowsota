@@ -327,7 +327,7 @@ export const DATE_TIMES: Minutes[] = [30, 60];
 /** Date night is a walk of 30 or 60 minutes; other goals keep what the person chose. */
 export function forGoal(set: Settings): Settings {
   if (set.goal !== 'date') return set;
-  return { ...set, travel: 'walk', minutes: set.minutes !== null && DATE_TIMES.includes(set.minutes) ? set.minutes : 60 };
+  return { ...set, travel: 'walk', minutes: DATE_TIMES.includes(set.minutes) ? set.minutes : 60 };
 }
 
 /** The points a route can start from or plan around; null when not known. */

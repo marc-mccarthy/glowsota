@@ -9,7 +9,13 @@ describe('parseAt', () => {
     expect(parseAt(['45,-93,10', '1,1,1'])).toEqual({ lat: 45, lng: -93, zoom: 10 });
   });
 
-  it.each([undefined, '', '44.97,-93.2', '44.97,-93.2,12,1', 'a,b,c', '91,0,3', '0,181,3', '0,0,23', '0,0,-1', '1e3,0,1', ' ,0,1'])(
+  it('takes spaces around the numbers and the edges of the world and the zooms', () => {
+    expect(parseAt(' 44.97 , -93.2 , 12 ')).toEqual({ lat: 44.97, lng: -93.2, zoom: 12 });
+    expect(parseAt('85,180,0')).toEqual({ lat: 85, lng: 180, zoom: 0 });
+    expect(parseAt('-85,-180,22')).toEqual({ lat: -85, lng: -180, zoom: 22 });
+  });
+
+  it.each([undefined, '', '44.97,-93.2', '44.97,-93.2,12,1', 'a,b,c', '91,0,3', '0,181,3', '0,0,23', '0,0,-1', '1e3,0,1', ' ,0,1', 'x1,0,1', '1x,0,1'])(
     'ignores %p',
     (raw) => expect(parseAt(raw)).toBeNull(),
   );
@@ -21,16 +27,35 @@ describe('parseAt', () => {
   });
 });
 
+describe('the map style', () => {
+  const before = process.env.EXPO_PUBLIC_MAP_STYLE;
+  afterEach(() => {
+    if (before === undefined) delete process.env.EXPO_PUBLIC_MAP_STYLE;
+    else process.env.EXPO_PUBLIC_MAP_STYLE = before;
+  });
+
+  function styleUrl() {
+    let url!: string;
+    jest.isolateModules(() => {
+      url = jest.requireActual<typeof import('./mapView')>('./mapView').MAP_STYLE_URL;
+    });
+    return url;
+  }
+
+  it("comes from the app's own site unless the app names another", () => {
+    delete process.env.EXPO_PUBLIC_MAP_STYLE;
+    expect(styleUrl()).toBe('/map-style.json');
+    process.env.EXPO_PUBLIC_MAP_STYLE = 'https://tiles.example.org/style.json';
+    expect(styleUrl()).toBe('https://tiles.example.org/style.json');
+  });
+});
+
 describe('paddedBox', () => {
   const bounds = { minLng: -93.31, minLat: 44.93, maxLng: -93.19, maxLat: 45.01 };
 
-  it('contains the visible bounds with a cell of margin', () => {
-    const box = paddedBox(bounds, 12);
-    const step = 360 / 2 ** 12 / 4;
-    expect(box.minLng).toBeLessThanOrEqual(bounds.minLng - step + 1e-9);
-    expect(box.minLat).toBeLessThanOrEqual(bounds.minLat - step + 1e-9);
-    expect(box.maxLng).toBeGreaterThanOrEqual(bounds.maxLng + step - 1e-9);
-    expect(box.maxLat).toBeGreaterThanOrEqual(bounds.maxLat + step - 1e-9);
+  it('snaps the visible bounds outward to the zoom\'s grid, plus a cell of margin', () => {
+    // At zoom 12 the grid is 360 / 4096 / 4 = 0.02197265625 degrees.
+    expect(paddedBox(bounds, 12)).toEqual({ minLng: -93.339844, minLat: 44.890137, maxLng: -93.164063, maxLat: 45.043945 });
   });
 
   it('gives the same box for a small pan, so the cached pins are reused', () => {
@@ -68,10 +93,24 @@ describe('bottom sheet stops', () => {
     expect(settleSnap(700, -0.2, h)).toBe('full');
   });
 
+  it('a drag halfway between two stops settles on the lower one', () => {
+    expect(settleSnap(285, 0, h)).toBe('peek');
+  });
+
   it('a fast flick moves one stop in its direction', () => {
     expect(settleSnap(430, -1, h)).toBe('full');
     expect(settleSnap(410, 1, h)).toBe('peek');
     expect(settleSnap(715, 1.2, h)).toBe('half');
+  });
+
+  it('counts a release at 0.5 as a flick', () => {
+    expect(settleSnap(300, 0.5, h)).toBe('peek');
+    expect(settleSnap(300, 0.49, h)).toBe('half');
+  });
+
+  it('a flick from a stop moves on to the next stop', () => {
+    expect(settleSnap(422, 1, h)).toBe('peek');
+    expect(settleSnap(422, -1, h)).toBe('full');
   });
 
   it('a flick past the end stays at the end', () => {

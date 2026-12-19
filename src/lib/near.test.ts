@@ -1,4 +1,4 @@
-import { blockedNote, formatMiles, milesText, nearWhat, origin, roundPoint, rowLabel, widerThan, withoutShown, type NearRow } from './near';
+import { blockedNote, formatMiles, FROM_LABEL, milesText, nearWhat, origin, roundPoint, rowLabel, widerThan, withoutShown, type NearRow } from './near';
 
 const row = (id: string, over: Partial<NearRow> = {}): NearRow => ({
   id, slug: id, title: id, lng: 0, lat: 0, lit_state: 'unknown', confirmed: true, like_count: 0, thumb: null, meters: 1000, ...over,
@@ -21,6 +21,10 @@ describe('formatMiles', () => {
     expect(formatMiles(100)).toBe('Under 0.1 mi');
     expect(formatMiles(0)).toBe('Under 0.1 mi');
   });
+  it('shows exactly a tenth and exactly 10 miles as they are', () => {
+    expect(formatMiles(160.9344)).toBe('0.1 mi');
+    expect(formatMiles(16093.44)).toBe('10 mi');
+  });
 });
 
 describe('nearWhat', () => {
@@ -29,6 +33,16 @@ describe('nearWhat', () => {
     expect(nearWhat('home')).toBe('near your home');
     expect(nearWhat('center')).toBe('near the map center');
     expect(nearWhat('place', 'Edina')).toBe('near Edina');
+  });
+  it('says near you for a searched place with no name, and ignores a name for any other point', () => {
+    expect(nearWhat('place')).toBe('near you');
+    expect(nearWhat('me', 'Edina')).toBe('near you');
+  });
+});
+
+describe('FROM_LABEL', () => {
+  it('names each point the lists can measure from', () => {
+    expect(FROM_LABEL).toEqual({ me: 'My location', home: 'Home', center: 'Map center', place: 'Searched place' });
   });
 });
 

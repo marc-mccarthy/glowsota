@@ -1,5 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { reportError } from '@/lib/telemetry';
+
 import { loadPush, NO_PUSH, type PushDevice, PushRefused, pushUrl, savePush, SIGN_OUT_WAIT_MS, signOut, withTimeout } from './push';
 
 jest.mock('@/lib/telemetry', () => ({ reportError: jest.fn() }));
@@ -70,7 +72,7 @@ describe('pushUrl', () => {
   });
 
   it('opens nothing else', () => {
-    for (const data of [null, undefined, {}, { url: 7 }, { url: 'https://evil.example/d/x' }, { url: '//evil.example' }, { url: '/admin' }, { url: '/d/x/../../admin' }, { url: '/d/x?next=//evil' }]) {
+    for (const data of [null, undefined, {}, { url: 7 }, { url: 'https://evil.example/d/x' }, { url: '//evil.example' }, { url: '/admin' }, { url: '/d/x/../../admin' }, { url: '/d/x?next=//evil' }, { url: ['/d/x'] }]) {
       expect(pushUrl(data)).toBeNull();
     }
   });
@@ -93,11 +95,20 @@ describe('signOut', () => {
   });
 
   it('still signs out when the alerts could not be switched off', async () => {
+    const calls: string[] = [];
     const m = setup('ExponentPushToken[a]');
-    const a = auth(m, []);
-    m.rpc.mockResolvedValue({ data: null, error: { message: 'offline' } });
+    const a = auth(m, calls);
+    m.rpc.mockImplementation(async () => (calls.push('set_push'), { data: null, error: { message: 'offline' } }));
     await signOut(m.device, a.client);
-    expect(a.out).toHaveBeenCalled();
+    expect(calls).toEqual(['set_push', 'signOut']);
+    expect(reportError).toHaveBeenCalledWith({ message: 'offline' });
+  });
+
+  it('passes a sign-out error on', async () => {
+    const m = setup('ExponentPushToken[a]');
+    const failure = { message: 'down' };
+    const client = { rpc: m.rpc, auth: { signOut: jest.fn().mockResolvedValue({ error: failure }) } } as unknown as SupabaseClient;
+    await expect(signOut(m.device, client)).rejects.toBe(failure);
   });
 });
 
@@ -107,17 +118,21 @@ describe('a phone with no signal', () => {
 
   it('withTimeout fails work that never answers, and passes on work that does', async () => {
     await expect(withTimeout(Promise.resolve(7), 50)).resolves.toBe(7);
+    expect(jest.getTimerCount()).toBe(0);
     const stuck = withTimeout(new Promise(() => {}), 50);
     jest.advanceTimersByTime(50);
     await expect(stuck).rejects.toThrow('No answer after 50 ms');
+    expect(jest.getTimerCount()).toBe(0);
   });
 
   it('still signs out when the phone never answers with its token', async () => {
     const out = jest.fn().mockResolvedValue({ error: null });
+    const rpc = jest.fn();
     const device: PushDevice = { platform: 'ios', token: () => new Promise(() => {}) };
-    const done = signOut(device, { rpc: jest.fn(), auth: { signOut: out } } as unknown as SupabaseClient);
+    const done = signOut(device, { rpc, auth: { signOut: out } } as unknown as SupabaseClient);
     await jest.advanceTimersByTimeAsync(SIGN_OUT_WAIT_MS);
     await done;
-    expect(out).toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+    expect(out).toHaveBeenCalledTimes(1);
   });
 });

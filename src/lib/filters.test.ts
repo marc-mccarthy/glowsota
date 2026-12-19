@@ -1,4 +1,4 @@
-import { activeCount, filterArgs, formatFilters, isOn, NO_FILTERS, parseFilters, seasonLabel, toggle, toggleTag } from './filters';
+import { activeCount, CHIPS, filterArgs, formatFilters, isOn, NO_FILTERS, parseFilters, SEASONS, seasonLabel, toggle, toggleTag } from './filters';
 
 describe('filters in the URL', () => {
   it('reads seasons, flags and tags, and ignores unknown words', () => {
@@ -16,6 +16,10 @@ describe('filters in the URL', () => {
     expect(parseFilters(['free'])).toEqual({ ...NO_FILTERS, tags: ['free'] });
   });
 
+  it('reads words with spaces around them', () => {
+    expect(parseFilters(' halloween , lit ,free ')).toEqual({ season: 'halloween', flags: ['lit'], tags: ['free'] });
+  });
+
   it('writes one fixed order, leaves Christmas out, and reads back the same', () => {
     const f = { season: 'easter' as const, flags: ['owner' as const, 'lit' as const], tags: ['free', 'contest'] };
     expect(formatFilters(f)).toBe('easter,lit,owner,free,contest');
@@ -25,11 +29,40 @@ describe('filters in the URL', () => {
 });
 
 describe('chips', () => {
+  it('names every season and chip, in the order they show', () => {
+    expect(SEASONS).toEqual([
+      { key: 'christmas', label: 'Christmas' },
+      { key: 'halloween', label: 'Halloween' },
+      { key: 'easter', label: 'Easter' },
+      { key: 'july4', label: 'Fourth of July' },
+    ]);
+    expect(CHIPS).toEqual([
+      { key: 'lit', label: 'Lit tonight', kind: 'flag' },
+      { key: 'top', label: 'Top rated', kind: 'flag' },
+      { key: 'drive_by', label: 'Drive-by', kind: 'tag' },
+      { key: 'walk_through', label: 'Walk-through', kind: 'tag' },
+      { key: 'music_sync', label: 'Synced to music', kind: 'tag' },
+      { key: 'photo_spot', label: 'Photo spot', kind: 'tag' },
+      { key: 'free', label: 'Free', kind: 'tag' },
+      { key: 'ticketed', label: 'Ticketed', kind: 'tag' },
+      { key: 'photos', label: 'Has photos', kind: 'flag' },
+      { key: 'new', label: 'New this week', kind: 'flag' },
+      { key: 'owner', label: 'Owner-listed', kind: 'flag' },
+      { key: 'contest', label: 'City contest', kind: 'tag' },
+      { key: 'accessible', label: 'Accessible', kind: 'tag' },
+    ]);
+  });
+
   it('toggles flags and tags on and off', () => {
     const on = toggle(toggle(NO_FILTERS, 'lit'), 'drive_by');
     expect(isOn(on, 'lit') && isOn(on, 'drive_by')).toBe(true);
     const off = toggle(toggle(on, 'lit'), 'drive_by');
     expect(off).toEqual(NO_FILTERS);
+    expect(isOn(NO_FILTERS, 'lit')).toBe(false);
+  });
+
+  it('turns one flag off and leaves the others on', () => {
+    expect(toggle({ ...NO_FILTERS, flags: ['lit', 'top'] }, 'lit').flags).toEqual(['top']);
   });
 
   it('keeps one of drive-by and walk-through, and one of free and ticketed', () => {

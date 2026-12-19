@@ -46,8 +46,8 @@ test('pageFor knows the home, display, city and tour links, the other app screen
   assert.deepEqual(pageFor('/mn/st-paul'), { kind: 'city', rpc: 'city_page', args: { p_state: 'mn', p_city: 'st-paul' } });
   const id = '0f8fad5b-d9cb-469f-a165-70867728950e';
   assert.deepEqual(pageFor(`/tour/${id}`), { kind: 'tour', rpc: 'tour_detail', args: { p_id: id } });
-  for (const path of ['/about', '/tour/not-an-id', '/u/someone', '/add']) assert.equal(pageFor(path), null, path);
-  for (const path of ['/u/someone/x', '/d/a/b', '/tours/x', '/d/%E0%A4%A', '/xyz']) assert.deepEqual(pageFor(path), { kind: 'missing' }, path);
+  for (const path of ['/about', '/u/someone', '/add']) assert.equal(pageFor(path), null, path);
+  for (const path of ['/tour/not-an-id', '/u/someone/x', '/d/a/b', '/tours/x', '/d/%E0%A4%A', '/xyz']) assert.deepEqual(pageFor(path), { kind: 'missing' }, path);
 });
 
 test('a live display link gets its title, words, first approved photo and link, escaped', async () => {

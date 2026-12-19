@@ -66,14 +66,13 @@ export function filePins(rows: PinRow[], box: Box, filters: Filters, now: number
  * state when newer still. Lit tonight filters after both, and the count is capped.
  */
 export function livePins(pins: Pin[], pinsAt: number, status: StatusFile | undefined, fresh: Record<string, Fresh>, litOnly: boolean): Pin[] {
-  const lit = status && status.at > pinsAt ? new Set(status.lit) : null;
-  const dark = status && status.at > pinsAt ? new Set(status.dark) : null;
-  const newest = Math.max(pinsAt, lit ? status!.at : 0);
+  const news = status && status.at > pinsAt ? { at: status.at, lit: new Set(status.lit), dark: new Set(status.dark) } : null;
+  const newest = Math.max(pinsAt, news ? news.at : 0);
   const out: Pin[] = [];
   for (const pin of pins) {
     let next = pin;
-    if (lit && dark) {
-      const state: LitState = lit.has(pin.id) ? 'lit' : dark.has(pin.id) ? 'dark' : 'unknown';
+    if (news) {
+      const state: LitState = news.lit.has(pin.id) ? 'lit' : news.dark.has(pin.id) ? 'dark' : 'unknown';
       // Lit tonight means seen this season, so the pin is no longer faded.
       if (state !== pin.lit_state) next = { ...next, lit_state: state, confirmed: pin.confirmed || state === 'lit' };
     }

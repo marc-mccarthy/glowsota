@@ -1,11 +1,12 @@
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 
+import { act, renderHook } from '@testing-library/react-native';
 import * as Linking from 'expo-linking';
-import { Platform } from 'react-native';
+import { Alert, Platform } from 'react-native';
 
-import { linkCode, sendSignInLink, signInFromLink, signInRedirect } from './signin';
+import { linkCode, sendSignInLink, signInFromLink, signInRedirect, useSignInLinks } from './signin';
 
-jest.mock('expo-linking', () => ({ ...jest.requireActual('expo-linking'), createURL: jest.fn() }));
+jest.mock('expo-linking', () => ({ ...jest.requireActual('expo-linking'), createURL: jest.fn(), useLinkingURL: jest.fn() }));
 
 const GUEST = { user: { id: 'guest', is_anonymous: true } } as unknown as Session;
 const MEMBER = { user: { id: 'me', is_anonymous: false } } as unknown as Session;
@@ -28,6 +29,7 @@ it('a signed-out person gets a sign-in link with the robot check token', async (
   await sendSignInLink('a@b.co', 'https://x/d/1', null, m.c, async () => 'tok');
   expect(m.auth.signInWithOtp).toHaveBeenCalledWith({ email: 'a@b.co', options: { emailRedirectTo: 'https://x/d/1', captchaToken: 'tok' } });
   expect(m.auth.updateUser).not.toHaveBeenCalled();
+  expect(m.from).not.toHaveBeenCalled();
 });
 
 it('a guest keeps their account and stars: the email is added to it', async () => {
@@ -40,10 +42,16 @@ it('a guest keeps their account and stars: the email is added to it', async () =
 
 it('a guest whose email already has an account drops the guest stars, then signs in to it', async () => {
   const m = client({ code: 'email_exists', message: 'A user with this email address has already been registered' });
-  await sendSignInLink('a@b.co', undefined, GUEST, m.c, async () => undefined);
+  await sendSignInLink('a@b.co', undefined, GUEST, m.c, async () => 'tok');
   expect(m.from).toHaveBeenCalledWith('likes');
   expect(m.eq).toHaveBeenCalledWith('user_id', 'guest');
-  expect(m.auth.signInWithOtp).toHaveBeenCalled();
+  expect(m.auth.signInWithOtp).toHaveBeenCalledWith({ email: 'a@b.co', options: { emailRedirectTo: undefined, captchaToken: 'tok' } });
+});
+
+it('says so when the guest stars could not be dropped', async () => {
+  const m = client({ code: 'email_exists', message: 'exists' });
+  m.eq.mockResolvedValue({ error: { code: '42501', message: 'denied' } });
+  await expect(sendSignInLink('a@b.co', undefined, GUEST, m.c, async () => 'tok')).rejects.toEqual({ code: '42501', message: 'denied' });
 });
 
 it('a guest keeps their stars when the link could not be sent', async () => {
@@ -61,15 +69,22 @@ it('other failures are passed on and send nothing', async () => {
 
 it('an email account just gets a new link', async () => {
   const m = client();
-  await sendSignInLink('a@b.co', undefined, MEMBER, m.c, async () => undefined);
+  await sendSignInLink('a@b.co', 'https://x/me', MEMBER, m.c, async () => 'tok');
   expect(m.auth.updateUser).not.toHaveBeenCalled();
-  expect(m.auth.signInWithOtp).toHaveBeenCalled();
+  expect(m.auth.signInWithOtp).toHaveBeenCalledWith({ email: 'a@b.co', options: { emailRedirectTo: 'https://x/me', captchaToken: 'tok' } });
 });
 
 describe('linkCode', () => {
   it('reads the one-time code a sign-in link carries after ?', () => {
     expect(linkCode('litandfound-dev:///d/1?code=abc-123')).toEqual({ code: 'abc-123' });
     expect(linkCode('litandfound:///?next=1&code=abc#photos')).toEqual({ code: 'abc' });
+    expect(linkCode('?code=abc')).toEqual({ code: 'abc' });
+  });
+
+  it('reads the short error of a link that has no description, after ? or after #', () => {
+    expect(linkCode('litandfound:///?error=access_denied')).toEqual({ error: 'access_denied' });
+    expect(linkCode('litandfound:///#error=access_denied')).toEqual({ error: 'access_denied' });
+    expect(linkCode('#error=access_denied')).toEqual({ error: 'access_denied' });
   });
 
   it('reads the error of an expired link, after ? or after #', () => {
@@ -83,6 +98,9 @@ describe('linkCode', () => {
     expect(linkCode('litandfound:///d/1#photos')).toBeNull();
     expect(linkCode('litandfound:///#access_token=a&refresh_token=r&type=magiclink')).toBeNull();
     expect(linkCode('litandfound:///#code=abc')).toBeNull();
+    expect(linkCode('#photos?code=abc')).toBeNull();
+    expect(linkCode('code=abc')).toBeNull();
+    expect(linkCode('error=access_denied')).toBeNull();
   });
 });
 
@@ -142,5 +160,55 @@ describe('signInRedirect', () => {
     jest.mocked(Linking.createURL).mockReturnValue('litandfound:///d/maple-street-lights');
     expect(signInRedirect('/d/maple-street-lights')).toBe('litandfound:///d/maple-street-lights');
     expect(Linking.createURL).toHaveBeenCalledWith('/d/maple-street-lights');
+  });
+});
+
+describe('useSignInLinks', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  function linkClient(error: object | null) {
+    const exchange = jest.fn().mockResolvedValue({ data: {}, error });
+    return { exchange, c: { auth: { exchangeCodeForSession: exchange } } as unknown as SupabaseClient };
+  }
+
+  it('signs in from a link that opened the app', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    jest.mocked(Linking.useLinkingURL).mockReturnValue('litandfound:///d/1?code=hook-ok');
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const { exchange, c } = linkClient(null);
+    await renderHook(() => useSignInLinks(c));
+    await act(async () => {});
+    expect(exchange).toHaveBeenCalledWith('hook-ok');
+    expect(alert).not.toHaveBeenCalled();
+  });
+
+  it('says why a link could not sign the person in', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    jest.mocked(Linking.useLinkingURL).mockReturnValue('litandfound:///?code=hook-other-phone');
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const { c } = linkClient({ message: 'code verifier missing' });
+    await renderHook(() => useSignInLinks(c));
+    await act(async () => {});
+    expect(alert).toHaveBeenCalledWith('Could not sign in', 'Open the link on the phone that asked for it, or ask for a new sign-in link.');
+  });
+
+  it('signs in again from a newer link while the app stays open', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    jest.mocked(Linking.useLinkingURL).mockReturnValue('litandfound:///?code=hook-first');
+    const { exchange, c } = linkClient(null);
+    const { rerender } = await renderHook(() => useSignInLinks(c));
+    await act(async () => {});
+    jest.mocked(Linking.useLinkingURL).mockReturnValue('litandfound:///?code=hook-second');
+    await rerender({});
+    await act(async () => {});
+    expect(exchange.mock.calls).toEqual([['hook-first'], ['hook-second']]);
+  });
+
+  it('leaves the website\'s links to the Supabase client', async () => {
+    jest.mocked(Linking.useLinkingURL).mockReturnValue('https://x/?code=hook-web');
+    const { exchange, c } = linkClient(null);
+    await renderHook(() => useSignInLinks(c));
+    await act(async () => {});
+    expect(exchange).not.toHaveBeenCalled();
   });
 });

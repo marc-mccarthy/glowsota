@@ -1,5 +1,6 @@
-import { arrive, awayText, back, checkStop, deviceKind, displayIds, navApps, newTrip, readTrip, skip, stationMap, stationText, usableFix } from '@/lib/drive';
+import { ARRIVE_METERS, arrive, awayText, back, checkStop, type Device, deviceKind, displayIds, navApps, newTrip, readTrip, skip, stationMap, stationText, TRIP_KEY, usableFix } from '@/lib/drive';
 import type { RouteStop } from '@/lib/route';
+import { meters } from '@/lib/router';
 
 const stop = (id: string, kind: RouteStop['kind'], lng: number, lat: number): RouteStop => ({
   kind, id, slug: kind === 'display' ? id : null, title: id, city: 'Edina', lng, lat, displays: 1, lit: 0, popular: 1, lights: 1,
@@ -121,9 +122,97 @@ describe('drive mode', () => {
   });
 });
 
-test('a rough location fix (over 50 m) never moves the card or picks a check-in display', () => {
+test('a location fix counts only when it is 50 m or better, or its accuracy is unknown', () => {
   expect(usableFix(12)).toBe(true);
   expect(usableFix(50)).toBe(true);
   expect(usableFix(400)).toBe(false);
   expect(usableFix(null)).toBe(true);
+});
+
+describe('drive mode edges', () => {
+  // A point 150 m north of the equator, to the last bit: the distance rule's exact edge.
+  const origin = { lng: -93, lat: 0 };
+  const edge = { lng: -93, lat: 0.0013489824088780957 };
+  // Powers of two, so the midpoint is exactly as far from each.
+  const near = { lng: -93, lat: 2 ** -10 };
+  const mid = { lng: -93, lat: 2 ** -11 };
+
+  it('keeps the trip under its own device key', () => {
+    expect(TRIP_KEY).toBe('drive-trip');
+  });
+
+  it('keeps a date night finish name, and leaves it out when there is none', () => {
+    expect(newTrip(STOPS, 'walk', START, START, 'Cocoa Corner')).toEqual({
+      stops: STOPS, travel: 'walk', start: START, finish: START, at: 0, passenger: null, finishName: 'Cocoa Corner',
+    });
+    expect(newTrip(STOPS, 'walk', START, START)).not.toHaveProperty('finishName');
+  });
+
+  it('reads back a walk, and refuses a copy missing its stops list or its place', () => {
+    const walk = newTrip(STOPS, 'walk', START, null);
+    expect(readTrip(JSON.stringify(walk))).toEqual(walk);
+    expect(readTrip(JSON.stringify({ ...walk, stops: 'a' }))).toBeNull();
+    const { at: _, ...noPlace } = walk;
+    expect(readTrip(JSON.stringify(noPlace))).toBeNull();
+  });
+
+  it('a fix of unknown accuracy counts', () => {
+    expect(usableFix(undefined)).toBe(true);
+  });
+
+  it('moves on at exactly 150 m from the next stop', () => {
+    expect(meters(edge, origin)).toBe(ARRIVE_METERS);
+    const trip = newTrip([stop('o', 'display', origin.lng, origin.lat)], 'drive', null, null);
+    expect(arrive(trip, edge).at).toBe(1);
+  });
+
+  it('moves on halfway between the stop just passed and the next', () => {
+    const trip = { ...newTrip([stop('p', 'display', origin.lng, origin.lat), stop('n', 'display', near.lng, near.lat)], 'drive', null, null), at: 1 };
+    expect(arrive(trip, mid).at).toBe(2);
+  });
+
+  it('checks in to a display exactly 150 m away, and to the first of two equally near', () => {
+    expect(checkStop(newTrip([stop('o', 'display', origin.lng, origin.lat)], 'drive', null, null), edge)?.id).toBe('o');
+    const two = newTrip([stop('p', 'display', origin.lng, origin.lat), stop('n', 'display', near.lng, near.lat)], 'drive', null, null);
+    expect(checkStop(two, mid)?.id).toBe('p');
+  });
+
+  it('never shows a station for a street', () => {
+    expect(stationText({ ...newTrip(STOPS, 'drive', null, null), stations: { s: '99.1' } }, STOPS[1])).toBeNull();
+  });
+
+  it('links Google Maps walking directions on foot', () => {
+    expect(navApps(STOPS[0], 'walk', 'computer')[0].url).toBe('https://www.google.com/maps/dir/?api=1&destination=44.970000%2C-93.200000&travelmode=walking');
+  });
+
+  it('a Mac with one touch point is a computer, and a mobile browser that is not Android or Apple counts as Android', () => {
+    expect(deviceKind('web', 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15', 1)).toBe('computer');
+    expect(deviceKind('web', 'Mozilla/5.0 (Mobile; rv:48.0) Gecko/48.0 Firefox/48.0 KAIOS/2.5')).toBe('android');
+  });
+});
+
+describe('this device', () => {
+  const real = Object.getOwnPropertyDescriptor(globalThis, 'navigator')!;
+  afterEach(() => {
+    Object.defineProperty(globalThis, 'navigator', real);
+  });
+
+  const load = (nav: object | undefined): Device => {
+    Object.defineProperty(globalThis, 'navigator', { value: nav, configurable: true });
+    let device!: Device;
+    jest.isolateModules(() => {
+      device = jest.requireActual('./drive').thisDevice;
+    });
+    return device;
+  };
+
+  it('reads the browser, including an iPad that says Macintosh with touch', () => {
+    expect(load({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)', maxTouchPoints: 5 })).toBe('apple');
+    expect(load({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15', maxTouchPoints: 5 })).toBe('apple');
+    expect(load({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15' })).toBe('computer');
+  });
+
+  it('is a computer when there is no browser to read', () => {
+    expect(load(undefined)).toBe('computer');
+  });
 });

@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { Share } from 'react-native';
 
-import { commentNoteSpot, directionsUrl, displayLink, fmText, litLine, noteSpot, shareLink, shareNav, siteOrigin, stepPhoto, swipeStep, toggleSave } from './display';
+import { commentNoteSpot, directionsUrl, type NoteSpot, displayLink, fmText, litLine, noteSpot, shareLink, shareNav, siteOrigin, stepPhoto, swipeStep, toggleSave } from './display';
 import { SITE } from './outside';
 
 const NOW = new Date('2026-12-09T21:00:00-06:00').getTime();
@@ -12,6 +12,14 @@ describe('litLine', () => {
     expect(litLine('lit', minutesAgo(0.5), NOW)).toBe('Lit tonight · seen just now');
     expect(litLine('lit', minutesAgo(25), NOW)).toBe('Lit tonight · seen 25 min ago');
     expect(litLine('lit', minutesAgo(190), NOW)).toBe('Lit tonight · seen 3 h ago');
+  });
+  it('turns minutes into hours from the hour on', () => {
+    expect(litLine('lit', minutesAgo(1), NOW)).toBe('Lit tonight · seen 1 min ago');
+    expect(litLine('lit', minutesAgo(59), NOW)).toBe('Lit tonight · seen 59 min ago');
+    expect(litLine('lit', minutesAgo(60), NOW)).toBe('Lit tonight · seen 1 h ago');
+  });
+  it('says lit tonight without a time when no check-in time is known', () => {
+    expect(litLine('lit', null, NOW)).toBe('Lit tonight');
   });
   it('says dark when it was reported dark', () => {
     expect(litLine('dark', minutesAgo(25), NOW)).toBe('Reported dark tonight');
@@ -33,6 +41,9 @@ describe('fmText', () => {
     expect(fmText('99.1')).toBe('Tune to 99.1 FM');
     expect(fmText(' 88.5 fm ')).toBe('Tune to 88.5 FM');
     expect(fmText('101.3 FM')).toBe('Tune to 101.3 FM');
+    expect(fmText('88.5fm')).toBe('Tune to 88.5 FM');
+    expect(fmText('88.5  FM')).toBe('Tune to 88.5 FM');
+    expect(fmText('KFMX 99.1')).toBe('Tune to KFMX 99.1 FM');
   });
   it('shows nothing without a station', () => {
     expect(fmText(null)).toBeNull();
@@ -53,11 +64,13 @@ describe('swipeStep', () => {
   it('moves to the next photo on a swipe left and back on a swipe right', () => {
     expect(swipeStep(-80, 10)).toBe(1);
     expect(swipeStep(80, -10)).toBe(-1);
+    expect(swipeStep(-50, 0)).toBe(1);
   });
 
   it('ignores a short drag and a mostly up-and-down one', () => {
     expect(swipeStep(-30, 0)).toBe(0);
     expect(swipeStep(-80, 120)).toBe(0);
+    expect(swipeStep(-80, 80)).toBe(0);
   });
 });
 
@@ -105,6 +118,9 @@ describe('sharing from the apps', () => {
   it('links to the page it is on in a browser', () => {
     expect(siteOrigin('web')).toBe(globalThis.location.origin);
   });
+  it('uses the browser share sheet in a browser', () => {
+    expect(shareNav('web')).toBe(navigator);
+  });
   it('opens the phone share sheet with the link as the message', async () => {
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: Share.sharedAction, activityType: undefined });
     const item = { title: 'Maple Street Lights', url: `${SITE}/d/maple` };
@@ -130,6 +146,7 @@ describe('toggleSave', () => {
   it('removes a saved display', async () => {
     const m = client();
     await toggleSave('d1', 'u1', true, m.c);
+    expect(m.from).toHaveBeenCalledWith('saves');
     expect(m.match).toHaveBeenCalledWith({ display_id: 'd1', user_id: 'u1' });
   });
   it('counts a save already there as done, and raises other errors', async () => {
@@ -150,6 +167,10 @@ describe('noteSpot', () => {
     expect(noteSpot('photo-report')).toBe('photo');
     expect(['photo', 'follow', 'claim', 'report'].map(noteSpot)).toEqual(['photo', 'follow', 'claim', 'report']);
   });
+  it('keeps the message by the buttons for an action that only looks like a comment one', () => {
+    expect(noteSpot('undelete-c1')).toBe('actions');
+    expect(noteSpot('delete-c1\nx')).toBe('actions');
+  });
 });
 
 describe('commentNoteSpot', () => {
@@ -164,5 +185,7 @@ describe('commentNoteSpot', () => {
   it('leaves other spots alone', () => {
     expect(commentNoteSpot('follow', [])).toBe('follow');
     expect(commentNoteSpot('comment', [])).toBe('comment');
+    expect(commentNoteSpot('xcomment-c1' as NoteSpot, [])).toBe('xcomment-c1');
+    expect(commentNoteSpot('comment-c1\nx', [])).toBe('comment-c1\nx');
   });
 });

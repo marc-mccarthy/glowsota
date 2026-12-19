@@ -94,7 +94,7 @@ describe('lights times', () => {
 
   it('throws when the database refuses', async () => {
     const { db } = client({ error: { message: 'owners only' } });
-    await expect(setLightsTimes(db, 'd1', '17:00', null)).rejects.toThrow();
+    await expect(setLightsTimes(db, 'd1', '17:00', null)).rejects.toThrow('owners only');
   });
 });
 

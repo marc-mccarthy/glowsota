@@ -27,7 +27,7 @@ select t('hours over 100 letters are refused',
   refused_with($$ select * from create_display('Long Hours', '', -97.4960, 47.5000, '3 Add St', 'Addville', null, '{}', repeat('x', 101)) $$,
                'Keep the hours under 100 letters'));
 select t('the old owner flag is gone from the function',
-  fails($$ select * from create_display('Old Call', '', -97.4960, 47.5000, '3 Add St', 'Addville', null, '{}', true) $$));
+  not exists (select 1 from pg_proc where proname = 'create_display' and proargtypes[8] = 'boolean'::regtype));
 select * from create_display('Add House Three', '', -97.4940, 47.5000, '4 Add St', 'Addville') \gset
 select * from create_display('Add House Four', '', -97.4920, 47.5000, '5 Add St', 'Addville') \gset
 select * from create_display('Add House Five', '', -97.4900, 47.5000, '6 Add St', 'Addville') \gset

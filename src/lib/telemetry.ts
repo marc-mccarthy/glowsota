@@ -16,7 +16,7 @@ const randomId = () => Array.from({ length: 32 }, () => Math.floor(Math.random()
 /** The first part of a page path: a display, profile, tour or map position never leaves the phone. */
 export function pathOf(page: string): string {
   const path = new URL(page, 'https://x.invalid').pathname;
-  return `/${path.split('/')[1] ?? ''}`;
+  return `/${path.split('/')[1]}`;
 }
 
 /** PostHog's capture API: a random id per visit, no person profile, no IP place lookup. */
@@ -43,7 +43,7 @@ export function frames(stack: string | undefined): Frame[] {
     const m = V8_LINE.exec(line) ?? GECKO_LINE.exec(line);
     if (!m) continue;
     const [, fn, file, lineno, colno] = m;
-    out.push({ filename: file.replace(/[?#].*$/, ''), function: fn || '?', lineno: Number(lineno), colno: Number(colno), in_app: true });
+    out.push({ filename: file.replace(/[?#].*/, ''), function: fn || '?', lineno: Number(lineno), colno: Number(colno), in_app: true });
   }
   return out.reverse();
 }

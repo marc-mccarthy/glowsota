@@ -1,8 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import {
-  carCode, claimHouse, cleanCode, cleanNames, codeSize, dealCards, favoriteChoices, finish, isCode, ITEMS, lastClaimer, lineCount, lines,
-  mark, nameSize, newCode, newHunt, pickedIds, pickFavorite, pictureSize, rareCount, readHunt, starFavorites, undoHouse,
+  carCode, claimHouse, cleanCode, cleanNames, codeSize, dealCards, favoriteChoices, finish, HUNT_KEY, isCode, item, ITEMS, lastClaimer,
+  lineCount, lines, mark, MODES, nameSize, newCode, newHunt, pickedIds, pickFavorite, pictureSize, rareCount, readHunt, starFavorites,
+  undoHouse,
 } from '@/lib/hunt';
 import type { RouteStop } from '@/lib/route';
 
@@ -12,6 +13,49 @@ describe('light hunt', () => {
     expect(new Set(ITEMS.map((i) => i.id)).size).toBe(ITEMS.length);
     expect(new Set(ITEMS.map((i) => i.picture)).size).toBe(ITEMS.length);
     for (const i of ITEMS) expect(i.name && i.picture).toBeTruthy();
+  });
+
+  // The order and the rare marks decide every card, so a change here would deal two cars on different releases different cards.
+  it('keeps the things to spot in one fixed order, with the same ones rare', () => {
+    expect(ITEMS.map((i) => i.id)).toEqual([
+      'snowman', 'nativity', 'music', 'blue', 'grinch', 'tunnel', 'roof-star', 'santa', 'reindeer', 'candy-cane', 'snowflake', 'tree',
+      'presents', 'bell', 'angel', 'gingerbread', 'penguin', 'train', 'elf', 'candles', 'rainbow', 'red', 'white', 'twinkle', 'trunk',
+      'icicles', 'projector', 'nutcracker', 'teddy', 'mailbox', 'car', 'peppermint', 'menorah', 'sleigh', 'stockings', 'roofline',
+      'five-blowups', 'castle', 'path', 'dinosaur',
+    ]);
+    expect(ITEMS.filter((i) => i.rare).map((i) => i.id)).toEqual([
+      'nativity', 'music', 'tunnel', 'train', 'projector', 'nutcracker', 'teddy', 'menorah', 'sleigh', 'five-blowups', 'castle', 'dinosaur',
+    ]);
+  });
+
+  it('finds a thing to spot by its id, and keeps the game under one device key', () => {
+    expect(item('santa')).toEqual({ id: 'santa', name: 'Santa', picture: '🎅' });
+    expect(item('no-such-item')).toBeUndefined();
+    expect(HUNT_KEY).toBe('light-hunt');
+  });
+
+  it('offers the four ways to play, each with a name and what it is', () => {
+    expect(MODES).toEqual([
+      { mode: 'together', name: 'Together', about: 'Everyone shares one card.' },
+      { mode: 'race', name: 'Race', about: 'Each player gets a card. First to a line wins.' },
+      { mode: 'car', name: 'Race another car', about: 'One car reads its code to the other, so both cars play the same cards.' },
+      { mode: 'house', name: "That's my house", about: 'Take turns claiming the next house.' },
+    ]);
+  });
+
+  it('deals the very same cards on every release, so two cars on different versions still match', () => {
+    expect(dealCards('BCDE', 'race', 3, 2)).toEqual([
+      ['white', 'mailbox', 'stockings', 'blue', 'projector', 'tree', 'presents', 'elf', 'teddy'],
+      ['tree', 'roofline', 'music', 'candy-cane', 'castle', 'grinch', 'peppermint', 'car', 'roof-star'],
+    ]);
+  });
+
+  it("draws again when a sibling's card comes out holding the same things as an earlier one", () => {
+    // For code EVFX the 21st card first draws the same 9 things as the 6th.
+    const cards = dealCards('EVFX', 'race', 3, 21);
+    expect(cards[5]).toEqual(['music', 'grinch', 'castle', 'presents', 'red', 'stockings', 'peppermint', 'mailbox', 'twinkle']);
+    expect(cards[20]).toEqual(['penguin', 'car', 'five-blowups', 'twinkle', 'bell', 'rainbow', 'icicles', 'nutcracker', 'snowman']);
+    expect(new Set(cards.map((c) => [...c].sort().join())).size).toBe(21);
   });
 
   it('gives the same cards for the same code on any phone, and different ones for another code', () => {
@@ -44,6 +88,12 @@ describe('light hunt', () => {
     expect(isCode('ABCD5')).toBe(false);
     expect(codeSize('ABCD4')).toBe(4);
     expect(codeSize('ABCD3')).toBe(3);
+    expect(cleanCode('abcd3x')).toBe('ABCD3');
+    expect(cleanCode('abcd4')).toBe('ABCD4');
+    expect(cleanCode('abcd5')).toBe('ABCD');
+    expect(isCode('ABCD3')).toBe(true);
+    expect(isCode('ABCD4')).toBe(true);
+    expect(isCode('ABCD34')).toBe(false);
   });
 
   it('gives every card in a game the same small number of rare things', () => {
@@ -55,16 +105,27 @@ describe('light hunt', () => {
         expect(card.filter((id) => rare.has(id))).toHaveLength(rareCount(size));
       }
     }
+    expect(rareCount(3)).toBe(2);
+    expect(rareCount(4)).toBe(3);
   });
 
   it('keeps 1 to 4 first names, trimmed', () => {
     expect(cleanNames([' Ava ', '', 'Ben', 'Cy', 'Dee', 'Eli'])).toEqual(['Ava', 'Ben', 'Cy', 'Dee']);
+    expect(cleanNames(['  Bartholomew Montgomery '])).toEqual(['Bartholomew Montgome']);
     expect(() => newHunt('race', 3, 'BCDE', ['  '])).toThrow('Add at least one player.');
+  });
+
+  it('starts a game with nothing marked, no winner, no houses and no choices yet', () => {
+    expect(newHunt('together', 3, 'BCDE', ['Ava', 'Ben'])).toEqual({
+      mode: 'together', size: 3, code: 'BCDE', names: ['Ava', 'Ben'], cards: dealCards('BCDE', 'together', 3, 2), marks: [[]],
+      winner: null, turn: 0, houses: [0, 0], favorites: [null, null], choices: [], ended: false,
+    });
   });
 
   it('counts rows, columns and both diagonals as lines', () => {
     expect(lines(3)).toHaveLength(8);
     expect(lines(4)).toHaveLength(10);
+    expect(lines(3)).toEqual([[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]]);
     expect(lineCount([0, 4, 8], 3)).toBe(1);
     expect(lineCount([2, 4, 6], 3)).toBe(1);
     expect(lineCount([0, 1, 3, 4], 3)).toBe(0);
@@ -92,6 +153,26 @@ describe('light hunt', () => {
     // Off the card does nothing.
     expect(mark(h, 0, 9)).toBe(h);
     expect(mark(h, 5, 0)).toBe(h);
+    expect(mark(h, 0, -1)).toBe(h);
+  });
+
+  it('keeps marks in square order whatever order they are tapped in', () => {
+    const h = [10, 2, 15, 5].reduce((g, sq) => mark(g, 0, sq), newHunt('race', 4, 'BCDE', ['Ava']));
+    expect(h.marks[0]).toEqual([2, 5, 10, 15]);
+  });
+
+  it('racing another car names a winner too', () => {
+    const h = [0, 1, 2].reduce((g, sq) => mark(g, 0, sq), newHunt('car', 3, 'BCDE', ['Ava']));
+    expect(h.winner).toBe(0);
+  });
+
+  it('keeps the first winner while other cards mark, even when a later card also has a line', () => {
+    let h = newHunt('race', 3, 'BCDE', ['Ava', 'Ben', 'Cy']);
+    h = [0, 1, 2].reduce((g, sq) => mark(g, 2, sq), h);
+    h = [0, 1, 2].reduce((g, sq) => mark(g, 0, sq), h);
+    expect(h.winner).toBe(2);
+    expect(mark(h, 1, 4).winner).toBe(2);
+    expect(mark(h, 2, 4).winner).toBe(2);
   });
 
   it('Together never names a winner', () => {
@@ -152,6 +233,35 @@ describe('light hunt', () => {
     expect(readHunt(JSON.stringify({ ...h, houses: [] }))).toBeNull();
   });
 
+  it('reads back a kept game of either card size, and of any of the ways to play', () => {
+    const two = newHunt('race', 3, 'BCDE', ['Ava', 'Ben']);
+    expect(readHunt(JSON.stringify(two))).toEqual(two);
+    expect(readHunt(JSON.stringify({ ...two, winner: 0 }))).toEqual({ ...two, winner: 0 });
+    expect(readHunt(JSON.stringify({ ...two, winner: 1 }))).toEqual({ ...two, winner: 1 });
+    const house = newHunt('house', 4, 'BCDE', ['Ava']);
+    expect(readHunt(JSON.stringify(house))).toEqual(house);
+    const { choices: _, ...old } = house;
+    expect(readHunt(JSON.stringify(old))).toEqual({ ...old, choices: [] });
+  });
+
+  it('reads nothing back for a kept game that does not add up', () => {
+    const two = newHunt('race', 3, 'BCDE', ['Ava', 'Ben']);
+    const house = newHunt('house', 3, 'BCDE', ['Ava']);
+    const broken = [
+      { ...two, mode: 'tag' },
+      { ...house, size: 5 },
+      { ...two, names: [], houses: [], favorites: [] },
+      { ...two, cards: [two.cards[0], ['no-such-item', ...two.cards[1].slice(1)]] },
+      { ...two, marks: [[], 'x'] },
+      { ...two, favorites: [null] },
+      { ...two, winner: -1 },
+      { ...two, winner: 2 },
+      { ...two, winner: 0.5 },
+      { ...two, turn: 'Ava' },
+    ];
+    for (const h of broken) expect(readHunt(JSON.stringify(h))).toBeNull();
+  });
+
   it('stars each favorite as the adult, counting a star already there as done', async () => {
     const rows: unknown[] = [];
     const client = {
@@ -181,7 +291,8 @@ describe('nameSize', () => {
   });
 
   it('every item fits its longest word at 320 px, measured at 0.54 of the size per letter', () => {
-    const inner = (288 - 6 * 3) / 4 - 4 - 4;
+    // A 288 px card of 4 squares, 6 px apart, each with 4 px of padding a side: 59.5 px for the name.
+    const inner = 59.5;
     for (const { name } of ITEMS) {
       const longest = Math.max(...name.split(' ').map((w) => w.length));
       expect(longest * 0.54 * nameSize(288, 4, name)).toBeLessThanOrEqual(inner);
@@ -207,6 +318,7 @@ describe('pictureSize', () => {
   it('shrinks the picture on a narrow phone, so it fits above a two-line name', () => {
     expect(pictureSize(288, 4)).toBe(19);
     expect(pictureSize(288, 3)).toBe(34);
+    expect(pictureSize(252, 3)).toBe(28);
   });
 
   it('uses the phone size before the card is measured', () => {

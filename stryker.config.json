@@ -1,0 +1,38 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "jest",
+  "coverageAnalysis": "off",
+  "mutate": [
+    "src/lib/**/*.ts",
+    "!src/lib/**/*.test.ts"
+  ],
+  "reporters": [
+    "clear-text",
+    "progress",
+    "html"
+  ],
+  "htmlReporter": {
+    "fileName": "reports/mutation/index.html"
+  },
+  "tempDirName": ".stryker-tmp",
+  "ignorePatterns": [
+    ".cache",
+    ".claude",
+    ".expo",
+    ".playwright-mcp",
+    ".vscode",
+    ".wrangler",
+    "android",
+    "data",
+    "dist",
+    "dist-e2e",
+    "e2e",
+    "supabase",
+    "test-results",
+    "worker",
+    "reports"
+  ],
+  "plugins": [
+    "@stryker-mutator/jest-runner"
+  ]
+}

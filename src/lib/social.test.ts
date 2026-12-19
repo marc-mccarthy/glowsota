@@ -2,8 +2,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import type { DisplayComment } from './types';
 import {
-  addComment, commentAuthor, deleteComment, handleError, handleProblem, isMadeUpHandle, normalizeHandle, profileHref, reportItem, setBlocked,
-  shownName, threadComments, toggleFollowDisplay, toggleFollowPerson,
+  COMMENT_REPORTS, PERSON_REPORTS, PHOTO_REPORTS, TOUR_REPORTS, addComment, commentAuthor, deleteComment, handleError, handleProblem,
+  isMadeUpHandle, normalizeHandle, profileHref, reportItem, setBlocked, shownName, threadComments, toggleFollowDisplay, toggleFollowPerson,
 } from './social';
 
 const comment = (id: string, created_at: string, reply_to: string | null = null): DisplayComment => ({
@@ -15,6 +15,8 @@ describe('handles', () => {
     expect(isMadeUpHandle('user_0123456789ab')).toBe(true);
     expect(isMadeUpHandle('user_fan')).toBe(false);
     expect(isMadeUpHandle('snowfamily')).toBe(false);
+    expect(isMadeUpHandle('my_user_0123456789ab')).toBe(false);
+    expect(isMadeUpHandle('user_0123456789abc')).toBe(false);
   });
 
   it('names a person by handle, or "A neighbor" while it is made up', () => {
@@ -39,7 +41,8 @@ describe('handles', () => {
     expect(handleProblem('a'.repeat(25))).toMatch(/3 to 24/);
     expect(handleProblem('snow fam')).toMatch(/no spaces/);
     expect(handleProblem('snow-fam')).toMatch(/letters, numbers or _/);
-    expect(handleProblem('user_fan')).toMatch(/user_/);
+    expect(handleProblem('user_fan')).toBe('Choose a name that does not start with user_.');
+    expect(handleProblem('my_user_fan')).toBeNull();
   });
 
   it('explains database errors in plain words', () => {
@@ -63,11 +66,48 @@ describe('threadComments', () => {
     expect(t.map((c) => c.id)).toEqual(['b', 'a']);
     expect(t[1].replies.map((c) => c.id)).toEqual(['r1', 'r2']);
     expect(t[0].replies).toEqual([]);
+    expect(t[1].replies).toEqual([list[2], list[0]]);
+  });
+
+  it('keeps a reply to a reply on its own, without nesting anything under it', () => {
+    const list = [comment('r2', '2026-12-09T05:00:00Z', 'r1'), comment('r1', '2026-12-09T03:00:00Z', 'a'), comment('a', '2026-12-09T02:00:00Z')];
+    const t = threadComments(list);
+    expect(t.map((c) => [c.id, c.replies.map((r) => r.id)])).toEqual([['r2', []], ['a', ['r1']]]);
+  });
+
+  it('nests nothing under a reply whose comment is hidden', () => {
+    const list = [comment('r2', '2026-12-09T05:00:00Z', 'r1'), comment('r1', '2026-12-09T03:00:00Z', 'gone')];
+    const t = threadComments(list);
+    expect(t.map((c) => [c.id, c.replies.map((r) => r.id)])).toEqual([['r2', []], ['r1', []]]);
   });
 
   it('keeps a reply whose comment is hidden', () => {
     const t = threadComments([comment('r', '2026-12-09T05:00:00Z', 'gone'), comment('a', '2026-12-09T02:00:00Z')]);
     expect(t.map((c) => c.id)).toEqual(['r', 'a']);
+  });
+});
+
+describe('report reasons', () => {
+  it('offers the reasons for each kind of report', () => {
+    expect(PERSON_REPORTS).toEqual([
+      { key: 'offensive', label: 'Offensive name or posts' },
+      { key: 'spam', label: 'Spam' },
+      { key: 'safety', label: 'Safety concern' },
+    ]);
+    expect(PHOTO_REPORTS).toEqual([
+      { key: 'safety', label: "Shows people, a car plate or a home's inside" },
+      { key: 'offensive', label: 'Offensive' },
+      { key: 'spam', label: 'Spam' },
+    ]);
+    expect(COMMENT_REPORTS).toEqual([
+      { key: 'offensive', label: 'Offensive' },
+      { key: 'spam', label: 'Spam' },
+      { key: 'safety', label: 'Safety concern' },
+    ]);
+    expect(TOUR_REPORTS).toEqual([
+      { key: 'offensive', label: 'Offensive name' },
+      { key: 'spam', label: 'Spam' },
+    ]);
   });
 });
 
@@ -116,6 +156,7 @@ describe('writes', () => {
     expect(f.from).toHaveBeenCalledWith('display_follows');
     expect(f.table.insert).toHaveBeenCalledWith({ display_id: 'd1', user_id: 'u1' });
     await toggleFollowDisplay('d1', 'u1', true, f.client);
+    expect(f.from.mock.calls).toEqual([['display_follows'], ['display_follows']]);
     expect(f.match).toHaveBeenCalledWith({ display_id: 'd1', user_id: 'u1' });
   });
 
@@ -125,6 +166,7 @@ describe('writes', () => {
     expect(f.from).toHaveBeenCalledWith('user_follows');
     expect(f.table.insert).toHaveBeenCalledWith({ follower_id: 'u1', followed_id: 'p1' });
     await toggleFollowPerson('p1', 'u1', true, f.client);
+    expect(f.from.mock.calls).toEqual([['user_follows'], ['user_follows']]);
     expect(f.match).toHaveBeenCalledWith({ follower_id: 'u1', followed_id: 'p1' });
   });
 
@@ -132,6 +174,10 @@ describe('writes', () => {
     const f = fakeTable();
     f.table.insert.mockResolvedValueOnce({ error: { code: '23505', message: 'duplicate' } });
     await expect(toggleFollowDisplay('d1', 'u1', false, f.client)).resolves.toBeUndefined();
+    f.table.insert.mockResolvedValueOnce({ error: { code: '23505', message: 'duplicate' } });
+    await expect(toggleFollowPerson('p1', 'u1', false, f.client)).resolves.toBeUndefined();
+    f.table.insert.mockResolvedValueOnce({ error: { code: '42501', message: 'new row violates row-level security policy' } });
+    await expect(toggleFollowDisplay('d1', 'u1', false, f.client)).rejects.toThrow('You cannot follow this display.');
     f.table.insert.mockResolvedValueOnce({ error: { code: '42501', message: 'new row violates row-level security policy' } });
     await expect(toggleFollowPerson('p1', 'u1', false, f.client)).rejects.toThrow('You cannot follow this person.');
     f.table.insert.mockResolvedValueOnce({ error: { code: '08006', message: 'connection failure' } });
@@ -144,6 +190,18 @@ describe('writes', () => {
     expect(f.table.upsert).toHaveBeenCalledWith({ blocker_id: 'u1', blocked_id: 'p1' }, { ignoreDuplicates: true });
     await setBlocked('p1', 'u1', false, f.client);
     expect(f.match).toHaveBeenCalledWith({ blocker_id: 'u1', blocked_id: 'p1' });
+    expect(f.from.mock.calls).toEqual([['user_blocks'], ['user_blocks']]);
+  });
+
+  it('raises a failed block, unblock or delete', async () => {
+    const f = fakeTable();
+    const failure = { code: '08006', message: 'connection failure' };
+    f.table.upsert.mockResolvedValueOnce({ error: failure });
+    await expect(setBlocked('p1', 'u1', true, f.client)).rejects.toBe(failure);
+    f.match.mockResolvedValueOnce({ error: failure });
+    await expect(setBlocked('p1', 'u1', false, f.client)).rejects.toBe(failure);
+    f.eq.mockResolvedValueOnce({ error: failure });
+    await expect(deleteComment('c1', f.client)).rejects.toBe(failure);
   });
 
   it('posts a trimmed comment or reply, and deletes one', async () => {
@@ -154,6 +212,7 @@ describe('writes', () => {
     await expect(addComment('d1', 'u1', 'Hi', null, f.client)).rejects.toThrow('You cannot comment on this listing.');
     await deleteComment('c1', f.client);
     expect(f.eq).toHaveBeenCalledWith('id', 'c1');
+    expect(f.from.mock.calls).toEqual([['comments'], ['comments'], ['comments']]);
   });
 
   it('says the hourly comment limit in plain words', async () => {

@@ -43,6 +43,8 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "~1.64.0",
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/jest-runner": "^10.1.1",
     "@testing-library/react-native": "14.1.1",
     "@types/geojson": "7946.0.16",
     "@types/jest": "30.0.0",
@@ -67,11 +69,11 @@
     "deploy:dev": "op run --env-file=app.dev.env --env-file=deploy.env -- node scripts/deploy.mjs dev",
     "deploy:prod": "op run --env-file=app.prod.env --env-file=deploy.env -- node scripts/deploy.mjs prod",
     "test:db": "bash supabase/tests/run.sh",
-    "test:loop": "node --test scripts/ worker/ app.config.test.mjs",
+    "test:node": "node --test scripts/ worker/ app.config.test.mjs",
     "test:app": "TZ=America/Chicago jest",
     "test:e2e": "playwright test",
-    "eas:env": "node scripts/eas-env.mjs",
-    "build-loop": "node scripts/build-loop.mjs"
+    "test:mutate": "TZ=America/Chicago stryker run",
+    "eas:env": "node scripts/eas-env.mjs"
   },
   "jest": {
     "preset": "jest-expo/web",

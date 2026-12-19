@@ -1,7 +1,9 @@
 import type { Place } from './geocoder';
 import { inMetro, looksLikeAddress, searchAll, type Sources } from './search';
+import { supabase } from './supabase';
 
 jest.mock('./supabase', () => ({ supabase: { rpc: jest.fn() } }));
+jest.mock('./geocoder', () => ({ geocoder: { search: jest.fn(async () => []) } }));
 
 const MPLS = { lng: -93.27, lat: 44.98 };
 const DENVER = { lng: -104.99, lat: 39.74 };
@@ -23,6 +25,7 @@ describe('searchAll', () => {
     const s = sources();
     expect(await searchAll('  ed ', MPLS, s)).toEqual({ rows: [], partial: false });
     expect(s.displays).not.toHaveBeenCalled();
+    expect((await searchAll('ede', MPLS, s)).rows).not.toEqual([]);
   });
 
   it('puts names starting with the query first, displays before places, without repeats', async () => {
@@ -33,6 +36,7 @@ describe('searchAll', () => {
     });
     const { rows } = await searchAll('edina', MPLS, s);
     expect(rows.map((r) => r.label)).toEqual(['Edina Glow', 'Edina', 'Lights of Edina', 'West Edina']);
+    expect(rows[1].id).toBe('place:edina|minnesota');
   });
 
   it('shows at most 5 places', async () => {
@@ -43,9 +47,10 @@ describe('searchAll', () => {
 
   it('uses MetroGIS addresses first for an address inside the Twin Cities', async () => {
     const s = sources();
-    const { rows } = await searchAll('123 maple', MPLS, s);
+    const { rows, partial } = await searchAll('123 maple', MPLS, s);
     expect(rows.map((r) => r.label)).toContain('123 Maple St');
     expect(s.geocoder.search).not.toHaveBeenCalled();
+    expect(partial).toBe(false);
   });
 
   it('falls back to the geocoder when MetroGIS has no match', async () => {
@@ -78,7 +83,7 @@ describe('searchAll', () => {
 
   it('uses the geocoder for addresses outside the Twin Cities and for names', async () => {
     const s = sources();
-    await searchAll('123 maple', DENVER, s);
+    expect((await searchAll('123 maple', DENVER, s)).partial).toBe(false);
     await searchAll('maple grove', MPLS, s);
     expect(s.metroAddresses).not.toHaveBeenCalled();
     expect(s.geocoder.search).toHaveBeenCalledTimes(2);
@@ -109,10 +114,71 @@ describe('helpers', () => {
     expect(inMetro(null)).toBe(false);
   });
 
+  it('counts the edges of the Twin Cities box as inside, and just past each edge as outside', () => {
+    const mid = { lng: -93.3, lat: 45 };
+    for (const p of [{ ...mid, lng: -94.1 }, { ...mid, lng: -92.5 }, { ...mid, lat: 44.4 }, { ...mid, lat: 45.5 }]) expect(inMetro(p)).toBe(true);
+    for (const p of [{ ...mid, lng: -94.11 }, { ...mid, lng: -92.49 }, { ...mid, lat: 44.39 }, { ...mid, lat: 45.51 }]) expect(inMetro(p)).toBe(false);
+  });
+
   it('spots a house number followed by a street', () => {
     expect(looksLikeAddress('123 maple')).toBe(true);
     expect(looksLikeAddress('77A Rose')).toBe(true);
     expect(looksLikeAddress('1234')).toBe(false);
     expect(looksLikeAddress('maple 123')).toBe(false);
+  });
+
+  it('needs the house number first and 4 letters, ignoring spaces around', () => {
+    expect(looksLikeAddress('apt 12 maple')).toBe(false);
+    expect(looksLikeAddress('  12 maple')).toBe(true);
+    expect(looksLikeAddress('12  maple')).toBe(true);
+    expect(looksLikeAddress('1 ab')).toBe(true);
+    expect(looksLikeAddress('1 a')).toBe(false);
+    expect(looksLikeAddress('1 a   ')).toBe(false);
+  });
+});
+
+describe('searchAll with the database', () => {
+  const rpc = supabase.rpc as jest.Mock;
+
+  function answers(byName: Record<string, { data: unknown; error: unknown }>) {
+    const abort = jest.fn();
+    rpc.mockImplementation((name: string) => {
+      const reply = Promise.resolve(byName[name]);
+      return Object.assign(reply, { abortSignal: (signal: AbortSignal) => (abort(signal), reply) });
+    });
+    return abort;
+  }
+
+  it('asks for displays in the season and addresses near the map, and can be cancelled', async () => {
+    const abort = answers({
+      search_displays: { data: [{ slug: 'maple-glow', title: '123 Maple Glow', city: 'Edina', lng: -93.3, lat: 44.9 }], error: null },
+      search_addresses: { data: [{ full_address: '123 Maple St', city: 'Edina', zip: '55424', lng: -93.31, lat: 44.91 }], error: null },
+    });
+    const signal = new AbortController().signal;
+    const { rows } = await searchAll('123 Maple', MPLS, undefined, signal, 'halloween');
+    expect(rpc).toHaveBeenCalledWith('search_displays', { p_query: '123 Maple', p_lng: MPLS.lng, p_lat: MPLS.lat, p_season: 'halloween' });
+    expect(rpc).toHaveBeenCalledWith('search_addresses', { p_query: '123 Maple', p_lng: MPLS.lng, p_lat: MPLS.lat });
+    expect(abort).toHaveBeenCalledWith(signal);
+    expect(rows).toEqual(expect.arrayContaining([
+      { kind: 'display', id: 'display:maple-glow', slug: 'maple-glow', label: '123 Maple Glow', detail: 'Edina', lng: -93.3, lat: 44.9, zoom: 16 },
+      expect.objectContaining({ kind: 'address', label: '123 Maple St', detail: 'Edina 55424', city: 'Edina', zip: '55424', zoom: 17 }),
+    ]));
+  });
+
+  it('writes an address without a ZIP or town as just what it has', async () => {
+    answers({
+      search_displays: { data: [], error: null },
+      search_addresses: { data: [{ full_address: '12 Elm St', city: null, zip: null, lng: -93.31, lat: 44.91 }, { full_address: '14 Elm St', city: 'Edina', zip: null, lng: -93.31, lat: 44.91 }], error: null },
+    });
+    const { rows } = await searchAll('12 Elm', MPLS);
+    expect(rows).toEqual([
+      { kind: 'address', id: 'address:12 elm st|', label: '12 Elm St', detail: '', city: '', lng: -93.31, lat: 44.91, zoom: 17 },
+      { kind: 'address', id: 'address:14 elm st|edina', label: '14 Elm St', detail: 'Edina', city: 'Edina', lng: -93.31, lat: 44.91, zoom: 17 },
+    ]);
+  });
+
+  it('passes a database failure on when nothing else was found', async () => {
+    answers({ search_displays: { data: null, error: { message: 'down' } } });
+    await expect(searchAll('Candy', null)).rejects.toMatchObject({ message: 'down' });
   });
 });

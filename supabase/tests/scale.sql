@@ -47,7 +47,7 @@ insert into scale_queries (label, q) values
   ('route: date night, 1 mile', $q$select * from route_stops('{"type":"Point","coordinates":[-93.265,44.977]}', 1609, 'date')$q$),
   ('route: start to finish', $q$select * from route_stops('{"type":"LineString","coordinates":[[-93.47,44.86],[-93.10,44.95],[-92.98,45.02]]}', 3219)$q$);
 
--- These add up every display in a metro, a city or a route area, so they get their own limits (docs/plans/app-build.md).
+-- These add up every display in a metro, a city or a route area, so they get their own limits.
 update scale_queries set limit_ms = 200 where label in ('map: heat, state view', 'map: heat, metro view');
 update scale_queries set limit_ms = 100 where label in ('city: page', 'city: best block');
 update scale_queries set limit_ms = 400 where label like 'route:%' and label <> 'route: date night, 1 mile';

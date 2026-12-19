@@ -1,4 +1,4 @@
-import { halosGeoJSON, haloLabel, type HotStreet, type Neighborhood, type NearStreet, streetLabel, streetName, streetsGeoJSON } from './streets';
+import { HALO_ZOOM, halosGeoJSON, haloLabel, type HotStreet, type Neighborhood, type NearStreet, streetLabel, streetName, streetsGeoJSON } from './streets';
 
 const street = (over: Partial<HotStreet> = {}): HotStreet => ({
   id: 1, name: 'Candy Ln', city: 'Edina', display_count: 5, lit_tonight: 2, glow_score: 9,
@@ -46,6 +46,14 @@ describe('streetsGeoJSON', () => {
     expect(fc.features[0].geometry.type).toBe('LineString');
     expect(fc.features.map((f) => f.properties)).toEqual([{ id: 1, glow: 9, lit: 2 }, { id: 2, glow: 3, lit: 2 }]);
   });
+
+  it('makes a GeoJSON feature collection the map can draw', () => {
+    const s = street();
+    expect(streetsGeoJSON([s])).toEqual({
+      type: 'FeatureCollection',
+      features: [{ type: 'Feature', geometry: s.geom, properties: { id: 1, glow: 9, lit: 2 } }],
+    });
+  });
 });
 
 describe('halosGeoJSON', () => {
@@ -53,5 +61,19 @@ describe('halosGeoJSON', () => {
     const fc = halosGeoJSON([hood()]);
     expect(fc.features[0].geometry.type).toBe('Polygon');
     expect(fc.features[0].properties).toEqual({ id: 'a', label: 'Candy Ln lights\n12 displays' });
+  });
+
+  it('makes a GeoJSON feature collection the map can draw', () => {
+    const h = hood();
+    expect(halosGeoJSON([h])).toEqual({
+      type: 'FeatureCollection',
+      features: [{ type: 'Feature', geometry: h.halo, properties: { id: 'a', label: 'Candy Ln lights\n12 displays' } }],
+    });
+  });
+});
+
+describe('HALO_ZOOM', () => {
+  it('shows halos from the city scale until one zoom past where street lines start', () => {
+    expect(HALO_ZOOM).toEqual({ min: 10, max: 14 });
   });
 });
