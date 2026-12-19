@@ -66,6 +66,32 @@ describe('useLocation', () => {
     jest.useRealTimers();
   });
 
+  it('keeps waiting past the limit once the person has allowed, since the fix itself is still coming', async () => {
+    jest.useFakeTimers();
+    const { calls } = fakeGeolocation();
+    const query = jest.fn().mockResolvedValue({ state: 'granted' });
+    Object.defineProperty(navigator, 'permissions', { value: { query }, configurable: true });
+    const { result } = await renderHook(() => useLocation(true));
+    await act(() => jest.advanceTimersByTimeAsync(21_000));
+    expect(query).toHaveBeenCalledWith({ name: 'geolocation' });
+    expect(result.current.located.state).toBe('asking');
+    await act(() => calls[0].ok({ coords: { longitude: -93.2, latitude: 44.97 } }));
+    expect(result.current.located).toEqual({ state: 'on', point: { lng: -93.2, lat: 44.97 } });
+    Object.defineProperty(navigator, 'permissions', { value: undefined, configurable: true });
+    jest.useRealTimers();
+  });
+
+  it('still stops waiting while the prompt is unanswered', async () => {
+    jest.useFakeTimers();
+    fakeGeolocation();
+    Object.defineProperty(navigator, 'permissions', { value: { query: jest.fn().mockResolvedValue({ state: 'prompt' }) }, configurable: true });
+    const { result } = await renderHook(() => useLocation(true));
+    await act(() => jest.advanceTimersByTimeAsync(21_000));
+    expect(result.current.located).toEqual({ state: 'refused', point: null });
+    Object.defineProperty(navigator, 'permissions', { value: undefined, configurable: true });
+    jest.useRealTimers();
+  });
+
   it('counts a browser without location as refused', async () => {
     const { result } = await renderHook(() => useLocation(true));
     expect(result.current.located.state).toBe('refused');

@@ -22,7 +22,11 @@ export function useLocation(auto: boolean) {
 
   const request = useCallback(() => {
     // A browser prompt closed by clicking away may never answer, which would leave "asking" for good.
-    const giveUp = setTimeout(() => setLocated((now) => (now.state === 'asking' ? { state: 'refused', point: null } : now)), ASK_LIMIT_MS);
+    const giveUp = setTimeout(() => {
+      void browserAllowed().then((allowed) => {
+        if (!allowed) setLocated((now) => (now.state === 'asking' ? { state: 'refused', point: null } : now));
+      });
+    }, ASK_LIMIT_MS);
     readPoint().then(
       (point) => setLocated(point ? { state: 'on', point } : { state: 'refused', point: null }),
       () => setLocated({ state: 'refused', point: null }),
@@ -64,6 +68,16 @@ function readPoint(): Promise<LngLat | null> {
       { enableHighAccuracy: false, maximumAge: 60_000, timeout: 15_000 },
     ),
   );
+}
+
+/** A yes already given means only the fix is pending, and the browser's own 15 s limit ends that wait. */
+function browserAllowed(): Promise<boolean> {
+  if (Platform.OS !== 'web' || !navigator.permissions) return Promise.resolve(false);
+  return navigator.permissions
+    .query({ name: 'geolocation' })
+    .then((status) => status.state === 'granted')
+    // Browsers that cannot report it keep the old rule: stop waiting.
+    .catch(() => false);
 }
 
 function canLocate() {

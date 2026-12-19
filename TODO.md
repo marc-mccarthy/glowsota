@@ -25,9 +25,6 @@ was checked. Delete an item in the same commit that finishes it.
   `EXPO_PUBLIC_SUPABASE_URL` passes the project check, and a future PROD custom domain would slip
   past the ref match. Refuse it once EAS env vars exist (whether they are set was not checked).
   Checked: the code.
-- [ ] Location: the 20-second give-up (`ASK_LIMIT_MS`, `src/lib/location.ts`) also counts the time
-  a person takes to answer the prompt, so a slow Allow can flash "Location is off". A browser
-  cannot tell a slow answer from a closed prompt. Checked: the code.
 
 ### Phone apps (confirm on a phone or emulator first)
 
