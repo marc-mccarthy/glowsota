@@ -85,10 +85,6 @@ was checked. Delete an item in the same commit that finishes it.
 - [ ] Read the remaining unit test files for weak checks, as was done (and fixed) for push,
   account, signin, route, hunt and social: a check that passes whatever the code sends, or an expected
   value rebuilt from the code's own formula.
-- [ ] Raise unit coverage where it is low: `telemetry.ts` 75% of lines, `search.ts` 78%, `tonight.ts`
-  82%, `signin.ts` 84% (`jest --coverage`). StrykerJS also
-  shows `theme.ts` and `mapLayers.ts` low, but nearly all of that is style values. Check a file with
-  `pnpm test:mutate --mutate src/lib/<file>.ts`.
 
 ## Owner checklist
 

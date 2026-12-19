@@ -1,5 +1,7 @@
+import { act, renderHook } from '@testing-library/react-native';
+
 import { routeRequest, type PlannedRoute, type RouteRequest } from '@/lib/route';
-import { asTonight, clock, coldLine, emptyLine, isCold, isEvening, leaveNote, followCenter, nightOf, tonightLine, tonightRequest, tonightSettings } from '@/lib/tonight';
+import { asTonight, clock, coldLine, emptyLine, isCold, isEvening, leaveNote, followCenter, nightOf, tonightLine, tonightRequest, tonightSettings, useEvening } from '@/lib/tonight';
 
 const route = (seconds: number, displays: number): PlannedRoute => ({
   stops: [], seconds, meters: 1, line: { type: 'LineString', coordinates: [] }, displays, lit: 0, estimated: false,
@@ -93,5 +95,24 @@ describe('tonight', () => {
     expect(followCenter(start, { lng: -93.184, lat: 44.97 })).toBe(start);
     // About 1.6 miles east: plan around the new center.
     expect(followCenter(start, { lng: -93.167, lat: 44.97 })).toEqual({ lng: -93.167, lat: 44.97 });
+  });
+});
+
+describe('useEvening', () => {
+  afterEach(() => jest.useRealTimers());
+
+  it('turns on at 4 p.m. and off at midnight by itself, for a map left open', async () => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 20, 15, 59, 0) });
+    const { result, unmount } = await renderHook(() => useEvening());
+    expect(result.current).toBe(false);
+    await act(async () => jest.advanceTimersByTime(59_000));
+    expect(result.current).toBe(false);
+    await act(async () => jest.advanceTimersByTime(1_100));
+    expect(result.current).toBe(true);
+    await act(async () => jest.advanceTimersByTime(8 * 3600_000 - 1_000));
+    expect(result.current).toBe(true);
+    await act(async () => jest.advanceTimersByTime(1_000));
+    expect(result.current).toBe(false);
+    await unmount();
   });
 });

@@ -1,7 +1,9 @@
 import type { Place } from './geocoder';
 import { inMetro, looksLikeAddress, searchAll, type Sources } from './search';
+import { supabase } from './supabase';
 
 jest.mock('./supabase', () => ({ supabase: { rpc: jest.fn() } }));
+jest.mock('./geocoder', () => ({ geocoder: { search: jest.fn(async () => []) } }));
 
 const MPLS = { lng: -93.27, lat: 44.98 };
 const DENVER = { lng: -104.99, lat: 39.74 };
@@ -114,5 +116,39 @@ describe('helpers', () => {
     expect(looksLikeAddress('77A Rose')).toBe(true);
     expect(looksLikeAddress('1234')).toBe(false);
     expect(looksLikeAddress('maple 123')).toBe(false);
+  });
+});
+
+describe('searchAll with the database', () => {
+  const rpc = supabase.rpc as jest.Mock;
+
+  function answers(byName: Record<string, { data: unknown; error: unknown }>) {
+    const abort = jest.fn();
+    rpc.mockImplementation((name: string) => {
+      const reply = Promise.resolve(byName[name]);
+      return Object.assign(reply, { abortSignal: (signal: AbortSignal) => (abort(signal), reply) });
+    });
+    return abort;
+  }
+
+  it('asks for displays in the season and addresses near the map, and can be cancelled', async () => {
+    const abort = answers({
+      search_displays: { data: [{ slug: 'maple-glow', title: '123 Maple Glow', city: 'Edina', lng: -93.3, lat: 44.9 }], error: null },
+      search_addresses: { data: [{ full_address: '123 Maple St', city: 'Edina', zip: '55424', lng: -93.31, lat: 44.91 }], error: null },
+    });
+    const signal = new AbortController().signal;
+    const { rows } = await searchAll('123 Maple', MPLS, undefined, signal, 'halloween');
+    expect(rpc).toHaveBeenCalledWith('search_displays', { p_query: '123 Maple', p_lng: MPLS.lng, p_lat: MPLS.lat, p_season: 'halloween' });
+    expect(rpc).toHaveBeenCalledWith('search_addresses', { p_query: '123 Maple', p_lng: MPLS.lng, p_lat: MPLS.lat });
+    expect(abort).toHaveBeenCalledWith(signal);
+    expect(rows).toEqual(expect.arrayContaining([
+      { kind: 'display', id: 'display:maple-glow', slug: 'maple-glow', label: '123 Maple Glow', detail: 'Edina', lng: -93.3, lat: 44.9, zoom: 16 },
+      expect.objectContaining({ kind: 'address', label: '123 Maple St', detail: 'Edina 55424', city: 'Edina', zip: '55424', zoom: 17 }),
+    ]));
+  });
+
+  it('passes a database failure on when nothing else was found', async () => {
+    answers({ search_displays: { data: null, error: { message: 'down' } } });
+    await expect(searchAll('Candy', null)).rejects.toMatchObject({ message: 'down' });
   });
 });

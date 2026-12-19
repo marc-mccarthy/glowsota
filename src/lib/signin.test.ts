@@ -1,11 +1,12 @@
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 
+import { act, renderHook } from '@testing-library/react-native';
 import * as Linking from 'expo-linking';
-import { Platform } from 'react-native';
+import { Alert, Platform } from 'react-native';
 
-import { linkCode, sendSignInLink, signInFromLink, signInRedirect } from './signin';
+import { linkCode, sendSignInLink, signInFromLink, signInRedirect, useSignInLinks } from './signin';
 
-jest.mock('expo-linking', () => ({ ...jest.requireActual('expo-linking'), createURL: jest.fn() }));
+jest.mock('expo-linking', () => ({ ...jest.requireActual('expo-linking'), createURL: jest.fn(), useLinkingURL: jest.fn() }));
 
 const GUEST = { user: { id: 'guest', is_anonymous: true } } as unknown as Session;
 const MEMBER = { user: { id: 'me', is_anonymous: false } } as unknown as Session;
@@ -142,5 +143,43 @@ describe('signInRedirect', () => {
     jest.mocked(Linking.createURL).mockReturnValue('litandfound:///d/maple-street-lights');
     expect(signInRedirect('/d/maple-street-lights')).toBe('litandfound:///d/maple-street-lights');
     expect(Linking.createURL).toHaveBeenCalledWith('/d/maple-street-lights');
+  });
+});
+
+describe('useSignInLinks', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  function linkClient(error: object | null) {
+    const exchange = jest.fn().mockResolvedValue({ data: {}, error });
+    return { exchange, c: { auth: { exchangeCodeForSession: exchange } } as unknown as SupabaseClient };
+  }
+
+  it('signs in from a link that opened the app', async () => {
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    jest.mocked(Linking.useLinkingURL).mockReturnValue('litandfound:///d/1?code=hook-ok');
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const { exchange, c } = linkClient(null);
+    await renderHook(() => useSignInLinks(c));
+    await act(async () => {});
+    expect(exchange).toHaveBeenCalledWith('hook-ok');
+    expect(alert).not.toHaveBeenCalled();
+  });
+
+  it('says why a link could not sign the person in', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    jest.mocked(Linking.useLinkingURL).mockReturnValue('litandfound:///?code=hook-other-phone');
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const { c } = linkClient({ message: 'code verifier missing' });
+    await renderHook(() => useSignInLinks(c));
+    await act(async () => {});
+    expect(alert).toHaveBeenCalledWith('Could not sign in', 'Open the link on the phone that asked for it, or ask for a new sign-in link.');
+  });
+
+  it('leaves the website\'s links to the Supabase client', async () => {
+    jest.mocked(Linking.useLinkingURL).mockReturnValue('https://x/?code=hook-web');
+    const { exchange, c } = linkClient(null);
+    await renderHook(() => useSignInLinks(c));
+    await act(async () => {});
+    expect(exchange).not.toHaveBeenCalled();
   });
 });

@@ -1,4 +1,6 @@
-import { frames, pathOf, posthog, sentry, telemetry } from '@/lib/telemetry';
+import { Platform } from 'react-native';
+
+import { frames, installErrorHandlers, pathOf, posthog, sentry, telemetry } from '@/lib/telemetry';
 
 type Sent = { url: string; body: string; headers?: Record<string, string> };
 
@@ -148,5 +150,32 @@ describe('frames', () => {
       { filename: 'https://lit.test/app.js', function: 'a', lineno: 1, colno: 2, in_app: true },
     ]);
     expect(frames(undefined)).toEqual([]);
+  });
+});
+
+describe('installErrorHandlers', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('listens for uncaught errors and rejected promises on the web', () => {
+    const listen = jest.spyOn(window, 'addEventListener');
+    installErrorHandlers();
+    expect(listen).toHaveBeenCalledWith('error', expect.any(Function));
+    expect(listen).toHaveBeenCalledWith('unhandledrejection', expect.any(Function));
+  });
+
+  it('wraps the phone\'s global handler, which still runs after the report', () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    const next = jest.fn();
+    let installed: (e: unknown, fatal?: boolean) => void = () => {};
+    const utils = { getGlobalHandler: () => next, setGlobalHandler: (h: typeof installed) => (installed = h) };
+    Object.defineProperty(globalThis, 'ErrorUtils', { value: utils, configurable: true });
+    try {
+      installErrorHandlers();
+      const crash = new Error('boom');
+      installed(crash, true);
+      expect(next).toHaveBeenCalledWith(crash, true);
+    } finally {
+      delete (globalThis as { ErrorUtils?: unknown }).ErrorUtils;
+    }
   });
 });
