@@ -153,8 +153,8 @@ was checked. Delete an item in the same commit that finishes it.
   time, count them for less, or leave them.
 - [ ] Tag some guide places "Photo spot" at import? None are today (0 of 235 on DEV, 0 of 116 on
   PROD), so date night on PROD favors walk-throughs.
-- [ ] Tests: pick a Jest `coverageThreshold` for `src/lib` (none in `package.json`; today 88.9% of
-  statements).
+- [ ] Tests: pick a Jest `coverageThreshold` for `src/lib` (none in `package.json`; today 99.94% of
+  statements, 97.34% of branches, 100% of lines).
 
 ### Art and tools (not rechecked)
 

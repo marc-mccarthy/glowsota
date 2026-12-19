@@ -60,7 +60,7 @@ jobs:
         run: pnpm test:app
 
       - name: Build loop tests
-        run: pnpm test:loop
+        run: pnpm test:node
 
       - name: Install PostgreSQL client and GDAL for the database tests
         run: |

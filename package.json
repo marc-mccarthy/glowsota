@@ -69,7 +69,7 @@
     "deploy:dev": "op run --env-file=app.dev.env --env-file=deploy.env -- node scripts/deploy.mjs dev",
     "deploy:prod": "op run --env-file=app.prod.env --env-file=deploy.env -- node scripts/deploy.mjs prod",
     "test:db": "bash supabase/tests/run.sh",
-    "test:loop": "node --test scripts/ worker/ app.config.test.mjs",
+    "test:node": "node --test scripts/ worker/ app.config.test.mjs",
     "test:app": "TZ=America/Chicago jest",
     "test:e2e": "playwright test",
     "test:mutate": "TZ=America/Chicago stryker run",
