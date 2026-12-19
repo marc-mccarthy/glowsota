@@ -21,9 +21,6 @@ was checked. Delete an item in the same commit that finishes it.
 
 ### Website and Worker
 
-- [ ] `src/lib/outside.ts`: a run with no `EXPO_PUBLIC_ROOT_DOMAIN` builds share links as
-  `https://lit-and-found.undefined`. Checked: real, but only in a run without the env file, which
-  also has no Supabase settings; `op run --env-file=app.dev.env` sets it. Low priority.
 - [ ] `app.config.ts:20` (`if (!url) return null`): a set variant with no
   `EXPO_PUBLIC_SUPABASE_URL` passes the project check, and a future PROD custom domain would slip
   past the ref match. Refuse it once EAS env vars exist (whether they are set was not checked).
@@ -219,3 +216,7 @@ was checked. Delete an item in the same commit that finishes it.
 - Restart the build loop: the loop finished (`ALL PARTS COMPLETE`) and is removed; its log,
   `docs/plans/app-build.md`, is in git history.
 - Delete a test account on DEV once: done in QA sweep slice 6.
+- `https://lit-and-found.undefined` share links (`src/lib/outside.ts`): no reachable case. Web
+  shares use the page's own origin (`src/lib/display.ts:53`) and never send `APP_AGENT`; app builds
+  refuse to build without `EXPO_PUBLIC_ROOT_DOMAIN` (`app.config.ts:32`); only a bare `expo start` with
+  no env file hits it, and that run has no Supabase either.
