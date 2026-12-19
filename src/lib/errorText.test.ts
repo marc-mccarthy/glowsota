@@ -10,5 +10,7 @@ describe('errorText', () => {
     expect(errorText(new Error('You already checked in here in the last 6 hours.'))).toBe('You already checked in here in the last 6 hours.');
     expect(errorText({ message: 'comment limit reached, try again later' })).toBe('comment limit reached, try again later');
     expect(errorText('plain')).toBe('plain');
+    expect(errorText(null)).toBe('null');
+    expect(errorText(undefined)).toBe('undefined');
   });
 });

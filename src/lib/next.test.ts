@@ -7,7 +7,7 @@ test('safeNext keeps same-site paths', () => {
   expect(safeNext(['/add', '/admin'])).toBe('/add');
 });
 
-test.each(['https://evil.example', '//evil.example', '/\\evil.example', '/\t/evil.example', 'javascript:alert(1)', 'add', '', '/ x', undefined, null, 5, []])(
+test.each(['https://evil.example', '//evil.example', '/\\evil.example', '/\t/evil.example', 'javascript:alert(1)', 'add', '', '/ x', undefined, null, 5, [], [['/add']], { toString: () => '/add' }])(
   'safeNext refuses other hosts and odd input: %p',
   (bad) => {
     expect(safeNext(bad)).toBe('/');

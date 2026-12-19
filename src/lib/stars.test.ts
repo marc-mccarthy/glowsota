@@ -77,6 +77,7 @@ describe('toggleStar', () => {
   it('takes a star back', async () => {
     const t = table();
     await toggleStar('d1', 'u1', true, t.c);
+    expect(t.from).toHaveBeenCalledWith('likes');
     expect(t.match).toHaveBeenCalledWith({ display_id: 'd1', user_id: 'u1' });
     expect(t.insert).not.toHaveBeenCalled();
   });
