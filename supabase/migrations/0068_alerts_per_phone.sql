@@ -2,10 +2,13 @@
 -- back only from a phone that also gets the display alert, and a failed request is sent again exactly as it was.
 set search_path = public, extensions;
 
--- The messages a request carried, so a failed one can be sent again without the requests that went through.
-alter table push_requests add column body jsonb;
+-- The messages a request carried and whose alert each was, so a failed one can be sent again without the requests
+-- that went through, and only to a phone still that person's.
+alter table push_requests add column body jsonb, add column users uuid[];
 
-create or replace function due_pushes() returns table (token text, title text, body text, url text)
+-- Same as 0064's, plus the person each alert is for; only send_pushes calls it.
+drop function due_pushes();
+create function due_pushes() returns table (token text, user_id uuid, title text, body text, url text)
 language sql security definer
 set search_path = public, extensions
 as $$
@@ -56,7 +59,7 @@ as $$
     on conflict (user_id, kind, target_id) do update set sent_at = now()
     returning user_id, kind, target_id
   )
-  select r.token, r.title, r.body, r.url
+  select r.token, r.user_id, r.title, r.body, r.url
   from reach r
   join marked m using (user_id, kind, target_id)
   order by r.token, r.url;
@@ -67,7 +70,6 @@ language plpgsql security definer
 set search_path = public, extensions
 as $$
 declare
-  v_key text := (select decrypted_secret from vault.decrypted_secrets where name = 'expo_access_token');
   v_batch record;
   v_id bigint;
   v_sent int := 0;
@@ -81,21 +83,24 @@ begin
     delete from push_tokens
      where token in (select dead_push_tokens(r.tokens, h.content)
                      from push_requests r join net._http_response h on h.id = r.id);
-    -- A failure a retry can fix (no answer, a server error, too many requests) sends the same messages again, to the
-    -- phones still signed in, while the lights are recent. A request that timed out may have reached Expo, so a
-    -- phone can hear it twice; that beats missing it.
+    -- A failure a retry can fix (no answer, a server error, too many requests) sends the same messages again while
+    -- the lights are recent, each only to a phone still its person's with that kind of alert on. A request that
+    -- timed out may have reached Expo, so a phone can hear it twice; that beats missing it.
     for v_batch in
-      select r.sent_at, array_agg(e.m->>'to' order by e.n) as tokens, jsonb_agg(e.m order by e.n) as body
+      select r.sent_at, array_agg(e.m->>'to' order by e.n) as tokens, array_agg(p.user_id order by e.n) as users,
+             jsonb_agg(e.m order by e.n) as body
       from push_requests r
       join net._http_response h on h.id = r.id
       cross join lateral jsonb_array_elements(r.body) with ordinality e(m, n)
+      join push_tokens p on p.token = e.m->>'to' and p.user_id = r.users[e.n]
+       and case when e.m->'data'->>'url' like '/d/%' then p.follows else p.tours end
       where r.body is not null and (h.status_code is null or h.status_code >= 500 or h.status_code = 429)
         and r.sent_at > now() - interval '30 minutes'
-        and exists (select 1 from push_tokens p where p.token = e.m->>'to')
       group by r.id, r.sent_at
     loop
-      v_id := push_post(v_batch.body, v_key);
-      insert into push_requests (id, tokens, body, sent_at) values (v_id, v_batch.tokens, v_batch.body, v_batch.sent_at)
+      v_id := push_post(v_batch.body);
+      insert into push_requests (id, tokens, users, body, sent_at)
+      values (v_id, v_batch.tokens, v_batch.users, v_batch.body, v_batch.sent_at)
       on conflict (id) do nothing;
     end loop;
     delete from push_requests r
@@ -103,20 +108,22 @@ begin
         or exists (select 1 from net._http_response h where h.id = r.id);
   end if;
   for v_batch in
-    select array_agg(m.token order by m.n) as tokens,
+    select array_agg(m.token order by m.n) as tokens, array_agg(m.user_id order by m.n) as users,
            jsonb_agg(jsonb_build_object('to', m.token, 'title', m.title, 'body', m.body, 'sound', 'default',
                                         'channelId', 'lights', 'data', jsonb_build_object('url', m.url)) order by m.n) as body
     from (select d.*, row_number() over () as n from due_pushes() d) m
     group by (m.n - 1) / 100
   loop
-    v_id := push_post(v_batch.body, v_key);
-    insert into push_requests (id, tokens, body) values (v_id, v_batch.tokens, v_batch.body) on conflict (id) do nothing;
+    v_id := push_post(v_batch.body);
+    insert into push_requests (id, tokens, users, body) values (v_id, v_batch.tokens, v_batch.users, v_batch.body)
+    on conflict (id) do nothing;
     v_sent := v_sent + array_length(v_batch.tokens, 1);
   end loop;
   return v_sent;
 end $$;
 
-create function push_post(p_body jsonb, p_key text) returns bigint
+-- The access token is read only when something is sent, not on every quiet minute.
+create function push_post(p_body jsonb) returns bigint
 language plpgsql security definer
 set search_path = public, extensions
 as $$
@@ -125,8 +132,9 @@ begin
     url := 'https://exp.host/--/api/v2/push/send',
     body := p_body,
     headers := jsonb_strip_nulls(jsonb_build_object('Content-Type', 'application/json', 'Accept', 'application/json',
-                                                   'Authorization', 'Bearer ' || p_key)),
+                                                   'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets
+                                                                                  where name = 'expo_access_token'))),
     timeout_milliseconds := 20000);
 end $$;
 
-revoke execute on function due_pushes(), send_pushes(), push_post(jsonb, text) from public, anon, authenticated;
+revoke execute on function due_pushes(), send_pushes(), push_post(jsonb) from public, anon, authenticated;

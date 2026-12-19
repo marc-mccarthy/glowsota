@@ -65,16 +65,31 @@ select send_pushes();
 select t('the failed request is sent again', sends59('ExponentPushToken[z59]') = 2);
 select t('a phone Expo already reached in the other request is not sent it twice', sends59('ExponentPushToken[a59]') = 1);
 
--- A phone that signed out before the retry is left out of it.
+-- A phone that another account has used since is left out of the retry: the alert was for person 3.
 insert into net._http_response (id, status_code, content)
 select id, 503, '{"data":[]}' from push_requests where id not in (select id from net._http_response);
-delete from push_tokens where token = 'ExponentPushToken[z59]';
+-- Person 1 posted the display and follows nothing, so nothing new is due to them.
+update push_tokens set user_id = 'c5900001-0000-4000-a000-000000000001' where token = 'ExponentPushToken[z59]';
 select send_pushes();
-select t('a retry leaves out a phone that signed out', sends59('ExponentPushToken[z59]') = 2);
+select t('a retry leaves out a phone that now belongs to another account', sends59('ExponentPushToken[z59]') = 2);
+
+-- A phone that has switched that kind of alert off since is left out too.
+update push_tokens set user_id = 'c5900003-0000-4000-a000-000000000003' where token = 'ExponentPushToken[z59]';
+delete from push_sent;
+update displays set last_lit_at = now(), last_dark_at = null where slug = 'p59-a';
+select send_pushes();
+create temp table off59 as select sends59('ExponentPushToken[z59]') as n;
+insert into net._http_response (id, status_code, content)
+select id, 503, '{"data":[]}' from push_requests where id not in (select id from net._http_response);
+update push_tokens set follows = false, tours = true where token = 'ExponentPushToken[z59]';
+select send_pushes();
+select t('a retry leaves out a phone that switched display alerts off', sends59('ExponentPushToken[z59]') = (select n from off59));
 
 -- A request that keeps failing stops being sent once its lights are no longer recent.
-insert into push_tokens (token, user_id, platform, follows, tours)
-values ('ExponentPushToken[z59]', 'c5900003-0000-4000-a000-000000000003', 'ios', true, false);
+update push_tokens set follows = true, tours = false where token = 'ExponentPushToken[z59]';
+delete from push_sent;
+update displays set last_lit_at = now(), last_dark_at = null where slug = 'p59-a';
+select send_pushes();
 update push_requests set sent_at = now() - interval '31 minutes';
 insert into net._http_response (id, status_code, content)
 select id, 503, '{"data":[]}' from push_requests where id not in (select id from net._http_response);
