@@ -21,8 +21,6 @@ was checked. Delete an item in the same commit that finishes it.
 
 ### Website and Worker
 
-- [ ] Worker: `/tour/<not a uuid>` answers 200 without `noindex` (`pageFor` returns the plain page).
-  Checked: `curl https://lit-and-found.mccorlabs.com/tour/not-a-tour` gave 200 and no `noindex`.
 - [ ] `src/lib/outside.ts`: a run with no `EXPO_PUBLIC_ROOT_DOMAIN` builds share links as
   `https://lit-and-found.undefined`. Checked: real, but only in a run without the env file, which
   also has no Supabase settings; `op run --env-file=app.dev.env` sets it. Low priority.

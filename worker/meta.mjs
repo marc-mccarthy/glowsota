@@ -20,7 +20,7 @@ export function pageFor(pathname) {
   if (parts.length !== 2) return MISSING;
   const [first, second] = parts;
   if (first === 'd') return { kind: 'display', rpc: 'display_detail', args: { p_slug: second } };
-  if (first === 'tour') return UUID.test(second) ? { kind: 'tour', rpc: 'tour_detail', args: { p_id: second } } : null;
+  if (first === 'tour') return UUID.test(second) ? { kind: 'tour', rpc: 'tour_detail', args: { p_id: second } } : MISSING;
   if (first === 'u') return null;
   if (STATE.test(first)) return { kind: 'city', rpc: 'city_page', args: { p_state: first, p_city: second } };
   return MISSING;
