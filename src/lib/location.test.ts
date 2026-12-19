@@ -15,6 +15,7 @@ function fakeGeolocation() {
 
 jest.mock('expo-location', () => ({
   requestForegroundPermissionsAsync: jest.fn(),
+  getForegroundPermissionsAsync: jest.fn(),
   getLastKnownPositionAsync: jest.fn(),
   getCurrentPositionAsync: jest.fn(),
 }));
@@ -78,6 +79,47 @@ describe('useLocation', () => {
     await act(() => calls[0].ok({ coords: { longitude: -93.2, latitude: 44.97 } }));
     expect(result.current.located).toEqual({ state: 'on', point: { lng: -93.2, lat: 44.97 } });
     Object.defineProperty(navigator, 'permissions', { value: undefined, configurable: true });
+    jest.useRealTimers();
+  });
+
+  it('stops waiting 20 s later when an allowed fix never comes, as some location providers never answer', async () => {
+    jest.useFakeTimers();
+    fakeGeolocation();
+    Object.defineProperty(navigator, 'permissions', { value: { query: jest.fn().mockResolvedValue({ state: 'granted' }) }, configurable: true });
+    const { result } = await renderHook(() => useLocation(true));
+    await act(() => jest.advanceTimersByTimeAsync(39_000));
+    expect(result.current.located.state).toBe('asking');
+    await act(() => jest.advanceTimersByTimeAsync(2_000));
+    expect(result.current.located).toEqual({ state: 'refused', point: null });
+    Object.defineProperty(navigator, 'permissions', { value: undefined, configurable: true });
+    jest.useRealTimers();
+  });
+
+  it('lets only the newest request end the wait, so an old unanswered prompt cannot refuse a new one', async () => {
+    jest.useFakeTimers();
+    fakeGeolocation();
+    const { result } = await renderHook(() => useLocation(true));
+    await act(() => jest.advanceTimersByTimeAsync(15_000));
+    await act(() => result.current.ask());
+    await act(() => jest.advanceTimersByTimeAsync(6_000));
+    expect(result.current.located.state).toBe('asking');
+    await act(() => jest.advanceTimersByTimeAsync(15_000));
+    expect(result.current.located).toEqual({ state: 'refused', point: null });
+    jest.useRealTimers();
+  });
+
+  it('keeps waiting in the apps too once the phone has allowed location', async () => {
+    jest.useFakeTimers();
+    jest.replaceProperty(Platform, 'OS', 'android');
+    phone.requestForegroundPermissionsAsync.mockResolvedValue({ granted: true } as Location.LocationPermissionResponse);
+    phone.getForegroundPermissionsAsync.mockResolvedValue({ granted: true } as Location.LocationPermissionResponse);
+    phone.getLastKnownPositionAsync.mockResolvedValue(null);
+    phone.getCurrentPositionAsync.mockReturnValue(new Promise(() => {}));
+    const { result } = await renderHook(() => useLocation(true));
+    await act(() => jest.advanceTimersByTimeAsync(21_000));
+    expect(result.current.located.state).toBe('asking');
+    await act(() => jest.advanceTimersByTimeAsync(20_000));
+    expect(result.current.located).toEqual({ state: 'refused', point: null });
     jest.useRealTimers();
   });
 
