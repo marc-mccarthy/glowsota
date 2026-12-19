@@ -5,7 +5,7 @@ Created: 2026-12-09 · Last updated: 2026-12-19
 Lit & Found: a Google Maps for Christmas and holiday lights: a night map of displays, photos, stars, lit-tonight
 check-ins and the best lights routes. One Expo codebase, web first, iPhone and Android next, on
 Supabase (Postgres + PostGIS). `AGENTS.md` is a symlink to this file. What it does, setup and
-checks: `README.md`. The original product brief: `docs/build-prompt.md`. Open work: `TODO.md`.
+checks: `README.md`. Open work: `TODO.md`.
 
 ## How the app works
 
@@ -20,11 +20,14 @@ checks: `README.md`. The original product brief: `docs/build-prompt.md`. Open wo
   deploy, and the offline service worker can keep a phone on the previous release for a session,
   so a migration never drops, renames or changes the arguments of a function the previous release
   calls: add the new one first and remove the old one a release later.
+- Privacy never weakens: check-in locations are never stored, profiles never show an email, and
+  removing a home stays one tap. Every table has row level security; a new function is
+  `security definer` with `set search_path` and checks `auth.uid()` and `is_moderator()` as the
+  existing ones do.
 - `displays`, `photos` and `comments` grant select column by column (`0030_hide_posters.sql`), so
   the poster's id never reaches the API: a new column there needs its own `grant select`, and a
   function that reads `owner_id`, `created_by` or `user_id` runs as `security definer`.
-- Specifics live in: README.md (features, setup, commands, deploys), docs/build-prompt.md (the original product
-  brief), docs/design.md (the visual system), TODO.md
+- Specifics live in: README.md (features, setup, commands, deploys), docs/design.md (the visual system), TODO.md
   (open work).
 
 ## Stack and services

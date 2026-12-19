@@ -1,11 +1,10 @@
 # Lit & Found design
 
-Created: 2026-12-10 · Last updated: 2026-12-11
+Created: 2026-12-10 · Last updated: 2026-12-19
 
 How Lit & Found looks and behaves on every screen, so new screens match the old ones. The tokens live
 in `src/lib/theme.ts`; the tables below mirror them and `src/lib/theme.test.ts` fails when the two
-drift apart. The rules a screen must meet (contrast, touch targets, states, motion) are the DESIGN
-STANDARDS in `docs/build-prompt.md`.
+drift apart. The rules a screen must meet are under Standards below.
 
 ## Overview
 
@@ -18,6 +17,18 @@ thing they want at a glance and tap it with a thumb.
 - One warm accent, the glow gold, for lit displays and the one main action on a screen.
 - Phone first: 390x844 is the main layout; desktop is the same screens with a side panel.
 - Plain, short labels in sentence case; no jargon and no all-caps.
+
+## Standards
+
+1. Night theme first: dark map, warm light accents, text contrast at least 4.5:1 (3:1 for large
+   text and icons), measured, not guessed.
+2. Touch targets at least 44x44 points; one primary action per screen; thumb-reachable on phones.
+3. Follow Apple's Human Interface Guidelines on iOS and Material 3 on Android where they differ;
+   the web follows the phone layout below 768 px wide.
+4. Every screen has loading, empty, error and signed-out states.
+5. Plain, short labels; no jargon. Every image and icon button has an accessibility label.
+6. Motion is short (under 250 ms) and respects reduced-motion settings.
+7. When in doubt, pick what a family in a car at night would find easiest.
 
 ## Colors
 
