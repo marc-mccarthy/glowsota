@@ -24,26 +24,38 @@ export function useLocation(auto: boolean) {
     !auto ? { state: 'off', point: null } : canLocate() ? { state: 'asking', point: null } : { state: 'refused', point: null },
   );
 
-  const latest = useRef(0);
+  const stop = useRef(() => {});
   const request = useCallback(() => {
-    const mine = ++latest.current;
-    // Only the newest request may end the wait: an older prompt's timer must not refuse a newer one.
-    const refuse = () => setLocated((now) => (latest.current === mine && now.state === 'asking' ? REFUSED : now));
-    const fail = () => setLocated((now) => (latest.current === mine ? REFUSED : now));
+    stop.current();
+    let live = true;
+    let giveUp: ReturnType<typeof setTimeout> | undefined;
+    // A request ends when a newer one starts, when its answer comes, or on unmount; after that it changes nothing.
+    const end = () => {
+      live = false;
+      clearTimeout(giveUp);
+    };
+    stop.current = end;
+    // A failure never replaces a known point, and a late answer after the wait ended still counts.
+    const refuse = () => {
+      if (live) setLocated((now) => (now.state === 'asking' ? REFUSED : now));
+    };
     // A browser prompt closed by clicking away may never answer, which would leave "asking" for good.
-    let giveUp = setTimeout(() => {
-      void allowedAlready()
-        // A permission check that fails counts as not allowed, so the wait still ends.
-        .catch(() => false)
-        .then((allowed) => {
-          if (allowed) giveUp = setTimeout(refuse, FIX_LIMIT_MS);
+    giveUp = setTimeout(() => {
+      void mayStillAnswer().then(
+        (maybe) => {
+          if (maybe && live) giveUp = setTimeout(refuse, FIX_LIMIT_MS);
           else refuse();
-        });
+        },
+        // A permission check that fails, or a browser without one, counts as no, so the wait still ends.
+        refuse,
+      );
     }, ASK_LIMIT_MS);
-    readPoint().then(
-      (point) => (point ? setLocated({ state: 'on', point }) : fail()),
-      fail,
-    ).finally(() => clearTimeout(giveUp));
+    const answer = (point: LngLat | null) => {
+      if (point && live) setLocated({ state: 'on', point });
+      else refuse();
+      end();
+    };
+    readPoint().then(answer, () => answer(null));
   }, []);
 
   const ask = useCallback(() => {
@@ -57,6 +69,7 @@ export function useLocation(auto: boolean) {
 
   useEffect(() => {
     if (auto && canLocate()) request();
+    return () => stop.current();
     // Asked once at start; later asks come from the person.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -83,11 +96,13 @@ function readPoint(): Promise<LngLat | null> {
   );
 }
 
-/** A yes already given means only the fix is pending, so the wait can run a little longer. */
-async function allowedAlready(): Promise<boolean> {
-  if (Platform.OS !== 'web') return (await Location.getForegroundPermissionsAsync()).granted;
-  if (!navigator.permissions) return false;
-  return (await navigator.permissions.query({ name: 'geolocation' })).state === 'granted';
+/**
+ * Whether location may still come, so the wait can run a little longer. Only 'denied' counts as no: Firefox
+ * reports a session-only Allow as 'prompt', and a phone prompt still open reads 'undetermined'.
+ */
+async function mayStillAnswer(): Promise<boolean> {
+  if (Platform.OS !== 'web') return (await Location.getForegroundPermissionsAsync()).status !== 'denied';
+  return (await navigator.permissions.query({ name: 'geolocation' })).state !== 'denied';
 }
 
 function canLocate() {
