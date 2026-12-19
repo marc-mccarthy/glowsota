@@ -220,6 +220,8 @@ const OFM = 'https://tiles.openfreemap.org';
 const noStyle = () => Promise.resolve({ sources: {} });
 
 describe('registering the service worker', () => {
+  afterEach(() => jest.restoreAllMocks());
+
   test('the worker URL names only the tile host', () => {
     expect(serviceWorkerUrl(OFM)).toBe('/sw.js?tiles=https%3A%2F%2Ftiles.openfreemap.org');
   });

@@ -121,7 +121,7 @@ describe('drive mode', () => {
   });
 });
 
-test('a rough location fix (over 50 m) never moves the card or picks a check-in display', () => {
+test('a location fix counts only when it is 50 m or better, or its accuracy is unknown', () => {
   expect(usableFix(12)).toBe(true);
   expect(usableFix(50)).toBe(true);
   expect(usableFix(400)).toBe(false);

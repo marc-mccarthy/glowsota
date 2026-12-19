@@ -24,13 +24,9 @@ describe('parseAt', () => {
 describe('paddedBox', () => {
   const bounds = { minLng: -93.31, minLat: 44.93, maxLng: -93.19, maxLat: 45.01 };
 
-  it('contains the visible bounds with a cell of margin', () => {
-    const box = paddedBox(bounds, 12);
-    const step = 360 / 2 ** 12 / 4;
-    expect(box.minLng).toBeLessThanOrEqual(bounds.minLng - step + 1e-9);
-    expect(box.minLat).toBeLessThanOrEqual(bounds.minLat - step + 1e-9);
-    expect(box.maxLng).toBeGreaterThanOrEqual(bounds.maxLng + step - 1e-9);
-    expect(box.maxLat).toBeGreaterThanOrEqual(bounds.maxLat + step - 1e-9);
+  it('snaps the visible bounds outward to the zoom\'s grid, plus a cell of margin', () => {
+    // At zoom 12 the grid is 360 / 4096 / 4 = 0.02197265625 degrees.
+    expect(paddedBox(bounds, 12)).toEqual({ minLng: -93.339844, minLat: 44.890137, maxLng: -93.164063, maxLat: 45.043945 });
   });
 
   it('gives the same box for a small pan, so the cached pins are reused', () => {

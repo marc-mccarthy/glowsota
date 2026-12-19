@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import type { PlannedRoute, RouteStop } from './route';
-import type { Router } from './router';
+import { estimatePath, type Router } from './router';
 import { addedText, addToTour, byLine, estimateNote, isTourId, nameProblem, removeStop, saveTour, stopCount, suggestName, tourError, tourLink, tourRoute, tourStops, toggleTourStar } from './tours';
 
 const stop = (id: string, city: string | null, kind: RouteStop['kind'] = 'display'): RouteStop => ({
@@ -124,8 +124,8 @@ describe('tourRoute', () => {
   });
   it('falls back to the straight-line estimate when the routing service fails', async () => {
     const r = await tourRoute(two, 'drive', roads(async () => { throw new Error('Routing failed (503)'); }));
-    expect(r.estimated).toBe(true);
-    expect(r.meters).toBeGreaterThan(0);
+    const straight = estimatePath(two, 'drive');
+    expect(r).toMatchObject({ estimated: true, seconds: straight.seconds + 2 * 180, meters: straight.meters });
     expect(r.line.coordinates).toEqual([[-93, 45], [-93.01, 45]]);
   });
   it('needs no routing for one stop, and calls walks estimates', async () => {

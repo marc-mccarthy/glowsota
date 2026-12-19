@@ -11,8 +11,8 @@ describe('heatTooWide', () => {
 
 describe('heatCell', () => {
   it('halves the grid cell with each zoom level, about 16 screen pixels wide', () => {
-    expect(heatCell(10)).toBeCloseTo(11.25 / 1024);
-    expect(heatCell(11)).toBeCloseTo(heatCell(10) / 2);
+    expect(heatCell(10)).toBe(0.010986328125);
+    expect(heatCell(11)).toBe(0.0054931640625);
   });
   it('uses whole zoom levels, so small zooms reuse the same cached cells', () => {
     expect(heatCell(10.2)).toBe(heatCell(10.9));

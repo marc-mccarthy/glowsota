@@ -80,12 +80,6 @@ was checked. Delete an item in the same commit that finishes it.
   named Lit & Found and guide places get nightly times. Owner's OK first for PROD. Not rechecked.
 - [ ] Both projects run Postgres 17.12, but `scripts/scale-check.sh` was timed on 18: rerun it on a
   local Postgres 17 and add any index it needs. Checked: `select version()` on both.
-### Tests (from the 2026-12-18 test audit)
-
-- [ ] Read the remaining unit test files for weak checks, as was done (and fixed) for push,
-  account, signin, route, hunt and social: a check that passes whatever the code sends, or an expected
-  value rebuilt from the code's own formula.
-
 ## Owner checklist
 
 ### Accounts and paid services (before inviting the public)
