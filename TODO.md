@@ -89,9 +89,6 @@ was checked. Delete an item in the same commit that finishes it.
   82%, `signin.ts` 84% (`jest --coverage`). `pushDevice.ts` has none (under Alerts). StrykerJS also
   shows `theme.ts` and `mapLayers.ts` low, but nearly all of that is style values. Check a file with
   `pnpm test:mutate --mutate src/lib/<file>.ts`.
-- [ ] No test loads `scripts/build-map-style.mjs` or `scripts/copy-map-worker.js`; the lowest
-  covered scripts are `deploy.mjs` (72%) and `eas-env.mjs` (75%). Checked:
-  `node --test --experimental-test-coverage`.
 - [ ] Make the SQL `fails()` helper check the error code: `supabase/tests/test.sql:6` catches
   `when others`, so a typo inside a `fails()` check passes as a refusal.
 
@@ -203,3 +200,7 @@ was checked. Delete an item in the same commit that finishes it.
   shares use the page's own origin (`src/lib/display.ts:53`) and never send `APP_AGENT`; app builds
   refuse to build without `EXPO_PUBLIC_ROOT_DOMAIN` (`app.config.ts:32`); only a bare `expo start` with
   no env file hits it, and that run has no Supabase either.
+- Tests for `scripts/build-map-style.mjs`, `scripts/copy-map-worker.js` and the rest of `deploy.mjs`
+  (72%) and `eas-env.mjs` (75%): the untested lines only run real commands (`git archive`, `op`,
+  `eas`, `wrangler`, a file copy). Their logic is tested (`nightStyle.test.ts`, `deploySteps`,
+  `stepEnv`, `plan`, `setArgs`), and the worker copy runs before every web build and e2e run.
