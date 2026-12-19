@@ -143,9 +143,12 @@ describe('deleting an account', () => {
     const from = db.storage.from.bind(db.storage);
     (db.storage as unknown as { from: unknown }).from = (bucket: string) => ({ ...from(bucket), remove: async () => ({ data: { removed: 1 }, error: null }) });
     const logged = jest.spyOn(console, 'error').mockImplementation(() => {});
-    await expect(deleteAccount(db, UID)).rejects.toThrow(DELETE_FAILED);
-    expect(calls).not.toContain('delete_my_account');
-    expect(logged).toHaveBeenCalled();
-    logged.mockRestore();
+    try {
+      await expect(deleteAccount(db, UID)).rejects.toThrow(DELETE_FAILED);
+      expect(calls).not.toContain('delete_my_account');
+      expect(logged).toHaveBeenCalledWith('Account deletion failed', expect.any(Error));
+    } finally {
+      logged.mockRestore();
+    }
   });
 });

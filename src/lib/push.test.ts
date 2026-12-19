@@ -93,11 +93,12 @@ describe('signOut', () => {
   });
 
   it('still signs out when the alerts could not be switched off', async () => {
+    const calls: string[] = [];
     const m = setup('ExponentPushToken[a]');
-    const a = auth(m, []);
-    m.rpc.mockResolvedValue({ data: null, error: { message: 'offline' } });
+    const a = auth(m, calls);
+    m.rpc.mockImplementation(async () => (calls.push('set_push'), { data: null, error: { message: 'offline' } }));
     await signOut(m.device, a.client);
-    expect(a.out).toHaveBeenCalled();
+    expect(calls).toEqual(['set_push', 'signOut']);
   });
 });
 
@@ -114,10 +115,12 @@ describe('a phone with no signal', () => {
 
   it('still signs out when the phone never answers with its token', async () => {
     const out = jest.fn().mockResolvedValue({ error: null });
+    const rpc = jest.fn();
     const device: PushDevice = { platform: 'ios', token: () => new Promise(() => {}) };
-    const done = signOut(device, { rpc: jest.fn(), auth: { signOut: out } } as unknown as SupabaseClient);
+    const done = signOut(device, { rpc, auth: { signOut: out } } as unknown as SupabaseClient);
     await jest.advanceTimersByTimeAsync(SIGN_OUT_WAIT_MS);
     await done;
-    expect(out).toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
+    expect(out).toHaveBeenCalledTimes(1);
   });
 });

@@ -82,17 +82,9 @@ was checked. Delete an item in the same commit that finishes it.
   local Postgres 17 and add any index it needs. Checked: `select version()` on both.
 ### Tests (from the 2026-12-18 test audit)
 
-- [ ] Weak unit tests that pass today but would miss a real bug:
-  - `src/lib/push.test.ts:100` checks only that sign-out ran, not that `set_push` was tried first.
-  - `push.test.ts:121` never checks that `rpc` was not called.
-  - `signin.test.ts:46` and `:66` check that `signInWithOtp` was called, but not with which email
-    or captcha token.
-  - `account.test.ts:148` never checks the logged message, and its `console.error` spy leaks if an
-    earlier assertion fails.
-  - `hunt.test.ts:184-187` rebuilds the cell-size formula to get its expected value.
-  - `route.test.ts:86` checks `length > 0` where the exact count is known.
-  Only push, account, signin, route, hunt and social were read closely; the other test files need
-  the same read.
+- [ ] Read the remaining unit test files for weak checks, as was done (and fixed) for push,
+  account, signin, route, hunt and social: a check that passes whatever the code sends, or an expected
+  value rebuilt from the code's own formula.
 - [ ] `src/lib` files with no unit tests: `awake.ts`, `focus.ts`, `motion.ts`, `tabTitle.ts`,
   `useMapPins.ts` (`pushDevice.ts` is under Alerts). Low line coverage: `checkin.ts` 36%,
   `telemetry.ts` 75%, `search.ts` 78%, `tonight.ts` 82%, `signin.ts` 84%. `src/lib` as a whole is

@@ -81,12 +81,17 @@ describe('solve', () => {
     const xs = Array.from({ length: 40 }, (_, i) => ((i * 37) % 23) - 11);
     const stops = xs.slice(1).map((_, i) => stop(`s${i}`, { popular: (i * 7) % 5 }));
     const matrix = line(xs);
-    for (const minutes of [30, 60, 90]) {
+    const counts = [30, 60, 90].map((minutes) => {
       const order = solve({ stops, matrix, goal: 'popular', budget: minutes * 60, finish: false });
-      expect(order.length).toBeGreaterThan(0);
       expect(routeSeconds(order, matrix, false)).toBeLessThanOrEqual(minutes * 60);
       expect(new Set(order).size).toBe(order.length);
-    }
+      return order.length;
+    });
+    // More time never means fewer stops, and the longest walk fits more than the shortest.
+    expect(counts[0]).toBeGreaterThan(0);
+    expect(counts[1]).toBeGreaterThanOrEqual(counts[0]);
+    expect(counts[2]).toBeGreaterThanOrEqual(counts[1]);
+    expect(counts[2]).toBeGreaterThan(counts[0]);
   });
 
   it('with no time limit stops at 25 stops', () => {

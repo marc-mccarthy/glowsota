@@ -40,10 +40,10 @@ it('a guest keeps their account and stars: the email is added to it', async () =
 
 it('a guest whose email already has an account drops the guest stars, then signs in to it', async () => {
   const m = client({ code: 'email_exists', message: 'A user with this email address has already been registered' });
-  await sendSignInLink('a@b.co', undefined, GUEST, m.c, async () => undefined);
+  await sendSignInLink('a@b.co', undefined, GUEST, m.c, async () => 'tok');
   expect(m.from).toHaveBeenCalledWith('likes');
   expect(m.eq).toHaveBeenCalledWith('user_id', 'guest');
-  expect(m.auth.signInWithOtp).toHaveBeenCalled();
+  expect(m.auth.signInWithOtp).toHaveBeenCalledWith({ email: 'a@b.co', options: { emailRedirectTo: undefined, captchaToken: 'tok' } });
 });
 
 it('a guest keeps their stars when the link could not be sent', async () => {
@@ -61,9 +61,9 @@ it('other failures are passed on and send nothing', async () => {
 
 it('an email account just gets a new link', async () => {
   const m = client();
-  await sendSignInLink('a@b.co', undefined, MEMBER, m.c, async () => undefined);
+  await sendSignInLink('a@b.co', 'https://x/me', MEMBER, m.c, async () => 'tok');
   expect(m.auth.updateUser).not.toHaveBeenCalled();
-  expect(m.auth.signInWithOtp).toHaveBeenCalled();
+  expect(m.auth.signInWithOtp).toHaveBeenCalledWith({ email: 'a@b.co', options: { emailRedirectTo: 'https://x/me', captchaToken: 'tok' } });
 });
 
 describe('linkCode', () => {

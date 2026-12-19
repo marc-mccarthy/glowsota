@@ -181,7 +181,8 @@ describe('nameSize', () => {
   });
 
   it('every item fits its longest word at 320 px, measured at 0.54 of the size per letter', () => {
-    const inner = (288 - 6 * 3) / 4 - 4 - 4;
+    // A 288 px card of 4 squares, 6 px apart, each with 4 px of padding a side: 59.5 px for the name.
+    const inner = 59.5;
     for (const { name } of ITEMS) {
       const longest = Math.max(...name.split(' ').map((w) => w.length));
       expect(longest * 0.54 * nameSize(288, 4, name)).toBeLessThanOrEqual(inner);
