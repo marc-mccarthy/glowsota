@@ -3,8 +3,9 @@
   "testRunner": "jest",
   "coverageAnalysis": "off",
   "mutate": [
-    "src/lib/**/*.ts",
-    "!src/lib/**/*.test.ts"
+    "src/{lib,components,app}/**/*.{ts,tsx}",
+    "!src/**/*.test.{ts,tsx}",
+    "!src/**/*.types.ts"
   ],
   "reporters": [
     "clear-text",
@@ -30,6 +31,7 @@
     "supabase",
     "test-results",
     "worker",
+    ".stryker-tmp*",
     "reports"
   ],
   "plugins": [
