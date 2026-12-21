@@ -459,15 +459,76 @@ Everything the app does, one entry per feature, grouped by where a person meets 
 - **Expect:** "Something went wrong" and "Sorry, this screen stopped working. Try again, or go back to the map."
 - **Not in a browser:** A real crash; `e2e/crash.spec.ts` makes one.
 
-## What works in this beta build
+### Installed app and offline
 
-- Map files (`0036_map_files.sql`, `src/lib/mapFiles.ts`): every minute the database writes a pins file per season (`pins-<season>.json`: every live, current display, most starred first) and a status file (`status.json`: the ids lit and dark tonight) to the public `map` storage bucket. Signed-out and anonymous visitors draw the map from those files, reload the status every minute and the pins every 5, and never touch the database for the map; a display they open shows its own newer state on its pin. Email accounts (whose blocks hide places), the top rated filter, a season of more than 20,000 displays, or a missing file use the database call `displays_in_bbox` instead
-- Link previews and search (`worker/`, `0035_sitemap.sql`): the home page and every shared display, city or tour link carry their own title, description, canonical link and Open Graph and Twitter card tags (a display's cover photo is its image, and its photo carousel opens on it too; the home, city and tour pages use the app icon; each image has alt text), filled in by the site's Worker from the same database calls the app makes, as a signed-out visitor. The canonical link is built from the row (`/mn/st-paul`, whatever case or trailing slash was typed) on the Worker setting `SITE_ORIGIN` when set (for a custom domain; the sitemap and robots.txt use it too), else the address's own host. A missing or unlisted display, and a path the app does not have, gets a 404 with `noindex` (the app page still says what happened); if the database is slow (2.5 s) or down, the plain app page goes out. Each page's head is kept in the Cloudflare edge cache for 5 minutes, so a link shared widely calls the database once per 5 minutes per data center (on the live site; DEV sits behind Access, where nothing is kept, so every load calls the database). `/sitemap.xml` lists the home page, the city pages and every live, current display that is not demo data (`sitemap_entries()`), and `/robots.txt` points to it. The page body is still drawn in the browser
-- Analytics and error reports (`src/lib/telemetry.ts`, `src/components/Crash.tsx`): both off until their keys are set, sending nothing. PostHog counts five events (map opened, display opened, display posted, checked in with lit or dark, tour started) under a random id that lasts one visit, with no person profile, no IP place lookup, and no display, account or location. Sentry gets uncaught errors and screens that crash, with the error's name, message and stack (as frames, so reports group by line; mapping web code back to source needs the builds to upload source maps), the platform, the environment and only the first part of the page path (`/d`, never the display or map position), and is told never to keep the sender's IP; a mistyped DSN turns error reports off with a logged message. A screen that crashes shows "Something went wrong" with Try again and Back to the map. Both use the services' plain web APIs, so there is no SDK to load; native crash symbols need `@sentry/react-native` with the store builds.
-- Installable web app (`public/manifest.json`, `public/sw.js`, `src/lib/pwa.ts`): add it to a phone's home screen or install it from the browser. After one visit it opens offline: the page and every screen's code are kept, and so is the map area you looked at last (up to 600 recent map tiles from the tile host the style file names). Data (displays, sign-in, routes, search) always comes fresh from the network and is never cached. On a weak signal a kept copy answers after 3 seconds instead of waiting on the network. Each online visit tops up the kept files (the page last, so a cut-off download never leaves it pointing at missing files), so a new release works offline too; a visit to any other path keeps a fresh copy of `/`, never that path's page with its own title and preview tags. The icon is drawn in `assets/icon-src/icon.svg` (render with `rsvg-convert`) until the design pass replaces it.
+#### Install the web app and open it offline
+- **Where:** Any page of the website, through the browser's install or "Add to Home Screen".
+- **Controls:** none
+- **Does:** The site is an installable web app (`/manifest.json` and its icons). After one visit it opens offline: the page and every screen's code are kept, and so is the map area you looked at last (up to 600 recent map tiles from the tile host the style file names). Data (displays, sign-in, routes, search) always comes fresh from the network and is never kept. On a weak signal a kept copy answers after 3 seconds instead of waiting on the network. Each online visit tops up the kept files, the page last, so a cut-off download never leaves it pointing at missing files and a new release works offline too. A visit to any other path keeps a fresh copy of `/`, never that path's own page with its title and preview tags. Drive mode and the light hunt keep their own state on the phone and work offline once loaded.
+- **Expect:** Installed, the app opens in its own window with its icon; with the network off, the map screen still opens and shows the last map area, with no fresh data.
+- **Not in a browser:** Installing on a real phone's home screen. `e2e/pwa.spec.ts` covers the manifest, opening offline, topping up after a release and never keeping data calls; every other test blocks the service worker.
 
-- Native map (`src/components/Map.tsx`, MapLibre React Native, in a development build: `APP_VARIANT=development op run --env-file=app.dev.env -- pnpm expo run:ios|android`): the same night style, pins, groups, heat layer, glowing streets, halos and route line as the web, as both draw the layers in `src/lib/mapLayers.ts`. The apps carry a copy of `public/map-style.json`, or load `EXPO_PUBLIC_MAP_STYLE` when it is a full URL. The location, heat map and map key buttons sit at thumb height on the right, above the sheet, with the map credits on the left.
-- App variants (`app.config.ts`): `APP_VARIANT` is the one native DEV/PROD switch. `development` ("Lit & Found Dev", `com.litandfound.app.dev`, scheme `litandfound-dev`) and `preview` ("Lit & Found Test", `com.litandfound.app.preview`, scheme `litandfound-preview`) use DEV; `production` ("Lit & Found", `com.litandfound.app`, scheme `litandfound`) uses PROD, so all three install side by side. The config refuses a variant whose `EXPO_PUBLIC_SUPABASE_URL` points at the wrong project (only `production` may use PROD) and an unknown variant. An unset variant is the web build, named as production, with its own project check. `pnpm start`, `ios` and `android` set `development`; after changing variant, regenerate the native folders (`pnpm expo prebuild --clean`).
+#### First paint
+- **Where:** Any page, before the app's code arrives.
+- **Controls:** none
+- **Does:** The page shell (`public/index.html`) paints the night background and a loading message at once, so a slow connection never shows a white screen.
+- **Expect:** A dark page with a loading message, then the app.
+- **Not in a browser:** Seen only on a slow load; `e2e/first-paint.spec.ts` holds the code back.
+
+#### Keyboard, screen readers and small screens
+- **Where:** Every screen.
+- **Controls:** none
+- **Does:** Every control has a spoken name that holds its visible words and shows a focus ring on Tab; buttons in drive mode and the light hunt are at least 56 points tall. Messages that appear after an action are read out, and focus moves to what replaced a button that went away. Motion (the sheet, the hunt's pop, map moves) is cut with the reduced-motion setting. No screen scrolls sideways at 320 px wide, and colors meet WCAG 2.2 AA contrast.
+- **Expect:** Each screen passes an axe scan for WCAG 2.2 AA with no violations.
+- **Not in a browser:** A real screen reader (VoiceOver or TalkBack) has not been run; `e2e/a11y.spec.ts` checks names, focus, live messages and contrast.
+
+### Phone apps
+
+#### iPhone and Android apps
+- **Where:** A development build (`APP_VARIANT=development op run --env-file=app.dev.env -- pnpm expo run:ios|android`) or an EAS build (see Phone app builds).
+- **Controls:** `Show my location`, `Heat map`, `Map key`
+- **Does:** The same screens and features from the one codebase, with a native map (MapLibre React Native) drawing the same night style, pins, groups, heat layer, glowing streets, halos and route line as the web, since both draw the layers in `src/lib/mapLayers.ts`. The apps carry a copy of the map style, or load `EXPO_PUBLIC_MAP_STYLE` when it is a full URL. The location, heat map and map key buttons sit at thumb height on the right, above the sheet, with the map credits on the left. Only the apps have alerts, the camera, the phone's share sheet and `Open settings`. The emailed sign-in link opens the app through its own scheme, and shared links point at the live site.
+- **Expect:** Each feature in this list behaves as on the web, at phone size.
+- **Not in a browser:** All of it. No phone build has been tested yet (`docs/plans/qa-sweep.md`, slice 18).
+
+#### App variants
+- **Where:** `app.config.ts`, chosen by `APP_VARIANT` at build time.
+- **Controls:** none
+- **Does:** `development` ("Lit & Found Dev", `com.litandfound.app.dev`, scheme `litandfound-dev`) and `preview` ("Lit & Found Test", `com.litandfound.app.preview`, scheme `litandfound-preview`) use DEV; `production` ("Lit & Found", `com.litandfound.app`, scheme `litandfound`) uses PROD, so all three install side by side. The config refuses a variant whose `EXPO_PUBLIC_SUPABASE_URL` points at the wrong project (only `production` may use PROD) and an unknown variant. An unset variant is the web build, named as production, with its own project check. `pnpm start`, `ios` and `android` set `development`; after changing variant, regenerate the native folders (`pnpm expo prebuild --clean`).
+- **Expect:** Three apps with their own names and ids on one phone, each talking to its own project.
+- **Not in a browser:** A build setting; `app.config.test.mjs` checks every variant and refusal.
+
+### Behind the scenes
+
+#### Map files
+- **Where:** The public `map` storage, read by the map for signed-out visitors and guests.
+- **Controls:** none
+- **Does:** Every minute `publish-map-files` writes a pins file per season (`pins-<season>.json`: every live, current display, most starred first) and a status file (`status.json`: the ids lit and dark tonight). Signed-out visitors and guests draw the map from those files, reload the status every minute and the pins every 5, and never ask the database for the map; a display they open shows its own newer state on its pin. An email account (whose blocks hide places), the Top rated filter, a season of more than 20,000 displays, or a missing file uses `displays_in_bbox` instead. The files hold only what a signed-out visitor may see, with no poster. Uploads start once both Vault secrets exist (see Set up).
+- **Expect:** A signed-out map makes no `displays_in_bbox` call; a check-in shows on other visitors' maps within a couple of minutes.
+- **Database:** `publish-map-files`
+- **Not in a browser:** The every-minute upload (`supabase/tests`); `e2e/map-files.spec.ts` covers reading the files, the 2,000-pin limit and the fallback.
+
+#### Link previews, sitemap and robots.txt
+- **Where:** `/sitemap.xml`, `/robots.txt`, and the page head of `/`, `/d/<slug>`, `/<state>/<city>` and `/tour/<id>`, all answered by the site's Worker (`worker/`).
+- **Controls:** none
+- **Does:** The home page and every shared display, city or tour link carry their own title, description, canonical link and Open Graph and Twitter card tags, filled in by the Worker from the same database calls the app makes, as a signed-out visitor. A display's cover photo is its image, and its photo row opens on it too; the home, city and tour pages use the app icon; each image has alt text. The canonical link is built from the row (`/mn/st-paul`, whatever case or trailing slash was typed) on the Worker setting `SITE_ORIGIN` when set, else the address's own host. A missing or unlisted display, and a path the app does not have, gets a 404 with `noindex`, while the app page still says what happened. If the database is slow (2.5 s) or down, the plain app page goes out. Each page's head is kept in Cloudflare's edge cache for 5 minutes on the live site; DEV sits behind Access, where nothing is kept. `/sitemap.xml` lists the home page, the city pages and every live, current display that is not demo data; `/robots.txt` points to it. The page body is still drawn in the browser.
+- **Expect:** Pasting a display link into a chat shows its name, a description and its photo; `/sitemap.xml` is valid XML with one entry per page.
+- **Not in a browser:** Real link previews in Messages, Facebook or Slack, and the edge cache; `worker/index.test.mjs` covers the heads, the sitemap, robots.txt and the fallback.
+
+#### Analytics and error reports
+- **Where:** Every screen; both off until their keys are set, sending nothing.
+- **Controls:** none
+- **Does:** PostHog (`EXPO_PUBLIC_POSTHOG_KEY`) counts five events (map opened, display opened, display posted, checked in with lit or dark, tour started) under a random id that lasts one visit, with no person profile, no IP place lookup, and no display, account or location. Sentry (`EXPO_PUBLIC_SENTRY_DSN`) gets uncaught errors and screens that crash, with the error's name, message and stack (as frames, so reports group by line), the platform, the environment and only the first part of the page path (`/d`, never the display or map position), and is told never to keep the sender's IP; a mistyped DSN turns error reports off with a logged message. Both use the services' plain web APIs, so there is no SDK to load. Mapping web code back to source needs the builds to upload source maps, and native crash symbols need `@sentry/react-native` with the store builds.
+- **Expect:** With no keys set, no request leaves for PostHog or Sentry.
+- **Not in a browser:** What the two services receive is checked in `src/lib/telemetry.test.ts`; the end-to-end tests block every outside request.
+
+#### Scheduled database jobs
+- **Where:** `pg_cron` in each Supabase project.
+- **Controls:** none
+- **Does:** Seven jobs keep the app's data fresh: `publish-map-files` (each minute: the map files), `send-pushes` (each minute: phone alerts), `screen-posts` (each minute: the automatic screen), `refresh-recent-people` (every 5 minutes: trending counts), `refresh-display-scores` (every 10 minutes: the ranking score), `refresh-hot-streets` (every 15 minutes: hot streets and light neighborhoods) and `clear-cron-history` (daily at 4:17 a.m. UTC: keeps one week of job history).
+- **Expect:** `select * from cron.job_run_details order by start_time desc limit 10` shows recent successful runs.
+- **Database:** `clear-cron-history`
+- **Not in a browser:** All of it; `supabase/tests` runs each job's function, and `bash scripts/scale-check.sh` times them (each under 5 seconds).
 
 ## Set up (about 30 minutes)
 
