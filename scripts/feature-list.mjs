@@ -1,5 +1,8 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join, relative } from 'node:path';
+
 const FIELDS = ['Where', 'Who', 'Controls', 'Does', 'Expect', 'Database', 'Not in a browser'];
-const KEPT = { Where: 'where', Controls: 'controls', Database: 'database' };
+const KEPT = { Where: 'where', Controls: 'controls', Does: 'shown', Expect: 'shown', Database: 'database' };
 const NUMBER = '\\d+(?:[.,]\\d+)*';
 const PART = /<[a-z][^<>]*>/gi;
 
@@ -40,7 +43,7 @@ export function parseFeatures(markdown) {
       close();
       const name = line.slice(5).trim();
       if (group === null) throw new Error(`${name}: not under a group`);
-      feature = { group, name, where: [], controls: [], database: [] };
+      feature = { group, name, where: [], controls: [], shown: [], database: [] };
       features.push(feature);
       seen = [];
       kept = null;
@@ -68,4 +71,139 @@ const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export function nameMatches(drawn, entry) {
   const pattern = plain(entry).replace(/(<[a-z][^<>]*>)|(\d+(?:[.,]\d+)*)|([^<\d]+|<)/g, (_, part, number, text) => (part ? '.+' : number ? NUMBER : escaped(text)));
   return new RegExp(`^${pattern}$`).test(plain(drawn));
+}
+
+const CLOSERS = { '{': '}', '(': ')', '[': ']' };
+
+function literalAt(code, start) {
+  const quote = code[start];
+  let text = '';
+  let i = start + 1;
+  while (i < code.length && code[i] !== quote) {
+    if (code[i] === '\\') {
+      text += code[i + 1];
+      i += 2;
+    } else if (quote === '`' && code.startsWith('${', i)) {
+      text += '<x>';
+      i = scan(code, i + 2, '}').end + 1;
+    } else {
+      text += code[i];
+      i += 1;
+    }
+  }
+  return { text, end: i };
+}
+
+function scan(code, start, closer) {
+  const found = [];
+  let i = start;
+  while (i < code.length && code[i] !== closer) {
+    const ch = code[i];
+    if (ch === "'" || ch === '"' || ch === '`') {
+      const literal = literalAt(code, i);
+      const compared = /[=!]==\s*$/.test(code.slice(start, i)) || /^\s*[=!]==/.test(code.slice(literal.end + 1));
+      if (!compared) found.push(literal.text);
+      i = literal.end + 1;
+    } else if (CLOSERS[ch]) {
+      const inner = scan(code, i + 1, CLOSERS[ch]);
+      const lookup = /[\w\])]$/.test(code.slice(start, i));
+      if (!lookup) found.push(...inner.found);
+      i = inner.end + 1;
+    } else {
+      i += 1;
+    }
+  }
+  return { found, end: i };
+}
+
+function controlNames(code) {
+  const found = [];
+  for (const m of code.matchAll(/(?<![\w-])(?:title|label|accessibilityLabel|placeholder|a11y)=(["{])/g)) {
+    const at = m.index + m[0].length - 1;
+    found.push(...(m[1] === '"' ? [literalAt(code, at).text] : scan(code, at + 1, '}').found).map((name) => ({ at, name })));
+  }
+  for (const m of code.matchAll(/\b(?:label|title):\s*(?=['"`])/g)) {
+    const at = m.index + m[0].length;
+    found.push({ at, name: literalAt(code, at).text });
+  }
+  return found.sort((a, b) => a.at - b.at).map((f) => f.name).filter((name) => /\p{L}/u.test(name.replaceAll('<x>', '')));
+}
+
+function files(root, dir, pattern) {
+  if (!existsSync(join(root, dir))) return [];
+  return readdirSync(join(root, dir), { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && pattern.test(entry.name))
+    .map((entry) => relative(root, join(entry.parentPath, entry.name)))
+    .sort();
+}
+
+function route(file) {
+  const path = file.slice('src/app/'.length, -'.tsx'.length);
+  return path.startsWith('+') ? path : path === 'index' ? '/' : `/${path}`;
+}
+
+export function sourceItems(root) {
+  const items = [];
+  const add = (kind, name, file) => items.some((i) => i.kind === kind && i.name === name) || items.push({ kind, name, file });
+  const read = (file) => readFileSync(join(root, file), 'utf8');
+  const all = (file, pattern) => [...read(file).matchAll(pattern)].map((m) => m[1]);
+  const code = files(root, 'src', /(?<!\.test)\.tsx?$/);
+  for (const file of code) {
+    if (file.startsWith('src/app/') && file.endsWith('.tsx') && !file.endsWith('/_layout.tsx')) add('screen', route(file), file);
+  }
+  const migrations = files(root, 'supabase/migrations', /\.sql$/);
+  const defined = new Set(migrations.flatMap((file) => all(file, /\bcreate\s+(?:or\s+replace\s+)?function\s+(?:public\.)?([a-z_0-9]+)/gi)));
+  for (const file of code) {
+    for (const name of [...all(file, /\brpc\(\s*['"]([a-z_0-9]+)['"]/g), ...all(file, /['"]([a-z_0-9]+)['"]/g).filter((word) => defined.has(word))]) add('function', name, file);
+  }
+  for (const file of code) for (const name of all(file, /\bfrom\(\s*['"]([a-z_0-9]+)['"]/g)) add('table', name, file);
+  const jobs = new Map();
+  for (const file of migrations) {
+    for (const [, un, name] of read(file).matchAll(/\bcron\.(un)?schedule\(\s*'([a-z-]+)'/g)) {
+      if (un) jobs.delete(name);
+      else jobs.set(name, file);
+    }
+  }
+  for (const [name, file] of jobs) add('job', name, file);
+  const worker = 'worker/index.mjs';
+  for (const path of ['/sitemap.xml', '/robots.txt']) {
+    if (existsSync(join(root, worker)) && read(worker).includes(`'${path}'`)) add('path', path, worker);
+  }
+  for (const file of code) for (const name of controlNames(read(file))) add('control', name, file);
+  return items;
+}
+
+const filled = (name) => name.replace(PART, 'x');
+
+const LINES = { screen: ['where'], function: ['database'], table: ['database'], job: ['database'], path: ['where', 'database'], control: ['where', 'controls', 'shown'] };
+const WANT = { screen: 'not on a Where line', function: 'not on a Database line', table: 'not on a Database line', job: 'not on a Database line', path: 'not on a Where or Database line', control: 'not in any feature' };
+
+export function problems(features, items) {
+  const found = [];
+  for (const item of items) {
+    const listed = features.flatMap((feature) => LINES[item.kind].flatMap((line) => feature[line]));
+    const same = (entry) => (item.kind === 'control' ? nameMatches(filled(item.name), entry) || nameMatches(filled(entry), item.name) : entry === item.name);
+    const shown = item.kind === 'control' ? `"${item.name}"` : item.name;
+    if (!listed.some(same)) found.push(`${item.kind} ${shown} (${item.file}): ${WANT[item.kind]}`);
+  }
+  const calls = items.filter((item) => LINES[item.kind].includes('database')).map((item) => item.name);
+  for (const feature of features) {
+    for (const name of feature.database) {
+      if (!calls.includes(name)) found.push(`${feature.name} lists ${name} on its Database line, which the code does not have`);
+    }
+  }
+  return found.sort();
+}
+
+if (import.meta.main) {
+  let found;
+  try {
+    found = problems(parseFeatures(readFileSync('README.md', 'utf8')), sourceItems(process.cwd()));
+  } catch (error) {
+    found = [error.message];
+  }
+  if (found.length) {
+    console.error(found.join('\n'));
+    process.exitCode = 1;
+  }
 }

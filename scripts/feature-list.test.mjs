@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
-import { nameMatches, parseFeatures } from './feature-list.mjs';
+import { nameMatches, parseFeatures, problems, sourceItems } from './feature-list.mjs';
 
 const entry = (name, lines) => [`#### ${name}`, '', ...lines, ''].join('\n');
 
@@ -21,8 +26,8 @@ const doc = (...parts) => ['# App', '', 'Intro `not a name`.', '', '## Features'
 test('parseFeatures reads groups, features and the names on each line', () => {
   const features = parseFeatures(doc('### Map', '', entry('Stars', FULL), '### Tours', '', entry('Save a tour', ['- **Controls:** none', '- **Expect:** a saved tour'])));
   assert.deepEqual(features, [
-    { group: 'Map', name: 'Stars', where: ['/'], controls: ['Star, <n> stars', 'Save'], database: ['toggle_like', 'likes'] },
-    { group: 'Tours', name: 'Save a tour', where: [], controls: [], database: [] },
+    { group: 'Map', name: 'Stars', where: ['/'], controls: ['Star, <n> stars', 'Save'], shown: ['get_star'], database: ['toggle_like', 'likes'] },
+    { group: 'Tours', name: 'Save a tour', where: [], controls: [], shown: [], database: [] },
   ]);
 });
 
@@ -149,9 +154,9 @@ test('parseFeatures checks an entry when the next group starts', () => {
 });
 
 test('parseFeatures reads names on the lines that continue a field', () => {
-  const lines = ['- **Where:** `/`,', '  or `/d/[slug]`', '- **Controls:** `Save`,', '  `Share`', '- **Does:** saves', '  - **Controls:** `Ghost`', '- **Expect:** ok', '- **Database:** `saves`,', '  `toggle_save`'];
+  const lines = ['- **Where:** `/`,', '  or `/d/[slug]`', '- **Who:** `anyone`', '- **Controls:** `Save`,', '  `Share`', '- **Does:** saves', '  - **Controls:** `Ghost`', '- **Expect:** `Saved`', '  and `Kept`', '- **Database:** `saves`,', '  `toggle_save`', '- **Not in a browser:** `nothing`'];
   const [feature] = parseFeatures(doc('### Map', '', entry('Stars', lines)));
-  assert.deepEqual(feature, { group: 'Map', name: 'Stars', where: ['/', '/d/[slug]'], controls: ['Save', 'Share'], database: ['saves', 'toggle_save'] });
+  assert.deepEqual(feature, { group: 'Map', name: 'Stars', where: ['/', '/d/[slug]'], controls: ['Save', 'Share'], shown: ['Ghost', 'Saved', 'Kept'], database: ['saves', 'toggle_save'] });
 });
 
 test('parseFeatures ignores names in the text between a group heading and its first feature', () => {
@@ -166,4 +171,268 @@ test('nameMatches keeps the spaces between words', () => {
 test('nameMatches reads a decimal in the list as one number', () => {
   assert.equal(nameMatches('Within 7 miles', 'Within 2.55 miles'), true);
   assert.equal(nameMatches('Within 7 miles', 'Within 1,204 miles'), true);
+});
+
+const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), 'feature-list.mjs');
+
+function repo(files) {
+  const root = mkdtempSync(join(tmpdir(), 'feature-list-'));
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), text);
+  }
+  return root;
+}
+
+const SOURCE = {
+  'src/app/_layout.tsx': "export const screens = [{ name: 'index', title: 'Lit & Found' }];\n",
+  'src/app/index.tsx': '<Button title="Plan a lights route" />\n',
+  'src/app/+not-found.tsx': '<Text>gone</Text>\n',
+  'src/app/d/[slug].tsx': "const d = await supabase.rpc('display_detail', { slug });\nconst m = await supabase\n  .rpc(\n    \"my_home\");\n",
+  'src/app/notes.md': 'title="Not a screen"\n',
+  'src/components/DisplayView.tsx': [
+    "<Button title={d.saved ? 'Saved' : 'Save'} label={`Star, ${d.stars} stars`} busy={busy === 'save'} />",
+    "<Button label={kind === 'photo' ? `Report photo ${i + 1}` : 'Report'} a11y={`Clear ${count} ${count === 1 ? 'filter' : `${count} filters`}`} />",
+    "<TextInput placeholder=\"Your comment\" accessibilityLabel={label ?? (busy ? title : undefined)} />",
+    "<Pressable accessibilityLabel={name('photo', d)} subtitle=\"Not a name\" data-title=\"Nor this\" />",
+    "<Chip label={`${a}${b}`} title={'It\\'s dark'} />",
+    "<Chip label={[x, 'Listed'][0]} title={{ a: 'In an object' }.a} />",
+    "<Chip label={`Is ${stop(check, 'x')} lit?`} title=\"\" />",
+    '',
+  ].join('\n'),
+  'src/components/DisplayView.test.tsx': '<Button title="Only in a test" />\nsupabase.rpc(\'test_only\');\nsupabase.from(\'test_table\');\n',
+  'src/lib/social.ts': "export const REASONS = [{ key: 'spam', label: 'Spam' }, { key: 'x', title: `Ban ${who}` }];\nawait supabase.from('likes').select();\nawait supabase.storage.from(\"photos\").remove(paths);\n",
+  'src/lib/notes.txt': "supabase.rpc('not_code');\n",
+  'supabase/migrations/0001_init.sql': "select cron.schedule('refresh-scores', '* * * * *', 'select 1');\nselect cron.schedule( 'old-job', '* * * * *', 'select 1');\n",
+  'supabase/migrations/0002_more.sql': "select cron.unschedule('old-job');\nselect cron.schedule( 'send-pushes', '* * * * *', 'select 1');\n",
+  'supabase/migrations/readme.txt': "cron.schedule('not-sql'\n",
+  'worker/index.mjs': "if (url.pathname === '/sitemap.xml') return sitemap();\nif (url.pathname === '/robots.txt') return robots();\n",
+};
+
+const LIST = `## Features
+
+### Map
+
+#### Plan a route
+- **Where:** \`/\`, titled \`Lit & Found\`
+- **Controls:** \`Plan a lights route\`
+- **Expect:** a route
+
+#### Display
+- **Where:** \`/d/[slug]\`
+- **Controls:** \`Save\`, \`Saved\`, \`Star, <n> stars\`, \`Report photo <n>\`, \`Report\`, \`Clear <n> filter\`, \`Clear <n> <n> filters\`, \`Your comment\`, \`It's dark\`, \`Listed\`, \`In an object\`, \`Is <display> lit?\`
+- **Does:** reports as \`Spam\`; a moderator sees \`Ban <name>\`
+- **Expect:** saved
+- **Database:** \`display_detail\`, \`my_home\`, \`likes\`, \`photos\`, \`refresh-scores\`, \`send-pushes\`
+
+#### Not found
+- **Where:** \`+not-found\`, \`/sitemap.xml\`
+- **Controls:** none
+- **Expect:** a message
+- **Database:** \`/robots.txt\`
+`;
+
+test('sourceItems finds every screen, call, job, path and control name with its file', () => {
+  const found = sourceItems(repo(SOURCE)).map((i) => `${i.kind} ${i.name} ${i.file}`);
+  assert.deepEqual(found, [
+    'screen +not-found src/app/+not-found.tsx',
+    'screen /d/[slug] src/app/d/[slug].tsx',
+    'screen / src/app/index.tsx',
+    'function display_detail src/app/d/[slug].tsx',
+    'function my_home src/app/d/[slug].tsx',
+    'table likes src/lib/social.ts',
+    'table photos src/lib/social.ts',
+    'job refresh-scores supabase/migrations/0001_init.sql',
+    'job send-pushes supabase/migrations/0002_more.sql',
+    'path /sitemap.xml worker/index.mjs',
+    'path /robots.txt worker/index.mjs',
+    'control Lit & Found src/app/_layout.tsx',
+    'control Plan a lights route src/app/index.tsx',
+    'control Saved src/components/DisplayView.tsx',
+    'control Save src/components/DisplayView.tsx',
+    'control Star, <x> stars src/components/DisplayView.tsx',
+    'control Report photo <x> src/components/DisplayView.tsx',
+    'control Report src/components/DisplayView.tsx',
+    'control Clear <x> <x> src/components/DisplayView.tsx',
+    'control Your comment src/components/DisplayView.tsx',
+    "control It's dark src/components/DisplayView.tsx",
+    'control Listed src/components/DisplayView.tsx',
+    'control In an object src/components/DisplayView.tsx',
+    'control Is <x> lit? src/components/DisplayView.tsx',
+    'control Spam src/lib/social.ts',
+    'control Ban <x> src/lib/social.ts',
+  ]);
+});
+
+test('sourceItems reads a repo with no worker, migrations or source', () => {
+  assert.deepEqual(sourceItems(repo({ 'README.md': 'x' })), []);
+});
+
+test('sourceItems lists a path only when the worker answers it', () => {
+  const found = sourceItems(repo({ 'worker/index.mjs': "'/robots.txt'" }));
+  assert.deepEqual(found, [{ kind: 'path', name: '/robots.txt', file: 'worker/index.mjs' }]);
+});
+
+test('sourceItems lists a name once, from the first file that has it', () => {
+  const found = sourceItems(repo({ 'src/components/A.tsx': '<Button title="Save" />\n<Button title="Save" />', 'src/components/B.tsx': '<Button title="Save" />', 'src/lib/a.ts': "rpc('x'); rpc('x'); from('x')" }));
+  assert.deepEqual(found, [{ kind: 'function', name: 'x', file: 'src/lib/a.ts' }, { kind: 'table', name: 'x', file: 'src/lib/a.ts' }, { kind: 'control', name: 'Save', file: 'src/components/A.tsx' }]);
+});
+
+test('problems is empty for a complete list', () => {
+  assert.deepEqual(problems(parseFeatures(LIST), sourceItems(repo(SOURCE))), []);
+});
+
+test('problems names each thing the list lacks, in order', () => {
+  const short = LIST.replace('`/d/[slug]`', 'the display page').replace('`my_home`, ', '').replace('`likes`, ', '').replace(', `send-pushes`', '').replace(', `/sitemap.xml`', '').replace('`Your comment`, ', '').replace('`Star, <n> stars`, ', '').replace('`Spam`', 'spam').replace('`Lit & Found`', 'the app');
+  assert.deepEqual(problems(parseFeatures(short), sourceItems(repo(SOURCE))), [
+    'control "Lit & Found" (src/app/_layout.tsx): not in any feature',
+    'control "Spam" (src/lib/social.ts): not in any feature',
+    'control "Star, <x> stars" (src/components/DisplayView.tsx): not in any feature',
+    'control "Your comment" (src/components/DisplayView.tsx): not in any feature',
+    'function my_home (src/app/d/[slug].tsx): not on a Database line',
+    'job send-pushes (supabase/migrations/0002_more.sql): not on a Database line',
+    'path /sitemap.xml (worker/index.mjs): not on a Where or Database line',
+    'screen /d/[slug] (src/app/d/[slug].tsx): not on a Where line',
+    'table likes (src/lib/social.ts): not on a Database line',
+  ]);
+});
+
+test('problems wants each name on its own kind of line', () => {
+  const moved = LIST.replace('`display_detail`, ', '').replace('`Plan a lights route`', '`Plan a lights route`, `display_detail`, `/d/[slug]`').replace('- **Where:** `/d/[slug]`', '- **Where:** the display page').replace('`Report`, ', '').replace('- **Database:** `/robots.txt`', '- **Database:** `/robots.txt`, `Report`, `+not-found`').replace('`+not-found`, ', '');
+  assert.deepEqual(problems(parseFeatures(moved), sourceItems(repo(SOURCE))), [
+    'Not found lists +not-found on its Database line, which the code does not have',
+    'Not found lists Report on its Database line, which the code does not have',
+    'control "Report" (src/components/DisplayView.tsx): not in any feature',
+    'function display_detail (src/app/d/[slug].tsx): not on a Database line',
+    'screen +not-found (src/app/+not-found.tsx): not on a Where line',
+    'screen /d/[slug] (src/app/d/[slug].tsx): not on a Where line',
+  ]);
+});
+
+test('problems names a listed call the code no longer has', () => {
+  const stale = LIST.replace('`display_detail`,', '`display_detail`, `old_function`,');
+  assert.deepEqual(problems(parseFeatures(stale), sourceItems(repo(SOURCE))), ['Display lists old_function on its Database line, which the code does not have']);
+});
+
+test('problems matches a built name against the list both ways', () => {
+  const items = [{ kind: 'control', name: 'Star <x>', file: 'a.tsx' }, { kind: 'control', name: 'Photo <x> of <x>', file: 'a.tsx' }, { kind: 'control', name: 'Within 5 miles', file: 'a.tsx' }, { kind: 'control', name: 'Unlisted <x>', file: 'a.tsx' }];
+  const features = [{ name: 'A', where: ['Within <n> miles'], controls: ['Star the favorite'], shown: ['Photo <n> of <count>'], database: [] }];
+  assert.deepEqual(problems(features, items), ['control "Unlisted <x>" (a.tsx): not in any feature']);
+});
+
+test('the command prints what is missing and exits 1, or nothing and exits 0', () => {
+  const root = repo({ ...SOURCE, 'README.md': LIST.replace('`my_home`, ', '') });
+  const bad = spawnSync('node', [SCRIPT], { cwd: root, encoding: 'utf8' });
+  assert.deepEqual([bad.status, bad.stdout, bad.stderr], [1, '', 'function my_home (src/app/d/[slug].tsx): not on a Database line\n']);
+  writeFileSync(join(root, 'README.md'), LIST);
+  const good = spawnSync('node', [SCRIPT], { cwd: root, encoding: 'utf8' });
+  assert.deepEqual([good.status, good.stdout, good.stderr], [0, '', '']);
+});
+
+test('the command says when the README has no Features section', () => {
+  const run = spawnSync('node', [SCRIPT], { cwd: repo({ 'README.md': '# App\n' }), encoding: 'utf8' });
+  assert.deepEqual([run.status, run.stdout, run.stderr], [1, '', 'no Features section\n']);
+});
+
+test('importing the module runs no command', () => {
+  const run = spawnSync('node', ['--input-type=module', '-e', `await import(${JSON.stringify(SCRIPT)})`], { cwd: repo({ 'README.md': '# App\n' }), encoding: 'utf8' });
+  assert.deepEqual([run.status, run.stderr], [0, '']);
+});
+
+test('sourceItems finds a database function whose name is passed along before the call', () => {
+  const found = sourceItems(repo({
+    'src/app/admin.tsx': "const act = (fn) => supabase.rpc(fn);\nact('admin_ban');\nact(\"admin_hide\");\nconst kind = 'not_a_function';\nrpc<Row>('search_displays');\n",
+    'src/app/admin.test.tsx': "act('admin_secret');\n",
+    'supabase/migrations/0001_init.sql': "create function public.admin_ban(p uuid) returns void;\ncreate or replace function admin_hide() returns void;\nCREATE OR REPLACE FUNCTION public.search_displays() returns void;\ncreate function public.admin_secret() returns void;\ncreate function public.unused() returns void;\n",
+  }));
+  assert.deepEqual(found.filter((i) => i.kind === 'function'), [
+    { kind: 'function', name: 'admin_ban', file: 'src/app/admin.tsx' },
+    { kind: 'function', name: 'admin_hide', file: 'src/app/admin.tsx' },
+    { kind: 'function', name: 'search_displays', file: 'src/app/admin.tsx' },
+  ]);
+});
+
+const controls = (code) => sourceItems(repo({ 'src/components/A.tsx': code })).map((i) => i.name);
+
+test('sourceItems stops reading a name where its brackets close', () => {
+  assert.deepEqual(controls('<Chip label={[x, \'Listed\'][0]} testID="Not a control" />\n<Chip title={{ a: \'In an object\' }.a} testID="Nor this" />\n'), ['Listed', 'In an object']);
+  assert.deepEqual(controls("<Chip title={{ a: 'In an object' }.a ?? 'After the object'} />"), ['In an object', 'After the object']);
+});
+
+test('sourceItems reads a name the file cuts short', () => {
+  assert.deepEqual(controls('<Button title="Unfinished'), ['Unfinished']);
+  assert.deepEqual(controls("<Button label={on ? 'Open' : 'Shut"), ['Open', 'Shut']);
+  assert.deepEqual(controls('<Button label={`Star ${n'), ['Star <x>']);
+});
+
+test('sourceItems reads ${ in a plain string as text', () => {
+  assert.deepEqual(controls('<Button title="Pay ${now}" label={\'Owe ${later}\'} />'), ['Pay ${now}', 'Owe ${later}']);
+});
+
+test('sourceItems reads both kinds of quote in an expression', () => {
+  assert.deepEqual(controls('<Button label={on ? "Double" : \'Single\'} />'), ['Double', 'Single']);
+});
+
+test('sourceItems leaves out a string the code compares with', () => {
+  const code = [
+    "<Button label={'left' === side ? 'Left side' : 'Right side'} />",
+    "<Button label={'tight'===side ? 'Tight side' : null} />",
+    "<Button label={side==='after' ? 'After side' : null} />",
+    "<Button label={side !== 'not' ? 'Not side' : null} />",
+    "<Button label={'first' !== side ? 'First side' : null} />",
+    "<Button label={pick = 'Assigned'} />",
+  ].join('\n');
+  assert.deepEqual(controls(code), ['Left side', 'Right side', 'Tight side', 'After side', 'Not side', 'First side', 'Assigned']);
+});
+
+test('sourceItems leaves out a string handed to a function or used as a key', () => {
+  const code = [
+    "<Button label={NAMES['key'] ?? 'Fallback'} />",
+    "<Button label={name('arg') || pick()('again') || list[0]['deep'] || 'Last'} />",
+    "<Button label={x ?? (busy ? 'Busy name' : 'Idle name')} />",
+    "<Button label={(busy ? 'Grouped' : null)} />",
+  ].join('\n');
+  assert.deepEqual(controls(code), ['Fallback', 'Last', 'Busy name', 'Idle name', 'Grouped']);
+});
+
+test('sourceItems reads a name in a table with no space after the colon', () => {
+  assert.deepEqual(controls("const A = [{ label:'Tight' }, { title:\n  \"Loose\" }, { sublabel: 'No' }, { label: count }];"), ['Tight', 'Loose']);
+});
+
+test('sourceItems lists the names of a file in the order they are written', () => {
+  assert.deepEqual(controls("const A = { label: 'First' };\n<Button title=\"Second\" label=\"Third\" />\nconst B = { title: 'Fourth' };\n<Button a11y=\"Fifth\" />"), ['First', 'Second', 'Third', 'Fourth', 'Fifth']);
+});
+
+test('sourceItems reads only code under src and migrations under supabase/migrations', () => {
+  const found = sourceItems(repo({
+    'e2e/thing.tsx': '<Button title="Outside src" />\nrpc(\'outside\');',
+    'src/lib/old.tsx.bak': '<Button title="A backup" />',
+    'src/lib/old.tsx/notes.md': '<Button title="In a folder named like code" />',
+    'src/app/helpers.ts': 'export const x = 1;',
+    'src/app/deep/_layout.tsx': 'export const y = 1;',
+    'src/app/my_layout.tsx': 'export const z = 1;',
+    'supabase/tests/jobs.sql': "select cron.schedule('test-job', '', '');",
+    'supabase/migrations/0003.sql.bak': "select cron.schedule('backup-job', '', '');",
+    'supabase/migrations/0004.sql': "select cron.schedule(\n  'real-job', '', '');",
+  }));
+  assert.deepEqual(found, [{ kind: 'screen', name: '/my_layout', file: 'src/app/my_layout.tsx' }, { kind: 'job', name: 'real-job', file: 'supabase/migrations/0004.sql' }]);
+});
+
+test('sourceItems reads a function definition and a table call spread over lines', () => {
+  const found = sourceItems(repo({
+    'src/lib/a.ts': "act('one'); act('two'); act('three');\nawait supabase\n  .from(\n    'likes')",
+    'supabase/migrations/0001.sql': 'create\n  or\n  replace\n  function\n  one() returns void;\ncreate  function  public.two() returns void;\nrecreate function three() returns void;\n',
+  }));
+  assert.deepEqual(found.map((i) => `${i.kind} ${i.name}`), ['function one', 'function two', 'table likes']);
+});
+
+test('problems compares screens and calls letter for letter', () => {
+  const items = [{ kind: 'function', name: 'tour_1', file: 'a.ts' }, { kind: 'screen', name: '/d/[slug]', file: 'b.tsx' }];
+  const features = [{ name: 'A', where: ['/D/[slug]'], controls: [], shown: [], database: ['tour_2'] }];
+  assert.deepEqual(problems(features, items), ['A lists tour_2 on its Database line, which the code does not have', 'function tour_1 (a.ts): not on a Database line', 'screen /d/[slug] (b.tsx): not on a Where line']);
+});
+
+test('the command prints one problem to a line', () => {
+  const run = spawnSync('node', [SCRIPT], { cwd: repo({ ...SOURCE, 'README.md': LIST.replace('`my_home`, ', '').replace('`likes`, ', '') }), encoding: 'utf8' });
+  assert.equal(run.stderr, 'function my_home (src/app/d/[slug].tsx): not on a Database line\ntable likes (src/lib/social.ts): not on a Database line\n');
 });
