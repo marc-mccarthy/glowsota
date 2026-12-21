@@ -167,7 +167,7 @@ function controlNames(code) {
     const at = m.index + m[0].length;
     found.push({ at, name: literalAt(code, at).text });
   }
-  return found.sort((a, b) => a.at - b.at).map((f) => f.name).filter((name) => /\p{L}/u.test(name.replaceAll('<x>', '')));
+  return found.sort((a, b) => a.at - b.at).map((f) => f.name.replace(/(?:<x>)+/g, '<x>')).filter((name) => /\p{L}/u.test(name.replaceAll('<x>', '')));
 }
 
 function files(root, dir, pattern) {

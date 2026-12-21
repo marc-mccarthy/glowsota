@@ -502,3 +502,7 @@ test('sourceItems reads words that start with a changing part or end with a stra
   assert.deepEqual(controls('<Pressable><Text>{count} photos</Text></Pressable>'), ['<x> photos']);
   assert.deepEqual(controls('<Link href="/a">Fee due}</Link>'), ['Fee due}']);
 });
+
+test('sourceItems reads changing parts that touch as one', () => {
+  assert.deepEqual(controls("<Button label={`Stop ${n}: ${name}${detail ? `, ${detail}` : ''}. Open`} />\n<Pressable><Text>{a}{b} photos</Text></Pressable>"), ['Stop <x>: <x>. Open', '<x> photos']);
+});
