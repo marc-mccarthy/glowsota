@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-import { nameMatches, parseFeatures, problems, sourceItems } from './feature-list.mjs';
+import { drawnNames, nameMatches, parseFeatures, problems, readmeFeatures, sourceItems, unlisted } from './feature-list.mjs';
 
 const entry = (name, lines) => [`#### ${name}`, '', ...lines, ''].join('\n');
 
@@ -505,4 +505,59 @@ test('sourceItems reads words that start with a changing part or end with a stra
 
 test('sourceItems reads changing parts that touch as one', () => {
   assert.deepEqual(controls("<Button label={`Stop ${n}: ${name}${detail ? `, ${detail}` : ''}. Open`} />\n<Pressable><Text>{a}{b} photos</Text></Pressable>"), ['Stop <x>: <x>. Open', '<x> photos']);
+});
+
+test('the README lists every screen, database call, scheduled job, Worker path and control name in the app', () => {
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+  assert.deepEqual(problems(readmeFeatures(root), sourceItems(root)), []);
+});
+
+const SNAPSHOT = String.raw`- region "Map"
+- combobox "Search the map"
+- generic "Filters":
+  - 'button "Season: Christmas" [expanded]':
+    - generic: Christmas ▾
+  - button "Lit tonight" [pressed]
+  - button "Lit tonight"
+- link "Rules":
+  - /url: /about
+- 'link "Kids'' light hunt"':
+- button "Say \"hi\" \\ there"
+- button
+- text: button "Not a control"
+- heading "button \"Nope\"" [level=1]
+- textbox "Your comment": typed button "x"
+- checkbox "A" [checked]
+- radio "B's"
+- option "C, detail"
+- switch "D"
+- searchbox "E"
+- img "Photo of x"
+- status: link "no"
+- buttons "F"
+- xbutton "G"
+`;
+
+test('drawnNames reads the name of every control in a page snapshot, once each', () => {
+  assert.deepEqual(drawnNames(SNAPSHOT), ['Search the map', 'Season: Christmas', 'Lit tonight', 'Rules', "Kids' light hunt", 'Say "hi" \\ there', 'Your comment', 'A', "B's", 'C, detail', 'D', 'E']);
+});
+
+test('drawnNames reads an empty snapshot', () => {
+  assert.deepEqual(drawnNames(''), []);
+});
+
+test('unlisted keeps the drawn names no Controls line has', () => {
+  const features = [
+    { name: 'A', where: ['Rules'], controls: ['Lit tonight'], shown: ['Save'], database: ['Share'] },
+    { name: 'B', where: [], controls: ['Star, <n> stars'], shown: [], database: [] },
+  ];
+  assert.deepEqual(unlisted(['lit tonight', 'Star, 3 stars', 'Save', 'Rules', 'Share', 'Candy Cane', 'Candy'], features, ['Candy Cane']), ['Save', 'Rules', 'Share', 'Candy']);
+  assert.deepEqual(unlisted(['Candy Cane'], features), ['Candy Cane']);
+  assert.deepEqual(unlisted([], features), []);
+  assert.deepEqual(unlisted(['Stryker was here'], features), ['Stryker was here']);
+});
+
+test('readmeFeatures reads the Features section of the README in a folder', () => {
+  assert.deepEqual(readmeFeatures(repo({ 'README.md': LIST })).map((f) => f.name), ['Plan a route', 'Display', 'Not found']);
+  assert.throws(() => readmeFeatures(repo({ 'README.md': '# App\n' })), { message: 'no Features section' });
 });

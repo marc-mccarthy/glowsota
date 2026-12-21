@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { basename, join, relative } from 'node:path';
 
 const FIELDS = ['Where', 'Who', 'Controls', 'Does', 'Expect', 'Database', 'Not in a browser'];
 const KEPT = { Where: 'where', Controls: 'controls', Does: 'shown', Expect: 'shown', Database: 'database' };
@@ -236,10 +236,31 @@ export function problems(features, items) {
   return found.sort();
 }
 
-if (import.meta.main) {
+const ROLES = 'button|link|textbox|searchbox|combobox|switch|checkbox|radio|option';
+
+export function drawnNames(snapshot) {
+  const found = new Set();
+  for (const [, quoted, name] of snapshot.matchAll(new RegExp(`^\\s*- (')?(?:${ROLES}) "((?:[^"\\\\]|\\\\.)*)"`, 'gm'))) {
+    const read = JSON.parse(`"${name}"`);
+    found.add(quoted ? read.replaceAll("''", "'") : read);
+  }
+  return [...found];
+}
+
+export function unlisted(names, features, data = []) {
+  const listed = features.flatMap((feature) => feature.controls);
+  return names.filter((name) => !data.includes(name) && !listed.some((entry) => nameMatches(name, entry)));
+}
+
+export function readmeFeatures(root = process.cwd()) {
+  return parseFeatures(readFileSync(join(root, 'README.md'), 'utf8'));
+}
+
+// Not import.meta.main: Playwright loads this file as CommonJS, where import.meta is a syntax error.
+if (basename(process.argv[1] ?? '') === 'feature-list.mjs') {
   let found;
   try {
-    found = problems(parseFeatures(readFileSync('README.md', 'utf8')), sourceItems(process.cwd()));
+    found = problems(readmeFeatures(), sourceItems(process.cwd()));
   } catch (error) {
     found = [error.message];
   }
