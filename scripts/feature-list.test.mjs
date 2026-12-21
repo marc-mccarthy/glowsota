@@ -436,3 +436,64 @@ test('the command prints one problem to a line', () => {
   const run = spawnSync('node', [SCRIPT], { cwd: repo({ ...SOURCE, 'README.md': LIST.replace('`my_home`, ', '').replace('`likes`, ', '') }), encoding: 'utf8' });
   assert.equal(run.stderr, 'function my_home (src/app/d/[slug].tsx): not on a Database line\ntable likes (src/lib/social.ts): not on a Database line\n');
 });
+
+test('sourceItems reads the words inside a pressable', () => {
+  const code = [
+    '<Pressable accessibilityRole="button" onPress={() => save(a > b)} style={{ minHeight: 44 }}>',
+    '  <Icon name="pin" />',
+    '  <Text style={s.btnGhostText}>Use the map center</Text>',
+    '  <Text numberOfLines={1}>Only you see it</Text>',
+    '</Pressable>',
+    '<Text>Loose words</Text>',
+    '<Pressable onPress={go} />',
+    '<Text>More loose words</Text>',
+    '<PressableRow><Text>Not a pressable</Text></PressableRow>',
+    '<Pressable><Text>Look within {wider} miles</Text><TextInput>Typed</TextInput></Pressable>',
+  ].join('\n');
+  assert.deepEqual(controls(code), ['Use the map center', 'Only you see it', 'Look within <x> miles']);
+});
+
+test('sourceItems reads each choice when a pressable picks its words', () => {
+  const code = "<Pressable><Text>{planning ? '‹ Back to the route' : '‹ Back to the map'}</Text><Text>{row.title}</Text><Text>{a}{'Second part'}</Text></Pressable>";
+  assert.deepEqual(controls(code), ['‹ Back to the route', '‹ Back to the map']);
+});
+
+test('sourceItems reads the words of a link', () => {
+  const code = [
+    '<Link href="/about" style={[s.dim, { padding: 8 }]}>Rules</Link>',
+    "<Link href={'/hunt' as Href} style={s.btn}>Kids&apos; light   hunt</Link>",
+    '<Link href="/add">',
+    '  + Add lights &amp; photos',
+    '</Link>',
+    '<Link href="/me" asChild><Pressable accessibilityLabel="Profile"><Icon /></Pressable></Link>',
+    '<Link href="/x" />',
+    '<Linked>Not a link</Linked>',
+    '<Link href={to}>More lights in {city}</Link>',
+    '<Link href={to}>{name}</Link>',
+  ].join('\n');
+  assert.deepEqual(controls(code), ['Rules', "Kids' light hunt", '+ Add lights & photos', 'Profile', 'More lights in <x>']);
+});
+
+test('sourceItems reads a pressable or link the file cuts short', () => {
+  assert.deepEqual(controls('<Pressable><Text>Cut'), ['Cut']);
+  assert.deepEqual(controls('<Link href="/a">Cut link'), ['Cut link']);
+  assert.deepEqual(controls('<Link href="/a"'), []);
+  assert.deepEqual(controls('<Pressable><Text>One</Text></Pressable><Pressable><Text>Two</Text>'), ['One', 'Two']);
+});
+
+test('sourceItems keeps the words of a pressable in their place among other names', () => {
+  const code = '<Button title="First" />\n<Pressable><Text>Second</Text></Pressable>\n<Link href="/a">Third</Link>\n<Button title="Fourth" />';
+  assert.deepEqual(controls(code), ['First', 'Second', 'Third', 'Fourth']);
+  assert.deepEqual(controls('<Pressable accessibilityLabel="A name"><Text>B name</Text></Pressable>'), ['A name', 'B name']);
+});
+
+test('sourceItems finds where a tag ends past the arrows, quotes and braces in it', () => {
+  assert.deepEqual(controls('<Link href="/a" onPress={() => go()}>Go there</Link>'), ['Go there']);
+  assert.deepEqual(controls('<Link href={"/a"}>Quoted</Link><Link href="/b">Next</Link>'), ['Quoted', 'Next']);
+  assert.deepEqual(controls('<Link href="/a" testID="a>b">Words</Link>'), ['Words']);
+});
+
+test('sourceItems reads words that start with a changing part or end with a stray brace', () => {
+  assert.deepEqual(controls('<Pressable><Text>{count} photos</Text></Pressable>'), ['<x> photos']);
+  assert.deepEqual(controls('<Link href="/a">Fee due}</Link>'), ['Fee due}']);
+});

@@ -116,8 +116,49 @@ function scan(code, start, closer) {
   return { found, end: i };
 }
 
+function tagEnd(code, start) {
+  let i = start;
+  while (i < code.length && code[i] !== '>') {
+    if (code[i] === '{') i = scan(code, i + 1, '}').end + 1;
+    else if (code[i] === '"') i = literalAt(code, i).end + 1;
+    else i += 1;
+  }
+  return i;
+}
+
+function blocks(code, tag) {
+  const found = [];
+  for (const m of code.matchAll(new RegExp(`<${tag}\\b`, 'g'))) {
+    const end = tagEnd(code, m.index);
+    if (code[end - 1] === '/') continue;
+    found.push({ at: m.index, from: end + 1, content: code.slice(end + 1).split(`</${tag}>`)[0] });
+  }
+  return found;
+}
+
+function childNames(content) {
+  const text = content.trim();
+  const whole = scan(text, 1, '}');
+  if (text.startsWith('{') && whole.end === text.length - 1) return whole.found;
+  let words = '';
+  for (let i = 0; i < text.length; i += 1) {
+    if (text[i] === '<') return [];
+    if (text[i] === '{') {
+      words += '<x>';
+      i = scan(text, i + 1, '}').end;
+    } else {
+      words += text[i];
+    }
+  }
+  return [words.replaceAll('&apos;', "'").replaceAll('&amp;', '&').replace(/\s+/g, ' ')];
+}
+
 function controlNames(code) {
   const found = [];
+  for (const link of blocks(code, 'Link')) found.push(...childNames(link.content).map((name) => ({ at: link.at, name })));
+  for (const pressable of blocks(code, 'Pressable')) {
+    for (const text of blocks(pressable.content, 'Text')) found.push(...childNames(text.content).map((name) => ({ at: pressable.from + text.at, name })));
+  }
   for (const m of code.matchAll(/(?<![\w-])(?:title|label|accessibilityLabel|placeholder|a11y)=(["{])/g)) {
     const at = m.index + m[0].length - 1;
     found.push(...(m[1] === '"' ? [literalAt(code, at).text] : scan(code, at + 1, '}').found).map((name) => ({ at, name })));
