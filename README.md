@@ -395,14 +395,74 @@ Everything the app does, one entry per feature, grouped by where a person meets 
 - **Expect:** "Delete your account?" and "This deletes your account and everything you posted: your displays and every photo on them, your photos, comments, stars, check-ins, tours, saves and home. Other people’s comments on your displays go too. A home you own stays on the map without your name, and a display you posted that its owner claimed stays with them. You cannot undo this."; the button reads "Deleting…" while it works; then you are signed out on the map.
 - **Database:** `delete_my_account`, `my_account_files`, `photos`, `claims`
 
+### Moderation
+
+#### Moderation queue
+- **Where:** `/admin`, titled `Moderation`. It has no link in the app; a moderator opens the address.
+- **Who:** A moderator (`profiles.trust_level = 2`, set in the database; see Set up). Signed out or a guest: "Sign in as a moderator."; any other account: "moderators only".
+- **Controls:** `Approve`, `Reject`, `Remove`, `Remove for good`, `Hide`, `Restore`, `Remove photo`, `Remove comment`, `Remove tour`, `Dismiss`, `Make them the owner`, `Turn down`, `Delete photo`, `Delete files`, `Ban <name>`, `Tap again to ban <name>`, `Open listing`, `Open tour`, `Open the profile of <name>`
+- **Does:** Lists everything waiting, headed "Queue (<n>)", each card with its kind, who it is from and when. A held display: `Approve` puts it on the map, `Reject` removes it. A held photo (shown, named `Photo waiting for review on <display>`): `Approve` or `Reject`. A held comment: `Approve` or `Remove`. A report shows its reason in words, what it is about (`The reported photo of <display>` for a photo), the reporter's note, and a link to the listing, tour or profile (the profile link shows as `Open profile`): on a display, `Remove for good`, `Hide` or `Restore`; on a photo, `Remove photo`; on a comment, `Remove comment`; on a tour, `Remove tour`; and `Dismiss` closes any report. `Remove for good` on a homeowner's "This is my home, remove it" request also stops the spot being posted again; on any other report it removes the listing and leaves the address open. A claim shows the photo (named `Claim photo: check it shows the code`, through a link that lasts 10 minutes) and the expected code: `Make them the owner` approves it and turns down the other claims on that listing, `Turn down` refuses it; a moderator cannot approve their own claim, and a listing leaving the map turns down its waiting claims. A claim turned down because its listing left the map or its sender was banned shows with `Delete photo`. "Files left by deleted accounts" shows with `Delete files`. `Ban <name>` takes two taps: it stops the person signing in for 100 years and refuses their writes at once, even while their current sign-in lasts, takes their posts off the map, deletes their tours and turns down their waiting claims; a home its owner claimed, and an owner's removal request, stay. Moderators and the guide's import account cannot be banned here. Rejected photos, and the photos of a removed display, are deleted from storage.
+- **Expect:** "Nothing waiting." when the queue is empty; each action removes its card. A claim photo: "Loading the claim photo" or "Could not load the claim photo."
+- **Database:** `admin_queue`, `admin_set_display`, `admin_set_photo`, `admin_set_comment`, `admin_resolve_report`, `admin_remove_tour`, `admin_set_claim`, `admin_clear_claim_photo`, `admin_take_trash`, `admin_ban`
+- **Not in a browser:** "Files left by deleted accounts" needs a deleted account's leftovers (`e2e/account.spec.ts`). Undoing a ban is done in the Supabase dashboard (see Set up).
+
+#### Blocked words
+- **Where:** `/admin`, the "Blocked words" section.
+- **Who:** A moderator.
+- **Controls:** `New blocked word`, `Add`, `Remove <word>`
+- **Does:** Edits the word list. A display (title, description, address or hours) or comment with a listed word or a link (`www.`, `https://` or a bare `name.com`) waits for review; an owner's hours edit, a profile name or a tour name with one is refused. Words match whole, so other forms such as `cryptocurrency` are their own entries. `Add` stays off under 2 letters; a word is up to 60 letters. Each word's button shows as `Remove`.
+- **Expect:** The placeholder `Word or phrase`; the word joins or leaves the list; on failure "Could not load the words."
+- **Database:** `admin_words`, `admin_set_word`
+
+#### Automatic screening
+- **Where:** Behind every new display, photo and comment.
+- **Controls:** none
+- **Does:** Each minute `screen-posts` sends new displays, photos and comments to OpenAI's moderation check, which sees only the post itself, never the email or account; what it flags waits for review in the queue. It is off until the `moderation_key` secret is set (see Set up).
+- **Expect:** A flagged post leaves public view and appears in the queue.
+- **Database:** `screen-posts`
+- **Not in a browser:** The screen runs on a schedule and cannot be made to flag a post (`supabase/tests`).
+
+### City pages
+
+#### City page
+- **Where:** `/[state]/[city]`, such as `/mn/blaine`, titled `Christmas lights` until the city's name loads; from `More lights in <city>` on a display, a shared link or the sitemap.
+- **Controls:** `<display>, <details> ★ <n>`, `Show the block on the map`, `See all lights on the map`, `See city contest entries on the map`, `<street>, <details>. Show on the map`, `Add a display`, `Back to the map`, `Try again`
+- **Does:** Shows a city's Christmas lights: a small map of them, a line with how many are listed and lit tonight, its 20 top-rated displays under "Top rated" (the ranking score; a row opens the display), its best streets, and a "★ Best block in <city>" award: the hot-street block whose displays score highest on stars, lit check-ins and photos. `See all lights on the map` opens the map on the city; `See city contest entries on the map` opens it with the City contest filter on. A posted city is cleaned first: a trailing ZIP moves to the ZIP, and a trailing state ("MN", or "Minnesota" after a comma) comes off, so "Minneapolis MN", "Minneapolis, Minnesota" and "Minneapolis 55401" share one page. A display's state comes from a ", WI" at the end of its city, else its ZIP, else Minnesota for guide, demo and MetroGIS rows; a display with none has no city page. City names match without accents, and "Saint" reads as "St". A blocked person's displays are left out for you.
+- **Expect:** The city's name as the heading; "Chosen from the stars, lit-tonight check-ins and photos of its displays." under the award; "Best streets in <city>". An unknown or empty city: "No lights are listed for this city yet. Know a display here? Add it to the map." with `Add a display` and `Back to the map`. "Loading the city…"; failures "Could not load this city. Check your connection and try again.", "Could not load the Best block." and "Could not load the best streets.", each with `Try again`.
+- **Database:** `city_page`, `city_streets`, `best_block`
+- **Not in a browser:** The Best block and best streets need road centerlines, which DEV does not have (`e2e/city.spec.ts`).
+
+### Rules page and other screens
+
+#### About and rules
+- **Where:** `/about`, titled `About and rules`, from `Rules` on the map and the link on the sign-in page.
+- **Controls:** none
+- **Does:** One page of text: what the app is, the rules for posts, how to get your home removed, visiting etiquette, privacy, and contact. On a short screen the text area itself takes Tab so it can be scrolled by keyboard. The contact line starts with the address in `CONTACT_EMAIL` when one is set.
+- **Expect:** The headings "Lit & Found beta", "Rules", "Is your home listed and you want it gone?", "Visiting", "Privacy" and "Contact", ending "Map data from OpenStreetMap, tiles by OpenFreeMap."
+
+#### Page header and the way back
+- **Where:** Every page but the map, drive mode and the light hunt.
+- **Controls:** `Back to the map`
+- **Does:** A page opened from inside the app has a back arrow. A page opened from a shared link has no history, so its header shows `‹ Map` (named `Back to the map`) instead, and the page title shrinks to fit at 320 px.
+- **Expect:** The browser tab's title matches the page: the display's, tour's or city's own name once loaded.
+
+#### Page not found
+- **Where:** `+not-found`: any address the app does not have, titled `Page not found`.
+- **Controls:** `Back to the map`
+- **Does:** Says the page does not exist; the site's Worker answers such an address with a 404 (see Link previews).
+- **Expect:** "This page is not on Lit & Found. The link may be old or mistyped."
+
+#### A screen that crashes
+- **Where:** Any screen whose code throws.
+- **Controls:** `Try again`, `Back to the map`
+- **Does:** Shows a plain message in place of the broken screen and, when error reports are on, sends the error (see Analytics and error reports).
+- **Expect:** "Something went wrong" and "Sorry, this screen stopped working. Try again, or go back to the map."
+- **Not in a browser:** A real crash; `e2e/crash.spec.ts` makes one.
+
 ## What works in this beta build
 
 - Map files (`0036_map_files.sql`, `src/lib/mapFiles.ts`): every minute the database writes a pins file per season (`pins-<season>.json`: every live, current display, most starred first) and a status file (`status.json`: the ids lit and dark tonight) to the public `map` storage bucket. Signed-out and anonymous visitors draw the map from those files, reload the status every minute and the pins every 5, and never touch the database for the map; a display they open shows its own newer state on its pin. Email accounts (whose blocks hide places), the top rated filter, a season of more than 20,000 displays, or a missing file use the database call `displays_in_bbox` instead
-- City pages (`0025_city_pages.sql`, `0028_city_page_fixes.sql`, `src/lib/city.ts`, `/[state]/[city]`, such as `/mn/blaine`): a city's lights on a small map, how many are listed and lit tonight, its 20 top-rated displays (the one ranking score), its best streets, a "Best block in [city]" award (the hot-street block whose displays score highest: stars, lit check-ins and photos), and a button that opens the map on the city with the City contest filter on. A posted city is cleaned first: a trailing ZIP moves to the ZIP, and a trailing state ("MN", "Minnesota" after a comma) comes off, kept as ", MN" only when there is no ZIP, so "Minneapolis MN", "Minneapolis, Minnesota" and "Minneapolis 55401" share one page and a ZIP always outranks a typed state. A display's state then comes from a ", WI" at the end of its city (guide rows keep the guide's spelling), else its ZIP, else Minnesota for guide, demo and MetroGIS rows; a display with none has no city page. City names match without accents, and "Saint" reads as "St". A display its city page lists (live, current, Christmas) links to it as "More lights in [city]"
 - Link previews and search (`worker/`, `0035_sitemap.sql`): the home page and every shared display, city or tour link carry their own title, description, canonical link and Open Graph and Twitter card tags (a display's cover photo is its image, and its photo carousel opens on it too; the home, city and tour pages use the app icon; each image has alt text), filled in by the site's Worker from the same database calls the app makes, as a signed-out visitor. The canonical link is built from the row (`/mn/st-paul`, whatever case or trailing slash was typed) on the Worker setting `SITE_ORIGIN` when set (for a custom domain; the sitemap and robots.txt use it too), else the address's own host. A missing or unlisted display, and a path the app does not have, gets a 404 with `noindex` (the app page still says what happened); if the database is slow (2.5 s) or down, the plain app page goes out. Each page's head is kept in the Cloudflare edge cache for 5 minutes, so a link shared widely calls the database once per 5 minutes per data center (on the live site; DEV sits behind Access, where nothing is kept, so every load calls the database). `/sitemap.xml` lists the home page, the city pages and every live, current display that is not demo data (`sitemap_entries()`), and `/robots.txt` points to it. The page body is still drawn in the browser
-- Moderation (`0037_moderation.sql`, `0043_word_checks.sql`, `0046_tour_reports.sql`): a display (title, description, address or hours) or comment with a blocked word or a link (`www.`, `https://` or a bare `name.com`) waits for review, and an owner's hours edit, a profile name or a tour name with one is refused (moderators edit the word list on `/admin`; words match whole, so add other forms such as `cryptocurrency` as their own entries); every user's new display, photo and comment goes to OpenAI's moderation check, and what it flags waits for review (off until the `moderation_key` secret is set, below); Report on displays, photos, comments, profiles and tours; the queue shows held posts, reports with what they are about, and claims, and a moderator removes a reported tour; a moderator bans the person behind an item with two taps, which stops them signing in for 100 years and refuses their writes at once, even while their current sign-in lasts (`0051_ban_now.sql`, `0059_ban_until.sql`), takes their posts off the map, deletes their tours and turns down their waiting claims (a home its owner claimed, and an owner's removal request, stay)
-- "This is my home, remove it" hides a listing at once (one per account per day) and puts it in the moderation queue; a moderator's "Remove for good" on that request stops the spot being posted again (on any other report it removes the listing and leaves the address open)
-- Rejected photos, and the photos of a removed display, are deleted from storage
 - Analytics and error reports (`src/lib/telemetry.ts`, `src/components/Crash.tsx`): both off until their keys are set, sending nothing. PostHog counts five events (map opened, display opened, display posted, checked in with lit or dark, tour started) under a random id that lasts one visit, with no person profile, no IP place lookup, and no display, account or location. Sentry gets uncaught errors and screens that crash, with the error's name, message and stack (as frames, so reports group by line; mapping web code back to source needs the builds to upload source maps), the platform, the environment and only the first part of the page path (`/d`, never the display or map position), and is told never to keep the sender's IP; a mistyped DSN turns error reports off with a logged message. A screen that crashes shows "Something went wrong" with Try again and Back to the map. Both use the services' plain web APIs, so there is no SDK to load; native crash symbols need `@sentry/react-native` with the store builds.
 - Installable web app (`public/manifest.json`, `public/sw.js`, `src/lib/pwa.ts`): add it to a phone's home screen or install it from the browser. After one visit it opens offline: the page and every screen's code are kept, and so is the map area you looked at last (up to 600 recent map tiles from the tile host the style file names). Data (displays, sign-in, routes, search) always comes fresh from the network and is never cached. On a weak signal a kept copy answers after 3 seconds instead of waiting on the network. Each online visit tops up the kept files (the page last, so a cut-off download never leaves it pointing at missing files), so a new release works offline too; a visit to any other path keeps a fresh copy of `/`, never that path's page with its own title and preview tags. The icon is drawn in `assets/icon-src/icon.svg` (render with `rsvg-convert`) until the design pass replaces it.
 
