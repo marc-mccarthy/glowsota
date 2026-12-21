@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
+import { expectNamesListed } from './feature-names';
 import { DETAIL, mockBackend, mockRouting, PIN, signIn } from './mock';
 
 // WCAG 2.2 AA scan of every screen in its main states (axe-core rules for levels A and AA).
@@ -16,7 +17,8 @@ async function labelHoldsText(page: Page, selector: string) {
   });
 }
 
-async function expectNoViolations(page: Page) {
+// `data` holds control names that are nothing but mock data, such as a comment's author or a hunt square.
+async function expectNoViolations(page: Page, data: string[] = []) {
   const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
   const found: string[] = [];
   for (const v of violations) {
@@ -29,6 +31,7 @@ async function expectNoViolations(page: Page) {
     if (nodes.length) found.push(`${v.id}: ${v.help} [${nodes.slice(0, 4).join(' | ')}]`);
   }
   expect(found).toEqual([]);
+  await expectNamesListed(page, data);
 }
 
 // On a phone axe skips what sits below the half-open sheet, so the sheet opens fully first.
@@ -73,7 +76,7 @@ test.describe('map', () => {
     await page.goto('/?at=44.97000,-93.20000,13.00&d=maple-street-lights');
     await page.getByText('Kids loved it!').waitFor();
     await openSheet(page);
-    await expectNoViolations(page);
+    await expectNoViolations(page, ['snowfan']);
   });
 
   test('search suggestions', async ({ page }) => {
@@ -99,7 +102,7 @@ test('photo viewer', async ({ page }) => {
   await page.goto('/d/maple-street-lights');
   await page.getByRole('button', { name: 'Open photo 1 of 2 full screen' }).click();
   await page.getByRole('dialog', { name: 'Photos of Maple Street Lights' }).waitFor();
-  await expectNoViolations(page);
+  await expectNoViolations(page, ['snowfan']);
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Open photo 1 of 2 full screen' })).toBeFocused();
@@ -127,8 +130,9 @@ for (const step of ['setup', 'play', 'end']) {
       await page.getByRole('button', { name: 'Start the hunt' }).click();
       await page.getByTestId('hunt-card').getByRole('checkbox').first().click();
     }
+    const squares = step === 'play' ? await page.getByTestId('hunt-card').getByRole('checkbox').evaluateAll((all) => all.map((el) => el.getAttribute('aria-label') ?? '')) : [];
     if (step === 'end') await page.getByRole('button', { name: 'Finish the hunt' }).click();
-    await expectNoViolations(page);
+    await expectNoViolations(page, [...squares, ...STOPS.map((stop) => stop.title)]);
   });
 }
 
@@ -147,7 +151,7 @@ test('display page as owner', async ({ page }) => {
   await mockBackend(page, { display_detail: { ...DETAIL_FULL, owner: true, owner_listed: true } });
   await page.goto('/d/maple-street-lights');
   await page.getByTestId('owner-panel').waitFor();
-  await expectNoViolations(page);
+  await expectNoViolations(page, ['snowfan']);
 });
 
 test('tour page', async ({ page }) => {
@@ -342,4 +346,153 @@ test('the tour page has a waiting status region for its notes', async ({ page })
   await page.goto('/tour/20000000-0000-4000-8000-000000000001');
   await page.getByTestId('tour-page').waitFor();
   await expect(page.getByTestId('tour-page').getByRole('status')).toHaveCount(1);
+});
+
+// Controls that only show after a tap are checked by name alone; the scans above cover each screen's contrast and roles.
+test.describe('controls behind a tap are in the feature list', () => {
+  const TOUR = { id: '20000000-0000-4000-8000-000000000001', name: 'Lake loop', travel: 'drive', season: 'christmas', created_at: '2026-12-08T02:00:00Z', handle: 'snowfamily', mine: false, is_demo: false, star_count: 7, starred: false, stops: STOPS };
+
+  test('seasons and the clear chip', async ({ page }) => {
+    await mockBackend(page, BASE);
+    await page.goto('/?at=44.97000,-93.20000,13.00');
+    await page.getByRole('button', { name: 'Season: Christmas' }).click();
+    await page.getByRole('button', { name: 'Halloween' }).waitFor();
+    await expectNamesListed(page);
+    await page.getByRole('button', { name: 'Halloween' }).click();
+    await page.getByRole('button', { name: 'Clear 1 filter' }).waitFor();
+    await page.getByRole('button', { name: 'Lit tonight' }).first().click();
+    await page.getByRole('button', { name: 'Clear 2 filters' }).waitFor();
+    await expectNamesListed(page);
+  });
+
+  test('report menus on a display and its comment', async ({ page }) => {
+    await signIn(page);
+    await mockBackend(page, BASE);
+    await page.goto('/d/maple-street-lights');
+    await page.getByRole('button', { name: 'Report this listing' }).click();
+    await page.getByRole('button', { name: 'This is my home, remove it' }).waitFor();
+    await page.getByRole('button', { name: 'Report the comment from snowfan' }).click();
+    await page.getByRole('button', { name: 'Safety concern' }).first().waitFor();
+    await expectNamesListed(page, ['snowfan']);
+  });
+
+  test('report menu on a photo', async ({ page }) => {
+    const photos = [1, 2].map((n) => ({ id: `p${n}`, full: `demo/${n}.svg`, thumb: `demo/${n}_t.svg`, pending: false }));
+    await signIn(page);
+    await mockBackend(page, { display_detail: { ...DETAIL_FULL, photos } });
+    await page.route('**/storage/v1/object/public/photos/**', (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="6"/>' }));
+    await page.goto('/d/maple-street-lights');
+    await page.getByRole('button', { name: 'Open photo 1 of 2 full screen' }).click();
+    await page.getByRole('button', { name: 'Report photo 1' }).click();
+    await page.getByRole('button', { name: "Shows people, a car plate or a home's inside" }).waitFor();
+    await expectNamesListed(page, ['snowfan']);
+  });
+
+  test('the owner removing a listing and replying', async ({ page }) => {
+    await signIn(page);
+    await mockBackend(page, { display_detail: { ...DETAIL_FULL, owner: true, owner_listed: true } });
+    await page.goto('/d/maple-street-lights');
+    await page.getByTestId('owner-panel').waitFor();
+    await page.getByRole('button', { name: 'Remove my listing' }).click();
+    await page.getByRole('button', { name: 'Keep it' }).waitFor();
+    await page.getByRole('button', { name: 'Reply to snowfan' }).click();
+    await page.getByRole('textbox', { name: 'Your reply' }).waitFor();
+    await expectNamesListed(page, ['snowfan']);
+  });
+
+  test('the route planner before a route and its other starts', async ({ page }) => {
+    await mockBackend(page, BASE);
+    await mockRouting(page);
+    await page.goto('/?at=44.97000,-93.20000,14.00');
+    await openSheet(page);
+    await page.getByRole('button', { name: 'Plan a lights route' }).click();
+    await page.getByRole('button', { name: 'Plan route' }).waitFor();
+    await expectNamesListed(page);
+    await page.getByRole('button', { name: 'Start to finish' }).click();
+    await page.getByRole('combobox', { name: 'Finish' }).waitFor();
+    await expectNamesListed(page);
+    await page.getByRole('button', { name: 'Around a place' }).click();
+    await page.getByRole('combobox', { name: 'Place to plan around' }).waitFor();
+    await expectNamesListed(page);
+  });
+
+  test("drive mode's list of maps apps", async ({ page }) => {
+    const trip = { stops: STOPS, travel: 'drive', start: { lng: -93.21, lat: 44.96 }, finish: { lng: -93.21, lat: 44.96 }, at: 1, passenger: null };
+    await page.addInitScript((t) => window.localStorage.setItem('drive-trip', t), JSON.stringify(trip));
+    await mockBackend(page);
+    await page.goto('/drive');
+    await page.getByRole('button', { name: /^Navigate to/ }).click();
+    await page.getByRole('button', { name: 'Open directions in Google Maps' }).waitFor();
+    await expectNamesListed(page);
+  });
+
+  test('a second hunt player and the other car', async ({ page }) => {
+    await mockBackend(page);
+    await page.goto('/hunt');
+    await page.getByRole('button', { name: '+ Add a player' }).click();
+    await page.getByRole('button', { name: 'Remove player 2' }).waitFor();
+    await page.getByRole('radio', { name: /^Race another car:/ }).click();
+    await page.getByRole('textbox', { name: "The other car's code" }).waitFor();
+    await expectNamesListed(page);
+  });
+
+  test('report menus on a profile and a tour', async ({ page }) => {
+    await signIn(page);
+    await mockBackend(page, {
+      profile_detail: { id: '00000000-0000-4000-8000-000000000002', handle: 'maple_family', joined: '2025-11-20T00:00:00Z', mine: false, blocked: false, following: true, displays: [], tours: [] },
+      tour_detail: TOUR,
+    });
+    await page.goto('/u/maple_family');
+    await page.getByRole('button', { name: 'Report maple_family' }).click();
+    await page.getByRole('button', { name: 'Offensive name or posts' }).waitFor();
+    await expectNamesListed(page);
+    await page.goto(`/tour/${TOUR.id}`);
+    await page.getByRole('button', { name: 'Report the tour Lake loop' }).click();
+    await page.getByRole('button', { name: 'Offensive name' }).waitFor();
+    await expectNamesListed(page, ['snowfamily']);
+  });
+
+  test("the owner's tour page", async ({ page }) => {
+    await signIn(page);
+    await mockBackend(page, { tour_detail: { ...TOUR, mine: true } });
+    await mockRouting(page, { fail: true });
+    await page.goto(`/tour/${TOUR.id}`);
+    await page.getByRole('button', { name: 'Delete this tour' }).click();
+    await page.getByRole('button', { name: 'Tap again to delete the tour' }).waitFor();
+    await expectNamesListed(page, ['snowfamily']);
+  });
+
+  test('a report in the moderation queue', async ({ page }) => {
+    await signIn(page);
+    await mockBackend(page, {
+      admin_queue: [{ kind: 'report', id: '7', display_id: PIN.id, target_type: 'display', target_id: PIN.id, created_at: '2026-12-08T02:00:00Z', title: 'spam', detail: `display: ${PIN.title}`, slug: PIN.slug, thumb: null, reporter: 'snowfan', ban_name: 'maple_family' }],
+    });
+    await page.goto('/admin');
+    await page.getByRole('button', { name: 'Remove for good' }).waitFor();
+    await expectNamesListed(page);
+  });
+
+  test('a city with contest entries', async ({ page }) => {
+    await mockBackend(page, {
+      city_page: { name: 'Minneapolis', state: 'MN', slug: 'minneapolis', display_count: 2, lit_tonight: 1, contest_count: 2, bounds: [PIN.lng - 0.03, PIN.lat - 0.02, PIN.lng + 0.03, PIN.lat + 0.02], top: PINS },
+      city_streets: [],
+      best_block: [],
+    });
+    await page.goto('/mn/minneapolis');
+    await page.getByRole('button', { name: 'See city contest entries on the map' }).waitFor();
+    await expectNamesListed(page);
+  });
+});
+
+test('a control the feature list does not name fails the scan', async ({ page }) => {
+  await mockBackend(page);
+  await page.goto('/about');
+  await page.getByText('Lit & Found beta').waitFor();
+  await expectNamesListed(page);
+  await page.evaluate(() => {
+    const button = document.createElement('button');
+    button.setAttribute('aria-label', 'Not a listed control');
+    document.body.append(button);
+  });
+  await expect(expectNamesListed(page)).rejects.toThrow(/Not a listed control/);
 });

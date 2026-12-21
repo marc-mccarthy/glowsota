@@ -58,7 +58,7 @@ Check-ins and stars, Add a display, Routes and Tonight, Drive mode, Light hunt, 
 social, Owner, Sign-in and account, Moderation, City pages, Rules page, Installed app and offline,
 Phone apps, Behind the scenes (scheduled jobs, map files, link previews, sitemap, analytics).
 
-Each feature is a `###` heading and these lines, in this order. A line with nothing to say is left
+Each group is a `###` heading. Each feature is a `####` heading and these lines, in this order. A line with nothing to say is left
 out, except Controls and Expect.
 
 - **Where:** the path and how to get there ("`/`, tap a pin").

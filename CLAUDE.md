@@ -29,6 +29,9 @@ checks: `README.md`. Open work: `TODO.md`.
   function that reads `owner_id`, `created_by` or `user_id` runs as `security definer`.
 - Specifics live in: README.md (features, setup, commands, deploys), docs/design.md (the visual system), TODO.md
   (open work).
+- Features: `README.md` has one entry per feature under `## Features`. To test a feature, read its entry and cover every
+  Controls name, every rule in Does and every result in Expect. A new screen, control or database call needs its entry in
+  the same change; `pnpm test:node` and `e2e/a11y.spec.ts` fail without it.
 
 ## Stack and services
 
