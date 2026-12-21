@@ -87,10 +87,15 @@ test('parseFeatures refuses a field it does not know', () => {
 });
 
 test('parseFeatures refuses a control that is only a changing part', () => {
-  for (const name of ['<handle>', '<display> <n>', ' <a>, <b> ']) {
+  for (const name of ['<handle>', '<display> <n>', ' <a>  <b> ']) {
     const lines = [`- **Controls:** \`Save\`, \`${name}\``, '- **Expect:** ok'];
     assert.throws(() => parseFeatures(doc('### Map', '', entry('Stars', lines))), { message: `Stars: control ${name} has no fixed words` });
   }
+});
+
+test('parseFeatures takes a control whose only fixed part is a mark', () => {
+  const lines = ['- **Controls:** `<result>, <detail>`, `<display> · ★ <n>`', '- **Expect:** ok'];
+  assert.deepEqual(parseFeatures(doc('### Map', '', entry('Stars', lines)))[0].controls, ['<result>, <detail>', '<display> · ★ <n>']);
 });
 
 test('nameMatches lets a changing part stand for any text', () => {

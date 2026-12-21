@@ -22,7 +22,7 @@ function finish(feature, seen) {
     if (!seen.includes(field)) throw new Error(`${feature.name}: no ${field} line`);
   }
   for (const control of feature.controls) {
-    if (!/[\p{L}\p{N}]/u.test(control.replace(PART, ''))) throw new Error(`${feature.name}: control ${control} has no fixed words`);
+    if (!/\S/.test(control.replace(PART, ''))) throw new Error(`${feature.name}: control ${control} has no fixed words`);
   }
 }
 
