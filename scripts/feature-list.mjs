@@ -236,7 +236,7 @@ export function problems(features, items) {
   return found.sort();
 }
 
-const ROLES = 'button|link|textbox|searchbox|combobox|switch|checkbox|radio|option';
+const ROLES = 'button|link|textbox|searchbox|combobox|switch|checkbox|radio|option|menuitem|menuitemcheckbox|menuitemradio|tab|slider|spinbutton';
 
 export function drawnNames(snapshot) {
   const found = new Set();

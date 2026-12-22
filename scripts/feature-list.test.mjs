@@ -553,6 +553,11 @@ test('drawnNames reads the name of every control in a page snapshot, once each',
   assert.deepEqual(drawnNames(SNAPSHOT), ['Search the map', 'Season: Christmas', 'Lit tonight', 'Rules', "Kids' light hunt", 'Say "hi" \\ there', 'Your comment', 'A', "B's", 'C, detail', 'D', 'E']);
 });
 
+test('drawnNames reads menu items, tabs, sliders and number boxes too, and no role that only starts like one', () => {
+  const snapshot = ['- menuitem "Share"', '- menuitemcheckbox "Mute"', '- menuitemradio "Newest"', '- tab "Photos" [selected]', '- slider "Distance"', '- spinbutton "Stops"', '- table "Scores"', '- tablist "Views"', '- tabpanel "Photos panel"', '- menu "More"'].join('\n');
+  assert.deepEqual(drawnNames(snapshot), ['Share', 'Mute', 'Newest', 'Photos', 'Distance', 'Stops']);
+});
+
 test('drawnNames reads an empty snapshot', () => {
   assert.deepEqual(drawnNames(''), []);
 });
