@@ -497,6 +497,36 @@ test('sourceItems reads a pressable or link the file cuts short', () => {
   assert.deepEqual(controls('<Pressable><Text>One</Text></Pressable><Pressable><Text>Two</Text>'), ['One', 'Two']);
 });
 
+test('sourceItems reads the words around an element inside a label', () => {
+  assert.deepEqual(controls('<Pressable><Text><Icon name="star" /> Star this place</Text></Pressable>'), ['Star this place']);
+  assert.deepEqual(controls('<Link href="/a"><Icon name={a > b ? "pin" : "dot"} />See the map</Link>'), ['See the map']);
+  assert.deepEqual(controls('<Link href="/a">Open <B>the</B> map</Link>'), ['Open the map']);
+  assert.deepEqual(controls('<Link href="/a">Lights <Icon /></Link>'), ['Lights']);
+});
+
+test('sourceItems reads a label that holds the same kind of tag as one name', () => {
+  assert.deepEqual(controls('<Pressable><Text>Open <Text style={b}>{name}</Text> now</Text></Pressable>'), ['Open <x> now']);
+  assert.deepEqual(controls('<Pressable><Text>Before<Text /> after</Text><Text>Next</Text></Pressable>'), ['Before after', 'Next']);
+  assert.deepEqual(controls('<Pressable><Text>Open <Text>deep'), ['Open deep']);
+});
+
+test('sourceItems reads every label of a pressable that holds another pressable', () => {
+  const code = '<Pressable><Text>Outer</Text><Pressable><Text>Inner</Text></Pressable><Text>Last</Text></Pressable><Pressable><Text>After</Text></Pressable>';
+  assert.deepEqual(controls(code), ['Outer', 'Inner', 'Last', 'After']);
+});
+
+test('sourceItems skips a closing tag that nothing opened', () => {
+  assert.deepEqual(controls('</Link><Link href="/a">Words</Link>'), ['Words']);
+});
+
+test('sourceItems reads a link the file cuts short from where the link starts', () => {
+  assert.deepEqual(controls('Loose words <Link href="/a">Cut link'), ['Cut link']);
+});
+
+test('sourceItems reads each choice of a label written on its own line', () => {
+  assert.deepEqual(controls("<Link href=\"/a\">\n  {busy ? 'Saving' : 'Save'}\n</Link>"), ['Saving', 'Save']);
+});
+
 test('sourceItems keeps the words of a pressable in their place among other names', () => {
   const code = '<Button title="First" />\n<Pressable><Text>Second</Text></Pressable>\n<Link href="/a">Third</Link>\n<Button title="Fourth" />';
   assert.deepEqual(controls(code), ['First', 'Second', 'Third', 'Fourth']);

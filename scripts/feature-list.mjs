@@ -128,11 +128,23 @@ function tagEnd(code, start) {
 
 function blocks(code, tag) {
   const found = [];
-  for (const m of code.matchAll(new RegExp(`<${tag}\\b`, 'g'))) {
-    const end = tagEnd(code, m.index);
-    if (code[end - 1] === '/') continue;
-    found.push({ at: m.index, from: end + 1, content: code.slice(end + 1).split(`</${tag}>`)[0] });
+  let open = null;
+  let depth = 0;
+  for (const m of code.matchAll(new RegExp(`<${tag}\\b|</${tag}>`, 'g'))) {
+    if (m[0] === `</${tag}>`) {
+      if (depth) depth -= 1;
+      if (open && !depth) {
+        found.push({ ...open, content: code.slice(open.from, m.index) });
+        open = null;
+      }
+    } else {
+      const end = tagEnd(code, m.index);
+      if (code[end - 1] === '/') continue;
+      if (!depth) open = { at: m.index, from: end + 1 };
+      depth += 1;
+    }
   }
+  if (open) found.push({ ...open, content: code.slice(open.from) });
   return found;
 }
 
@@ -142,15 +154,16 @@ function childNames(content) {
   if (text.startsWith('{') && whole.end === text.length - 1) return whole.found;
   let words = '';
   for (let i = 0; i < text.length; i += 1) {
-    if (text[i] === '<') return [];
-    if (text[i] === '{') {
+    if (text[i] === '<') {
+      i = tagEnd(text, i);
+    } else if (text[i] === '{') {
       words += '<x>';
       i = scan(text, i + 1, '}').end;
     } else {
       words += text[i];
     }
   }
-  return [words.replaceAll('&apos;', "'").replaceAll('&amp;', '&').replace(/\s+/g, ' ')];
+  return [words.replaceAll('&apos;', "'").replaceAll('&amp;', '&').replace(/\s+/g, ' ').trim()];
 }
 
 function controlNames(code) {
