@@ -191,9 +191,11 @@ function files(root, dir, pattern) {
     .sort();
 }
 
+const NOT_SCREENS = ['_layout', '+html', '+native-intent'];
+
 function route(file) {
   const path = file.slice('src/app/'.length, -'.tsx'.length);
-  return path.startsWith('+') ? path : path === 'index' ? '/' : `/${path}`;
+  return path.startsWith('+') ? path : `/${path}`.replace(/\/index$/, '') || '/';
 }
 
 export function sourceItems(root) {
@@ -203,7 +205,7 @@ export function sourceItems(root) {
   const all = (file, pattern) => [...read(file).matchAll(pattern)].map((m) => m[1]);
   const code = files(root, 'src', /(?<!\.test)\.tsx?$/);
   for (const file of code) {
-    if (file.startsWith('src/app/') && file.endsWith('.tsx') && !file.endsWith('/_layout.tsx')) add('screen', route(file), file);
+    if (file.startsWith('src/app/') && file.endsWith('.tsx') && !NOT_SCREENS.includes(basename(file, '.tsx'))) add('screen', route(file), file);
   }
   const migrations = files(root, 'supabase/migrations', /\.sql$/);
   const defined = new Set(migrations.flatMap((file) => all(file, /\bcreate\s+(?:or\s+replace\s+)?function\s+(?:public\.)?([a-z_0-9]+)/gi)));

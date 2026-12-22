@@ -273,6 +273,23 @@ test('sourceItems reads a repo with no worker, migrations or source', () => {
   assert.deepEqual(sourceItems(repo({ 'README.md': 'x' })), []);
 });
 
+test('sourceItems names a folder\'s index screen by the folder, and leaves out files that are not screens', () => {
+  const found = sourceItems(repo({
+    'src/app/index.tsx': '', 'src/app/tour/index.tsx': '', 'src/app/tour/[id]/index.tsx': '', 'src/app/indexes.tsx': '', 'src/app/a/reindex.tsx': '',
+    'src/app/+html.tsx': '', 'src/app/+native-intent.tsx': '', 'src/app/+not-found.tsx': '', 'src/app/tour/_layout.tsx': '', 'src/app/my+html.tsx': '', 'src/app/my_layout.tsx': '',
+  }));
+  assert.deepEqual(found.map((i) => `${i.name} ${i.file}`), [
+    '+not-found src/app/+not-found.tsx',
+    '/a/reindex src/app/a/reindex.tsx',
+    '/ src/app/index.tsx',
+    '/indexes src/app/indexes.tsx',
+    '/my+html src/app/my+html.tsx',
+    '/my_layout src/app/my_layout.tsx',
+    '/tour/[id] src/app/tour/[id]/index.tsx',
+    '/tour src/app/tour/index.tsx',
+  ]);
+});
+
 test('sourceItems lists a path only when the worker answers it', () => {
   const found = sourceItems(repo({ 'worker/index.mjs': "'/robots.txt'" }));
   assert.deepEqual(found, [{ kind: 'path', name: '/robots.txt', file: 'worker/index.mjs' }]);
