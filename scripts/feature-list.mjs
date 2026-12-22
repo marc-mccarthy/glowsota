@@ -132,7 +132,7 @@ function blocks(code, tag) {
   const found = [];
   let open = null;
   let depth = 0;
-  for (const m of code.matchAll(new RegExp(`<${tag}\\b|</${tag}>`, 'g'))) {
+  for (const m of code.matchAll(new RegExp(`(?<!\\w)<${tag}(?![\\w.])|</${tag}>`, 'g'))) {
     if (m[0] === `</${tag}>`) {
       if (depth) depth -= 1;
       if (open && !depth) {
@@ -150,6 +150,9 @@ function blocks(code, tag) {
   return found;
 }
 
+// Text inside a label is part of its words; any other element that holds content makes the label unreadable here.
+const INLINE = /^<\/?Text(?![\w.])/;
+
 function childNames(content) {
   const text = content.trim();
   const whole = scan(text, 1, '}');
@@ -157,7 +160,9 @@ function childNames(content) {
   let words = '';
   for (let i = 0; i < text.length; i += 1) {
     if (text[i] === '<') {
-      i = tagEnd(text, i);
+      const end = tagEnd(text, i);
+      if (text[end - 1] !== '/' && !INLINE.test(text.slice(i))) return [];
+      i = end;
     } else if (text[i] === '{') {
       words += '<x>';
       i = scan(text, i + 1, '}').end;
@@ -200,6 +205,9 @@ function route(file) {
   return path.startsWith('+') ? path : `/${path}`.replace(/\/index$/, '') || '/';
 }
 
+// A job has a name only when a schedule and a command follow it; with two arguments the first is the schedule.
+const JOB = /\bcron\.(?:unschedule\(\s*(?:job_name\s*:=\s*)?'([^']+)'|schedule\(\s*(?:job_name\s*:=\s*)?'([^']+)'\s*,\s*(?:schedule\s*:=\s*)?'[^']*'\s*,)/g;
+
 export function sourceItems(root) {
   const items = [];
   const add = (kind, name, file) => items.some((i) => i.kind === kind && i.name === name) || items.push({ kind, name, file });
@@ -217,8 +225,8 @@ export function sourceItems(root) {
   for (const file of code) for (const name of all(file, /\bfrom\(\s*['"]([a-z_0-9]+)['"]/g)) add('table', name, file);
   const jobs = new Map();
   for (const file of migrations) {
-    for (const [, un, name] of read(file).matchAll(/\bcron\.(un)?schedule\(\s*'([\w-]+)'/g)) {
-      if (un) jobs.delete(name);
+    for (const [, gone, name] of read(file).matchAll(JOB)) {
+      if (gone) jobs.delete(gone);
       else jobs.set(name, file);
     }
   }

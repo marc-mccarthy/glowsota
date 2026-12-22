@@ -309,6 +309,27 @@ test('sourceItems lists a path only when the worker answers it', () => {
   assert.deepEqual(found, [{ kind: 'path', name: '/robots.txt', file: 'worker/index.mjs' }]);
 });
 
+test('sourceItems reads any job name given with a schedule and a command, however it is spaced or named', () => {
+  const sql = [
+    "select cron.schedule('nightly job', '0 3 * * *', 'select 1');",
+    "select cron.schedule('a.b','0 3 * * *',$$select 1$$);",
+    "select cron.schedule( job_name := 'named-arg' , schedule := '0 3 * * *' , command := 'select 1');",
+    "select cron.schedule(job_name:='tight',schedule:='@daily',command:='select 1');",
+    "select cron.schedule('5', 'select 1');",
+    "select cron.schedule('*/5 * * * *', $$select 1$$);",
+    "select cron.schedule('x', '', 'select 1');",
+    "select cron.schedule('gone job', '* * * * *', 'select 1');",
+    "select cron.unschedule('gone job');",
+    "select cron.schedule('named gone', '* * * * *', 'select 1');",
+    "select cron.unschedule( job_name := 'named gone');",
+    "select cron.schedule('tight gone', '* * * * *', 'select 1');",
+    "select cron.unschedule(job_name:='tight gone');",
+    "select cron.unschedule('back');",
+    "select cron.schedule('back', '* * * * *', 'select 1');",
+  ].join('\n');
+  assert.deepEqual(sourceItems(repo({ 'supabase/migrations/0001_jobs.sql': sql })).map((i) => i.name), ['nightly job', 'a.b', 'named-arg', 'tight', 'x', 'back']);
+});
+
 test('sourceItems reads a job name with digits, underscores or capitals, and drops one that is unscheduled', () => {
   const found = sourceItems(repo({
     'supabase/migrations/0001_jobs.sql': "select cron.schedule('refresh-top10', '0 * * * *', 'select 1');\nselect cron.schedule('send_pushes_v2', '* * * * *', 'select 1');\nselect cron.schedule('Old_job1', '* * * * *', 'select 1');\n",
@@ -531,8 +552,25 @@ test('sourceItems reads a pressable or link the file cuts short', () => {
 test('sourceItems reads the words around an element inside a label', () => {
   assert.deepEqual(controls('<Pressable><Text><Icon name="star" /> Star this place</Text></Pressable>'), ['Star this place']);
   assert.deepEqual(controls('<Link href="/a"><Icon name={a > b ? "pin" : "dot"} />See the map</Link>'), ['See the map']);
-  assert.deepEqual(controls('<Link href="/a">Open <B>the</B> map</Link>'), ['Open the map']);
   assert.deepEqual(controls('<Link href="/a">Lights <Icon /></Link>'), ['Lights']);
+  assert.deepEqual(controls('<Link href="/a">Go<Icon render={() => <B>x</B>} />now</Link>'), ['Gonow']);
+  assert.deepEqual(controls('<Link href="/a"><Text style={s.b}>Rules</Text> page</Link>'), ['Rules page']);
+});
+
+test('sourceItems reads no name from a link or label that wraps other elements', () => {
+  assert.deepEqual(controls('<Link href="/a"><View><Text>Title</Text><Text>Sub line</Text></View></Link>'), []);
+  assert.deepEqual(controls('<Link href="/a">Open <B>the</B> map</Link>'), []);
+  assert.deepEqual(controls('<Pressable><Text>Open <Badge>3</Badge></Text></Pressable>'), []);
+  assert.deepEqual(controls('<Link href="/a">Open <TextInput>typed</TextInput></Link>'), []);
+  assert.deepEqual(controls('<Link href="/a">Open <Text.Small>fine</Text.Small></Link>'), []);
+  assert.deepEqual(controls('<Link href="/a">Open <B>the</B> <Text>map</Text></Link>'), []);
+});
+
+test('sourceItems does not take a type argument or a dotted tag for a link, pressable or text', () => {
+  assert.deepEqual(controls('type P = Ref<Link>;\nconst a = 1;\n<Link href="/a">Real</Link>\n<Link href="/b">Second</Link>'), ['Real', 'Second']);
+  assert.deepEqual(controls('<Pressable>{() => { const r = useRef<Text>(null); return <Text>Go</Text>; }}</Pressable>'), ['Go']);
+  assert.deepEqual(controls('const p = useRef<Pressable>(null);\n<Pressable><Text>Tap</Text></Pressable>'), ['Tap']);
+  assert.deepEqual(controls('<Link.Trigger>Trig</Link.Trigger><Link href="/a">After</Link>'), ['After']);
 });
 
 test('sourceItems reads a label that holds the same kind of tag as one name', () => {
