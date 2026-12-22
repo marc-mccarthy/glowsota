@@ -174,7 +174,7 @@ jest.mock(
   { virtual: true },
 );
 
-const WebMap = jest.requireActual<{ default: (props: MapProps) => React.ReactNode }>('./Map.web.tsx').default;
+const WebMap = (jest.requireActual('./Map.web.tsx') as { default: (props: MapProps) => React.ReactNode }).default;
 const WORKER_URLS = mockSetWorkerUrl.mock.calls.slice();
 
 const CARD = '#141b33';
