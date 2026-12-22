@@ -1,6 +1,6 @@
 # Lit & Found
 
-Created: 2026-12-09 · Last updated: 2026-12-19
+Created: 2026-12-09 · Last updated: 2026-12-22
 
 Lit & Found: a Google Maps for Christmas and holiday lights: a night map of displays, photos, stars, lit-tonight
 check-ins and the best lights routes. One Expo codebase, web first, iPhone and Android next, on
@@ -29,9 +29,9 @@ checks: `README.md`. Open work: `TODO.md`.
   function that reads `owner_id`, `created_by` or `user_id` runs as `security definer`.
 - Specifics live in: README.md (features, setup, commands, deploys), docs/design.md (the visual system), TODO.md
   (open work).
-- Features: `README.md` has one entry per feature under `## Features`. To test a feature, read its entry and cover every
-  Controls name, every rule in Does and every result in Expect. A new screen, control or database call needs its entry in
-  the same change; `pnpm test:node` and `e2e/a11y.spec.ts` fail without it.
+- Features: `README.md` has one entry per feature under `## Features`, with its control names, rules and expected
+  results. `pnpm test:node` fails when a screen, database call, scheduled job or control name in the code is not in
+  it, and `e2e/a11y.spec.ts` fails when a page draws a control it does not list.
 
 ## Stack and services
 
