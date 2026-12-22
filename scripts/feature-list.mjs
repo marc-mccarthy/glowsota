@@ -51,10 +51,12 @@ export function parseFeatures(markdown) {
       const [, label, text] = field;
       if (!FIELDS.includes(label)) throw new Error(`${feature.name}: unknown field ${label}`);
       const last = seen.at(-1);
-      if (last && FIELDS.indexOf(label) <= FIELDS.indexOf(last)) throw new Error(`${feature.name}: ${label} comes before ${last}`);
+      if (last && FIELDS.indexOf(label) <= FIELDS.indexOf(last)) throw new Error(`${feature.name}: ${label} ${seen.includes(label) ? 'is there twice' : `comes before ${last}`}`);
       seen.push(label);
       kept = KEPT[label] ?? null;
       if (kept) feature[kept].push(...names(text));
+    } else if (!line.trim()) {
+      kept = null;
     } else if (feature && kept) {
       feature[kept].push(...names(line));
     }

@@ -78,7 +78,21 @@ test('parseFeatures refuses fields out of order', () => {
 
 test('parseFeatures refuses a field twice', () => {
   const lines = ['- **Controls:** `Save`', '- **Controls:** `Share`', '- **Expect:** ok'];
-  assert.throws(() => parseFeatures(doc('### Map', '', entry('Stars', lines))), { message: 'Stars: Controls comes before Controls' });
+  assert.throws(() => parseFeatures(doc('### Map', '', entry('Stars', lines))), { message: 'Stars: Controls is there twice' });
+  const apart = ['- **Controls:** `Save`', '- **Expect:** ok', '- **Controls:** `Share`'];
+  assert.throws(() => parseFeatures(doc('### Map', '', entry('Stars', apart))), { message: 'Stars: Controls is there twice' });
+});
+
+test('parseFeatures reads no names from text after an empty line', () => {
+  const note = ['- **Controls:** `Save`', '- **Expect:** `Saved`', '- **Database:** `saves`', '', 'Run `pnpm test:node` after.'];
+  const spaces = ['- **Controls:** `Save`', '- **Expect:** `Saved`', '   ', 'See `Other` too.'];
+  const features = parseFeatures(doc('### Map', '', entry('Stars', note), entry('Tours', spaces)));
+  assert.deepEqual(features.map((f) => [f.shown, f.database]), [[['Saved'], ['saves']], [['Saved'], []]]);
+});
+
+test('parseFeatures reads a field that follows an empty line', () => {
+  const [feature] = parseFeatures(doc('### Map', '', entry('Stars', ['- **Controls:** `Save`', '', '- **Expect:** `Saved`', '  and `Kept`'])));
+  assert.deepEqual([feature.controls, feature.shown], [['Save'], ['Saved', 'Kept']]);
 });
 
 test('parseFeatures refuses a field it does not know', () => {
