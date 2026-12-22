@@ -58,7 +58,7 @@ jest.mock('@/lib/motion', () => ({ useReducedMotion: () => mockNative.reduced })
 
 delete process.env.EXPO_PUBLIC_MAP_STYLE;
 // The web test preset would pick Map.web.tsx; the apps' file is the one under test.
-const Map = jest.requireActual<{ default: (props: MapProps) => React.ReactNode }>('./Map.tsx').default;
+const Map = (jest.requireActual('./Map.tsx') as { default: (props: MapProps) => React.ReactNode }).default;
 
 const where = phonePoint as jest.Mock;
 const { map, camera, pins: pinsSource } = mockNative;

@@ -20,7 +20,7 @@ function load(contact: string | undefined) {
   const ScrollView = jest.requireActual<{ default: typeof import('react-native').ScrollView }>('react-native-web/dist/exports/ScrollView').default;
   const Text = jest.requireActual<{ default: typeof import('react-native').Text }>('react-native-web/dist/exports/Text').default;
   const { s } = jest.requireActual<typeof import('@/lib/theme')>('@/lib/theme');
-  const About = jest.requireActual<{ default: ComponentType }>('@/app/about').default;
+  const About = (jest.requireActual('@/app/about') as { default: ComponentType }).default;
   return { About, ScrollView, Text, s };
 }
 

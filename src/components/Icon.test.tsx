@@ -4,7 +4,7 @@ import type { IconProps } from './Icon.types';
 import { ICON_PATHS } from './iconPaths';
 
 // The web test preset would pick Icon.web.tsx; the apps' file is the one under test.
-const { Icon } = jest.requireActual<typeof import('./Icon')>('./Icon.tsx');
+const { Icon } = jest.requireActual('./Icon.tsx') as typeof import('./Icon');
 
 // The web test preset cannot load the library's web build; plain elements keep the props it is given.
 jest.mock('react-native-svg', () => {
