@@ -30,8 +30,8 @@ checks: `README.md`. Open work: `TODO.md`.
 - Specifics live in: README.md (features, setup, commands, deploys), docs/design.md (the visual system), TODO.md
   (open work).
 - Features: `README.md` has one entry per feature under `## Features`, with its control names, rules and expected
-  results. `pnpm test:node` fails when a screen, database call, scheduled job or control name in the code is not in
-  it, and `e2e/a11y.spec.ts` fails when a page draws a control it does not list.
+  results. `pnpm test:node` fails when a screen, database call, scheduled job, Worker path or control name in the code
+  is not in it, and `e2e/a11y.spec.ts` fails when a page draws a control it does not list.
 
 ## Stack and services
 

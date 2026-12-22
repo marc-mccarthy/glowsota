@@ -11,7 +11,7 @@ Everything the app does, one entry per feature, grouped by where a person meets 
 - **Does** holds the behaviour and every rule and limit. **Expect** is what the screen shows, in the app's own words.
 - **Database** names the functions, tables and scheduled jobs behind it. **Not in a browser** is the part only a phone, a real location or a scheduled job can show, with the test that covers it.
 
-`pnpm test:node` fails when a screen, database call, scheduled job or control name in the code is missing from this list (`scripts/feature-list.mjs`).
+`pnpm test:node` fails when a screen, database call, scheduled job, Worker path or control name in the code is missing from this list (`scripts/feature-list.mjs`).
 
 ### Map
 
