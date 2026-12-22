@@ -607,13 +607,16 @@ describe('SearchBox', () => {
       expect(live().textContent).toBe('');
     });
 
-    it('searches again once the chosen name is edited', async () => {
-      const { look, options } = await draw();
+    it('searches again once the chosen name is edited, and lists results when it is typed back', async () => {
+      const { look, options, live } = await draw();
       await look('edi');
       await press(options()[1]);
       await look('Edina ');
       await look('Edinas');
       expect(search.mock.calls.map(([term]) => term)).toEqual(['edi', 'Edina', 'Edinas']);
+      await look('Edina');
+      expect(options().map((el) => el.textContent)).toEqual(['Candy LaneEdina', 'Edina']);
+      expect(live().textContent).toBe('2 results');
     });
 
     it('takes the selected result on Enter', async () => {
