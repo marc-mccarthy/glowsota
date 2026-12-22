@@ -61,6 +61,14 @@ const down = (target: EventTarget, x: number, y: number, at = T0) => mouse('mous
 const move = (target: EventTarget, x: number, y: number, at = T0) => mouse('mousemove', target, x, y, at);
 const up = (target: EventTarget, x: number, y: number, at = T0) => mouse('mouseup', target, x, y, at);
 
+// Finger 7 is one no test presses down, so react-native-web has no start on record for it.
+function touch(type: 'touchmove' | 'touchend', target: EventTarget, x: number, y: number) {
+  const finger = { identifier: 7, target, clientX: x, clientY: y, pageX: x, pageY: y };
+  const event = new Event(type, { bubbles: true, cancelable: true });
+  Object.defineProperties(event, { touches: { value: type === 'touchend' ? [] : [finger] }, changedTouches: { value: [finger] }, timeStamp: { value: T0 } });
+  act(() => void target.dispatchEvent(event));
+}
+
 function send(target: EventTarget, event: Event) {
   act(() => void target.dispatchEvent(event));
   return event;
@@ -469,6 +477,24 @@ describe('Sheet', () => {
       move(head, 100, 550, T0 + 2010);
       expect(height()).toBe('400px');
       up(head, 100, 550, T0 + 2020);
+      expect(onSnap).not.toHaveBeenCalled();
+    });
+
+    it('ignores a finger that moves over the sheet when its touch start was never seen', async () => {
+      const { head, onSnap, height } = await show('half');
+      const errors: unknown[] = [];
+      const onError = (e: ErrorEvent) => {
+        e.preventDefault();
+        errors.push(e.error);
+      };
+      window.addEventListener('error', onError);
+      jest.spyOn(console, 'warn').mockImplementation(() => {});
+      touch('touchmove', head, 100, 250);
+      touch('touchmove', head, 100, 200);
+      window.removeEventListener('error', onError);
+      expect(errors).toEqual([]);
+      expect(height()).toBe('400px');
+      touch('touchend', head, 100, 200);
       expect(onSnap).not.toHaveBeenCalled();
     });
 

@@ -74,7 +74,8 @@ export function Sheet({ snap, onSnap, windowHeight, peek, header, children }: Pr
 
   const dragged = (pageY: number) => Math.min(heights.full, Math.max(heights.peek, drag.current.h0 - (pageY - drag.current.y0)));
   // Identifies the press being moved, so one that started outside the sheet, or an earlier one, never drags it.
-  const pressedAt = (e: GestureResponderEvent) => e.touchHistory.touchBank[e.nativeEvent.identifier].startTimeStamp;
+  // A move whose start was never recorded gets NaN, which equals no press.
+  const pressedAt = (e: GestureResponderEvent) => e.touchHistory.touchBank[e.nativeEvent.identifier]?.startTimeStamp ?? NaN;
   const handlers: ViewProps = {
     onStartShouldSetResponderCapture: (e) => {
       drag.current.pressedAt = pressedAt(e);
