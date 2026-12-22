@@ -907,8 +907,8 @@ describe('the map home screen: opening and closing a display', () => {
     await open({ d: 'candy-lane' });
     await press(button('‹ Back to the map')!);
     expect(window.history.back).not.toHaveBeenCalled();
-    expect(routerSet).toHaveBeenCalledTimes(1);
-    expect(routerSet).toHaveBeenCalledWith({ d: undefined });
+    // Strict, because only a named `d: undefined` clears the display from the URL; an empty object leaves it.
+    expect(routerSet.mock.calls).toStrictEqual([[{ d: undefined }]]);
   });
 
   it('gives the display the same way out for when it is missing', async () => {

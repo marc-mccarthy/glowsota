@@ -336,7 +336,7 @@ describe('a report', () => {
   });
 
   it('about a photo: shows the reported picture named after its listing, and can remove the photo', async () => {
-    const { container } = await mount([report({ target_type: 'photo', target_id: 'p7', thumb: 'd1/a.jpg', detail: 'photo: Elm Lights' })]);
+    const { container } = await mount([report({ target_type: 'photo', target_id: 'p7', display_id: 'd1', thumb: 'd1/a.jpg', detail: 'photo: Elm Lights' })]);
     expect(outline(cards(container)[0])).toEqual([
       head('REPORT', 'from bob'),
       'Spam',
@@ -379,7 +379,7 @@ describe('a report', () => {
   });
 
   it('about a comment: can remove the comment while its listing is still there', async () => {
-    const { container } = await mount([report({ target_type: 'comment', target_id: 'c5', slug: 'elm-lights', detail: 'comment: So rude' })]);
+    const { container } = await mount([report({ target_type: 'comment', target_id: 'c5', display_id: 'd1', slug: 'elm-lights', detail: 'comment: So rude' })]);
     expect(outline(cards(container)[0])).toEqual([
       head('REPORT', 'from bob'),
       'Spam',

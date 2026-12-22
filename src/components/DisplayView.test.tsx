@@ -662,6 +662,21 @@ describe('DisplayView actions', () => {
     expect(busyButtons(container)).toEqual(titles);
   });
 
+  it.each([
+    ['★ 3', toggleStar],
+    ['Save', toggleSave],
+    ['Follow', toggleFollowDisplay],
+  ])('shows %s busy while its tap is sent, and ready again once it is done', async (title, send) => {
+    let done = () => {};
+    mocked(send).mockReturnValue(new Promise<void>((resolve) => (done = resolve)));
+    const { container } = await open();
+    await tap(btn(container, title));
+    expect(busyButtons(container)).toEqual([title]);
+    await act(async () => done());
+    await wait();
+    expect(busyButtons(container)).toEqual([]);
+  });
+
   it('marks every report reason as busy while a report is sent', async () => {
     const { container } = await open();
     await tap(reportToggle(container)!);

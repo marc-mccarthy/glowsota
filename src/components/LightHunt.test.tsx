@@ -640,7 +640,7 @@ describe('LightHunt', () => {
       client.setQueryData(['light-hunt'], odd);
       const page = await open(null, null, client);
       const card = page.id('hunt-card')!;
-      Object.defineProperty(card, 'offsetWidth', { value: 200 });
+      Object.defineProperty(card, 'offsetWidth', { value: 120 });
       act(() => resized([{ target: card }]));
       await flush();
       const [unknown, known] = page.all('[role="checkbox"]');

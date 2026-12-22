@@ -381,6 +381,13 @@ describe('DriveMode with a route', () => {
     expect(document.activeElement).toBe(document.body);
   });
 
+  it('leaves focus alone when the route is already known as the screen opens, even with effects run twice', async () => {
+    client.setQueryData([KEY], trip());
+    await open(trip(), true);
+    expect(byId('drive-progress')!.textContent).toBe('Stop 1 of 3');
+    expect(document.activeElement).toBe(document.body);
+  });
+
   it('opens and closes the list of maps apps for the next stop, and each opens its directions', async () => {
     await open();
     const go = byLabel('Navigate to Candy Lane')!;
@@ -761,6 +768,15 @@ describe('DriveMode stations', () => {
     expect(byId('drive-fm')!.textContent).toBe('Tune to 99.9 FM');
     await tick(60_000);
     expect(from).toHaveBeenCalledTimes(1);
+  });
+
+  it('changes nothing kept on the phone while the lookup for a trip just started is coming back', async () => {
+    inIds.mockReturnValue(new Promise(() => {}));
+    client.setQueryData([KEY], bare());
+    await open(bare());
+    expect(inIds).toHaveBeenCalledWith('id', ['a', 'b', 'c']);
+    expect(kept()).toEqual(bare());
+    expect(setItem).not.toHaveBeenCalled();
   });
 
   it('asks for no stations when the trip already has them, has only streets, or the app has no database', async () => {

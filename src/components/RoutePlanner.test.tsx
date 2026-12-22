@@ -698,7 +698,8 @@ describe('RoutePlanner result', () => {
     return byId('route-result')!;
   };
 
-  it('lists the stops with Start, the maps links and Save for a one-way area route', async () => {
+  it('lists the stops with Start, the maps links and Save for a one-way area route, with no duplicate React keys', async () => {
+    const complaints = jest.spyOn(console, 'error');
     const result = await planned(route(), { season: 'halloween', returnTo: '/?plan=1' });
     const req = want({}, { box: BOX });
     expect(style(result)).toBe('gap: 12px;');
@@ -725,6 +726,7 @@ describe('RoutePlanner result', () => {
     expect(json(actions)).toEqual({ points: [A, B], travel: 'drive' });
     expect(save).toBe(byId('save-tour'));
     expect(json(save)).toEqual({ route: route(), req, season: 'halloween', returnTo: '/?plan=1' });
+    expect(complaints).not.toHaveBeenCalled();
   });
 
   it('adds the way back to the start to a loop around the person', async () => {
