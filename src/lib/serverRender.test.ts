@@ -1,5 +1,5 @@
 /**
- * @jest-environment node
+ * @jest-environment @stryker-mutator/jest-runner/jest-env/node
  */
 import { registerServiceWorker } from './pwa';
 import { installErrorHandlers, reportError } from './telemetry';

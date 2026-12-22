@@ -1,7 +1,12 @@
 {
   "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
   "testRunner": "jest",
-  "coverageAnalysis": "off",
+  "coverageAnalysis": "perTest",
+  "jest": {
+    "config": {
+      "testEnvironment": "jsdom"
+    }
+  },
   "mutate": [
     "src/{lib,components,app}/**/*.{ts,tsx}",
     "!src/**/*.test.{ts,tsx}",
