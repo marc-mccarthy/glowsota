@@ -446,6 +446,32 @@ describe('Sheet', () => {
       expect(onSnap.mock.calls).toEqual([['half']]);
     });
 
+    it('never drags for a press that starts outside the sheet and moves onto it', async () => {
+      const { head, onSnap, height } = await show('half');
+      down(document.body, 100, 300);
+      move(head, 100, 250, T0 + 10);
+      expect(height()).toBe('400px');
+      up(head, 100, 250, T0 + 20);
+      expect(onSnap).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['a drag', 310],
+      ['a tap', 300],
+    ])('never drags for an outside press after %s on the sheet', async (_, end) => {
+      const { head, onSnap, height } = await show('half');
+      down(head, 100, 300);
+      move(head, 100, end, T0 + 1000);
+      up(head, 100, end, T0 + 1020);
+      expect(height()).toBe('400px');
+      onSnap.mockClear();
+      down(document.body, 100, 600, T0 + 2000);
+      move(head, 100, 550, T0 + 2010);
+      expect(height()).toBe('400px');
+      up(head, 100, 550, T0 + 2020);
+      expect(onSnap).not.toHaveBeenCalled();
+    });
+
     it('leaves a drag over the content to the scrolling at full, while the header still drags', async () => {
       const { row, head, onSnap, height } = await show('full');
       down(row, 100, 300);

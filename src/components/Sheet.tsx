@@ -1,5 +1,5 @@
 import { type ComponentRef, type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Platform, Pressable, ScrollView, View, type ViewProps } from 'react-native';
+import { Animated, type GestureResponderEvent, Platform, Pressable, ScrollView, View, type ViewProps } from 'react-native';
 
 import { type Snap, nextSnap, settleSnap, snapHeights } from '@/lib/mapView';
 import { useReducedMotion } from '@/lib/motion';
@@ -23,7 +23,7 @@ export function Sheet({ snap, onSnap, windowHeight, peek, header, children }: Pr
   const heights = useMemo(() => snapHeights(windowHeight, peek), [windowHeight, peek]);
   const [visible] = useState(() => new Animated.Value(heights[snap]));
   const reduced = useReducedMotion();
-  const drag = useRef({ x0: 0, y0: 0, h0: 0, y: 0, t: 0, vy: 0, endedAt: 0 });
+  const drag = useRef({ pressedAt: 0, x0: 0, y0: 0, h0: 0, y: 0, t: 0, vy: 0, endedAt: 0 });
 
   useEffect(() => {
     Animated.timing(visible, { toValue: heights[snap], duration: reduced ? 0 : 200, useNativeDriver: false }).start();
@@ -73,8 +73,11 @@ export function Sheet({ snap, onSnap, windowHeight, peek, header, children }: Pr
   }, [snap]);
 
   const dragged = (pageY: number) => Math.min(heights.full, Math.max(heights.peek, drag.current.h0 - (pageY - drag.current.y0)));
+  // Identifies the press being moved, so one that started outside the sheet, or an earlier one, never drags it.
+  const pressedAt = (e: GestureResponderEvent) => e.touchHistory.touchBank[e.nativeEvent.identifier].startTimeStamp;
   const handlers: ViewProps = {
     onStartShouldSetResponderCapture: (e) => {
+      drag.current.pressedAt = pressedAt(e);
       drag.current.x0 = e.nativeEvent.pageX;
       drag.current.y0 = e.nativeEvent.pageY;
       return false;
@@ -82,7 +85,7 @@ export function Sheet({ snap, onSnap, windowHeight, peek, header, children }: Pr
     // Mostly up or down, so a sideways swipe still moves the photo carousel.
     onMoveShouldSetResponderCapture: (e) => {
       const dy = Math.abs(e.nativeEvent.pageY - drag.current.y0);
-      return dy > 6 && dy > Math.abs(e.nativeEvent.pageX - drag.current.x0);
+      return pressedAt(e) === drag.current.pressedAt && dy > 6 && dy > Math.abs(e.nativeEvent.pageX - drag.current.x0);
     },
     onResponderGrant: (e) => {
       visible.stopAnimation((v) => (drag.current.h0 = v));
