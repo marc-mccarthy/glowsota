@@ -200,7 +200,7 @@ export function sourceItems(root) {
   for (const file of code) for (const name of all(file, /\bfrom\(\s*['"]([a-z_0-9]+)['"]/g)) add('table', name, file);
   const jobs = new Map();
   for (const file of migrations) {
-    for (const [, un, name] of read(file).matchAll(/\bcron\.(un)?schedule\(\s*'([a-z-]+)'/g)) {
+    for (const [, un, name] of read(file).matchAll(/\bcron\.(un)?schedule\(\s*'([\w-]+)'/g)) {
       if (un) jobs.delete(name);
       else jobs.set(name, file);
     }

@@ -278,6 +278,17 @@ test('sourceItems lists a path only when the worker answers it', () => {
   assert.deepEqual(found, [{ kind: 'path', name: '/robots.txt', file: 'worker/index.mjs' }]);
 });
 
+test('sourceItems reads a job name with digits, underscores or capitals, and drops one that is unscheduled', () => {
+  const found = sourceItems(repo({
+    'supabase/migrations/0001_jobs.sql': "select cron.schedule('refresh-top10', '0 * * * *', 'select 1');\nselect cron.schedule('send_pushes_v2', '* * * * *', 'select 1');\nselect cron.schedule('Old_job1', '* * * * *', 'select 1');\n",
+    'supabase/migrations/0002_jobs.sql': "select cron.unschedule('Old_job1');\nselect cron.schedule('*/5 * * * *', 'select 1');\n",
+  }));
+  assert.deepEqual(found, [
+    { kind: 'job', name: 'refresh-top10', file: 'supabase/migrations/0001_jobs.sql' },
+    { kind: 'job', name: 'send_pushes_v2', file: 'supabase/migrations/0001_jobs.sql' },
+  ]);
+});
+
 test('sourceItems lists a name once, from the first file that has it', () => {
   const found = sourceItems(repo({ 'src/components/A.tsx': '<Button title="Save" />\n<Button title="Save" />', 'src/components/B.tsx': '<Button title="Save" />', 'src/lib/a.ts': "rpc('x'); rpc('x'); from('x')" }));
   assert.deepEqual(found, [{ kind: 'function', name: 'x', file: 'src/lib/a.ts' }, { kind: 'table', name: 'x', file: 'src/lib/a.ts' }, { kind: 'control', name: 'Save', file: 'src/components/A.tsx' }]);
