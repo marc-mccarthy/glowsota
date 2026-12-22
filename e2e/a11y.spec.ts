@@ -488,20 +488,22 @@ test.describe('controls behind a tap are in the feature list', () => {
   const HOME = [{ lng: PIN.lng + 0.01, lat: PIN.lat }];
   const named = (page: Page, role: 'button' | 'link' | 'textbox' | 'radio', name: string | RegExp) => page.getByRole(role, { name }).first();
 
-  test('near lists with nothing in reach, and a trending row', async ({ page }) => {
+  test('near lists with nothing in reach, and a trending row', async ({ page }, info) => {
     await mockBackend(page, { ...BASE, nearby_displays: [], trending_near: [] });
     await page.goto('/?at=44.97000,-93.20000,13.00&f=lit');
     await named(page, 'button', 'Clear filters').waitFor();
     await named(page, 'button', 'Look within 10 miles').waitFor();
     await named(page, 'button', 'Clear 1 filter').waitFor();
     await expectNamesListed(page);
-    const right = page.getByRole('button', { name: 'Scroll filters right' });
-    if (await right.isVisible()) {
-      await right.click();
+    // Only a wide screen has the arrows; phones swipe the rows.
+    if (info.project.name === 'desktop') {
+      await page.getByRole('button', { name: 'Scroll filters right' }).click();
       await named(page, 'button', 'Scroll filters left').waitFor();
       await page.getByRole('button', { name: 'Scroll distances right' }).click();
       await named(page, 'button', 'Scroll distances left').waitFor();
       await expectNamesListed(page);
+    } else {
+      await expect(page.getByRole('button', { name: /^Scroll (filters|distances) / })).toHaveCount(0);
     }
     await mockBackend(page, { ...BASE, trending_near: [{ ...PIN, meters: 640, people: 6 }] });
     await page.goto('/?at=44.97000,-93.20000,13.00');
