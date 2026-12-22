@@ -7,7 +7,6 @@ const MAP_CREDITS = ['OpenFreeMap', '© OpenMapTiles', 'OpenStreetMap'];
 
 const features = readmeFeatures();
 
-/** Fails when the page shows a button, link or input whose name no Controls line in the README's Features section has. */
 export async function expectNamesListed(page: Page, data: string[] = []) {
   const names = drawnNames(await page.locator('body').ariaSnapshot());
   expect(unlisted(names, features, [...MAP_CREDITS, ...data]), 'controls on the page that the README Features section does not list').toEqual([]);

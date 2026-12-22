@@ -17,7 +17,7 @@ async function labelHoldsText(page: Page, selector: string) {
   });
 }
 
-// `data` holds control names that are nothing but mock data, such as a comment's author or a hunt square.
+// Mock data draws names no README line can list, such as a comment's author or a hunt square, so `data` excuses them.
 async function expectNoViolations(page: Page, data: string[] = []) {
   const { violations } = await new AxeBuilder({ page }).withTags(TAGS).analyze();
   const found: string[] = [];
