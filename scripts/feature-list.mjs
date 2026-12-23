@@ -205,8 +205,9 @@ function route(file) {
   return path.startsWith('+') ? path : `/${path}`.replace(/\/index$/, '') || '/';
 }
 
-// A job has a name only when a schedule and a command follow it; with two arguments the first is the schedule.
-const JOB = /\bcron\.(?:unschedule\(\s*(?:job_name\s*:=\s*)?'([^']+)'|schedule\(\s*(?:job_name\s*:=\s*)?'([^']+)'\s*,\s*(?:schedule\s*:=\s*)?'[^']*'\s*,)/g;
+// With two arguments the first is the schedule, not a name.
+const JOB = /\bcron\.(un)?schedule\(\s*(?:job_name\s*:=\s*)?'([^']+)'/g;
+const SCHEDULE = /^(?:@\w+|\d+ seconds?|[\d*][\d*/,-]*(?: \S+){4})$/;
 
 export function sourceItems(root) {
   const items = [];
@@ -225,9 +226,9 @@ export function sourceItems(root) {
   for (const file of code) for (const name of all(file, /\bfrom\(\s*['"]([a-z_0-9]+)['"]/g)) add('table', name, file);
   const jobs = new Map();
   for (const file of migrations) {
-    for (const [, gone, name] of read(file).matchAll(JOB)) {
-      if (gone) jobs.delete(gone);
-      else jobs.set(name, file);
+    for (const [, un, name] of read(file).matchAll(JOB)) {
+      if (un) jobs.delete(name);
+      else if (!SCHEDULE.test(name)) jobs.set(name, file);
     }
   }
   for (const [name, file] of jobs) add('job', name, file);

@@ -309,15 +309,21 @@ test('sourceItems lists a path only when the worker answers it', () => {
   assert.deepEqual(found, [{ kind: 'path', name: '/robots.txt', file: 'worker/index.mjs' }]);
 });
 
-test('sourceItems reads any job name given with a schedule and a command, however it is spaced or named', () => {
+test('sourceItems reads any job name, however the call is spaced, split or named', () => {
   const sql = [
     "select cron.schedule('nightly job', '0 3 * * *', 'select 1');",
     "select cron.schedule('a.b','0 3 * * *',$$select 1$$);",
     "select cron.schedule( job_name := 'named-arg' , schedule := '0 3 * * *' , command := 'select 1');",
     "select cron.schedule(job_name:='tight',schedule:='@daily',command:='select 1');",
-    "select cron.schedule('5', 'select 1');",
-    "select cron.schedule('*/5 * * * *', $$select 1$$);",
-    "select cron.schedule('x', '', 'select 1');",
+    "perform cron.schedule(\n  'with-comment', -- every minute\n  '* * * * *',\n  'select 1');",
+    "select cron.schedule('var-sched', v_schedule, 'select 1');",
+    "select cron.schedule('dollar-sched', $$* * * * *$$, 'select 1');",
+    "select cron.schedule('7 nights', '0 3 * * *', 'select 1');",
+    "select cron.schedule('run @daily', '0 3 * * *', 'select 1');",
+    "select cron.schedule('30 seconds later', '0 3 * * *', 'select 1');",
+    "select cron.schedule('after 30 seconds', '0 3 * * *', 'select 1');",
+    "select cron.schedule('0 3 * * * *', '0 3 * * *', 'select 1');",
+    "select cron.schedule('a 3 * * *', '0 3 * * *', 'select 1');",
     "select cron.schedule('gone job', '* * * * *', 'select 1');",
     "select cron.unschedule('gone job');",
     "select cron.schedule('named gone', '* * * * *', 'select 1');",
@@ -327,7 +333,14 @@ test('sourceItems reads any job name given with a schedule and a command, howeve
     "select cron.unschedule('back');",
     "select cron.schedule('back', '* * * * *', 'select 1');",
   ].join('\n');
-  assert.deepEqual(sourceItems(repo({ 'supabase/migrations/0001_jobs.sql': sql })).map((i) => i.name), ['nightly job', 'a.b', 'named-arg', 'tight', 'x', 'back']);
+  assert.deepEqual(sourceItems(repo({ 'supabase/migrations/0001_jobs.sql': sql })).map((i) => i.name), [
+    'nightly job', 'a.b', 'named-arg', 'tight', 'with-comment', 'var-sched', 'dollar-sched', '7 nights', 'run @daily', '30 seconds later', 'after 30 seconds', '0 3 * * * *', 'a 3 * * *', 'back',
+  ]);
+});
+
+test('sourceItems reads no job name from a call that starts with its schedule', () => {
+  const sql = ['*/5 * * * *', '17 4 * * *', '0 3 * * 1-5', '0,30 9-17 * JAN MON', '* * * * *', '@daily', '30 seconds', '1 second'].map((schedule) => `select cron.schedule('${schedule}', 'select 1');`).join('\n');
+  assert.deepEqual(sourceItems(repo({ 'supabase/migrations/0001_jobs.sql': sql })), []);
 });
 
 test('sourceItems reads a job name with digits, underscores or capitals, and drops one that is unscheduled', () => {
