@@ -7,4 +7,8 @@ module.exports = defineConfig([
   {
     ignores: ['dist/*', 'dist-e2e/*'],
   },
+  {
+    files: ['scripts/**/*.js'],
+    languageOptions: { globals: { __dirname: 'readonly' } },
+  },
 ]);

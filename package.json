@@ -73,6 +73,7 @@
     "test:app": "TZ=America/Chicago jest",
     "test:e2e": "playwright test",
     "test:mutate": "TZ=America/Chicago stryker run",
+    "test:mutate:node": "stryker run stryker.node.config.json",
     "eas:env": "node scripts/eas-env.mjs"
   },
   "jest": {

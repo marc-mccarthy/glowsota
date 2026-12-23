@@ -61,7 +61,7 @@ test('every error text is announced to screen readers', () => {
   const { readdirSync, readFileSync } = jest.requireActual('node:fs');
   const { dirname, join } = jest.requireActual('node:path');
   const src = join(dirname(expect.getState().testPath), '..');
-  const files: string[] = readdirSync(src, { recursive: true }).filter((f: string) => f.endsWith('.tsx'));
+  const files: string[] = readdirSync(src, { recursive: true }).filter((f: string) => f.endsWith('.tsx') && !f.endsWith('.test.tsx'));
   const silent = files.flatMap((f) => {
     const lines: string[] = readFileSync(join(src, f), 'utf8').split('\n');
     return lines.flatMap((line, i) => (/<Text\b[^>]*s\.error/.test(line) && !/role=/.test(line) ? [`${f}:${i + 1}`] : []));

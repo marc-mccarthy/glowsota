@@ -1,0 +1,40 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "command",
+  "commandRunner": {
+    "command": "node --test worker/ scripts/"
+  },
+  "coverageAnalysis": "off",
+  "mutate": [
+    "worker/**/*.mjs",
+    "scripts/**/*.{mjs,js}",
+    "!**/*.test.mjs"
+  ],
+  "reporters": [
+    "clear-text",
+    "progress",
+    "html",
+    "json"
+  ],
+  "htmlReporter": {
+    "fileName": "reports/mutation-node/index.html"
+  },
+  "jsonReporter": {
+    "fileName": "reports/mutation-node/mutation.json"
+  },
+  "tempDirName": ".stryker-tmp/node",
+  "ignorePatterns": [
+    ".cache",
+    ".claude",
+    ".expo",
+    ".playwright-mcp",
+    ".vscode",
+    ".wrangler",
+    "android",
+    "dist",
+    "dist-e2e",
+    "test-results",
+    ".stryker-tmp*",
+    "reports"
+  ]
+}
